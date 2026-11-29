@@ -18,4 +18,9 @@ describe("rankMobilityBusFeed", () => {
     const feed = { name: "Chennai public transport", provider: "Local transit", municipality: "Chennai", subdivisionName: "Tamil Nadu" };
     expect(rankMobilityBusFeed(feed, "Jammu, Jammu and Kashmir, India", "Srinagar, Jammu and Kashmir, India")).toBe(0);
   });
+  it("does not match feeds with missing location metadata", () => {
+    const feed = { name: "Unspecified feed", provider: "Transit", municipality: "", subdivisionName: "" };
+    expect(rankMobilityBusFeed(feed, "Jammu, Jammu and Kashmir, India", "Srinagar, Jammu and Kashmir, India")).toBe(0);
+  });
+
 });
