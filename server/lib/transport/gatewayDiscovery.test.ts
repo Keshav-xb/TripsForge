@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { distanceKm, normalizeGateways } from "./gatewayDiscovery";
+import { distanceKm, normalizeGatewaySearchRadius, normalizeGateways } from "./gatewayDiscovery";
 
 describe("transport gateway discovery", () => {
+  it("validates and bounds the gateway search radius", () => {
+    expect(normalizeGatewaySearchRadius()).toBe(150);
+    expect(normalizeGatewaySearchRadius(12)).toBe(25);
+    expect(normalizeGatewaySearchRadius(450)).toBe(300);
+    expect(normalizeGatewaySearchRadius(-1)).toBeUndefined();
+    expect(normalizeGatewaySearchRadius(Number.NaN)).toBeUndefined();
+    expect(normalizeGatewaySearchRadius(Number.POSITIVE_INFINITY)).toBeUndefined();
+  });
+
   it("calculates geographic distance in kilometres", () => {
     expect(distanceKm({ lat: 0, lng: 0 }, { lat: 0, lng: 1 })).toBeCloseTo(111.2, 0);
   });
