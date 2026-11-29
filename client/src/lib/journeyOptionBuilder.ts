@@ -27,6 +27,13 @@ function railTimeToTimestamp(value: string | undefined, travelDate: string | und
   return `${travelDate}T${match[1]}:${match[2]}:${match[3] ?? "00"}+05:30`;
 }
 
+function railArrivalTimestamp(arrivalTime: string | undefined, departureTime: string | undefined, travelDate: string | undefined): string | undefined {
+  const arrival = railTimeToTimestamp(arrivalTime, travelDate);
+  const departure = railTimeToTimestamp(departureTime, travelDate);
+  if (!arrival || !departure || Date.parse(arrival) > Date.parse(departure)) return arrival;
+  // Rail services may arrive after midnight; the provider supplies the departure date.
+  return new Date(Date.parse(arrival) + 24 * 60 * 60 * 1000).toISOString();
+}
 
 export function createJourneyOptions(input: {
   research: Research;
@@ -56,7 +63,7 @@ export function createJourneyOptions(input: {
         fromNode: originNode, toNode: destinationNode, mode: "train",
         fromLabel: research.origin, toLabel: research.destination,
         ...(railTimeToTimestamp(train.departureTime, research.travelDate) ? { departureAt: railTimeToTimestamp(train.departureTime, research.travelDate) } : {}),
-        ...(railTimeToTimestamp(train.arrivalTime, research.travelDate) ? { arrivalAt: railTimeToTimestamp(train.arrivalTime, research.travelDate) } : {}),
+        ...(railArrivalTimestamp(train.arrivalTime, train.departureTime, research.travelDate) ? { arrivalAt: railArrivalTimestamp(train.arrivalTime, train.departureTime, research.travelDate) } : {}),
         ...(Number.isFinite(train.durationMinutes) ? { durationMinutes: train.durationMinutes } : {}),
         provider: research.trainAvailability.provider, evidence: "provider_schedule",
       });
