@@ -119,4 +119,22 @@ describe("gateway service graph offer isolation", () => {
     expect(result.serviceOptions).toHaveLength(2);
     expect(new Set(result.serviceOptions.map(option => option.legs[0]?.id))).toEqual(new Set(["offer-a:1", "offer-b:1"]));
   });
+
+  it("does not join segments belonging to different provider offers", async () => {
+    const { buildGatewayServiceGraph } = await import("./gatewayJourneys");
+    const retrievedAt = "2026-01-01T00:00:00.000Z";
+    const validUntil = "2026-01-01T00:05:00.000Z";
+    const result = buildGatewayServiceGraph({
+      provider: "SerpApi",
+      retrievedAt,
+      evidence: "live_offer",
+      status: "results",
+      items: [
+        { id: "offer-a:1", provider: "SerpApi", mode: "flight", fromNodeId: "airport:iata:AAA", toNodeId: "airport:iata:CCC", fromLabel: "Alpha (AAA)", toLabel: "Charlie (CCC)", evidence: "live_offer", retrievedAt, validUntil, sourceReference: "offer-a" },
+        { id: "offer-b:1", provider: "SerpApi", mode: "flight", fromNodeId: "airport:iata:CCC", toNodeId: "airport:iata:BBB", fromLabel: "Charlie (CCC)", toLabel: "Bravo (BBB)", evidence: "live_offer", retrievedAt, validUntil, sourceReference: "offer-b" },
+      ],
+    }, Date.parse("2026-01-01T00:01:00.000Z"));
+    expect(result.serviceOptions.map(option => option.id)).toEqual(["offer-a:1", "offer-b:1"]);
+    expect(result.serviceOptions.every(option => option.legs.length === 1)).toBe(true);
+  });
 });
