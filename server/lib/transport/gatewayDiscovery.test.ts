@@ -27,6 +27,22 @@ describe("transport gateway discovery", () => {
     expect(results).toHaveLength(0);
   });
 
+  it("rejects impossible coordinates and invalid search bounds", () => {
+    const results = normalizeGateways([
+      { type: "node", id: 1, lat: 91, lon: 0, tags: { name: "Impossible latitude", aeroway: "aerodrome" } },
+      { type: "node", id: 2, lat: 0, lon: 181, tags: { name: "Impossible longitude", aeroway: "aerodrome" } },
+    ], { lat: 0, lng: 0 }, 100);
+    expect(results).toHaveLength(0);
+    expect(normalizeGateways([], { lat: 91, lng: 0 }, 100)).toHaveLength(0);
+    expect(normalizeGateways([], { lat: 0, lng: 0 }, -1)).toHaveLength(0);
+    expect(normalizeGateways([], { lat: 0, lng: 0 }, Number.POSITIVE_INFINITY)).toHaveLength(0);
+  });
+
+  it("keeps distance calculations finite for antipodal points", () => {
+    expect(distanceKm({ lat: 0, lng: 0 }, { lat: 0, lng: 180 })).toBeCloseTo(20015, 0);
+    expect(Number.isNaN(distanceKm({ lat: 91, lng: 0 }, { lat: 0, lng: 0 }))).toBe(true);
+  });
+
   it("deduplicates repeated OSM objects and sorts by distance", () => {
     const element = { type: "node", id: 9, lat: 0.1, lon: 0.1, tags: { name: "Airport", aeroway: "aerodrome" } };
     const results = normalizeGateways([element, element], { lat: 0, lng: 0 }, 100);
