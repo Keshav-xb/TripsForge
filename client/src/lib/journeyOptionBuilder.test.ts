@@ -4,11 +4,12 @@ import { createJourneyOptions } from "./journeyOptionBuilder";
 const research = {
   origin: "Jammu",
   destination: "Delhi",
+  travelDate: "2026-12-01",
   road: { status: "route_found", durationMinutes: 720, provider: "OSRM" },
   trainAvailability: {
     status: "offers_found",
     provider: "RailCore",
-    trains: [{ trainNumber: "12345", trainName: "Example Express", durationMinutes: 600 }],
+    trains: [{ trainNumber: "12345", trainName: "Example Express", departureTime: "22:15", arrivalTime: "06:30", durationMinutes: 495 }],
   },
 };
 
@@ -44,5 +45,27 @@ describe("createJourneyOptions", () => {
       buses: { status: "offers_found", provider: "GTFS", offers: [{ route: "R1", departureTime: "08:00", fromStop: "Jammu", toStop: "Delhi" }] },
     });
     expect(result.options.every(option => option.legs.length === 1)).toBe(true);
+  });
+  it("preserves Indian train timetable times and rolls overnight arrivals to the next date", () => {
+    const result = createJourneyOptions({ research });
+    const train = result.options.find(option => option.legs[0].mode === "train")?.legs[0];
+    expect(train?.departureAt).toBe("2026-12-01T22:15:00+05:30");
+    expect(train?.arrivalAt).toBe("2026-12-02T01:00:00.000Z");
+  });
+
+  it("leaves unrecognized or timezone-ambiguous train times unknown", () => {
+    const result = createJourneyOptions({
+      research: {
+        ...research,
+        travelDate: undefined,
+        trainAvailability: {
+          ...research.trainAvailability,
+          trains: [{ trainNumber: "12345", trainName: "Example Express", departureTime: "22:15", arrivalTime: "06:30" }],
+        },
+      },
+    });
+    const train = result.options.find(option => option.legs[0].mode === "train")?.legs[0];
+    expect(train?.departureAt).toBeUndefined();
+    expect(train?.arrivalAt).toBeUndefined();
   });
 });
