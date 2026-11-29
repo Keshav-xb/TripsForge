@@ -99,3 +99,24 @@ describe("traveller-facing gateway results", () => {
     ])).toEqual([]);
   });
 });
+
+
+describe("gateway service graph offer isolation", () => {
+  it("retains separate provider offers without mixing their segments", async () => {
+    const { buildGatewayServiceGraph } = await import("./gatewayJourneys");
+    const retrievedAt = "2026-01-01T00:00:00.000Z";
+    const validUntil = "2026-01-01T00:05:00.000Z";
+    const result = buildGatewayServiceGraph({
+      provider: "SerpApi",
+      retrievedAt,
+      evidence: "live_offer",
+      status: "results",
+      items: [
+        { id: "offer-a:1", provider: "SerpApi", mode: "flight", fromNodeId: "airport:iata:AAA", toNodeId: "airport:iata:BBB", fromLabel: "Alpha (AAA)", toLabel: "Bravo (BBB)", evidence: "live_offer", retrievedAt, validUntil, sourceReference: "offer-a" },
+        { id: "offer-b:1", provider: "SerpApi", mode: "flight", fromNodeId: "airport:iata:AAA", toNodeId: "airport:iata:BBB", fromLabel: "Alpha (AAA)", toLabel: "Bravo (BBB)", evidence: "live_offer", retrievedAt, validUntil, sourceReference: "offer-b" },
+      ],
+    }, Date.parse("2026-01-01T00:01:00.000Z"));
+    expect(result.serviceOptions).toHaveLength(2);
+    expect(new Set(result.serviceOptions.map(option => option.legs[0]?.id))).toEqual(new Set(["offer-a:1", "offer-b:1"]));
+  });
+});
