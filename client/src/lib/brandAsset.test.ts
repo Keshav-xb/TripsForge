@@ -9,7 +9,6 @@ const appleIcon180 = "https://raw.githubusercontent.com/Keshav-xb/TripsForge/mai
 const appleIcon152 = "https://raw.githubusercontent.com/Keshav-xb/TripsForge/main/brand-assets/apple-touch-icon-152.png";
 const appleIcon120 = "https://raw.githubusercontent.com/Keshav-xb/TripsForge/main/brand-assets/apple-touch-icon-120.png";
 const legacyAsset = "/manus-storage/tripforge-mark_1e8ee249.png";
-const heroAsset = "https://raw.githubusercontent.com/Keshav-xb/TripsForge/b2fd6e8975bb4627dff3de2d16514202481f2a0c/client/public/assets/hero-jaipur.jpg";
 
 describe("TripsForge brand asset", () => {
   it("uses the refined transparent asset in the shared mark and favicon", () => {
@@ -22,7 +21,9 @@ describe("TripsForge brand asset", () => {
     const home = readFileSync(resolve(process.cwd(), "client/src/pages/Home.tsx"), "utf8");
 
     expect(header).toContain(headerAsset);
-    expect(home).toContain(heroAsset);
+    expect(home).toContain("INTERNATIONAL_ROUTES");
+    expect(home).toContain("route.photoUrl");
+    expect(home).toContain("SAMPLE_ROUTES");
     expect(document).toContain(faviconAsset);
     expect(document).toContain(socialAsset);
     expect(document).toContain(`content="${socialAsset}"`);
