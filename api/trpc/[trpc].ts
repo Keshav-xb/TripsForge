@@ -86,7 +86,8 @@ function send(req: IncomingMessage, res: ServerResponse, status: number, value: 
   res.statusCode = status;
   res.setHeader("content-type", "application/json");
   // Keep route-specific cache policy; default to no-store only when none was set.
-  if (!res.hasHeader("cache-control")) res.setHeader("cache-control", "no-store");
+  const cacheControl = typeof res.getHeader === "function" ? res.getHeader("cache-control") : undefined;
+  if (cacheControl === undefined) res.setHeader("cache-control", "no-store");
   res.setHeader("access-control-allow-origin", "*");
   res.setHeader("access-control-allow-methods", "GET, OPTIONS");
   res.setHeader("access-control-allow-headers", "content-type");
