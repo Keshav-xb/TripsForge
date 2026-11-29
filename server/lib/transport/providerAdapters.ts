@@ -5,6 +5,10 @@ import type { BusResult } from "../publicBus.js";
 import { localServiceTimeToIso } from "./localServiceTime.js";
 import { resolveAirportTimezone } from "./airportTimezone.js";
 
+// SerpApi does not expose an offer expiry. Bound the normalized search snapshot
+// with an application freshness TTL; this is not an airline/provider price guarantee.
+const SERPAPI_LIVE_OFFER_TTL_MS = 5 * 60 * 1000;
+
 
 function timeMatchesAt(localTime: string, instant: number, timezone: string): boolean {
   const match = /^(\d{1,2}):([0-5]\d)(?::([0-5]\d))?$/.exec(localTime);
@@ -77,6 +81,10 @@ export async function normalizeSerpApiFlightResult(
       const timezones = new Map<string, string | undefined>(await Promise.all(
         Array.from(airportCodes).map(async code => [code, await timezoneResolver(code)] as const),
       ));
+      const retrievedAtMs = Date.parse(retrievedAt);
+      const validUntil = Number.isFinite(retrievedAtMs)
+        ? new Date(retrievedAtMs + SERPAPI_LIVE_OFFER_TTL_MS).toISOString()
+        : undefined;
       const items = result.offers.flatMap(offer => offer.segments.flatMap((segment, index) => {
         const fromCode = airportCodeFromLabel(segment.from, index === 0 ? result.originCode : undefined);
         const toCode = airportCodeFromLabel(segment.to, index === offer.segments.length - 1 ? result.destinationCode : undefined);
@@ -115,6 +123,7 @@ export async function normalizeSerpApiFlightResult(
           ...amount,
           evidence: "live_offer",
           retrievedAt,
+          ...(validUntil ? { validUntil } : {}),
           sourceReference: offer.id,
         };
         return [leg];

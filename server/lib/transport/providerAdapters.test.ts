@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { normalizePublicBusResult, normalizeRailSearchResult, normalizeSerpApiFlightResult } from "./providerAdapters";
-import { validateNormalizedLeg } from "./providerContract";
+import { isLegFresh, validateNormalizedLeg } from "./providerContract";
 import type { SerpApiFlightSearchResult } from "./serpApiFlights";
 import type { RailSearchResult } from "./railAvailability";
 import type { BusResult } from "../publicBus";
@@ -41,6 +41,9 @@ describe("transport provider adapter normalization", () => {
     expect(normalized.items[0].currency).toBe("INR");
     expect(normalized.items[0].departureAt).toBe("2026-12-20T02:30:00.000Z");
     expect(normalized.items[0].arrivalAt).toBe("2026-12-20T04:05:00.000Z");
+    expect(normalized.items[0].validUntil).toBe(new Date(Date.parse(result.checkedAt) + 5 * 60 * 1000).toISOString());
+    expect(isLegFresh(normalized.items[0], Date.parse(result.checkedAt) + 4 * 60 * 1000)).toBe(true);
+    expect(isLegFresh(normalized.items[0], Date.parse(result.checkedAt) + 5 * 60 * 1000)).toBe(false);
     expect(validateNormalizedLeg(normalized.items[0])).toEqual({ valid: true });
   });
 
