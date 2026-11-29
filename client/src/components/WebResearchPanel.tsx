@@ -71,6 +71,7 @@ export default function WebResearchPanel({ origin, destination, travelDate }: { 
 
   const sections = response?.status === "results_found" ? response.sections : [];
   const activeSection = sections.find(section => section.id === activeSectionId) ?? sections[0];
+  const ActiveSectionIcon = activeSection ? sectionIcons[activeSection.id] : MapPin;
   const visibleSources = activeSection?.results.slice(0, showAllSources ? undefined : 2) ?? [];
   const remainingCount = Math.max(0, (activeSection?.results.length ?? 0) - 2;
 
@@ -113,7 +114,7 @@ export default function WebResearchPanel({ origin, destination, travelDate }: { 
         </div>
         {activeSection && <article className="mt-3 overflow-hidden rounded-xl border border-[#123a35]/10 bg-white">
           <div className="flex items-center gap-2 border-b border-[#123a35]/8 px-3.5 py-3">
-            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#edf3ec] text-[#315b50]"><MapPin className="h-4 w-4" /></span>
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#edf3ec] text-[#315b50]"><ActiveSectionIcon className="h-4 w-4" /></span>
             <h4 className="min-w-0 flex-1 text-sm font-bold leading-5 text-[#123a35]">{activeSection.title}</h4>
           </div>
           <div className="p-3.5">
