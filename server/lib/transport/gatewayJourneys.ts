@@ -49,7 +49,7 @@ type GatewaySearchResult = {
   caveat: string;
 };
 
-export function buildGatewayServiceGraph(result?: ProviderResult<NormalizedServiceLeg>) {
+export function buildGatewayServiceGraph(result?: ProviderResult<NormalizedServiceLeg>, now = Date.now()) {
   if (!result || result.status !== "results" || result.items.length === 0) {
     return { serviceOptions: [] as JourneyOption[], serviceGraphDiagnostics: { invalid: 0, impossibleConnection: 0, unsupportedConnection: 0 } };
   }
@@ -80,6 +80,7 @@ export function buildGatewayServiceGraph(result?: ProviderResult<NormalizedServi
       destinationNode,
       maxLegs: 4,
       maxOptions: 20,
+      now,
     });
     serviceOptions.push(...built.graph.options);
     serviceGraphDiagnostics.invalid += built.graph.discarded.invalid;
