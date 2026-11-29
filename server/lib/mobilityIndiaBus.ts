@@ -3,6 +3,7 @@ import { discoverMobilityDatabaseBusCandidates, type BusFeedCandidate } from "./
 import { registerBusSearchProvider, type BusSearchInput } from "./busSearch.js";
 import { combineMobilityBusFeedResults } from "./mobilityBusResults.js";
 import { rankMobilityBusFeed } from "./mobilityFeedRanking.js";
+import { isValidGtfsServiceDate } from "./gtfsServiceDate.js";
 
 type Row = Record<string, string>;
 type Tables = { stops: Row[]; routes: Row[]; trips: Row[]; stopTimes: Row[]; calendars: Row[]; calendarDates: Row[]; agencies: Row[] };
@@ -105,7 +106,7 @@ function rank(feed: BusFeedCandidate, input: BusSearchInput): number {
   return rankMobilityBusFeed(feed, input.origin, input.destination);
 }
 async function search(input: BusSearchInput) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.travelDate) || Number.isNaN(Date.parse(input.travelDate))) throw new Error("INVALID_TRAVEL_DATE");
+  if (!isValidGtfsServiceDate(input.travelDate)) throw new Error("INVALID_TRAVEL_DATE");
   const feeds = await discoverMobilityDatabaseBusCandidates({ countryCode: "IN" });
   // Keep provider work bounded: sequential 12-second downloads across 20 feeds can
   // exceed serverless execution limits and turn a normal "no data" result into HTTP 500.
