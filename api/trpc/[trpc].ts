@@ -1,4 +1,4 @@
-import { searchWeb } from "../lib/webIntelligence.js";
+import { researchTrip } from "../lib/webIntelligence.js";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { buildRouteResearch, type InfrastructureEvidence, type TransportResearchMode } from "../../server/lib/transport/routeResearch.js";
 import { buildTravelIntelligence } from "../../server/lib/transport/travelIntelligence.js";
@@ -174,7 +174,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   try {
     const { input } = requestData(req);
     if (path === "web.research") {
-      const result = await searchWeb(input.query, input.maxResults);
+      const result = await researchTrip({ origin: input.origin, destination: input.destination, travelDate: input.travelDate });
       return send(req, res, 200, trpcData(result));
     }
     if (path === "location.search") {
