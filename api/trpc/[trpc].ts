@@ -483,10 +483,32 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     return send(req, res, 404, { error: { json: { message: "TRAVEL_PROCEDURE_NOT_FOUND" } } });
   } catch (error) {
     const message = error instanceof Error ? error.message : "TRAVEL_REQUEST_FAILED";
+    const clientInputErrors = new Set([
+      "REQUEST_INPUT_TOO_LARGE",
+      "INVALID_REQUEST_JSON",
+      "INVALID_REQUEST_INPUT",
+      "INVALID_PLACE_CATEGORY",
+      "INVALID_SEARCH_COORDINATES",
+      "INVALID_ROUTE_LABELS",
+      "INVALID_DISPLAY_CURRENCY",
+      "INVALID_RESEARCH_EVIDENCE",
+      "INVALID_GATEWAY_COORDINATES",
+      "INVALID_TRAVEL_DATE",
+      "INVALID_GATEWAY_RADIUS",
+      "INVALID_ROUTE_COORDINATES",
+      "INVALID_FLIGHT_LOCATIONS",
+      "INVALID_FLIGHT_DATE",
+      "FLIGHT_ORIGIN_EQUALS_DESTINATION",
+      "ROUTE_TOO_MANY_STOPS",
+      "INVALID_ROUTE_MODE",
+      "ROUTE_REQUIRES_TWO_STOPS",
+    ]);
+    const isUnsupportedFlightLocation = message.startsWith("FLIGHT_LOCATION_UNSUPPORTED:");
     const status = message === "LOCATION_NOT_FOUND" ? 404
-      : ["REQUEST_INPUT_TOO_LARGE", "INVALID_REQUEST_JSON", "INVALID_REQUEST_INPUT", "INVALID_PLACE_CATEGORY", "ROUTE_TOO_MANY_STOPS", "INVALID_ROUTE_MODE", "ROUTE_REQUIRES_TWO_STOPS", "INVALID_SEARCH_COORDINATES"].includes(message) ? 400
+      : clientInputErrors.has(message) || isUnsupportedFlightLocation ? 400
         : 502;
+    const code = status === 404 ? "NOT_FOUND" : status === 400 ? "BAD_REQUEST" : "BAD_GATEWAY";
     console.error("[TripsForge API failure]", { requestId, path, status, message });
-    return send(req, res, status, { error: { json: { message, code: status === 404 ? "NOT_FOUND" : "BAD_GATEWAY", data: { httpStatus: status, requestId } } } });
+    return send(req, res, status, { error: { json: { message, code, data: { httpStatus: status, requestId } } } });
   }
 }
