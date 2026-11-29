@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { railRouteStationCodesMatch } from "./railAvailability";
+import { railRouteStationCodesMatch, trainRunsOnDate } from "./railAvailability";
 
 describe("RailCore train operating days", () => {
   it("keeps a train when its operating day matches the selected date", () => {
