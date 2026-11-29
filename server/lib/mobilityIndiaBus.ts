@@ -1,6 +1,7 @@
 import { inflateRawSync } from "node:zlib";
 import { discoverMobilityDatabaseBusCandidates, type BusFeedCandidate } from "./mobilityCatalog.js";
 import { registerBusSearchProvider, type BusSearchInput } from "./busSearch.js";
+import { combineMobilityBusFeedResults } from "./mobilityBusResults.js";
 
 type Row = Record<string, string>;
 type Tables = { stops: Row[]; routes: Row[]; trips: Row[]; stopTimes: Row[]; calendars: Row[]; calendarDates: Row[]; agencies: Row[] };
@@ -135,8 +136,12 @@ async function search(input: BusSearchInput) {
     return unique.length ? { status: "offers_found" as const, provider: feed.provider || feed.name || "Mobility Database GTFS", retrievedAt: new Date().toISOString(), feed: feed.name, state: feed.subdivisionName, offers: unique, disclaimer: DISCLAIMER, sourceLicence: feed.licenseUrl || "Licence not supplied by catalog; verify before commercial use." } : null;
   };
   const settled = await Promise.allSettled(ordered.map(inspectFeed));
-  const match = settled.find((item): item is PromiseFulfilledResult<NonNullable<Awaited<ReturnType<typeof inspectFeed>>>> => item.status === "fulfilled" && item.value !== null);
-  if (match) return match.value;
+  const successful: NonNullable<Awaited<ReturnType<typeof inspectFeed>>>[] = [];
+  for (const item of settled) {
+    if (item.status === "fulfilled" && item.value) successful.push(item.value);
+  }
+  const combined = combineMobilityBusFeedResults(successful);
+  if (combined) return combined;
   const lastError = settled.find((item): item is PromiseRejectedResult => item.status === "rejected");
   return { status: "no_service_found" as const, provider: "Mobility Database India GTFS", retrievedAt: new Date().toISOString(), offers: [] as Offer[], message: ordered.length ? "No verified bus timetable matched these stops for the selected date in the available Indian GTFS feeds." : "No active public GTFS schedule feeds are currently listed for India.", disclaimer: DISCLAIMER, ...(lastError ? { diagnostic: lastError.reason instanceof Error ? lastError.reason.message : "GTFS_FEED_ERROR" } : {}) };
 }
