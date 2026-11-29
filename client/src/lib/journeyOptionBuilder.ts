@@ -4,16 +4,27 @@ type Research = {
   origin: string;
   destination: string;
   travelDate?: string;
+  retrievedAt?: string;
   road?: { status: string; durationMinutes?: number; provider: string } | null;
   trainAvailability?: { status: string; provider: string; trains?: Array<{ trainNumber: string; trainName: string; departureTime?: string; arrivalTime?: string; durationMinutes?: number }> };
 };
 type SearchData = {
   status?: string;
   provider?: string;
+  checkedAt?: string;
   originCode?: string;
   destinationCode?: string;
   offers?: Array<Record<string, unknown>>;
 };
+
+const FLIGHT_SNAPSHOT_TTL_MS = 5 * 60 * 1000;
+const ROAD_ESTIMATE_TTL_MS = 24 * 60 * 60 * 1000;
+
+function isFreshSnapshot(value: string | undefined, now: number, ttlMs: number): boolean {
+  if (!value || !/(?:Z|[+-]\d{2}:\d{2})$/i.test(value)) return false;
+  const timestamp = Date.parse(value);
+  return Number.isFinite(timestamp) && timestamp <= now && now - timestamp <= ttlMs;
+}
 
 const node = (value: string) => `city:${value.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
 // RailCore timetable clock values are local to Indian rail services (IST, UTC+05:30).
@@ -40,13 +51,16 @@ export function createJourneyOptions(input: {
   flights?: SearchData;
   buses?: SearchData;
   priority?: JourneyPriority;
+  now?: number;
 }) {
   const { research, flights, buses } = input;
+  const now = input.now ?? Date.now();
   const originNode = node(research.origin);
   const destinationNode = node(research.destination);
   const legs: JourneyCandidateLeg[] = [];
 
-  if (research.road?.status === "route_found" && Number.isFinite(research.road.durationMinutes)) {
+  if (research.road?.status === "route_found" && Number.isFinite(research.road.durationMinutes)
+    && isFreshSnapshot(research.retrievedAt, now, ROAD_ESTIMATE_TTL_MS)) {
     legs.push({
       id: "road-osrm-estimate",
       fromNode: originNode, toNode: destinationNode, mode: "car",
@@ -82,7 +96,7 @@ export function createJourneyOptions(input: {
     });
   }
 
-  if (flights?.status === "offers_found") {
+  if (flights?.status === "offers_found" && isFreshSnapshot(flights.checkedAt, now, FLIGHT_SNAPSHOT_TTL_MS)) {
     (flights.offers ?? []).forEach((offer, index) => {
       const amount = Number(offer.amount);
       const duration = Number(offer.totalDurationMinutes);

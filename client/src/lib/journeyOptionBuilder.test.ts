@@ -5,6 +5,7 @@ const research = {
   origin: "Jammu",
   destination: "Delhi",
   travelDate: "2026-12-01",
+  retrievedAt: new Date().toISOString(),
   road: { status: "route_found", durationMinutes: 720, provider: "OSRM" },
   trainAvailability: {
     status: "offers_found",
@@ -20,6 +21,7 @@ describe("createJourneyOptions", () => {
       flights: {
         status: "offers_found",
         provider: "SerpApi",
+        checkedAt: new Date().toISOString(),
         offers: [{ id: "flight-1", amount: "4500", currency: "INR", totalDurationMinutes: 95 }],
       },
     });
@@ -68,4 +70,28 @@ describe("createJourneyOptions", () => {
     expect(train?.departureAt).toBeUndefined();
     expect(train?.arrivalAt).toBeUndefined();
   });
+  it("excludes flight snapshots older than the five-minute application TTL", () => {
+    const now = Date.now();
+    const result = createJourneyOptions({
+      research: { ...research, retrievedAt: new Date(now).toISOString() },
+      flights: {
+        status: "offers_found",
+        provider: "SerpApi",
+        checkedAt: new Date(now - 6 * 60 * 1000).toISOString(),
+        offers: [{ id: "stale-flight", amount: "4500", currency: "INR", totalDurationMinutes: 95 }],
+      },
+      now,
+    });
+    expect(result.options.some(option => option.legs[0].mode === "flight")).toBe(false);
+  });
+
+  it("excludes road estimates older than the 24-hour network snapshot TTL", () => {
+    const now = Date.now();
+    const result = createJourneyOptions({
+      research: { ...research, retrievedAt: new Date(now - 25 * 60 * 60 * 1000).toISOString() },
+      now,
+    });
+    expect(result.options.some(option => option.legs[0].mode === "car")).toBe(false);
+  });
+
 });
