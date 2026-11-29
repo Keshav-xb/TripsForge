@@ -24,9 +24,9 @@ export function rankMobilityBusFeed(feed: MobilityFeedLocation, origin: string, 
     const city = placeParts[0];
     const region = placeParts.length > 1 ? placeParts[1] : "";
     let score = 0;
-    if (city && (municipality === city || municipality.includes(city) || city.includes(municipality))) score += 8;
+    if (city && municipality && (municipality === city || municipality.includes(city) || city.includes(municipality))) score += 8;
     else if (city && catalogueText.includes(city)) score += 4;
-    if (region && (subdivision === region || subdivision.includes(region) || region.includes(subdivision))) score += 5;
+    if (region && subdivision && (subdivision === region || subdivision.includes(region) || region.includes(subdivision))) score += 5;
     else if (region && catalogueText.includes(region)) score += 2;
     return score;
   };
