@@ -98,6 +98,14 @@ export function selectGateways(items: TransportGateway[], mode: TransportGateway
     .slice(0, 4);
 }
 
+/** Keep only gateway searches that returned actual provider service evidence.
+ * Failed and empty provider attempts remain in server diagnostics, never in
+ * traveller-facing itinerary candidates.
+ */
+export function filterActionableGatewayResults<T extends { status: string; services: unknown[]; serviceOptions: unknown[] }>(results: T[]): T[] {
+  return results.filter(result => result.status === "offers_found" && result.services.length > 0);
+}
+
 export async function searchGatewayJourneys(input: {
   origin: Point;
   destination: Point;
@@ -238,7 +246,12 @@ export async function searchGatewayJourneys(input: {
     originLabel: input.originLabel,
     destinationLabel: input.destinationLabel,
     searchedGatewayPairs: tasks.length,
-    candidates: results,
+    searchSummary: {
+      servicesFound: results.filter(item => item.status === "offers_found" && item.services.length > 0).length,
+      providerUnavailable: results.filter(item => item.status === "provider_unavailable").length,
+      noServiceReturned: results.filter(item => item.status === "no_service_found").length,
+    },
+    candidates: filterActionableGatewayResults(results),
     limitations: [
       "Up to four mapped gateways per mode are selected at each endpoint, then at most three gateway pairs per mode are queried in this beta.",
       "Mapped infrastructure is not proof of a scheduled service; only provider-returned services are listed.",

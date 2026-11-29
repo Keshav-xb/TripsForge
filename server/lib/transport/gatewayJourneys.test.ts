@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filterGatewaysToCountry, isCrossCountryRoute, isFlightDepartureOnDate, selectGateways } from "./gatewayJourneys";
+import { filterActionableGatewayResults, filterGatewaysToCountry, isCrossCountryRoute, isFlightDepartureOnDate, selectGateways } from "./gatewayJourneys";
 import type { TransportGateway } from "./gatewayDiscovery";
 
 const gateway = (id: string, mode: TransportGateway["mode"], distanceKm: number): TransportGateway => ({
@@ -80,5 +80,22 @@ describe("gateway country filtering", () => {
   it("does not apply a country filter when the endpoint country is unknown", () => {
     const items = [gateway("unknown", "flight", 1)];
     expect(filterGatewaysToCountry(items).map(item => item.id)).toEqual(["unknown"]);
+  });
+});
+
+describe("traveller-facing gateway results", () => {
+  it("hides provider failures and empty searches while retaining actual services", () => {
+    const results = [
+      { status: "provider_unavailable", services: [], serviceOptions: [], id: "failed" },
+      { status: "no_service_found", services: [], serviceOptions: [], id: "empty" },
+      { status: "offers_found", services: [{ trainNumber: "123" }], serviceOptions: [], id: "service" },
+    ];
+    expect(filterActionableGatewayResults(results).map(result => result.id)).toEqual(["service"]);
+  });
+
+  it("does not expose an offers status without service evidence", () => {
+    expect(filterActionableGatewayResults([
+      { status: "offers_found", services: [], serviceOptions: [{ id: "unvalidated" }], id: "no-service-data" },
+    ])).toEqual([]);
   });
 });
