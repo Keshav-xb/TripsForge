@@ -30,7 +30,7 @@ describe("buildTravelIntelligence", () => {
     expect(report.findings.find(item => item.mode === "train")?.level).toBe("unknown");
     expect(report.findings.find(item => item.mode === "train")?.headline).toContain("Train timetable lookup unavailable");
     expect(report.findings.every(item => item.verifiedService === false)).toBe(true);
-    expect(report.summary).toContain("Provider-returned options still require final operator confirmation");
+    expect(report.summary).toContain("No date-specific scheduled service was confirmed by the connected timetable providers.");
   });
 
   it("uses flight and bus provider results in the shared multimodal assessment", () => {
