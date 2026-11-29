@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { ExternalLink, Globe2, Search } from "lucide-react";
+import { buildTravelResearchQuery, type TravelResearchFocus } from "../lib/travelResearchQuery";
 
 type ResearchSource = {
   title: string;
@@ -25,7 +26,8 @@ function safeSourceUrl(value: string) {
 }
 
 export default function WebResearchPanel({ origin, destination, travelDate }: { origin: string; destination: string; travelDate: string }) {
-  const suggestedQuery = useMemo(() => [origin, destination].filter(Boolean).join(" to ") + (travelDate ? ` ${travelDate}` : "") + " travel planning advice, route context, highlights and travel conditions", [origin, destination, travelDate]);
+  const [focus, setFocus] = useState<TravelResearchFocus>("route");
+  const suggestedQuery = useMemo(() => buildTravelResearchQuery({ origin, destination, travelDate, focus, customQuestion: "What practical, source-backed information should I know for this trip?" }), [origin, destination, travelDate, focus]);
   const [query, setQuery] = useState(suggestedQuery);
   const [response, setResponse] = useState<ResearchResponse | null>(null);
   const [loading, setLoading] = useState(false);
@@ -68,8 +70,20 @@ export default function WebResearchPanel({ origin, destination, travelDate }: { 
       <div className="min-w-0 flex-1">
         <p className="text-[10px] font-black uppercase tracking-[.15em] text-[#e6651b]">TripsForge intelligence</p>
         <h3 id="web-research-heading" className="mt-1 font-display text-xl">Build a travel brief</h3>
-        <p className="mt-1 text-xs leading-5 text-[#71857e]">TripsForge summarizes useful context for your trip. Source websites are supporting evidence, not the itinerary itself.</p>
+        <p className="mt-1 text-xs leading-5 text-[#71857e]">Get a route-specific planning brief, not a pile of webpages. Choose one research focus; sources stay tucked away for verification.</p>
       </div>
+    </div>
+    <div className="mt-4">
+      <p className="text-[11px] font-bold text-[#45645b]">Research focus</p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {([
+          ["route", "Route & conditions"],
+          ["essentials", "Travel essentials"],
+          ["highlights", "Places to explore"],
+          ["custom", "Ask a question"],
+        ] as const).map(([value, label]) => <button key={value} type="button" aria-pressed={focus === value} onClick={() => setFocus(value)} className={`min-h-9 rounded-full border px-3 text-[11px] font-semibold transition-colors ${focus === value ? "border-[#123a35] bg-[#123a35] text-white" : "border-[#123a35]/15 bg-white text-[#45645b] hover:bg-[#e8eee6]"}`}>{label}</button>)}
+      </div>
+      <p className="mt-2 text-[10px] leading-4 text-[#87958f]">Each brief makes one focused web research request. Edit the question below to narrow it further.</p>
     </div>
     <form className="mt-4 flex flex-col gap-2 sm:flex-row" onSubmit={event => { event.preventDefault(); void search(); }}>
       <label className="sr-only" htmlFor="trip-web-research-query">Trip research question</label>
