@@ -6,7 +6,7 @@ export type MobilityFeedLocation = {
 };
 
 function normalize(value: string): string {
-  return value.toLocaleLowerCase("en").normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+  return value.toLocaleLowerCase("en").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
 }
 
 function parts(label: string): string[] {
