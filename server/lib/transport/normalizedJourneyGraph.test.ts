@@ -95,6 +95,29 @@ describe("buildNormalizedJourneyGraph", () => {
     expect(result.graph.options).toHaveLength(0);
   });
 
+  it("excludes live offers without provider expiry from current journey options", () => {
+    const offer = leg({
+      id: "unexpired-offer-missing-expiry",
+      mode: "flight",
+      evidence: "live_offer",
+      validUntil: undefined,
+    });
+    const result = buildNormalizedJourneyGraph({
+      providerResults: [{
+        provider: "Flight supplier",
+        retrievedAt: fresh,
+        evidence: "live_offer",
+        status: "results",
+        items: [offer],
+      }],
+      originNode: "rail:station:A",
+      destinationNode: "rail:station:B",
+      now,
+    });
+    expect(result.graph.options).toHaveLength(0);
+    expect(result.excluded.stale).toBe(1);
+  });
+
   it("rejects malformed normalized legs before they enter the graph", () => {
     const malformed = leg({ price: 100, currency: "not-a-currency" });
 

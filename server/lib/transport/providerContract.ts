@@ -141,9 +141,15 @@ export function validateNormalizedLeg(leg: NormalizedServiceLeg): LegValidation 
 }
 
 /** A stale leg can be retained for explanation, but must not be treated as a current offer. */
-export function isLegFresh(leg: Pick<NormalizedServiceLeg, "retrievedAt" | "validUntil">, now = Date.now()): boolean {
+export function isLegFresh(
+  leg: Pick<NormalizedServiceLeg, "retrievedAt" | "validUntil"> & Partial<Pick<NormalizedServiceLeg, "evidence">>,
+  now = Date.now(),
+): boolean {
   const retrieved = parseOffsetTimestamp(leg.retrievedAt);
   if (retrieved === undefined || retrieved > now) return false;
+  // A live offer is price/inventory evidence. Without an explicit provider
+  // expiry, it cannot safely be treated as current beyond this lookup.
+  if (leg.evidence === "live_offer" && leg.validUntil === undefined) return false;
   if (leg.validUntil === undefined) return true;
   const validUntil = parseOffsetTimestamp(leg.validUntil);
   return validUntil !== undefined && validUntil > now;
