@@ -2,6 +2,7 @@ import { inflateRawSync } from "node:zlib";
 import { discoverMobilityDatabaseBusCandidates, type BusFeedCandidate } from "./mobilityCatalog.js";
 import { registerBusSearchProvider, type BusSearchInput } from "./busSearch.js";
 import { combineMobilityBusFeedResults } from "./mobilityBusResults.js";
+import { rankMobilityBusFeed } from "./mobilityFeedRanking.js";
 
 type Row = Record<string, string>;
 type Tables = { stops: Row[]; routes: Row[]; trips: Row[]; stopTimes: Row[]; calendars: Row[]; calendarDates: Row[]; agencies: Row[] };
@@ -101,16 +102,14 @@ function runs(service: string, date: string, t: Tables): boolean {
   return cal[["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"][day]] === "1";
 }
 function rank(feed: BusFeedCandidate, input: BusSearchInput): number {
-  const text = norm([feed.name, feed.provider, feed.subdivisionName, feed.municipality].join(" "));
-  const from = norm(input.origin), to = norm(input.destination);
-  return [from, to].reduce((score, q) => score + (q && text.includes(q) ? 3 : 0), 0);
+  return rankMobilityBusFeed(feed, input.origin, input.destination);
 }
 async function search(input: BusSearchInput) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input.travelDate) || Number.isNaN(Date.parse(input.travelDate))) throw new Error("INVALID_TRAVEL_DATE");
   const feeds = await discoverMobilityDatabaseBusCandidates({ countryCode: "IN" });
   // Keep provider work bounded: sequential 12-second downloads across 20 feeds can
   // exceed serverless execution limits and turn a normal "no data" result into HTTP 500.
-  const ordered = [...feeds].sort((a, b) => rank(b, input) - rank(a, input)).slice(0, 4);
+  const ordered = feeds.map(feed => ({ feed, score: rank(feed, input) })).filter(item => item.score > 0).sort((a, b) => b.score - a.score).slice(0, 4).map(item => item.feed);
   const inspectFeed = async (feed: BusFeedCandidate) => {
     const t = await load(feed);
     const from = matchStop(t.stops, input.origin), to = matchStop(t.stops, input.destination);
@@ -143,6 +142,6 @@ async function search(input: BusSearchInput) {
   const combined = combineMobilityBusFeedResults(successful);
   if (combined) return combined;
   const lastError = settled.find((item): item is PromiseRejectedResult => item.status === "rejected");
-  return { status: "no_service_found" as const, provider: "Mobility Database India GTFS", retrievedAt: new Date().toISOString(), offers: [] as Offer[], message: ordered.length ? "No verified bus timetable matched these stops for the selected date in the available Indian GTFS feeds." : "No active public GTFS schedule feeds are currently listed for India.", disclaimer: DISCLAIMER, ...(lastError ? { diagnostic: lastError.reason instanceof Error ? lastError.reason.message : "GTFS_FEED_ERROR" } : {}) };
+  return { status: "no_service_found" as const, provider: "Mobility Database India GTFS", retrievedAt: new Date().toISOString(), offers: [] as Offer[], message: ordered.length ? "No verified bus timetable matched these stops for the selected date in the geographically relevant Indian GTFS feeds." : "No active Indian GTFS feed could be matched to the selected route using the catalogue location metadata. This does not prove that bus service is absent.", disclaimer: DISCLAIMER, ...(lastError ? { diagnostic: lastError.reason instanceof Error ? lastError.reason.message : "GTFS_FEED_ERROR" } : {}) };
 }
 registerBusSearchProvider({ id: "mobility-database-india-gtfs", priority: 10, search });
