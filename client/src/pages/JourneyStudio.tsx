@@ -257,11 +257,14 @@ export default function JourneyStudio() {
           const found = data.status === "offers_found" && offers.length > 0;
           const first = offers[0] as Record<string, unknown> | undefined;
           const sample = first ? ` First departure: ${String(first.departureTime ?? "time not supplied")} from ${String(first.fromStop ?? "origin stop")}.` : "";
+          const providerStatus = String(data.status ?? "");
+          const notConfigured = providerStatus === "provider_not_configured";
+          const providerFailed = ["provider_error", "feed_not_available", "lookup_unavailable"].includes(providerStatus);
           return {
             mode,
-            status: found ? "available" : "no_published_timetable",
-            headline: found ? `${offers.length} public bus trips available` : "No matching public timetable",
-            detail: found ? `Published public timetable results, not private coach inventory.${sample}` : String(data.message ?? "No matching published public timetable. This does not mean buses do not operate on this route."),
+            status: found ? "available" : notConfigured ? "not_configured" : providerFailed ? "unavailable" : "no_published_timetable",
+            headline: found ? `${offers.length} public bus trips available` : notConfigured ? "Bus search not configured" : providerFailed ? "Bus provider unavailable" : "No matching public timetable",
+            detail: found ? `Published public timetable results, not private coach inventory.${sample}` : String(data.message ?? (notConfigured ? "A bus timetable provider is not configured." : providerFailed ? "The bus provider could not complete this lookup. This does not prove buses do not operate." : "No matching published public timetable. This does not mean buses do not operate on this route.")),
             data
           };
         } catch {
@@ -287,7 +290,20 @@ export default function JourneyStudio() {
             ? { mode: "Trains", status: "unavailable", headline: "Train provider unavailable", detail: safeResearch.trainAvailability.message ?? "The timetable provider could not verify this route. This does not mean trains are unavailable." }
             : { mode: "Trains", status: "no_verified_options", headline: "No matching timetable returned", detail: safeResearch.trainAvailability.message ?? "No matching train timetable was returned for this route and date. This does not prove that no train service exists." };
       setModeComparison([roadMode, busMode, flightMode, trainMode]);
-      const intelligenceResponse = await fetch(`/api/trpc/route.intelligence?input=${encodeURIComponent(JSON.stringify({ json: { research: safeResearch } }))}`);
+      const toProviderEvidence = (modeResult: any, providerName: string) => {
+        const rawStatus = String(modeResult.data?.status ?? "");
+        const status = modeResult.status === "available" ? "offers_found"
+          : modeResult.status === "not_configured" || rawStatus === "provider_not_configured" ? "provider_not_configured"
+          : rawStatus === "no_offers" || rawStatus === "no_service_found" || modeResult.status === "no_published_timetable" ? "no_service_found"
+          : "lookup_unavailable";
+        const offers = Array.isArray(modeResult.data?.offers) ? modeResult.data.offers : [];
+        return { status, provider: String(modeResult.data?.provider ?? providerName), count: offers.length, message: String(modeResult.detail ?? "") };
+      };
+      const providerEvidence = {
+        flight: toProviderEvidence(flightMode, "Flight provider"),
+        bus: toProviderEvidence(busMode, "Bus timetable provider"),
+      };
+      const intelligenceResponse = await fetch(`/api/trpc/route.intelligence?input=${encodeURIComponent(JSON.stringify({ json: { research: { ...safeResearch, providerEvidence } } }))}`);
       const intelligenceText = await intelligenceResponse.text();
       if (!intelligenceResponse.ok) throw new Error("The evidence summary could not be generated.");
       const intelligencePayload = JSON.parse(intelligenceText) as { result?: { data?: { json?: typeof intelligenceReport } } };
