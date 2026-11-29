@@ -6,6 +6,8 @@ type Row = Record<string, string>;
 type Tables = { stops: Row[]; routes: Row[]; trips: Row[]; stopTimes: Row[]; calendars: Row[]; calendarDates: Row[]; agencies: Row[] };
 type Offer = { route: string; headsign: string; departureTime: string; arrivalTime: string; intermediateStops: number; fromStop: string; toStop: string; feedId: string; fromStopId: string; toStopId: string; serviceDate: string; fromTimezone?: string; toTimezone?: string };
 const cache = new Map<string, { expiresAt: number; tables: Tables }>();
+const inFlight = new Map<string, Promise<Tables>>();
+const MAX_CACHED_FEEDS = 4;
 const TTL = 30 * 60_000;
 const DISCLAIMER = "Published GTFS public-transport schedule only. This is not private bus inventory and does not provide fares, seat availability, live tracking or ticket booking. Verify service with the operator before travel.";
 
@@ -50,9 +52,7 @@ function unzip(buffer: Buffer): Map<string, string> {
   }
   return files;
 }
-async function load(feed: BusFeedCandidate): Promise<Tables> {
-  const old = cache.get(feed.id);
-  if (old && old.expiresAt > Date.now()) return old.tables;
+async function loadFresh(feed: BusFeedCandidate): Promise<Tables> {
   if (feed.authenticationType !== "0" && feed.authenticationType !== "") throw new Error("GTFS_FEED_AUTH_REQUIRED");
   const response = await fetch(feed.latestUrl, { signal: AbortSignal.timeout(5000), headers: { "User-Agent": "TripsForge/1.0 (India GTFS discovery)" } });
   if (!response.ok) throw new Error(`GTFS_FEED_HTTP_${response.status}`);
@@ -62,8 +62,24 @@ async function load(feed: BusFeedCandidate): Promise<Tables> {
   const tables = { stops: rows("stops.txt"), routes: rows("routes.txt"), trips: rows("trips.txt"), stopTimes: rows("stop_times.txt"), calendars: rows("calendar.txt"), calendarDates: rows("calendar_dates.txt"), agencies: rows("agency.txt") };
   if (!tables.stops.length || !tables.routes.length || !tables.trips.length || !tables.stopTimes.length) throw new Error("GTFS_REQUIRED_TABLES_MISSING");
   if (!tables.routes.some(route => route.route_type === "3")) throw new Error("GTFS_FEED_HAS_NO_BUS_ROUTES");
+  cache.delete(feed.id);
   cache.set(feed.id, { tables, expiresAt: Date.now() + TTL });
+  while (cache.size > MAX_CACHED_FEEDS) cache.delete(cache.keys().next().value!);
   return tables;
+}
+async function load(feed: BusFeedCandidate): Promise<Tables> {
+  const cached = cache.get(feed.id);
+  if (cached && cached.expiresAt > Date.now()) {
+    cache.delete(feed.id);
+    cache.set(feed.id, cached);
+    return cached.tables;
+  }
+  const pending = inFlight.get(feed.id);
+  if (pending) return pending;
+  const task = loadFresh(feed);
+  inFlight.set(feed.id, task);
+  try { return await task; }
+  finally { if (inFlight.get(feed.id) === task) inFlight.delete(feed.id); }
 }
 const norm = (s: string) => s.toLocaleLowerCase("en").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
 function matchStop(stops: Row[], query: string): Row | undefined {
