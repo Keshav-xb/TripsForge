@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { distanceKm, normalizeGatewaySearchRadius, normalizeGateways } from "./gatewayDiscovery";
+import { describe, expect, it, vi } from "vitest";
+import { discoverGateways, distanceKm, normalizeGatewaySearchRadius, normalizeGateways } from "./gatewayDiscovery";
 
 describe("transport gateway discovery", () => {
   it("validates and bounds the gateway search radius", () => {
@@ -9,6 +9,29 @@ describe("transport gateway discovery", () => {
     expect(normalizeGatewaySearchRadius(-1)).toBeUndefined();
     expect(normalizeGatewaySearchRadius(Number.NaN)).toBeUndefined();
     expect(normalizeGatewaySearchRadius(Number.POSITIVE_INFINITY)).toBeUndefined();
+  });
+
+  it("skips external requests for invalid coordinates or radius", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      const invalidCoordinates = await discoverGateways({
+        origin: { lat: 91, lng: 0 },
+        destination: { lat: 0, lng: 0 },
+      });
+      const invalidRadius = await discoverGateways({
+        origin: { lat: 0, lng: 0 },
+        destination: { lat: 1, lng: 1 },
+        radiusKm: Number.NaN,
+      });
+      expect(invalidCoordinates.origin).toEqual([]);
+      expect(invalidCoordinates.destination).toEqual([]);
+      expect(invalidRadius.origin).toEqual([]);
+      expect(invalidRadius.destination).toEqual([]);
+      expect(fetchMock).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("calculates geographic distance in kilometres", () => {
