@@ -44,7 +44,7 @@ export function railRouteStationCodesMatch(
 const baseUrl = "https://ir.railcore.tech/v1";
 const disclaimer = "Read-only timetable information from an independent third-party provider. Confirm current timings and seat availability with the railway before travel.";
 
-const WEEKDAY_INDEX: Record<string, number> = {
+const WEEKDAY_INDEX: Partial<Record<string, number>> = {
   SUN: 0, SUNDAY: 0, MON: 1, MONDAY: 1, TUE: 2, TUESDAY: 2, WED: 3, WEDNESDAY: 3,
   THU: 4, THURSDAY: 4, FRI: 5, FRIDAY: 5, SAT: 6, SATURDAY: 6,
 };
