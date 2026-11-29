@@ -87,7 +87,7 @@ export function createJourneyOptions(input: {
   if (buses?.status === "offers_found") {
     (buses.offers ?? []).forEach((offer, index) => {
       legs.push({
-        id: `bus-${String(offer.route ?? "route")}-${String(offer.departureTime ?? index)}`,
+        id: `bus-${String(offer.feedId ?? "feed")}-${String(offer.route ?? "route")}-${String(offer.departureTime ?? index)}`,
         fromNode: originNode, toNode: destinationNode, mode: "bus",
         fromLabel: String(offer.fromStop ?? research.origin),
         toLabel: String(offer.toStop ?? research.destination),
