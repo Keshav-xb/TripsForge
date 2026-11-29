@@ -23,4 +23,9 @@ describe("rankMobilityBusFeed", () => {
     expect(rankMobilityBusFeed(feed, "Jammu, Jammu and Kashmir, India", "Srinagar, Jammu and Kashmir, India")).toBe(0);
   });
 
+  it("normalizes diacritics in feed location names", () => {
+    const feed = { name: "Jammu bus", provider: "Transit", municipality: "Jammú", subdivisionName: "Jammu and Kashmir" };
+    expect(rankMobilityBusFeed(feed, "Jammu, Jammu and Kashmir, India", "Srinagar, Jammu and Kashmir, India")).toBeGreaterThan(0);
+  });
+
 });
