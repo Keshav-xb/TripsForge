@@ -55,4 +55,30 @@ describe("TripsForge API request guardrails", () => {
     expect(response.status).toBe(400);
     expect(response.body.error.json.message).toBe("INVALID_ROUTE_MODE");
   });
+
+  it("returns a client error for an impossible travel date", async () => {
+    const input = encoded({
+      origin: { lat: 32.7, lng: 74.8 },
+      destination: { lat: 31.1, lng: 77.1 },
+      originLabel: "Jammu",
+      destinationLabel: "Manali",
+      travelDate: "2026-02-30",
+    });
+    const response = await invoke("GET", `/api/trpc/route.gatewayJourneys?input=${input}`);
+    expect(response.status).toBe(400);
+    expect(response.body.error.json.message).toBe("INVALID_TRAVEL_DATE");
+    expect(response.body.error.json.code).toBe("BAD_REQUEST");
+  });
+
+  it("returns a client error for an invalid gateway search radius", async () => {
+    const input = encoded({
+      origin: { lat: 32.7, lng: 74.8 },
+      destination: { lat: 31.1, lng: 77.1 },
+      radiusKm: 10,
+    });
+    const response = await invoke("GET", `/api/trpc/route.gateways?input=${input}`);
+    expect(response.status).toBe(400);
+    expect(response.body.error.json.message).toBe("INVALID_GATEWAY_RADIUS");
+    expect(response.body.error.json.code).toBe("BAD_REQUEST");
+  });
 });
