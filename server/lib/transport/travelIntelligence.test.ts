@@ -33,7 +33,7 @@ describe("buildTravelIntelligence", () => {
     expect(report.summary).toContain("Provider-returned options still require final operator confirmation");
   });
 
-  it("uses flight and bus provider results in the shared multimodal assessment",
+  it("uses flight and bus provider results in the shared multimodal assessment", () => {
     const report = buildTravelIntelligence({
       ...base,
       providerEvidence: {
