@@ -180,7 +180,8 @@ export function buildTravelIntelligence(
     "Transfer requirements, terminal changes and connection feasibility across modes.",
     ...(!hasRoadEvidence ? ["A confirmed road-network route and current road conditions."] : []),
     ...(!hasMapEvidence ? ["Reliable mapped transport-infrastructure observations for the endpoints."] : []),
-    ...(["flight", "bus"] as const).filter(mode => !providerEvidence[mode]).map(mode => "Date-specific " + modeLabels[mode].toLowerCase() + " evidence from a connected provider."),
+    ...(["flight", "bus"] as const).filter(mode => providerEvidence[mode]?.status !== "offers_found").map(mode => "Date-specific " + modeLabels[mode].toLowerCase() + " service and availability were not confirmed by a provider."),
+    ...(train?.status !== "offers_found" ? ["Date-specific train timetable evidence was not confirmed by a provider."] : []),
   ];
 
   const positive = findings.filter(item => item.level === "positive").map(item => modeLabels[item.mode].toLowerCase());
