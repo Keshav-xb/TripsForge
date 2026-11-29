@@ -30,7 +30,24 @@ describe("buildTravelIntelligence", () => {
     expect(report.findings.find(item => item.mode === "train")?.level).toBe("unknown");
     expect(report.findings.find(item => item.mode === "train")?.headline).toContain("Train timetable lookup unavailable");
     expect(report.findings.every(item => item.verifiedService === false)).toBe(true);
-    expect(report.summary).toContain("No train timetable options were confirmed");
+    expect(report.summary).toContain("No date-specific scheduled service was confirmed by the connected timetable providers.");
+  });
+
+  it("uses flight and bus provider results in the shared multimodal assessment", () => {
+    const report = buildTravelIntelligence({
+      ...base,
+      providerEvidence: {
+        flight: { status: "offers_found", provider: "Flight API", count: 3, message: "Supplier offers returned." },
+        bus: { status: "provider_not_configured", provider: "Bus partner", message: "Credentials are not configured." },
+      },
+    });
+    const flight = report.findings.find(item => item.mode === "flight")!;
+    const bus = report.findings.find(item => item.mode === "bus")!;
+    expect(flight.headline).toContain("3 flight options");
+    expect(flight.details.join(" ")).toContain("Flight API");
+    expect(bus.headline).toContain("Bus search is not configured");
+    expect(report.summary).toContain("flight");
+    expect(report.summary).not.toContain("No train timetable options were confirmed");
   });
 
   it("keeps provider timeouts unknown, not unavailable", () => {
@@ -42,7 +59,7 @@ describe("buildTravelIntelligence", () => {
 
   it("always states the evidence gaps and anti-hallucination rules", () => {
     const report = buildTravelIntelligence(base);
-    expect(report.missingEvidence).toContain("Live departure confirmation, fares and seat availability from the railway operator.");
+    expect(report.missingEvidence).toContain("Final operator confirmation, current fares and availability for selected services.");
     expect(report.safetyRules.join(" ")).toContain("Never generate a fare");
   });
 });
