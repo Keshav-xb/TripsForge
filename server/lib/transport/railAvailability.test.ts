@@ -1,5 +1,30 @@
 import { describe, expect, it } from "vitest";
-import { railRouteStationCodesMatch } from "./railAvailability";
+import { railRouteStationCodesMatch, trainRunsOnDate } from "./railAvailability";
+
+describe("RailCore train operating days", () => {
+  it("keeps a train when its operating day matches the selected date", () => {
+    expect(trainRunsOnDate(["Monday", "Wednesday", "Friday"], "2026-11-30")).toBe(true);
+  });
+
+  it("rejects a train when its known operating days exclude the date", () => {
+    expect(trainRunsOnDate(["Tuesday", "Thursday"], "2026-11-30")).toBe(false);
+  });
+
+  it("supports common three-letter weekday values and daily schedules", () => {
+    expect(trainRunsOnDate(["MON", "WED", "FRI"], "2026-11-30")).toBe(true);
+    expect(trainRunsOnDate(["Daily"], "2026-11-30")).toBe(true);
+  });
+
+  it("does not guess when operating-day metadata is absent or unknown", () => {
+    expect(trainRunsOnDate([], "2026-11-30")).toBeUndefined();
+    expect(trainRunsOnDate(undefined, "2026-11-30")).toBeUndefined();
+    expect(trainRunsOnDate(["weekday service"], "2026-11-30")).toBeUndefined();
+  });
+
+  it("returns unknown for an invalid date", () => {
+    expect(trainRunsOnDate(["Monday"], "2026-02-30")).toBeUndefined();
+  });
+});
 
 describe("RailCore route endpoint identity", () => {
   it("accepts the exact provider-returned station pair", () => {
