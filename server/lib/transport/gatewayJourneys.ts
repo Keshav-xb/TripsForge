@@ -49,15 +49,44 @@ type GatewaySearchResult = {
   caveat: string;
 };
 
-function buildGatewayServiceGraph(result?: ProviderResult<NormalizedServiceLeg>) {
-  if (!result || result.status !== "results" || result.items.length === 0) return { serviceOptions: [] as JourneyOption[] };
-  const first = result.items[0];
-  const firstOffer = result.items.filter(item => item.sourceReference === first.sourceReference);
-  const originNode = firstOffer[0]?.fromNodeId;
-  const destinationNode = firstOffer[firstOffer.length - 1]?.toNodeId;
-  if (!originNode || !destinationNode || originNode === destinationNode) return { serviceOptions: [] as JourneyOption[] };
-  const built = buildNormalizedJourneyGraph({ providerResults: [result], originNode, destinationNode, maxLegs: 4, maxOptions: 20 });
-  return { serviceOptions: built.graph.options, serviceGraphDiagnostics: built.graph.discarded };
+export function buildGatewayServiceGraph(result?: ProviderResult<NormalizedServiceLeg>) {
+  if (!result || result.status !== "results" || result.items.length === 0) {
+    return { serviceOptions: [] as JourneyOption[], serviceGraphDiagnostics: { invalid: 0, impossibleConnection: 0, unsupportedConnection: 0 } };
+  }
+
+  // Each live flight offer has its own fare and itinerary identity. Build a graph
+  // per source reference so segments from separate offers can never be stitched
+  // into a synthetic journey, while preserving every distinct provider option.
+  const offerGroups = new Map<string, NormalizedServiceLeg[]>();
+  for (const item of result.items) {
+    const key = item.sourceReference?.trim() || item.id;
+    const group = offerGroups.get(key) ?? [];
+    group.push(item);
+    offerGroups.set(key, group);
+  }
+
+  const serviceOptions: JourneyOption[] = [];
+  const serviceGraphDiagnostics = { invalid: 0, impossibleConnection: 0, unsupportedConnection: 0 };
+  for (const items of offerGroups.values()) {
+    const originNode = items[0]?.fromNodeId;
+    const destinationNode = items[items.length - 1]?.toNodeId;
+    if (!originNode || !destinationNode || originNode === destinationNode) {
+      serviceGraphDiagnostics.invalid += items.length;
+      continue;
+    }
+    const built = buildNormalizedJourneyGraph({
+      providerResults: [{ ...result, status: "results", items }],
+      originNode,
+      destinationNode,
+      maxLegs: 4,
+      maxOptions: 20,
+    });
+    serviceOptions.push(...built.graph.options);
+    serviceGraphDiagnostics.invalid += built.graph.discarded.invalid;
+    serviceGraphDiagnostics.impossibleConnection += built.graph.discarded.impossibleConnection;
+    serviceGraphDiagnostics.unsupportedConnection += built.graph.discarded.unsupportedConnection;
+  }
+  return { serviceOptions: serviceOptions.slice(0, 20), serviceGraphDiagnostics };
 }
 
 async function withTimeout<T>(promise: Promise<T>, milliseconds: number): Promise<T> {
