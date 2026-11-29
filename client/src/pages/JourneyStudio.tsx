@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { calculateAllBudgetScenarios, type BudgetCategory, type BudgetCostItem, type BudgetQuantityRule } from "@/lib/tripBudget";
-import { createEmptyTransportLeg, getTransportLegTotal, validateTransportLegs, type TransportLeg, type TransportMode } from "@/lib/transportLegs";
+import { createEmptyTransportLeg, getTransportLegTotal, getTransportResearchDate, validateTransportLegs, type TransportLeg, type TransportMode } from "@/lib/transportLegs";
 import { useTrip } from "@/contexts/TripContext";
 import { defaultPlan, type Interest, type PlanInputs } from "@/lib/tripData";
 import { assessTripReadiness } from "@/lib/tripReadiness";
@@ -161,7 +161,7 @@ export default function JourneyStudio() {
         destination: draft.destination,
         originPoint: draft.startLocationPoint,
         destinationPoint: draft.destinationLocation,
-        travelDate: transportLegs.find(leg => leg.travelDate)?.travelDate || draft.startDate,
+        travelDate: getTransportResearchDate(transportLegs, draft.startDate),
       };
       const response = await fetch(`/api/trpc/route.research?input=${encodeURIComponent(JSON.stringify({ json: input }))}`);
       const responseText = await response.text();
@@ -313,7 +313,7 @@ export default function JourneyStudio() {
     const normalizedMode = mode.toLowerCase();
     const transportMode: TransportMode = normalizedMode === "flights" ? "flight" : normalizedMode === "trains" ? "train" : normalizedMode === "buses" ? "bus" : normalizedMode === "car" ? "car" : "unverified";
     if (transportMode === "unverified") return;
-    const travelDate = transportLegs.find(leg => leg.travelDate)?.travelDate || draft.startDate;
+    const travelDate = getTransportResearchDate(transportLegs, draft.startDate);
     setTransportLegs(legs => {
       const editable = legs.find(leg => leg.enabled && leg.mode === "unverified");
       if (editable) return legs.map(leg => leg.id === editable.id ? { ...leg, origin: draft.startLocation, destination: draft.destination, mode: transportMode, travelDate } : leg);
@@ -325,7 +325,7 @@ export default function JourneyStudio() {
     const originAccess = candidate?.access?.origin?.status === "route_found";
     const destinationAccess = candidate?.access?.destination?.status === "route_found";
     if (!originAccess || !destinationAccess || !Array.isArray(option?.legs) || option.legs.length === 0) return;
-    const date = draft.startDate;
+    const date = getTransportResearchDate(transportLegs, draft.startDate);
     const newLegs: TransportLeg[] = [
       { ...createEmptyTransportLeg(draft.startLocation, String(candidate.originGateway?.name ?? "Origin gateway")), mode: "car", travelDate: date, unitCost: 0 },
       ...option.legs.map((leg: any) => {
@@ -590,7 +590,7 @@ export default function JourneyStudio() {
                 </div>}
               </div>
             </div>
-            <WebResearchPanel origin={draft.startLocation} destination={draft.destination} travelDate={transportLegs.find(leg => leg.travelDate)?.travelDate || draft.startDate} />
+            <WebResearchPanel origin={draft.startLocation} destination={draft.destination} travelDate={getTransportResearchDate(transportLegs, draft.startDate)} />
             <div id="trip-budget" className="scroll-mt-6 rounded-2xl border border-[#123a35]/10 bg-[#f5f7f2] p-4 sm:p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div><h2 className="font-display text-2xl">Trip budget</h2><p className="mt-1 text-sm text-[#71857e]">Enter a cost per unit. Totals recalculate when prices, traveller counts, rooms or dates change.</p></div>
