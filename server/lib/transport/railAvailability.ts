@@ -16,7 +16,7 @@ export type RailSearchResult =
 
 type RailCoreEnvelope<T> = { success?: boolean; data?: T; error?: { code?: string; message?: string } };
 type StationSearchResponse = RailCoreEnvelope<{ results?: Array<{ station_code?: string; confidence?: number; is_major?: boolean }> }>;
-type TrainSearchResponse = RailCoreEnvelope<{ trains?: Array<{
+type TrainSearchResponse = RailCoreEnvelope<{ from_station_code?: string; to_station_code?: string; trains?: Array<{
   train_number?: string;
   train_name?: string;
   departure_time?: string;
@@ -25,6 +25,21 @@ type TrainSearchResponse = RailCoreEnvelope<{ trains?: Array<{
   classes?: string[];
   running_days?: string[];
 }> }>;
+
+
+/** Confirm the provider's returned route endpoints are the exact requested stations. */
+export function railRouteStationCodesMatch(
+  expectedOrigin: string,
+  expectedDestination: string,
+  actualOrigin?: string,
+  actualDestination?: string,
+): boolean {
+  const validCode = (value: string | undefined) => Boolean(value && /^[A-Z0-9]{2,5}$/.test(value.trim().toUpperCase()));
+  if (!validCode(expectedOrigin) || !validCode(expectedDestination)
+    || !validCode(actualOrigin) || !validCode(actualDestination)) return false;
+  return actualOrigin!.trim().toUpperCase() === expectedOrigin.trim().toUpperCase()
+    && actualDestination!.trim().toUpperCase() === expectedDestination.trim().toUpperCase();
+}
 
 const baseUrl = "https://ir.railcore.tech/v1";
 const disclaimer = "Read-only timetable information from an independent third-party provider. Confirm current timings and seat availability with the railway before travel.";
@@ -102,6 +117,16 @@ export async function searchIndianTrains(input: {
     const body = await response.json() as TrainSearchResponse;
     if (!body.success) {
       return { status: "lookup_unavailable", provider: "RailCore", trains: [], message: body.error?.message ?? "Train timetable response was not successful." };
+    }
+    // RailCore returns the station codes actually used for the route. Never
+    // attach its trains to requested node IDs unless both endpoints match.
+    if (!railRouteStationCodesMatch(fromCode, toCode, body.data?.from_station_code, body.data?.to_station_code)) {
+      return {
+        status: "lookup_unavailable",
+        provider: "RailCore",
+        trains: [],
+        message: "Rail timetable response did not confirm the exact requested station pair.",
+      };
     }
     const trains = (body.data?.trains ?? []).flatMap(train => {
       if (!train.train_number || !train.train_name) return [];
