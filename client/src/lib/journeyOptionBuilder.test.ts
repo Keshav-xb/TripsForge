@@ -94,4 +94,21 @@ describe("createJourneyOptions", () => {
     expect(result.options.some(option => option.legs[0].mode === "car")).toBe(false);
   });
 
+  it("keeps same-route bus offers from different GTFS feeds distinct", () => {
+    const result = createJourneyOptions({
+      research: { ...research, trainAvailability: { status: "no_service_found", provider: "RailCore", trains: [] }, road: null },
+      buses: {
+        status: "offers_found",
+        provider: "Mobility Database India GTFS",
+        offers: [
+          { feedId: "feed-a", route: "R1", departureTime: "08:00", fromStop: "Jammu", toStop: "Delhi" },
+          { feedId: "feed-b", route: "R1", departureTime: "08:00", fromStop: "Jammu", toStop: "Delhi" },
+        ],
+      },
+    });
+    const busOptions = result.options.filter(option => option.legs[0].mode === "bus");
+    expect(busOptions).toHaveLength(2);
+    expect(new Set(busOptions.map(option => option.legs[0].id)).size).toBe(2);
+  });
+
 });
