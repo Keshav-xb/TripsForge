@@ -41,3 +41,9 @@ export function validateTransportLegs(legs: TransportLeg[]): string[] {
     return errors;
   });
 }
+
+/** Select the date for route and gateway research from the first enabled dated segment. */
+export function getTransportResearchDate(legs: Array<Pick<TransportLeg, "travelDate" | "enabled">>, fallbackDate: string): string {
+  const selected = legs.find(leg => leg.enabled && leg.travelDate.trim())?.travelDate.trim();
+  return selected || fallbackDate;
+}
