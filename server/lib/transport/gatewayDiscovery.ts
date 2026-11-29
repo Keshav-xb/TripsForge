@@ -29,12 +29,22 @@ const PROVIDERS = [
   "https://overpass.nchc.org.tw/api/interpreter",
 ];
 
+function isValidCoordinates(lat: number, lng: number): boolean {
+  return Number.isFinite(lat) && Number.isFinite(lng)
+    && lat >= -90 && lat <= 90
+    && lng >= -180 && lng <= 180;
+}
+
 export function distanceKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
+  if (!isValidCoordinates(a.lat, a.lng) || !isValidCoordinates(b.lat, b.lng)) return Number.NaN;
   const radians = (degrees: number) => degrees * Math.PI / 180;
   const dLat = radians(b.lat - a.lat);
   const dLng = radians(b.lng - a.lng);
-  const value = Math.sin(dLat / 2) ** 2 +
+  // Floating-point rounding can push the haversine value slightly outside [0, 1],
+  // making sqrt(1 - value) NaN for antipodal or near-antipodal points.
+  const rawValue = Math.sin(dLat / 2) ** 2 +
     Math.cos(radians(a.lat)) * Math.cos(radians(b.lat)) * Math.sin(dLng / 2) ** 2;
+  const value = Math.min(1, Math.max(0, rawValue));
   return 6371 * 2 * Math.atan2(Math.sqrt(value), Math.sqrt(1 - value));
 }
 
@@ -51,11 +61,12 @@ export function normalizeGateways(
   center: { lat: number; lng: number },
   radiusKm: number,
 ): TransportGateway[] {
+  if (!isValidCoordinates(center.lat, center.lng) || !Number.isFinite(radiusKm) || radiusKm < 0) return [];
   const unique = new Map<string, TransportGateway>();
   for (const element of elements) {
     const point = element.center ?? (element.lat !== undefined && element.lon !== undefined
       ? { lat: element.lat, lon: element.lon } : undefined);
-    if (!point || !Number.isFinite(point.lat) || !Number.isFinite(point.lon)) continue;
+    if (!point || !isValidCoordinates(point.lat, point.lon)) continue;
     const tags = element.tags ?? {};
     const mode = classify(tags);
     if (!mode) continue;
