@@ -67,7 +67,7 @@ export function buildGatewayServiceGraph(result?: ProviderResult<NormalizedServi
 
   const serviceOptions: JourneyOption[] = [];
   const serviceGraphDiagnostics = { invalid: 0, impossibleConnection: 0, unsupportedConnection: 0 };
-  for (const items of offerGroups.values()) {
+  for (const items of Array.from(offerGroups.values())) {
     const originNode = items[0]?.fromNodeId;
     const destinationNode = items[items.length - 1]?.toNodeId;
     if (!originNode || !destinationNode || originNode === destinationNode) {
