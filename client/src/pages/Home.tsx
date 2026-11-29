@@ -7,7 +7,8 @@ import RouteMotif from "@/components/RouteMotif";
 import { formatInr } from "@/lib/tripData";
 import { SAMPLE_ROUTES, formatRouteBudget } from "@/lib/routeData";
 
-const preview = ["Coffee in Asakusa", "Senso-ji temple grounds", "Lunch near Ueno", "Shibuya at blue hour"];\nconst INTERNATIONAL_ROUTES = SAMPLE_ROUTES.filter((route) => route.country !== "India");
+const preview = ["Coffee in Asakusa", "Senso-ji temple grounds", "Lunch near Ueno", "Shibuya at blue hour"];
+const INTERNATIONAL_ROUTES = SAMPLE_ROUTES.filter((route) => route.country !== "India");
 const steps = [{ number: "01", title: "Tell us your intent", description: "A few thoughtful choices around place, pace, people and spending." }, { number: "02", title: "We shape the route", description: "TripsForge turns your priorities into a sequence that makes practical sense." }, { number: "03", title: "Make it yours", description: "Save moments, swap stops, lower the spend or slow the day down." }];
 const features = [{ icon: Compass, title: "Route intelligence", text: "A day that flows forward, not back and forth across the map." }, { icon: WalletCards, title: "Budget with context", text: "Know where the money goes before the journey does." }, { icon: Sparkles, title: "Flexible by design", text: "Refine one moment without undoing the whole plan." }];
 
