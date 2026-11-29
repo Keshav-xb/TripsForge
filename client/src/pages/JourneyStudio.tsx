@@ -15,6 +15,7 @@ import { useTrip } from "@/contexts/TripContext";
 import { defaultPlan, type Interest, type PlanInputs } from "@/lib/tripData";
 import { assessTripReadiness } from "@/lib/tripReadiness";
 import { createJourneyOptions } from "@/lib/journeyOptionBuilder";
+import { getRouteResearchCache, setRouteResearchCache } from "@/lib/routeResearchCache";
 import type { JourneyPriority } from "../../../server/lib/transport/journeyGraph";
 
 const interests: Interest[] = ["Nature", "Food", "History", "Adventure", "Shopping", "Nightlife", "Photography", "Culture", "Beaches", "Architecture", "Family"];
@@ -132,6 +133,15 @@ export default function JourneyStudio() {
     setIntelligenceReport(null);
     setResearchError("");
   }, [researchRouteKey]);
+  type ResearchSnapshot = {
+    routeResearch: NonNullable<typeof routeResearch>;
+    modeComparison: typeof modeComparison;
+    journeyOptions: typeof journeyOptions;
+    journeySources: typeof journeySources;
+    gatewayJourneyResearch: typeof gatewayJourneyResearch;
+    gatewayDiscovery: typeof gatewayDiscovery;
+    intelligenceReport: typeof intelligenceReport;
+  };
   const [intelligenceReport, setIntelligenceReport] = useState<{
     engine: string; summary: string; confidence: string;
     findings: Array<{ mode: string; level: string; headline: string; details: string[] }>;
@@ -143,25 +153,33 @@ export default function JourneyStudio() {
       return;
     }
     const activeRunId = ++researchRunId.current;
+    const researchDate = getTransportResearchDate(transportLegs, draft.startDate);
+    const researchCacheKey = JSON.stringify({
+      origin: draft.startLocation, destination: draft.destination,
+      originPoint: draft.startLocationPoint, destinationPoint: draft.destinationLocation,
+      travelDate: researchDate, adults: draft.adults, currency: draft.currency,
+    });
+    const cachedResearch = getRouteResearchCache<ResearchSnapshot>(researchCacheKey);
     let gatewayLookupStarted = false;
+    let gatewayCacheSnapshot: Pick<ResearchSnapshot, "gatewayJourneyResearch" | "gatewayDiscovery"> | undefined;
     setResearching(true);
     setResearchError("");
-    setRouteResearch(null);
-    setModeComparison([]);
-    setJourneyOptions(null);
-    setJourneySources(null);
-    setGatewayDiscovery(null);
-    setGatewayJourneyResearch(null);
-    setGatewayResearchState("searching");
+    setRouteResearch(cachedResearch?.routeResearch ?? null);
+    setModeComparison(cachedResearch?.modeComparison ?? []);
+    setJourneyOptions(cachedResearch?.journeyOptions ?? null);
+    setJourneySources(cachedResearch?.journeySources ?? null);
+    setGatewayDiscovery(cachedResearch?.gatewayDiscovery ?? null);
+    setGatewayJourneyResearch(cachedResearch?.gatewayJourneyResearch ?? null);
+    setGatewayResearchState(cachedResearch?.gatewayJourneyResearch ? "complete" : "searching");
     setGatewayResearchError("");
-    setIntelligenceReport(null);
+    setIntelligenceReport(cachedResearch?.intelligenceReport ?? null);
     try {
       const input = {
         origin: draft.startLocation,
         destination: draft.destination,
         originPoint: draft.startLocationPoint,
         destinationPoint: draft.destinationLocation,
-        travelDate: getTransportResearchDate(transportLegs, draft.startDate),
+        travelDate: researchDate,
       };
       const response = await fetch(`/api/trpc/route.research?input=${encodeURIComponent(JSON.stringify({ json: input }))}`);
       const responseText = await response.text();
@@ -219,14 +237,18 @@ export default function JourneyStudio() {
         })
         .then(data => {
           if (activeRunId !== researchRunId.current) return;
-          setGatewayJourneyResearch(data);
-          setGatewayDiscovery({
+          const discovery = {
             radiusKm: Number.isFinite(data.gatewayRadiusKm) ? data.gatewayRadiusKm : 300,
             origin: Array.isArray(data.gateways?.origin) ? data.gateways.origin : [],
             destination: Array.isArray(data.gateways?.destination) ? data.gateways.destination : [],
             limitations: Array.isArray(data.gateways?.limitations) ? data.gateways.limitations : [],
-          });
+          };
+          gatewayCacheSnapshot = { gatewayJourneyResearch: data, gatewayDiscovery: discovery };
+          setGatewayJourneyResearch(data);
+          setGatewayDiscovery(discovery);
           setGatewayResearchState("complete");
+          const existingCache = getRouteResearchCache<ResearchSnapshot>(researchCacheKey);
+          if (existingCache) setRouteResearchCache(researchCacheKey, { ...existingCache, ...gatewayCacheSnapshot });
         })
         .catch(error => {
           if (activeRunId !== researchRunId.current) return;
@@ -276,8 +298,10 @@ export default function JourneyStudio() {
         safeModeSearch("Buses", "buses.search", { origin: draft.startLocation, destination: draft.destination, travelDate: input.travelDate }),
       ]);
       if (activeRunId !== researchRunId.current) return;
-      setJourneySources({ flights: flightMode.data, buses: busMode.data });
-      setJourneyOptions(createJourneyOptions({ research: safeResearch, flights: flightMode.data, buses: busMode.data, priority: journeyPriority }));
+      const computedJourneySources = { flights: flightMode.data, buses: busMode.data };
+      const computedJourneyOptions = createJourneyOptions({ research: safeResearch, flights: flightMode.data, buses: busMode.data, priority: journeyPriority });
+      setJourneySources(computedJourneySources);
+      setJourneyOptions(computedJourneyOptions);
       const roadMode = safeResearch.road?.status === "route_found"
         ? { mode: "Car", status: "estimated", headline: `${safeResearch.road.distanceKm} km · ${Math.floor((safeResearch.road.durationMinutes ?? 0) / 60)}h ${(safeResearch.road.durationMinutes ?? 0) % 60}m`, detail: "Driving route estimate from OSRM. Time can change with traffic, weather, road conditions and stops." }
         : { mode: "Car", status: "unavailable", headline: "Road estimate unavailable", detail: "No reliable driving route was returned for these selected points." };
@@ -289,7 +313,8 @@ export default function JourneyStudio() {
           : safeResearch.trainAvailability.status === "lookup_unavailable"
             ? { mode: "Trains", status: "unavailable", headline: "Train provider unavailable", detail: safeResearch.trainAvailability.message ?? "The timetable provider could not verify this route. This does not mean trains are unavailable." }
             : { mode: "Trains", status: "no_verified_options", headline: "No matching timetable returned", detail: safeResearch.trainAvailability.message ?? "No matching train timetable was returned for this route and date. This does not prove that no train service exists." };
-      setModeComparison([roadMode, busMode, flightMode, trainMode]);
+      const computedModeComparison = [roadMode, busMode, flightMode, trainMode];
+      setModeComparison(computedModeComparison);
       const toProviderEvidence = (modeResult: any, providerName: string) => {
         const rawStatus = String(modeResult.data?.status ?? "");
         const status = modeResult.status === "available" ? "offers_found"
@@ -308,7 +333,18 @@ export default function JourneyStudio() {
       if (!intelligenceResponse.ok) throw new Error("The evidence summary could not be generated.");
       const intelligencePayload = JSON.parse(intelligenceText) as { result?: { data?: { json?: typeof intelligenceReport } } };
       const report = intelligencePayload.result?.data?.json;
-      if (activeRunId === researchRunId.current && report) setIntelligenceReport(report);
+      if (activeRunId === researchRunId.current && report) {
+        setIntelligenceReport(report);
+        setRouteResearchCache(researchCacheKey, {
+          routeResearch: safeResearch,
+          modeComparison: computedModeComparison,
+          journeyOptions: computedJourneyOptions,
+          journeySources: computedJourneySources,
+          gatewayJourneyResearch: gatewayCacheSnapshot?.gatewayJourneyResearch ?? cachedResearch?.gatewayJourneyResearch ?? null,
+          gatewayDiscovery: gatewayCacheSnapshot?.gatewayDiscovery ?? cachedResearch?.gatewayDiscovery ?? null,
+          intelligenceReport: report,
+        });
+      }
     } catch (error) {
       if (activeRunId === researchRunId.current) {
         const message = error instanceof Error ? error.message : "Route research failed. Please try again.";
@@ -526,6 +562,7 @@ export default function JourneyStudio() {
               <div className="mt-7 border-t border-[#123a35]/10 pt-6">
                 <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-[10px] font-black uppercase tracking-[.15em] text-[#e6651b]">Route intelligence</p><h3 className="mt-1 font-display text-xl">Research this route</h3><p className="mt-1 text-xs leading-5 text-[#71857e]">Research available road estimates, published train and bus services, and flight options for your selected route and date. Add a suitable result to your journey segments.</p></div><button type="button" disabled={researching||!draft.startLocationPoint||!draft.destinationLocation} onClick={runRouteResearch} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#123a35] px-4 py-2.5 text-xs font-bold text-white disabled:cursor-not-allowed disabled:opacity-45">{researching?"Researching sources…":"Research route"} <ArrowRight className="h-4 w-4"/></button></div>
                 {(!draft.startLocationPoint||!draft.destinationLocation)&&<p className="mt-3 text-xs text-[#9a6a35]">Select both endpoints from the location suggestions to enable route research.</p>}
+                {researching&&routeResearch&&<p className="mt-3 text-xs text-[#71857e]">Showing your previous route research while providers refresh.</p>}
                 {researching&&<div role="status" aria-live="polite" className="mt-5 overflow-hidden rounded-2xl border border-[#123a35]/10 bg-white p-4 shadow-[0_12px_36px_rgba(18,58,53,0.06)]"><div className="flex items-center gap-3"><span className="relative grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#eef3ed]"><span className="absolute h-6 w-6 animate-ping rounded-full bg-[#e6651b]/15"/><Compass className="relative h-5 w-5 text-[#123a35]"/></span><div className="min-w-0 flex-1"><p className="text-sm font-extrabold text-[#123a35]">Building your route picture</p><p className="mt-0.5 text-xs leading-5 text-[#71857e]">Checking road, rail, flight and public transport sources independently. Results appear as each check completes.</p></div><span className="h-2 w-2 animate-pulse rounded-full bg-[#e6651b]"/></div><div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[#eef3ed]"><div className="h-full w-2/5 animate-pulse rounded-full bg-[#e6651b]"/></div></div>}{researchError&&<p role="alert" className="mt-3 rounded-lg bg-[#fff0e5] p-3 text-xs leading-5 text-[#a84b19]">{researchError}</p>}
                 {routeResearch&&<div className="mt-5 space-y-5">
                   <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-bold">{routeResearch.origin} <span className="px-1 text-[#e6651b]">→</span> {routeResearch.destination}</p><span className="text-[10px] text-[#87958f]">Checked {new Date(routeResearch.retrievedAt).toLocaleString()}</span></div>
