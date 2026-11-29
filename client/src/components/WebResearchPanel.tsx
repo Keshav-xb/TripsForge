@@ -73,7 +73,7 @@ export default function WebResearchPanel({ origin, destination, travelDate }: { 
   const activeSection = sections.find(section => section.id === activeSectionId) ?? sections[0];
   const ActiveSectionIcon = activeSection ? sectionIcons[activeSection.id] : MapPin;
   const visibleSources = activeSection?.results.slice(0, showAllSources ? undefined : 2) ?? [];
-  const remainingCount = Math.max(0, (activeSection?.results.length ?? 0) - 2;
+  const remainingCount = Math.max(0, (activeSection?.results.length ?? 0) - 2);
 
   return <section aria-labelledby="web-research-heading" className="mt-5 overflow-hidden rounded-[1.35rem] border border-[#123a35]/12 bg-[#f6f8f3] shadow-[0_12px_32px_-28px_rgba(18,58,53,.5)]">
     <div className="border-b border-[#123a35]/10 bg-white px-4 py-4 sm:px-5">
