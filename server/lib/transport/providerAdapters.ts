@@ -169,6 +169,7 @@ export function normalizeRailSearchResult(
     ...(Number.isFinite(train.durationMinutes) && train.durationMinutes! > 0 ? { durationMinutes: train.durationMinutes } : {}),
     evidence: "published_schedule" as const,
     retrievedAt,
+    ...(departureAt ? { validUntil: departureAt } : {}),
     sourceReference: train.trainNumber,
   });
   });
@@ -184,6 +185,12 @@ export function normalizePublicBusResult(
   if (result.status === "no_service_found") return { ...base, status: "empty", message: result.message };
   const items = result.offers.flatMap(offer => {
     if (!offer.feedId || !offer.fromStopId || !offer.toStopId || offer.fromStopId === offer.toStopId) return [];
+    const departureAt = offer.serviceDate && offer.fromTimezone
+      ? localServiceTimeToIso(offer.serviceDate, offer.departureTime, offer.fromTimezone)
+      : undefined;
+    const arrivalAt = offer.serviceDate && offer.toTimezone
+      ? localServiceTimeToIso(offer.serviceDate, offer.arrivalTime, offer.toTimezone)
+      : undefined;
     return [{
       id: `gtfs:${offer.feedId}:${offer.route}:${offer.departureTime}:${offer.fromStopId}:${offer.toStopId}`,
       provider: result.provider,
@@ -194,8 +201,8 @@ export function normalizePublicBusResult(
       toLabel: offer.toStop,
       evidence: "published_schedule" as const,
       retrievedAt,
-      ...(offer.serviceDate && offer.fromTimezone ? { departureAt: localServiceTimeToIso(offer.serviceDate, offer.departureTime, offer.fromTimezone) } : {}),
-      ...(offer.serviceDate && offer.toTimezone ? { arrivalAt: localServiceTimeToIso(offer.serviceDate, offer.arrivalTime, offer.toTimezone) } : {}),
+      ...(departureAt ? { departureAt, validUntil: departureAt } : {}),
+      ...(arrivalAt ? { arrivalAt } : {}),
       ...(offer.serviceDate && offer.fromTimezone && offer.toTimezone
         ? (() => {
           const departure = localServiceTimeToIso(offer.serviceDate, offer.departureTime, offer.fromTimezone!);
