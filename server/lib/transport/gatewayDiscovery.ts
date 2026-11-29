@@ -35,6 +35,13 @@ function isValidCoordinates(lat: number, lng: number): boolean {
     && lng >= -180 && lng <= 180;
 }
 
+/** Returns a bounded search radius, or undefined for invalid input. */
+export function normalizeGatewaySearchRadius(radiusKm?: number): number | undefined {
+  const requested = radiusKm ?? 150;
+  if (!Number.isFinite(requested) || requested < 0) return undefined;
+  return Math.min(300, Math.max(25, Math.round(requested)));
+}
+
 export function distanceKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
   if (!isValidCoordinates(a.lat, a.lng) || !isValidCoordinates(b.lat, b.lng)) return Number.NaN;
   const radians = (degrees: number) => degrees * Math.PI / 180;
@@ -203,7 +210,25 @@ export async function discoverGateways(input: {
   destination: { lat: number; lng: number };
   radiusKm?: number;
 }) {
-  const radiusKm = Math.min(300, Math.max(25, Math.round(input.radiusKm ?? 150)));
+  const normalizedRadius = normalizeGatewaySearchRadius(input.radiusKm);
+  const radiusKm = normalizedRadius ?? 0;
+  const provider = "OpenStreetMap / Overpass + OurAirports";
+  const retrievedAt = new Date().toISOString();
+  const limitations = [
+    "Mapped infrastructure is a gateway candidate, not proof of a scheduled service.",
+    "OpenStreetMap coverage and tags vary by region; missing gateways do not prove that none exist.",
+    "Scheduled airports are also discovered from the OurAirports registry; railway and bus gateways still depend on mapped OpenStreetMap data.",
+    "A provider timetable or offer and a separately verified transfer are required before a complete journey can be recommended.",
+  ];
+  // Reject invalid input before issuing any external map or airport-registry requests.
+  if (!isValidCoordinates(input.origin.lat, input.origin.lng)
+    || !isValidCoordinates(input.destination.lat, input.destination.lng)
+    || normalizedRadius === undefined) {
+    return {
+      provider, retrievedAt, radiusKm, origin: [], destination: [],
+      limitations: [...limitations, "Gateway lookup was skipped because its coordinates or search radius were invalid."],
+    };
+  }
   const [originElements, destinationElements] = await Promise.all([
     queryPoint(input.origin, radiusKm),
     queryPoint(input.destination, radiusKm),
@@ -238,17 +263,10 @@ export async function discoverGateways(input: {
   const originGateways = merge(originMapped, registryGateways(input.origin));
   const destinationGateways = merge(destinationMapped, registryGateways(input.destination));
   return {
-    provider: "OpenStreetMap / Overpass + OurAirports",
-    retrievedAt: new Date().toISOString(),
-    radiusKm,
+    provider, retrievedAt, radiusKm,
     origin: originGateways,
     destination: destinationGateways,
-    limitations: [
-      "Mapped infrastructure is a gateway candidate, not proof of a scheduled service.",
-      "OpenStreetMap coverage and tags vary by region; missing gateways do not prove that none exist.",
-      "Scheduled airports are also discovered from the OurAirports registry; railway and bus gateways still depend on mapped OpenStreetMap data.",
-      "A provider timetable or offer and a separately verified transfer are required before a complete journey can be recommended.",
-    ],
+    limitations,
   };
 }
 
