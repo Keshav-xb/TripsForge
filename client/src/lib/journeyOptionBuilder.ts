@@ -3,8 +3,9 @@ import { buildJourneyOptions, type JourneyCandidateLeg, type JourneyPriority } f
 type Research = {
   origin: string;
   destination: string;
+  travelDate?: string;
   road?: { status: string; durationMinutes?: number; provider: string } | null;
-  trainAvailability?: { status: string; provider: string; trains?: Array<{ trainNumber: string; trainName: string; durationMinutes?: number }> };
+  trainAvailability?: { status: string; provider: string; trains?: Array<{ trainNumber: string; trainName: string; departureTime?: string; arrivalTime?: string; durationMinutes?: number }> };
 };
 type SearchData = {
   status?: string;
@@ -15,6 +16,17 @@ type SearchData = {
 };
 
 const node = (value: string) => `city:${value.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
+// RailCore timetable clock values are local to Indian rail services (IST, UTC+05:30).
+// Only strict clock values and a validated date are converted; unknown formats stay unknown.
+function railTimeToTimestamp(value: string | undefined, travelDate: string | undefined): string | undefined {
+  if (!value || !travelDate || !/^\d{4}-\d{2}-\d{2}$/.test(travelDate)) return undefined;
+  const date = new Date(`${travelDate}T00:00:00Z`);
+  if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== travelDate) return undefined;
+  const match = /^(?:([01]\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?)$/.exec(value.trim());
+  if (!match) return undefined;
+  return `${travelDate}T${match[1]}:${match[2]}:${match[3] ?? "00"}+05:30`;
+}
+
 
 export function createJourneyOptions(input: {
   research: Research;
@@ -43,6 +55,8 @@ export function createJourneyOptions(input: {
         id: `train-${train.trainNumber}`,
         fromNode: originNode, toNode: destinationNode, mode: "train",
         fromLabel: research.origin, toLabel: research.destination,
+        ...(railTimeToTimestamp(train.departureTime, research.travelDate) ? { departureAt: railTimeToTimestamp(train.departureTime, research.travelDate) } : {}),
+        ...(railTimeToTimestamp(train.arrivalTime, research.travelDate) ? { arrivalAt: railTimeToTimestamp(train.arrivalTime, research.travelDate) } : {}),
         ...(Number.isFinite(train.durationMinutes) ? { durationMinutes: train.durationMinutes } : {}),
         provider: research.trainAvailability.provider, evidence: "provider_schedule",
       });
