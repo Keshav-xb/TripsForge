@@ -3,14 +3,14 @@
   "outputDirectory": "dist/public",
   "redirects": [
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
-          "value": "tripsforge.vercel.app"
+          "value": "tripsforge\\.vercel\\.app"
         }
       ],
-      "destination": "https://www.tripsforge.com/:path*",
+      "destination": "https://www.tripsforge.com/$1",
       "permanent": true
     }
   ],
