@@ -21,7 +21,7 @@ const FLIGHT_SNAPSHOT_TTL_MS = 5 * 60 * 1000;
 const ROAD_ESTIMATE_TTL_MS = 24 * 60 * 60 * 1000;
 
 function isFreshSnapshot(value: string | undefined, now: number, ttlMs: number): boolean {
-  if (!value || !/(?:Z|[+-]\\d{2}:\\d{2})$/i.test(value)) return false;
+  if (!value || !/(?:Z|[+-]\d{2}:\d{2})$/i.test(value)) return false;
   const timestamp = Date.parse(value);
   return Number.isFinite(timestamp) && timestamp <= now && now - timestamp <= ttlMs;
 }
