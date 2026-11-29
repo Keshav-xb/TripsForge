@@ -81,12 +81,21 @@ describe("normalized transport provider contract", () => {
     expect(parseOffsetTimestamp("2026-12-01T08:00:00")).toBeUndefined();
   });
 
-  it("requires explicit expiry for live offers but not published schedules", () => {
+  it("requires expiry for live offers and route estimates", () => {
     const retrievedAt = "2026-01-01T00:00:00Z";
     const now = Date.parse("2026-01-01T00:10:00Z");
     expect(isLegFresh({ retrievedAt, evidence: "live_offer" }, now)).toBe(false);
     expect(isLegFresh({ retrievedAt, evidence: "live_offer", validUntil: "2026-01-01T00:20:00Z" }, now)).toBe(true);
-    expect(isLegFresh({ retrievedAt, evidence: "published_schedule" }, now)).toBe(true);
+    expect(isLegFresh({ retrievedAt, evidence: "route_estimate" }, now)).toBe(false);
+    expect(isLegFresh({ retrievedAt, evidence: "route_estimate", validUntil: "2026-01-01T00:20:00Z" }, now)).toBe(true);
+  });
+
+  it("keeps published schedules current only until their departure", () => {
+    const retrievedAt = "2026-01-01T00:00:00Z";
+    const departureAt = "2026-01-01T02:00:00Z";
+    expect(isLegFresh({ retrievedAt, evidence: "published_schedule", departureAt }, Date.parse("2026-01-01T01:59:59Z"))).toBe(true);
+    expect(isLegFresh({ retrievedAt, evidence: "published_schedule", departureAt }, Date.parse(departureAt))).toBe(false);
+    expect(isLegFresh({ retrievedAt, evidence: "published_schedule" }, Date.parse("2026-01-01T00:10:00Z"))).toBe(false);
   });
 
   it("treats expired evidence as stale and future retrieval as invalid", () => {
