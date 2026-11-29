@@ -44,6 +44,25 @@ export function railRouteStationCodesMatch(
 const baseUrl = "https://ir.railcore.tech/v1";
 const disclaimer = "Read-only timetable information from an independent third-party provider. Confirm current timings and seat availability with the railway before travel.";
 
+const WEEKDAY_INDEX: Record<string, number> = {
+  SUN: 0, SUNDAY: 0, MON: 1, MONDAY: 1, TUE: 2, TUESDAY: 2, WED: 3, WEDNESDAY: 3,
+  THU: 4, THURSDAY: 4, FRI: 5, FRIDAY: 5, SAT: 6, SATURDAY: 6,
+};
+
+/**
+ * Returns true/false only when the provider's operating-day values are
+ * understood. Undefined means the provider did not give usable day evidence.
+ */
+export function trainRunsOnDate(runningDays: string[] | undefined, travelDate: string): boolean | undefined {
+  if (!validDate(travelDate) || !Array.isArray(runningDays) || runningDays.length === 0) return undefined;
+  const days = runningDays.map(value => value.trim().toUpperCase().replace(/[.,]/g, ""));
+  if (days.some(day => ["DAILY", "EVERYDAY", "EVERY DAY", "ALL DAYS"].includes(day))) return true;
+  const indices = days.map(day => WEEKDAY_INDEX[day] ?? WEEKDAY_INDEX[day.slice(0, 3)]);
+  if (indices.some(index => index === undefined)) return undefined;
+  const weekday = new Date(`${travelDate}T00:00:00Z`).getUTCDay();
+  return indices.includes(weekday);
+}
+
 function validDate(value: string) {
   const parsed = new Date(value + "T00:00:00Z");
   return /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(value)
@@ -130,6 +149,10 @@ export async function searchIndianTrains(input: {
     }
     const trains = (body.data?.trains ?? []).flatMap(train => {
       if (!train.train_number || !train.train_name) return [];
+      // The provider is queried for a date, but operating-day metadata is a
+      // second guard against stale or broad timetable results. Unknown formats
+      // remain unfiltered rather than being interpreted as a false weekday.
+      if (trainRunsOnDate(train.running_days, input.travelDate) === false) return [];
       return [{
         trainNumber: train.train_number,
         trainName: train.train_name,
