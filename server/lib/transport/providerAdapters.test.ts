@@ -85,6 +85,9 @@ describe("transport provider adapter normalization", () => {
     expect(normalized.items[0].durationMinutes).toBe(600);
     expect(normalized.items[0].departureAt).toBe("2026-12-20T02:30:00.000Z");
     expect(normalized.items[0].arrivalAt).toBe("2026-12-20T12:30:00.000Z");
+    expect(normalized.items[0].validUntil).toBe(normalized.items[0].departureAt);
+    expect(isLegFresh(normalized.items[0], Date.parse(normalized.items[0].departureAt!)-1)).toBe(true);
+    expect(isLegFresh(normalized.items[0], Date.parse(normalized.items[0].departureAt!))).toBe(false);
     expect(validateNormalizedLeg(normalized.items[0])).toEqual({ valid: true });
   });
 
@@ -122,6 +125,9 @@ describe("transport provider adapter normalization", () => {
     expect(normalized.items[0].departureAt).toBe("2026-12-20T02:30:00.000Z");
     expect(normalized.items[0].arrivalAt).toBe("2026-12-20T03:30:00.000Z");
     expect(normalized.items[0].durationMinutes).toBe(60);
+    expect(normalized.items[0].validUntil).toBe(normalized.items[0].departureAt);
+    expect(isLegFresh(normalized.items[0], Date.parse(normalized.items[0].departureAt!)-1)).toBe(true);
+    expect(isLegFresh(normalized.items[0], Date.parse(normalized.items[0].departureAt!))).toBe(false);
     expect(validateNormalizedLeg(normalized.items[0])).toEqual({ valid: true });
   });
 

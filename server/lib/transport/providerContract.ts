@@ -142,17 +142,30 @@ export function validateNormalizedLeg(leg: NormalizedServiceLeg): LegValidation 
 
 /** A stale leg can be retained for explanation, but must not be treated as a current offer. */
 export function isLegFresh(
-  leg: Pick<NormalizedServiceLeg, "retrievedAt" | "validUntil"> & Partial<Pick<NormalizedServiceLeg, "evidence">>,
+  leg: Pick<NormalizedServiceLeg, "retrievedAt" | "validUntil" | "departureAt"> & Partial<Pick<NormalizedServiceLeg, "evidence">>,
   now = Date.now(),
 ): boolean {
   const retrieved = parseOffsetTimestamp(leg.retrievedAt);
   if (retrieved === undefined || retrieved > now) return false;
-  // A live offer is price/inventory evidence. Without an explicit provider
-  // expiry, it cannot safely be treated as current beyond this lookup.
-  if (leg.evidence === "live_offer" && leg.validUntil === undefined) return false;
-  if (leg.validUntil === undefined) return true;
-  const validUntil = parseOffsetTimestamp(leg.validUntil);
-  return validUntil !== undefined && validUntil > now;
+
+  // Offers and route estimates are transient evidence. They must carry an
+  // explicit expiry rather than inheriting indefinite freshness.
+  if ((leg.evidence === "live_offer" || leg.evidence === "route_estimate")
+    && leg.validUntil === undefined) return false;
+
+  if (leg.validUntil !== undefined) {
+    const validUntil = parseOffsetTimestamp(leg.validUntil);
+    if (validUntil === undefined || validUntil <= now) return false;
+  }
+
+  // A published timetable is actionable only before its scheduled departure.
+  // A missing departure timestamp cannot be promoted to a current service.
+  if (leg.evidence === "published_schedule") {
+    const departure = parseOffsetTimestamp(leg.departureAt);
+    return departure !== undefined && departure > now;
+  }
+
+  return true;
 }
 
 
