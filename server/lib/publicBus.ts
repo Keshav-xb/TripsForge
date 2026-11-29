@@ -21,6 +21,8 @@ const CATALOG_URL = "https://maps.reclaim.city/gtfs/feeds.json";
 const MIRROR = "https://maps.reclaim.city/gtfs";
 const DISCLAIMER = "Scheduled public-transport timetable only. This is not a private intercity bus inventory and does not provide fares, seat availability, vehicle tracking, or ticket booking. Some feeds are community-built from public operator schedulers; verify with the operator before travel.";
 const feedCache = new Map<string, { expiresAt: number; tables: FeedTables }>();
+const feedLoadInFlight = new Map<string, Promise<FeedTables>>();
+const MAX_CACHED_FEEDS = 4;
 let catalogCache: { expiresAt: number; feeds: Feed[] } | undefined;
 
 function csvRows(text: string): Array<Record<string, string>> {
@@ -85,9 +87,7 @@ async function getCatalog(): Promise<Feed[]> {
   return feeds;
 }
 
-async function loadFeed(feed: Feed): Promise<FeedTables> {
-  const cached = feedCache.get(feed.id);
-  if (cached && cached.expiresAt > Date.now()) return cached.tables;
+async function loadFeedFresh(feed: Feed): Promise<FeedTables> {
   const response = await fetch(`${MIRROR}/${encodeURIComponent(feed.id)}.zip`, { signal: AbortSignal.timeout(5000), headers: { "User-Agent": "TripsForge/1.0 (public transport timetable search)" } });
   if (!response.ok) throw new Error(`GTFS_FEED_HTTP_${response.status}`);
   const buffer = Buffer.from(await response.arrayBuffer());
@@ -104,8 +104,24 @@ async function loadFeed(feed: Feed): Promise<FeedTables> {
     agencies: rows("agency.txt") as Agency[],
   };
   if (!tables.stops.length || !tables.stopTimes.length) throw new Error("GTFS_FEED_MISSING_REQUIRED_TABLES");
+  feedCache.delete(feed.id);
   feedCache.set(feed.id, { tables, expiresAt: Date.now() + 30 * 60_000 });
+  while (feedCache.size > MAX_CACHED_FEEDS) feedCache.delete(feedCache.keys().next().value!);
   return tables;
+}
+async function loadFeed(feed: Feed): Promise<FeedTables> {
+  const cached = feedCache.get(feed.id);
+  if (cached && cached.expiresAt > Date.now()) {
+    feedCache.delete(feed.id);
+    feedCache.set(feed.id, cached);
+    return cached.tables;
+  }
+  const pending = feedLoadInFlight.get(feed.id);
+  if (pending) return pending;
+  const task = loadFeedFresh(feed);
+  feedLoadInFlight.set(feed.id, task);
+  try { return await task; }
+  finally { if (feedLoadInFlight.get(feed.id) === task) feedLoadInFlight.delete(feed.id); }
 }
 
 function normalize(value: string) {
