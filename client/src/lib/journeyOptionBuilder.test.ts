@@ -54,7 +54,16 @@ describe("createJourneyOptions", () => {
   });
 
   it("leaves unrecognized or timezone-ambiguous train times unknown", () => {
-    const result = createJourneyOptions({ research: { ...research, travelDate: undefined, trainAvailability: { ...research.trainAvailability, trains: [{ trainNumber: "12345", trainName: "Example Express", departureTime: "22:15", arrivalTime: "06:30" }] } });
+    const result = createJourneyOptions({
+      research: {
+        ...research,
+        travelDate: undefined,
+        trainAvailability: {
+          ...research.trainAvailability,
+          trains: [{ trainNumber: "12345", trainName: "Example Express", departureTime: "22:15", arrivalTime: "06:30" }],
+        },
+      },
+    });
     const train = result.options.find(option => option.legs[0].mode === "train")?.legs[0];
     expect(train?.departureAt).toBeUndefined();
     expect(train?.arrivalAt).toBeUndefined();
