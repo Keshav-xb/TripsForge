@@ -134,6 +134,7 @@ describe("gateway service graph offer isolation", () => {
         { id: "offer-b:1", provider: "SerpApi", mode: "flight", fromNodeId: "airport:iata:CCC", toNodeId: "airport:iata:BBB", fromLabel: "Charlie (CCC)", toLabel: "Bravo (BBB)", evidence: "live_offer", retrievedAt, validUntil, sourceReference: "offer-b" },
       ],
     }, Date.parse("2026-01-01T00:01:00.000Z"));
-    expect(result.serviceOptions).toEqual([]);
+    expect(result.serviceOptions.map(option => option.id)).toEqual(["offer-a:1", "offer-b:1"]);
+    expect(result.serviceOptions.every(option => option.legs.length === 1)).toBe(true);
   });
 });
