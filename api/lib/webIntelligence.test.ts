@@ -64,7 +64,7 @@ describe("trip-first web intelligence", () => {
     expect(result.sections[2].results[0].title).toBe("Road update");
     expect(fetchMock).toHaveBeenCalledTimes(3);
     const bodies = fetchMock.mock.calls.map(call => JSON.parse(String(call[1]?.body)));
-    expect(bodies[0].query).toContain("Jammu");
+    expect(bodies[1].query).toContain("Jammu");\n    expect(bodies[1].query).toContain("Manali");
     expect(bodies[0].query).toContain("Manali");
     expect(bodies[1].query).toContain("along the road journey");
     expect(bodies[2]).toMatchObject({ topic: "news", time_range: "month", include_raw_content: false });
