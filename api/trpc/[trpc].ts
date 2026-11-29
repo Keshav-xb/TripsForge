@@ -85,7 +85,8 @@ function send(req: IncomingMessage, res: ServerResponse, status: number, value: 
   const batched = new URL(req.url ?? "", "https://tripsforge.local").searchParams.get("batch") === "1";
   res.statusCode = status;
   res.setHeader("content-type", "application/json");
-  res.setHeader("cache-control", "no-store");
+  // Keep route-specific cache policy; default to no-store only when none was set.
+  if (!res.hasHeader("cache-control")) res.setHeader("cache-control", "no-store");
   res.setHeader("access-control-allow-origin", "*");
   res.setHeader("access-control-allow-methods", "GET, OPTIONS");
   res.setHeader("access-control-allow-headers", "content-type");
