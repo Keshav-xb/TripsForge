@@ -422,7 +422,19 @@ export default function JourneyStudio() {
     const finalLeg = Array.isArray(option?.legs) ? option.legs[option.legs.length - 1] : undefined;
     if (!optionId || !finalLeg?.toLabel) return;
     const arrivalDate = typeof option.arrivalAt === "string" && /^\d{4}-\d{2}-\d{2}/.test(option.arrivalAt)
-      ? option.arrivalAt.slice(0, 10) : draft.startDate;
+      ? option.arrivalAt.slice(0, 10) : "";
+    // Never substitute the trip's departure date for an unknown flight arrival date.
+    // Rail and bus services are date-sensitive, so a guessed date can show a false itinerary.
+    if (!arrivalDate || Number.isNaN(Date.parse(`${arrivalDate}T12:00:00Z`))) {
+      setOnwardAccessByOption(current => ({
+        ...current,
+        [optionId]: {
+          coverage: "arrival_date_pending",
+          note: "This flight option has no reliable arrival date. Onward timetable research is withheld until its actual local arrival date is available.",
+        },
+      }));
+      return;
+    }
     setOnwardAccessLoading(optionId);
     setOnwardAccessByOption(current => ({ ...current, [optionId]: null }));
     try {
@@ -754,6 +766,7 @@ export default function JourneyStudio() {
                               </div>
                               {onwardAccess && <details className="border-t border-[#123a35]/8 px-4 py-3">
                                 <summary className="cursor-pointer text-xs font-extrabold text-[#123a35]">Onward transport · arrival date {typeof option.arrivalAt==="string"?option.arrivalAt.slice(0,10):draft.startDate}</summary>
+                                {onwardAccess.coverage==="arrival_date_pending" && <p className="mt-2 text-xs leading-5 text-[#9a6a35]">{onwardAccess.note}</p>}
                                 {onwardAccess.coverage==="not_supported" && <p className="mt-2 text-xs leading-5 text-[#71857e]">{onwardAccess.note}</p>}
                                 {onwardAccess.coverage==="lookup_unavailable" && <p className="mt-2 text-xs leading-5 text-[#9a6a35]">{onwardAccess.note}</p>}
                                 {onwardAccess.coverage==="india_provider" && <div className="mt-3 grid gap-3 sm:grid-cols-2">
