@@ -216,6 +216,47 @@ async function withTimeout<T>(promise: Promise<T>, milliseconds: number): Promis
   }
 }
 
+export async function searchGatewayAreaAccess(input: {
+  cityLabel: string;
+  gatewayName: string;
+  travelDate: string;
+  countryCode?: string;
+}) {
+  if (input.countryCode !== "IN") {
+    return {
+      coverage: "not_supported" as const,
+      rail: null,
+      bus: null,
+      note: "The configured rail and public-bus timetable adapters currently cover India only. This is not evidence that local services do not operate.",
+    };
+  }
+  const [rail, bus] = await Promise.all([
+    withTimeout(searchIndianTrains({ origin: input.cityLabel, destination: input.gatewayName, travelDate: input.travelDate }), 5500)
+      .catch(() => ({ status: "lookup_unavailable" as const, provider: "RailCore", trains: [], message: "Rail timetable lookup timed out." })),
+    withTimeout(searchPublicBuses({ origin: input.cityLabel, destination: input.gatewayName, travelDate: input.travelDate }), 5500)
+      .catch(() => ({ status: "feed_not_available" as const, provider: "Public GTFS", offers: [], message: "Public-bus timetable lookup timed out." })),
+  ]);
+  return {
+    coverage: "india_provider" as const,
+    rail: {
+      status: rail.status,
+      provider: rail.provider,
+      ...(rail.status === "offers_found" ? {
+        fromStationCode: rail.originStationCode,
+        toStationCode: rail.destinationStationCode,
+        trains: rail.trains.slice(0, 3),
+      } : { trains: [], message: "message" in rail ? rail.message : "No matching rail service was returned." }),
+    },
+    bus: {
+      status: bus.status,
+      provider: bus.provider,
+      offers: bus.status === "offers_found" ? bus.offers.slice(0, 3) : [],
+      ...("message" in bus ? { message: bus.message } : {}),
+    },
+    note: "These are provider-returned services to the gateway area. A station or bus stop to airport transfer must be checked separately; no door-to-airport connection is assumed.",
+  };
+}
+
 export function isPlausibleRoadDistance(from: Point, to: Point, roadDistanceKm: number): boolean {
   const straightDistanceKm = distanceKm(from, to);
   return Number.isFinite(straightDistanceKm) && Number.isFinite(roadDistanceKm)
@@ -526,6 +567,22 @@ export async function searchGatewayJourneys(input: {
   for (const item of destinationGateways) endpointDestinationIds.add(item.id);
 
   const crossCountryRoute = isCrossCountryRoute(input.originLabel, input.destinationLabel);
+  const nearestOriginAirportForAccess = selectGateways(originGateways, "flight")[0];
+  const nearestDestinationAirportForAccess = selectGateways(destinationGateways, "flight")[0];
+  const originTransitPromise = nearestOriginAirportForAccess
+    ? searchGatewayAreaAccess({
+        cityLabel: input.originLabel, gatewayName: nearestOriginAirportForAccess.name,
+        travelDate: input.travelDate, countryCode: originCountry,
+      })
+    : Promise.resolve(null);
+  const destinationTransitPromise = crossCountryRoute
+    ? Promise.resolve({ coverage: "arrival_date_pending" as const, rail: null, bus: null, note: "Onward rail and bus timetables must be searched using the selected flight itinerary's arrival date and airport." })
+    : nearestDestinationAirportForAccess
+      ? searchGatewayAreaAccess({
+          cityLabel: nearestDestinationAirportForAccess.name, gatewayName: input.destinationLabel,
+          travelDate: input.travelDate, countryCode: destinationCountry,
+        })
+      : Promise.resolve(null);
 
   for (const mode of ["flight", "train", "bus"] as const) {
     // These adapters currently return India-only rail and public-bus data.
@@ -573,6 +630,7 @@ export async function searchGatewayJourneys(input: {
   }
 
   await Promise.all(tasks);
+  const [originTransit, destinationTransit] = await Promise.all([originTransitPromise, destinationTransitPromise]);
   const originAirports = selectGateways(originGateways, "flight").slice(0, 3);
   const destinationAirports = selectGateways(destinationGateways, "flight").slice(0, 3);
   const [originAirportAccess, destinationAirportAccess] = await Promise.all([
@@ -585,11 +643,13 @@ export async function searchGatewayJourneys(input: {
     origin: nearestOriginAirport ? {
       gateway: { id: nearestOriginAirport.gateway.id, name: nearestOriginAirport.gateway.name, iataCode: nearestOriginAirport.gateway.iataCode, distanceKm: nearestOriginAirport.gateway.distanceKm },
       road: nearestOriginAirport.road,
+      transit: originTransit,
       airports: originAirportAccess.map(item => ({ gateway: { id: item.gateway.id, name: item.gateway.name, iataCode: item.gateway.iataCode, distanceKm: item.gateway.distanceKm }, road: item.road })),
     } : null,
     destination: nearestDestinationAirport ? {
       gateway: { id: nearestDestinationAirport.gateway.id, name: nearestDestinationAirport.gateway.name, iataCode: nearestDestinationAirport.gateway.iataCode, distanceKm: nearestDestinationAirport.gateway.distanceKm },
       road: nearestDestinationAirport.road,
+      transit: destinationTransit,
       airports: destinationAirportAccess.map(item => ({ gateway: { id: item.gateway.id, name: item.gateway.name, iataCode: item.gateway.iataCode, distanceKm: item.gateway.distanceKm }, road: item.road })),
     } : null,
   };
