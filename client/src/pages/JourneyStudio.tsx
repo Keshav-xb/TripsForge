@@ -17,6 +17,7 @@ import { assessTripReadiness } from "@/lib/tripReadiness";
 import { createJourneyOptions } from "@/lib/journeyOptionBuilder";
 import { getRouteResearchCache, getStaleRouteResearchCache, setRouteResearchCache } from "@/lib/routeResearchCache";
 import type { JourneyPriority } from "../../../server/lib/transport/journeyGraph";
+import { isIndiaRoute, isInternationalRoute } from "@/lib/routeCountry";
 
 const interests: Interest[] = ["Nature", "Food", "History", "Adventure", "Shopping", "Nightlife", "Photography", "Culture", "Beaches", "Architecture", "Family"];
 const budgetDefaults: Array<{ category: BudgetCategory; label: string; rule: BudgetQuantityRule }> = [
@@ -33,24 +34,6 @@ const budgetDefaults: Array<{ category: BudgetCategory; label: string; rule: Bud
   { category: "contingency", label: "Emergency contingency", rule: "per_trip" },
 ];
 const money = (amount: number, currency: string) => new Intl.NumberFormat(undefined, { style: "currency", currency, maximumFractionDigits: 0 }).format(amount);
-const countryFromLabel = (label: string) => {
-  const parts = label.split(",").map(part => part.trim()).filter(Boolean);
-  if (parts.length < 2) return undefined;
-  const raw = parts[parts.length - 1].toLowerCase().replace(/\./g, "");
-  const aliases: Record<string, string> = {
-    usa: "united states", us: "united states", "united states of america": "united states",
-    uk: "united kingdom", "great britain": "united kingdom", england: "united kingdom",
-    uae: "united arab emirates", turkiye: "turkey", "türkiye": "turkey",
-  };
-  return aliases[raw] ?? raw;
-};
-const isIndiaRoute = (origin: string, destination: string) => /\bIndia\b/i.test(origin) && /\bIndia\b/i.test(destination);
-const isInternationalRoute = (origin: string, destination: string) => {
-  const originCountry = countryFromLabel(origin);
-  const destinationCountry = countryFromLabel(destination);
-  return Boolean(originCountry && destinationCountry && originCountry !== destinationCountry);
-};
-
 const dateOffset = (days: number) => {
   const date = new Date();
   date.setDate(date.getDate() + days);
