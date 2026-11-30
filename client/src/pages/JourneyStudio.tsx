@@ -261,7 +261,13 @@ export default function JourneyStudio() {
           const response = await fetch(`/api/trpc/${path}?input=${encodeURIComponent(JSON.stringify({ json: payload }))}`);
           const raw = await response.text();
           const parsed = JSON.parse(raw) as { result?: { data?: { json?: Record<string, unknown> } }; error?: { json?: { message?: string } } };
-          if (!response.ok || !parsed.result?.data?.json) return { mode, status: "unavailable", headline: "Search unavailable", detail: parsed.error?.json?.message || `Provider returned HTTP ${response.status}.` };
+          if (!response.ok || !parsed.result?.data?.json) {
+            const message = parsed.error?.json?.message || `Provider returned HTTP ${response.status}.`;
+            if (mode === "Flights" && /FLIGHT_LOCATION_UNSUPPORTED/i.test(message)) {
+              return { mode, status: "gateway_search", headline: "Finding reachable airports", detail: "This place is not a directly searchable airport. TripsForge is checking nearby scheduled airports and the ground access needed to reach them." };
+            }
+            return { mode, status: "unavailable", headline: "Search unavailable", detail: message };
+          }
           const data = parsed.result.data.json;
           const offers = Array.isArray(data.offers) ? data.offers : [];
           if (mode === "Flights") {
@@ -270,9 +276,9 @@ export default function JourneyStudio() {
             const direct = found && offers.some((offer: any) => Array.isArray(offer.segments) && offer.segments.length === 1);
             return {
               mode,
-              status: found ? "available" : data.status === "provider_not_configured" ? "not_configured" : "unavailable",
-              headline: found ? `${offers.length} flight options available` : data.status === "provider_not_configured" ? "Flight search not configured" : "Flight search could not verify this route",
-              detail: found ? `${airportRoute}${direct ? " · Direct option found" : " · Connecting options"} · Supplier-returned results; confirm price and availability before booking.` : String(data.message ?? "The flight provider did not return a verifiable result. This is not proof that flights do not operate."),
+              status: found ? "available" : data.status === "provider_not_configured" ? "not_configured" : data.status === "no_offers" ? "no_direct_result" : "unavailable",
+              headline: found ? `${offers.length} flight options available` : data.status === "provider_not_configured" ? "Flight search not configured" : data.status === "no_offers" ? "No itinerary returned for this airport pair" : "Flight lookup could not complete",
+              detail: found ? `${airportRoute}${direct ? " · Nonstop option found" : " · Stops shown in itinerary"} · Supplier-returned results; confirm fare and availability before booking.` : data.status === "no_offers" ? "This result applies only to the selected city/airport pair. TripsForge is checking nearby gateways and timed connecting legs below. No service is inferred from airport proximity." : String(data.message ?? "The flight provider did not return a verifiable result. This is not proof that flights do not operate."),
               data
             };
           }
@@ -302,9 +308,12 @@ export default function JourneyStudio() {
       const computedJourneyOptions = createJourneyOptions({ research: safeResearch, flights: flightMode.data, buses: busMode.data, priority: journeyPriority });
       setJourneySources(computedJourneySources);
       setJourneyOptions(computedJourneyOptions);
-      const roadMode = safeResearch.road?.status === "route_found"
-        ? { mode: "Car", status: "estimated", headline: `${safeResearch.road.distanceKm} km · ${Math.floor((safeResearch.road.durationMinutes ?? 0) / 60)}h ${(safeResearch.road.durationMinutes ?? 0) % 60}m`, detail: "Driving route estimate from OSRM. Time can change with traffic, weather, road conditions and stops." }
-        : { mode: "Car", status: "unavailable", headline: "Road estimate unavailable", detail: "No reliable driving route was returned for these selected points." };
+      const internationalRoute = isInternationalRoute(safeResearch.origin, safeResearch.destination);
+      const roadMode = internationalRoute
+        ? { mode: "Car", status: "unavailable", headline: "Local road access only", detail: "A car is not an end-to-end option for this international journey. Use road travel only to reach a suitable airport, rail station or ferry terminal; TripsForge checks those gateway access legs separately." }
+        : safeResearch.road?.status === "route_found"
+          ? { mode: "Car", status: "estimated", headline: `${safeResearch.road.distanceKm} km · ${Math.floor((safeResearch.road.durationMinutes ?? 0) / 60)}h ${(safeResearch.road.durationMinutes ?? 0) % 60}m`, detail: "Driving route estimate from OSRM. Time can change with traffic, weather, road conditions and stops." }
+          : { mode: "Car", status: "unavailable", headline: "Road estimate unavailable", detail: "No reliable continuous driving route was returned for these selected points." };
       const trainFound = safeResearch.trainAvailability.status === "offers_found" && safeResearch.trainAvailability.trains.length > 0;
       const trainMode = trainFound
         ? { mode: "Trains", status: "available", headline: `${safeResearch.trainAvailability.trains.length} train services available`, detail: safeResearch.trainAvailability.disclaimer ?? "Published train timetable results. Verify running status and seat availability before travel." }
