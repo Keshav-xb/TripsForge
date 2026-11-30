@@ -224,7 +224,7 @@ export default function JourneyStudio() {
       void fetch(`/api/trpc/route.gatewayJourneys?input=${encodeURIComponent(JSON.stringify({ json: {
         origin: draft.startLocationPoint, destination: draft.destinationLocation,
         originLabel: draft.startLocation, destinationLabel: draft.destination,
-        travelDate: input.travelDate, adults: 1, currency: "INR", radiusKm: 300
+        travelDate: input.travelDate, adults: draft.adults, currency: draft.currency, radiusKm: 300
       } }))}`)
         .then(async response => {
           const raw = await response.text();
