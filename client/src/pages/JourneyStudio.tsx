@@ -225,7 +225,7 @@ export default function JourneyStudio() {
         origin: draft.startLocationPoint, destination: draft.destinationLocation,
         originLabel: draft.startLocation, destinationLabel: draft.destination,
         travelDate: input.travelDate, adults: draft.adults, currency: draft.currency, radiusKm: 300
-      } }))}`)
+      } }))}`, { signal: AbortSignal.timeout(18_000) })
         .then(async response => {
           const raw = await response.text();
           let payload: any = null;
@@ -590,6 +590,7 @@ export default function JourneyStudio() {
                     </section>}
                     {gatewayResearchState === "searching" && <div role="status" aria-live="polite" className="mt-5 rounded-xl border border-[#123a35]/10 bg-white p-4"><p className="text-sm font-bold">Checking indirect gateways…</p><p className="mt-1 text-xs leading-5 text-[#71857e]">Searching nearby airports, rail stations and bus terminals, then checking provider services and road access separately.</p></div>}
                     {gatewayResearchState === "unavailable" && <div role="alert" className="mt-5 rounded-xl border border-[#b44b3e]/20 bg-[#fff4f0] p-4"><p className="text-sm font-bold text-[#9d4338]">Indirect gateway research could not complete</p><p className="mt-1 text-xs leading-5 text-[#8d625b]">{gatewayResearchError || "The gateway provider request failed. Direct transport results above remain available."}</p></div>}
+                    {gatewayResearchState === "complete" && gatewayJourneyResearch?.researchStatus === "deadline_exceeded" && <div role="status" className="mt-5 rounded-xl border border-[#e6651b]/20 bg-[#fff7f0] p-4"><p className="text-sm font-bold text-[#8b4a23]">Indirect search reached its time limit</p><p className="mt-1 text-xs leading-5 text-[#8d625b]">We stopped waiting after 15 seconds. Direct and road results remain available. No indirect service could be verified in time.</p></div>}
                     {gatewayResearchState === "complete" && gatewayJourneyResearch && (() => {
                       const candidates = Array.isArray(gatewayJourneyResearch.candidates) ? gatewayJourneyResearch.candidates : [];
                       const networkOptions = Array.isArray(gatewayJourneyResearch.legNetwork?.connectionOptions) ? gatewayJourneyResearch.legNetwork.connectionOptions : [];
