@@ -122,6 +122,8 @@ export default function JourneyStudio() {
   const [gatewayJourneyResearch, setGatewayJourneyResearch] = useState<any>(null);
   const [gatewayResearchState, setGatewayResearchState] = useState<"idle" | "searching" | "complete" | "unavailable">("idle");
   const [gatewayResearchError, setGatewayResearchError] = useState("");
+  const [onwardAccessByOption, setOnwardAccessByOption] = useState<Record<string, any>>({});
+  const [onwardAccessLoading, setOnwardAccessLoading] = useState<string | null>(null);
   const [researchError, setResearchError] = useState("");
   const researchRouteKey = [draft.startLocation, draft.destination, draft.startDate, draft.startLocationPoint?.lat, draft.startLocationPoint?.lng, draft.destinationLocation?.lat, draft.destinationLocation?.lng].join("|");
   const lastResearchRouteKey = useRef(researchRouteKey);
@@ -423,6 +425,33 @@ export default function JourneyStudio() {
       return empty >= 0 ? [...current.slice(0, empty), ...newLegs, ...current.slice(empty + 1)] : [...current, ...newLegs];
     });
     document.getElementById("transport-plan")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const checkOnwardAccess = async (option: any) => {
+    const optionId = String(option?.id ?? "");
+    const finalLeg = Array.isArray(option?.legs) ? option.legs[option.legs.length - 1] : undefined;
+    if (!optionId || !finalLeg?.toLabel) return;
+    const arrivalDate = typeof option.arrivalAt === "string" && /^\d{4}-\d{2}-\d{2}/.test(option.arrivalAt)
+      ? option.arrivalAt.slice(0, 10) : draft.startDate;
+    setOnwardAccessLoading(optionId);
+    setOnwardAccessByOption(current => ({ ...current, [optionId]: null }));
+    try {
+      const input = {
+        originLabel: String(finalLeg.toLabel),
+        destinationLabel: draft.destination,
+        travelDate: arrivalDate,
+        countryCode: /\bIndia\b/i.test(draft.destination) ? "IN" : undefined,
+      };
+      const response = await fetch(`/api/trpc/route.gatewayAccess?input=${encodeURIComponent(JSON.stringify({ json: input }))}`, { signal: AbortSignal.timeout(8_000) });
+      const raw = await response.text();
+      const payload = JSON.parse(raw);
+      if (!response.ok || !payload?.result?.data?.json) throw new Error(payload?.error?.json?.message || "Onward transport lookup failed.");
+      setOnwardAccessByOption(current => ({ ...current, [optionId]: payload.result.data.json }));
+    } catch (error) {
+      setOnwardAccessByOption(current => ({ ...current, [optionId]: { coverage: "lookup_unavailable", note: error instanceof Error ? error.message : "Onward transport lookup failed." } }));
+    } finally {
+      setOnwardAccessLoading(current => current === optionId ? null : current);
+    }
   };
 
   const addNetworkOptionToJourney = (option: any) => {
