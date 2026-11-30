@@ -14,7 +14,20 @@ const research = {
   },
 };
 
-describe("createJourneyOptions", () => {\n  it("does not present an OSRM route as a direct car journey across a sea gap", () => {\n    expect(isRoadEstimateGeographicallyCompatible("Jammu, Jammu and Kashmir, India", "Tokyo, Japan")).toBe(false);\n    const result = createJourneyOptions({ research: { ...research, origin: "Jammu, Jammu and Kashmir, India", destination: "Tokyo, Japan", road: { status: "route_found", durationMinutes: 5790, provider: "OSRM" }, trainAvailability: { status: "no_service_found", provider: "RailCore", trains: [] } } });\n    expect(result.options.some(option => option.legs.some(leg => leg.mode === "car"))).toBe(false);\n  });
+describe("createJourneyOptions", () => {
+  it("does not present an OSRM route as a direct car journey across a sea gap", () => {
+    expect(isRoadEstimateGeographicallyCompatible("Jammu, Jammu and Kashmir, India", "Tokyo, Japan")).toBe(false);
+    const result = createJourneyOptions({
+      research: {
+        ...research,
+        origin: "Jammu, Jammu and Kashmir, India",
+        destination: "Tokyo, Japan",
+        road: { status: "route_found", durationMinutes: 5790, provider: "OSRM" },
+        trainAvailability: { status: "no_service_found", provider: "RailCore", trains: [] },
+      },
+    });
+    expect(result.options.some(option => option.legs.some(leg => leg.mode === "car"))).toBe(false);
+  });
   it("compares only provider-backed flights, trains and road estimates", () => {
     const result = createJourneyOptions({
       research,
