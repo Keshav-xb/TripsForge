@@ -444,8 +444,18 @@ export async function searchGatewayJourneys(input: {
   const hubCandidates = sameKnownCountry
     ? discoveredHubCandidates.filter(item => item.countryCode === flightOrigin!.countryCode)
     : discoveredHubCandidates;
-  const hubPairs = buildFlightHubPairs(originGateways, destinationGateways, hubCandidates);
-  for (const pair of hubPairs) addPair("flight", pair.from, pair.to);
+  const routeDistanceKm = distanceKm(input.origin, input.destination);
+  const fallbackHubs = routeDistanceKm >= 1500
+    ? ROUTE_TRANSFER_HUBS.map(hub => routeTransferGateway(hub, input.origin, input.destination))
+    : [];
+  const allHubCandidates = [...fallbackHubs, ...hubCandidates];
+  const hubPairs = buildFlightHubPairs(originGateways, destinationGateways, allHubCandidates);
+  for (const pair of hubPairs) {
+    addPair("flight", pair.from, pair.to, input.travelDate);
+    if (flightDestination && pair.to.iataCode === flightDestination.iataCode) {
+      addPair("flight", pair.from, pair.to, nextFlightSearchDate(input.travelDate));
+    }
+  }
 
   await Promise.all(tasks);
   results.sort((a, b) => {
