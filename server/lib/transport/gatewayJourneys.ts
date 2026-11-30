@@ -337,7 +337,7 @@ export function buildFlightHubPairs(
       const aDetour = distanceKm(origin, a) + distanceKm(a, destination);
       const bDetour = distanceKm(origin, b) + distanceKm(b, destination);
       return aDetour - bDetour || a.distanceKm - b.distanceKm;
-    }).slice(0, 2);
+    }).slice(0, 1);
   const pairs: Array<{ from: TransportGateway; to: TransportGateway }> = [];
   const seen = new Set<string>();
   const add = (from: TransportGateway, to: TransportGateway) => {
@@ -611,7 +611,9 @@ export async function searchGatewayJourneys(input: {
       .filter(to => from.id !== to.id)
       .map(to => ({ from, to, distance: from.distanceKm + to.distanceKm })))
       .sort((a, b) => a.distance - b.distance)
-      .slice(0, 3);
+      // Flight research is deliberately staged: one endpoint-to-endpoint query
+      // first. The bounded transfer pair below adds at most two more queries.
+      .slice(0, mode === "flight" ? 1 : 3);
     for (const pair of pairs) addPair(mode, pair.from, pair.to);
   }
   const flightOrigin = selectGateways(originGateways, "flight").find(item => item.iataCode);
@@ -637,11 +639,16 @@ export async function searchGatewayJourneys(input: {
     : [];
   const allHubCandidates = [...fallbackHubs, ...hubCandidates];
   const hubPairs = buildFlightHubPairs(originGateways, destinationGateways, allHubCandidates);
-  for (const pair of hubPairs) {
-    addPair("flight", pair.from, pair.to, input.travelDate);
-    if (flightDestination && pair.to.iataCode === flightDestination.iataCode) {
-      addPair("flight", pair.from, pair.to, nextFlightSearchDate(input.travelDate));
-    }
+  // One transfer hub produces a coherent two-leg candidate. Searching two hubs
+  // plus next-day duplicates multiplied SerpAPI usage and often hit the route
+  // deadline before the response could be assembled.
+  const firstHubPair = hubPairs[0];
+  if (firstHubPair) {
+    const hubCode = firstHubPair.to.iataCode;
+    const onwardPair = hubPairs.find(pair => pair.from.iataCode === hubCode
+      && pair.to.iataCode === flightDestination?.iataCode);
+    addPair("flight", firstHubPair.from, firstHubPair.to, input.travelDate);
+    if (onwardPair) addPair("flight", onwardPair.from, onwardPair.to, input.travelDate);
   }
 
   await Promise.all(tasks);
