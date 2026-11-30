@@ -118,6 +118,23 @@ describe("createJourneyOptions", () => {
     expect(result.options.some(option => option.legs[0].mode === "car")).toBe(false);
   });
 
+  it("rejects bus stops that do not match the requested city endpoints", () => {
+    const result = createJourneyOptions({
+      research: { ...research, trainAvailability: { status: "no_service_found", provider: "RailCore", trains: [] }, road: null },
+      buses: {
+        status: "offers_found",
+        provider: "GTFS",
+        offers: [
+          { feedId: "wrong-route", route: "R9", fromStop: "Srinagar", toStop: "Delhi" },
+          { feedId: "right-route", route: "R1", fromStop: "Jammu Tawi", toStop: "Delhi ISBT" },
+        ],
+      },
+    });
+    const busOptions = result.options.filter(option => option.legs[0].mode === "bus");
+    expect(busOptions).toHaveLength(1);
+    expect(busOptions[0].legs[0].id).toContain("right-route");
+  });
+
   it("keeps same-route bus offers from different GTFS feeds distinct", () => {
     const result = createJourneyOptions({
       research: { ...research, trainAvailability: { status: "no_service_found", provider: "RailCore", trains: [] }, road: null },
