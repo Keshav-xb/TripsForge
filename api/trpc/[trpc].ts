@@ -2,6 +2,7 @@ import { researchTrip } from "../lib/webIntelligence.js";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { buildRouteResearch, type InfrastructureEvidence, type TransportResearchMode } from "../../server/lib/transport/routeResearch.js";
 import { buildTravelIntelligence } from "../../server/lib/transport/travelIntelligence.js";
+import { isTravelIntelligenceInput } from "../../server/lib/transport/travelIntelligenceValidation.js";
 import { searchSerpApiFlights } from "../../server/lib/transport/serpApiFlights.js";
 import { convertFlightPrice } from "../../server/lib/transport/currencyConversion.js";
 import { searchIndianTrains } from "../../server/lib/transport/railAvailability.js";
@@ -283,10 +284,8 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       return send(req, res, 200, trpcData({ ...result, displayCurrency }));
     }
     if (path === "route.intelligence") {
-      const research = input.research as Parameters<typeof buildTravelIntelligence>[0] | undefined;
-      if (!research || typeof research !== "object" || !Array.isArray(research.modes) || typeof research.origin !== "string" || typeof research.destination !== "string" || typeof research.travelDate !== "string") {
-        throw new Error("INVALID_RESEARCH_EVIDENCE");
-      }
+      const research = input.research;
+      if (!isTravelIntelligenceInput(research)) throw new Error("INVALID_RESEARCH_EVIDENCE");
       const report = buildTravelIntelligence(research);
       return send(req, res, 200, trpcData(report));
     }
