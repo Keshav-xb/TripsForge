@@ -217,7 +217,13 @@ export async function searchSerpApiFlights(input: {
   const originRegion = region(originCode);
   const routeHubs = hubGroups[originRegion] ?? hubGroups.southAsia;
   const preferredHubs = routeHubs.filter(code => code !== originCode && code !== destinationCode);
-  const hub = preferredHubs[0];
+  // Select a hub using both endpoints, not only the origin region.
+  const destinationRegion = region(destinationCode);
+  const routePreferredHub = originRegion === "southAsia" && destinationRegion !== "southAsia" ? "DEL"
+    : originRegion === "americas" && destinationRegion === "southeastAsia" ? "FRA"
+      : preferredHubs[0];
+  const hub = routePreferredHub && routePreferredHub !== originCode && routePreferredHub !== destinationCode
+    ? routePreferredHub : preferredHubs[0];
   const recovered: SerpApiFlightOffer[] = [];
   const mapItineraryLegs = (item: GoogleFlightItinerary) => (item.flights ?? []).map(leg => ({
     from: [leg.departure_airport?.name, leg.departure_airport?.id].filter(Boolean).join(" (") + (leg.departure_airport?.name && leg.departure_airport?.id ? ")" : ""),
@@ -248,7 +254,7 @@ export async function searchSerpApiFlights(input: {
         const arrivalText = firstLeg.arrival_airport?.time ?? "";
         const arrivalDate = arrivalText.slice(0, 10);
         const arrivalMs = Date.parse(arrivalText.replace(" ", "T"));
-        if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(arrivalDate) || !Number.isFinite(arrivalMs)) continue;
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(arrivalDate) || !Number.isFinite(arrivalMs)) continue;
 
         // Request 3: onward flight on the actual first-leg arrival date.
         const onwardParams = new URLSearchParams(params);
