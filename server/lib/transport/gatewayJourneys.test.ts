@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ensureCityAirportGateway, buildFlightHubPairs, filterActionableGatewayResults, filterGatewaysToCountry, filterTransferHubsToCountry, areSameKnownCountries, isCrossCountryRoute, isFlightDepartureOnDate, isPlausibleLocalRoadAccess, groupGatewayCandidates, nextFlightSearchDate, selectGateways, supportsLocalTransitProviders } from "./gatewayJourneys";
+import { createCityAirportGatewayFallback, buildFlightHubPairs, filterActionableGatewayResults, filterGatewaysToCountry, filterTransferHubsToCountry, areSameKnownCountries, isCrossCountryRoute, isFlightDepartureOnDate, isPlausibleLocalRoadAccess, groupGatewayCandidates, nextFlightSearchDate, selectGateways, supportsLocalTransitProviders } from "./gatewayJourneys";
 import type { TransportGateway } from "./gatewayDiscovery";
 
 const gateway = (id: string, mode: TransportGateway["mode"], distanceKm: number): TransportGateway => ({
@@ -37,11 +37,19 @@ describe("supportsLocalTransitProviders", () => {
 });
 
 describe("gateway journey candidate selection", () => {
-  it("resolves a coded airport fallback when map discovery misses the airport", () => {
-    const origin = ensureCityAirportGateway([], "Jammu, Jammu and Kashmir, India", { lat: 32.7, lng: 74.8 });
-    const destination = ensureCityAirportGateway([], "Tokyo, Japan", { lat: 35.6, lng: 139.7 });
-    expect(origin.find(item => item.iataCode)?.iataCode).toBe("IXJ");
-    expect(destination.find(item => item.iataCode)?.iataCode).toBe("HND");
+  it("does not fabricate airport access coordinates from the city point", () => {
+    const city = { lat: 32.7, lng: 74.8 };
+    expect(createCityAirportGatewayFallback([], "Jammu, India", city, "IXJ")).toEqual([]);
+  });
+
+  it("uses actual airport coordinates and computes the real access distance", () => {
+    const city = { lat: 32.7, lng: 74.8 };
+    const airport = { lat: 32.6891, lng: 74.8374 };
+    const fallback = createCityAirportGatewayFallback([], "Jammu, India", city, "IXJ", airport);
+    expect(fallback[0]?.iataCode).toBe("IXJ");
+    expect(fallback[0]?.lat).toBe(airport.lat);
+    expect(fallback[0]?.lng).toBe(airport.lng);
+    expect(fallback[0]?.distanceKm).toBeGreaterThan(0);
   });
   it("advances an overnight flight connection search across month and year boundaries", () => {
     expect(nextFlightSearchDate("2026-11-30")).toBe("2026-12-01");
