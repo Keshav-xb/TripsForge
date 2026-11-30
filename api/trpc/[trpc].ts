@@ -7,8 +7,8 @@ import { searchSerpApiFlights } from "../../server/lib/transport/serpApiFlights.
 import { convertFlightPrice } from "../../server/lib/transport/currencyConversion.js";
 import { searchIndianTrains } from "../../server/lib/transport/railAvailability.js";
 import { searchPublicBuses } from "../../server/lib/publicBus.js";
-import { discoverGateways } from "../../server/lib/transport/gatewayDiscovery.js";
-import { searchGatewayJourneys } from "../../server/lib/transport/gatewayJourneys.js";
+import { discoverGateways, distanceKm } from "../../server/lib/transport/gatewayDiscovery.js";
+import { searchGatewayJourneys, isCrossCountryRoute, isPlausibleRoadDistance } from "../../server/lib/transport/gatewayJourneys.js";
 
 type Point = { lat: number; lng: number };
 type PhotonFeature = {
@@ -342,9 +342,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       const roadPromise = (async (): Promise<Parameters<typeof buildRouteResearch>[0]["road"]> => {
         // OSRM is a road router, not a cross-border multimodal planner. Never
         // present a long continental approximation as a usable car itinerary.
-        const countryOf = (label: string) => label.split(",").map(part => part.trim()).filter(Boolean).at(-1)?.toLocaleLowerCase();
-        const originCountry = countryOf(origin), destinationCountry = countryOf(destination);
-        if (originCountry && destinationCountry && originCountry !== destinationCountry) {
+        if (isCrossCountryRoute(origin, destination)) {
           return { status: "no_route_returned", provider: "OSRM / OpenStreetMap", reason: "A continuous road route is not suitable for this international journey. Use gateway access and flight/rail/ferry legs instead." };
         }
         try {
@@ -361,13 +359,8 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
           if (data.code !== "Ok" || !route || !Number.isFinite(route.distance) || !Number.isFinite(route.duration)) {
             return { status: "no_route_returned", provider: "OSRM / OpenStreetMap" };
           }
-          const radians = (degrees: number) => degrees * Math.PI / 180;
-          const lat1 = radians(resolvedOriginPoint.lat), lat2 = radians(resolvedDestinationPoint.lat);
-          const dLat = lat2 - lat1, dLng = radians(resolvedDestinationPoint.lng - resolvedOriginPoint.lng);
-          const haversine = Math.min(1, Math.max(0, Math.sin(dLat/2)**2 + Math.cos(lat1)*Math.cos(lat2)*Math.sin(dLng/2)**2));
-          const straightKm = 6371 * 2 * Math.atan2(Math.sqrt(haversine), Math.sqrt(1-haversine));
           const roadKm = route.distance / 1000;
-          if (!Number.isFinite(straightKm) || roadKm > Math.max(straightKm * 3.5, straightKm + 250)) {
+          if (!isPlausibleRoadDistance(resolvedOriginPoint, resolvedDestinationPoint, roadKm)) {
             return { status: "no_route_returned", provider: "OSRM / OpenStreetMap", reason: "The road provider returned a geographically implausible route, so it was excluded." };
           }
           return { status: "route_found", distanceKm: Math.round(roadKm * 10) / 10, durationMinutes: Math.round(route.duration / 60), provider: "OSRM / OpenStreetMap" };
