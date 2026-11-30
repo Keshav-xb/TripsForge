@@ -8,7 +8,7 @@ import { convertFlightPrice } from "../../server/lib/transport/currencyConversio
 import { searchIndianTrains } from "../../server/lib/transport/railAvailability.js";
 import { searchPublicBuses } from "../../server/lib/publicBus.js";
 import { discoverGateways } from "../../server/lib/transport/gatewayDiscovery.js";
-import { searchGatewayJourneys, isCrossCountryRoute, isPlausibleRoadDistance, supportsLocalTransitProviders } from "../../server/lib/transport/gatewayJourneys.js";
+import { searchGatewayJourneys, searchGatewayAreaAccess, isCrossCountryRoute, isPlausibleRoadDistance, supportsLocalTransitProviders } from "../../server/lib/transport/gatewayJourneys.js";
 
 type Point = { lat: number; lng: number };
 type PhotonFeature = {
@@ -288,6 +288,24 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       if (!isTravelIntelligenceInput(research)) throw new Error("INVALID_RESEARCH_EVIDENCE");
       const report = buildTravelIntelligence(research);
       return send(req, res, 200, trpcData(report));
+    }
+    if (path === "route.gatewayAccess") {
+      const originLabel = String(input.originLabel ?? "").trim();
+      const destinationLabel = String(input.destinationLabel ?? "").trim();
+      const travelDate = String(input.travelDate ?? "");
+      const countryCode = String(input.countryCode ?? "").trim().toUpperCase();
+      const date = new Date(travelDate + "T00:00:00Z");
+      if (originLabel.length < 2 || originLabel.length > 180 || destinationLabel.length < 2 || destinationLabel.length > 180) throw new Error("INVALID_GATEWAY_ACCESS_LABELS");
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(travelDate) || Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== travelDate) throw new Error("INVALID_TRAVEL_DATE");
+      if (countryCode && !/^[A-Z]{2}$/.test(countryCode)) throw new Error("INVALID_GATEWAY_ACCESS_COUNTRY");
+      const result = await searchGatewayAreaAccess({
+        cityLabel: originLabel,
+        gatewayName: destinationLabel,
+        travelDate,
+        countryCode: countryCode === "IN" ? "IN" : undefined,
+      });
+      res.setHeader("cache-control", "no-store");
+      return send(req, res, 200, trpcData(result));
     }
     if (path === "route.gatewayJourneys") {
       const origin = input.origin as Point | undefined;
