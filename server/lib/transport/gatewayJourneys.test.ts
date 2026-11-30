@@ -1,9 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { filterActionableGatewayResults, filterGatewaysToCountry, isCrossCountryRoute, isFlightDepartureOnDate, selectGateways } from "./gatewayJourneys";
+import { filterActionableGatewayResults, filterGatewaysToCountry, isCrossCountryRoute, isFlightDepartureOnDate, selectGateways, supportsLocalTransitProviders } from "./gatewayJourneys";
 import type { TransportGateway } from "./gatewayDiscovery";
 
 const gateway = (id: string, mode: TransportGateway["mode"], distanceKm: number): TransportGateway => ({
   id, mode, distanceKm, name: id, lat: 0, lng: 0, source: "OpenStreetMap",
+});
+
+describe("supportsLocalTransitProviders", () => {
+  it("enables India-only rail and bus adapters for Indian endpoints", () => {
+    expect(supportsLocalTransitProviders("Jammu, Jammu and Kashmir, India", "Delhi, India")).toBe(true);
+  });
+
+  it("disables India-only transit adapters for domestic routes elsewhere", () => {
+    expect(supportsLocalTransitProviders("New York, USA", "Boston, USA")).toBe(false);
+  });
+
+  it("disables India-only transit adapters for international routes", () => {
+    expect(supportsLocalTransitProviders("Jammu, India", "London, United Kingdom")).toBe(false);
+  });
 });
 
 describe("gateway journey candidate selection", () => {
