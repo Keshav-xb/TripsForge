@@ -18,10 +18,10 @@
 - [x] Add stable activity coordinates for the primary Jaipur route, with text geocoding retained as a fallback for other destinations.
 - [x] Choose managed full-stack hosting rather than a separate Vercel backend for database-backed trip persistence.
 - [x] Save and publish the owned-authentication release after real signed-in browser verification.
-- [x] Replace the visitor-facing Manus OAuth flow with owned email-and-password credentials and secure sessions.
+- [x] Replace the visitor-facing legacy hosted OAuth flow with owned email-and-password credentials and secure sessions.
 - [x] Add TripsForge sign-up, sign-in, sign-out, and account access screens.
 - [x] Revalidate saved-trip privacy, sharing, and exports through a real TripsForge-owned browser session.
-- [x] Remove all visitor-facing local and Manus authentication paths and replace them with Supabase Auth.
+- [x] Remove all visitor-facing local and hosted-provider authentication paths and replace them with Supabase Auth.
 - [x] Configure Supabase environment variables and implement email verification, password recovery, reset, persistent sessions, and profile display.
 - [x] Store saved trips with Supabase user IDs and apply row-level security so users can access only their own private trips.
 - [x] Verify Supabase-backed sign-up, sign-in, protected trips, sharing, export, and Vercel deployment requirements.
