@@ -340,6 +340,13 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       // Run routing alongside infrastructure lookups and cap each public-provider
       // request below Vercel's short serverless execution window.
       const roadPromise = (async (): Promise<Parameters<typeof buildRouteResearch>[0]["road"]> => {
+        // OSRM is a road router, not a cross-border multimodal planner. Never
+        // present a long continental approximation as a usable car itinerary.
+        const countryOf = (label: string) => label.split(",").map(part => part.trim()).filter(Boolean).at(-1)?.toLocaleLowerCase();
+        const originCountry = countryOf(origin), destinationCountry = countryOf(destination);
+        if (originCountry && destinationCountry && originCountry !== destinationCountry) {
+          return { status: "no_route_returned", provider: "OSRM / OpenStreetMap", reason: "A continuous road route is not suitable for this international journey. Use gateway access and flight/rail/ferry legs instead." };
+        }
         try {
           const coordinates = `${resolvedOriginPoint.lng},${resolvedOriginPoint.lat};${resolvedDestinationPoint.lng},${resolvedDestinationPoint.lat}`;
           const url = new URL(`https://router.project-osrm.org/route/v1/driving/${coordinates}`);
@@ -349,15 +356,21 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
           if (!response.ok) throw new Error(`OSRM_HTTP_${response.status}`);
           const body = await response.text();
           let data: { code: string; routes?: Array<{ distance: number; duration: number }> };
-          try {
-            data = JSON.parse(body);
-          } catch {
-            throw new Error("OSRM_INVALID_RESPONSE");
-          }
+          try { data = JSON.parse(body); } catch { throw new Error("OSRM_INVALID_RESPONSE"); }
           const route = data.routes?.[0];
-          return data.code === "Ok" && route
-            ? { status: "route_found", distanceKm: Math.round(route.distance / 100) / 10, durationMinutes: Math.round(route.duration / 60), provider: "OSRM / OpenStreetMap" }
-            : { status: "no_route_returned", provider: "OSRM / OpenStreetMap" };
+          if (data.code !== "Ok" || !route || !Number.isFinite(route.distance) || !Number.isFinite(route.duration)) {
+            return { status: "no_route_returned", provider: "OSRM / OpenStreetMap" };
+          }
+          const radians = (degrees: number) => degrees * Math.PI / 180;
+          const lat1 = radians(resolvedOriginPoint.lat), lat2 = radians(resolvedDestinationPoint.lat);
+          const dLat = lat2 - lat1, dLng = radians(resolvedDestinationPoint.lng - resolvedOriginPoint.lng);
+          const haversine = Math.min(1, Math.max(0, Math.sin(dLat/2)**2 + Math.cos(lat1)*Math.cos(lat2)*Math.sin(dLng/2)**2));
+          const straightKm = 6371 * 2 * Math.atan2(Math.sqrt(haversine), Math.sqrt(1-haversine));
+          const roadKm = route.distance / 1000;
+          if (!Number.isFinite(straightKm) || roadKm > Math.max(straightKm * 3.5, straightKm + 250)) {
+            return { status: "no_route_returned", provider: "OSRM / OpenStreetMap", reason: "The road provider returned a geographically implausible route, so it was excluded." };
+          }
+          return { status: "route_found", distanceKm: Math.round(roadKm * 10) / 10, durationMinutes: Math.round(route.duration / 60), provider: "OSRM / OpenStreetMap" };
         } catch (error) {
           return { status: "unavailable", provider: "OSRM / OpenStreetMap", reason: error instanceof Error ? error.message : "ROAD_ROUTE_UNAVAILABLE" };
         }
