@@ -137,13 +137,30 @@ export function buildJourneyOptions(input: {
   const maxSearchStates = 5000;
   let searchStates = 0;
   let searchTruncated = false;
-  const seenLegIds = new Set<string>();
-  const deduplicated = valid.filter(leg => {
-    if (seenLegIds.has(leg.id)) return false;
-    seenLegIds.add(leg.id);
-    return true;
-  });
-  discarded.invalid += valid.length - deduplicated.length;
+  // A provider leg ID is an identity, not merely a convenient dedupe key.
+  // If the same ID arrives with conflicting route/timing/fare details, discard
+  // every version: choosing the first would make results depend on provider order.
+  const legsById = new Map<string, JourneyCandidateLeg[]>();
+  for (const leg of valid) {
+    const group = legsById.get(leg.id) ?? [];
+    group.push(leg);
+    legsById.set(leg.id, group);
+  }
+  const deduplicated: JourneyCandidateLeg[] = [];
+  for (const group of legsById.values()) {
+    const signatures = new Set(group.map(leg => JSON.stringify([
+      leg.fromNode, leg.toNode, leg.mode, leg.fromLabel, leg.toLabel,
+      leg.departureAt ?? null, leg.arrivalAt ?? null,
+      leg.durationMinutes ?? null, leg.price ?? null, leg.currency ?? null,
+      leg.provider, leg.evidence, leg.bookingUrl ?? null,
+    ])));
+    if (signatures.size > 1) {
+      discarded.invalid += group.length;
+      continue;
+    }
+    deduplicated.push(group[0]);
+    discarded.invalid += group.length - 1;
+  }
   const visit = (path: JourneyCandidateLeg[], used: Set<string>) => {
     if (searchStates >= maxSearchStates) {
       searchTruncated = true;
