@@ -86,7 +86,7 @@ describe("trip-first web intelligence", () => {
       ] }), { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
     const result = await researchTrip({
-      origin: "Jammu, Jammu and Kashmir, India",
+      origin: "Jammu, India",
       destination: "Tokyo, Japan",
       travelDate: "December 4, 2026",
     });
@@ -99,6 +99,7 @@ describe("trip-first web intelligence", () => {
     expect(bodies[1].query).toContain("Jammu");
     expect(bodies[1].query).toContain("Tokyo");
     expect(bodies[1].query).toContain("Do not recommend attractions or sightseeing in Jammu");
+    expect(bodies[1].query).toContain("airport arrival options");
     expect(bodies[1].query).not.toContain("road journey");
     expect(bodies[0].query).not.toContain("India for travel");
   });
