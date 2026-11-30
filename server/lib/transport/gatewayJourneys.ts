@@ -15,6 +15,12 @@ function countryFromRouteLabel(label: string): string | undefined {
   return parts.length >= 2 ? parts[parts.length - 1].toLowerCase() : undefined;
 }
 
+/** The configured rail and public-bus adapters currently provide Indian local transit data only. */
+export function supportsLocalTransitProviders(originLabel: string, destinationLabel: string): boolean {
+  const hasIndiaCountry = (label: string) => label.split(",").some(part => part.trim().toLowerCase() === "india");
+  return hasIndiaCountry(originLabel) && hasIndiaCountry(destinationLabel);
+}
+
 export function isCrossCountryRoute(originLabel: string, destinationLabel: string): boolean {
   const originCountry = countryFromRouteLabel(originLabel);
   const destinationCountry = countryFromRouteLabel(destinationLabel);
@@ -360,8 +366,10 @@ export async function searchGatewayJourneys(input: {
   const crossCountryRoute = isCrossCountryRoute(input.originLabel, input.destinationLabel);
 
   for (const mode of ["flight", "train", "bus"] as const) {
-    // Local rail and public-bus feeds cannot form international service legs.
-    // Never query or expose them as candidates for cross-country journeys.
+    // These adapters currently return India-only rail and public-bus data.
+    // Disable them outside India, including domestic routes in other countries,
+    // rather than showing irrelevant or fabricated local transit options.
+    if ((mode === "train" || mode === "bus") && !supportsLocalTransitProviders(input.originLabel, input.destinationLabel)) continue;
     if (crossCountryRoute && (mode === "train" || mode === "bus")) continue;
     const origins = selectGateways(originGateways, mode);
     const destinations = selectGateways(destinationGateways, mode);
