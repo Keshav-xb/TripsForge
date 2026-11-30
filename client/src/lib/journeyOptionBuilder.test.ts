@@ -151,6 +151,39 @@ describe("createJourneyOptions", () => {
     expect(result.options.some(option => option.legs[0].mode === "car")).toBe(false);
   });
 
+
+  it("excludes train schedules older than the 24-hour schedule snapshot TTL", () => {
+    const now = Date.now();
+    const result = createJourneyOptions({
+      research: {
+        ...research,
+        retrievedAt: new Date(now).toISOString(),
+        trainAvailability: {
+          ...research.trainAvailability,
+          retrievedAt: new Date(now - 25 * 60 * 60 * 1000).toISOString(),
+        },
+      },
+      now,
+    });
+    expect(result.options.some(option => option.legs[0].mode === "train")).toBe(false);
+  });
+
+  it("excludes bus schedules older than the 24-hour schedule snapshot TTL", () => {
+    const now = Date.now();
+    const result = createJourneyOptions({
+      research: { ...research, retrievedAt: new Date(now).toISOString(), road: null,
+        trainAvailability: { status: "no_service_found", provider: "RailCore", trains: [] } },
+      buses: {
+        status: "offers_found",
+        provider: "GTFS",
+        checkedAt: new Date(now - 25 * 60 * 60 * 1000).toISOString(),
+        offers: [{ feedId: "stale-feed", route: "R1", fromStop: "Jammu", toStop: "Delhi" }],
+      },
+      now,
+    });
+    expect(result.options.some(option => option.legs[0].mode === "bus")).toBe(false);
+  });
+
   it("rejects bus stops that do not match the requested city endpoints", () => {
     const result = createJourneyOptions({
       research: { ...research, trainAvailability: { status: "no_service_found", provider: "RailCore", trains: [] }, road: null },
