@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ensureCityAirportGateway, filterActionableGatewayResults, filterGatewaysToCountry, isCrossCountryRoute, isFlightDepartureOnDate, isPlausibleLocalRoadAccess, nextFlightSearchDate, selectGateways, supportsLocalTransitProviders } from "./gatewayJourneys";
+import { ensureCityAirportGateway, filterActionableGatewayResults, filterGatewaysToCountry, isCrossCountryRoute, isFlightDepartureOnDate, isPlausibleLocalRoadAccess, groupGatewayCandidates, nextFlightSearchDate, selectGateways, supportsLocalTransitProviders } from "./gatewayJourneys";
 import type { TransportGateway } from "./gatewayDiscovery";
 
 const gateway = (id: string, mode: TransportGateway["mode"], distanceKm: number): TransportGateway => ({
@@ -98,6 +98,11 @@ describe("gateway mode feasibility by country", () => {
     expect(isCrossCountryRoute("Jammu, Jammu and Kashmir, India", "Delhi, India")).toBe(false);
   });
 
+  it("normalizes common country aliases for worldwide domestic routes", () => {
+    expect(isCrossCountryRoute("New York, USA", "Boston, United States")).toBe(false);
+    expect(isCrossCountryRoute("London, UK", "Manchester, United Kingdom")).toBe(false);
+    expect(isCrossCountryRoute("Shimla, India", "Tokyo, Japan")).toBe(true);
+  });
   it("does not infer a country when labels are incomplete", () => {
     expect(isCrossCountryRoute("Jammu", "Delhi")).toBe(false);
   });
@@ -144,6 +149,27 @@ describe("traveller-facing gateway results", () => {
   });
 });
 
+
+describe("gateway candidate grouping", () => {
+  it("merges duplicate date searches for the same airport pair without duplicate services", () => {
+    const origin = { ...gateway("origin", "flight", 5), iataCode: "AAA" };
+    const destination = { ...gateway("destination", "flight", 8), iataCode: "BBB" };
+    const service = { id: "offer-1", amount: "100", currency: "INR", segments: [
+      { from: "AAA", to: "BBB", departure: "2026-12-04 08:00", arrival: "2026-12-04 10:00", flightNumber: "AB123" },
+    ] };
+    const base: any = {
+      mode: "flight", displayCandidate: true, searchedDate: "2026-12-04",
+      originGateway: origin, destinationGateway: destination, serviceProvider: "SerpApi",
+      status: "offers_found", serviceCount: 1, services: [service], serviceOptions: [],
+      access: { origin: { status: "route_found", distanceKm: 12 }, destination: { status: "route_found", distanceKm: 8 } },
+      connectionAssessment: "access_routes_found_timing_unverified", caveat: "test",
+    };
+    const grouped = groupGatewayCandidates([base, { ...base, searchedDate: "2026-12-05", services: [service, { ...service, id: "offer-2", amount: "120", segments: [{ ...service.segments[0], flightNumber: "AB456", departure: "2026-12-05 08:00", arrival: "2026-12-05 10:00" }] }]]);
+    expect(grouped).toHaveLength(1);
+    expect(grouped[0].services).toHaveLength(2);
+    expect(grouped[0].serviceCount).toBe(2);
+  });
+});
 
 describe("gateway service graph offer isolation", () => {
   it("retains separate provider offers without mixing their segments", async () => {
