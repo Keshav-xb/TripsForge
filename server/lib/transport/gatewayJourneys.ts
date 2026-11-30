@@ -225,6 +225,7 @@ export async function searchGatewayAreaAccess(input: {
   if (input.countryCode !== "IN") {
     return {
       coverage: "not_supported" as const,
+      gatewayName: input.gatewayName,
       rail: null,
       bus: null,
       note: "The configured rail and public-bus timetable adapters currently cover India only. This is not evidence that local services do not operate.",
@@ -238,6 +239,7 @@ export async function searchGatewayAreaAccess(input: {
   ]);
   return {
     coverage: "india_provider" as const,
+    gatewayName: input.gatewayName,
     rail: {
       status: rail.status,
       provider: rail.provider,
@@ -580,17 +582,19 @@ export async function searchGatewayJourneys(input: {
   const destinationAirportAccessPromise = Promise.all(destinationAirportsForAccess.map(async gateway => ({ gateway, road: await cachedRoadAccess(gateway, input.destination) })));
   const nearestOriginAirportForAccess = originAirportsForAccess[0];
   const nearestDestinationAirportForAccess = destinationAirportsForAccess[0];
-  const originTransitPromise = nearestOriginAirportForAccess
+  const routeOriginAirportForAccess = selectGateways(originGateways, "flight")[0];
+  const routeDestinationAirportForAccess = selectGateways(destinationGateways, "flight")[0];
+  const originTransitPromise = routeOriginAirportForAccess
     ? searchGatewayAreaAccess({
-        cityLabel: input.originLabel, gatewayName: nearestOriginAirportForAccess.name,
+        cityLabel: input.originLabel, gatewayName: routeOriginAirportForAccess.name,
         travelDate: input.travelDate, countryCode: originCountry,
       })
     : Promise.resolve(null);
   const destinationTransitPromise = crossCountryRoute
-    ? Promise.resolve({ coverage: "arrival_date_pending" as const, rail: null, bus: null, note: "Onward rail and bus timetables must be searched using the selected flight itinerary's arrival date and airport." })
-    : nearestDestinationAirportForAccess
+    ? Promise.resolve({ coverage: "arrival_date_pending" as const, gatewayName: routeDestinationAirportForAccess?.name, rail: null, bus: null, note: "Onward rail and bus timetables must be searched using the selected flight itinerary's arrival date and airport." })
+    : routeDestinationAirportForAccess
       ? searchGatewayAreaAccess({
-          cityLabel: nearestDestinationAirportForAccess.name, gatewayName: input.destinationLabel,
+          cityLabel: routeDestinationAirportForAccess.name, gatewayName: input.destinationLabel,
           travelDate: input.travelDate, countryCode: destinationCountry,
         })
       : Promise.resolve(null);
