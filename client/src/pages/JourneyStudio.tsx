@@ -674,11 +674,19 @@ export default function JourneyStudio() {
                           <div className="mb-3"><p className="text-[10px] font-black uppercase tracking-[.14em] text-[#e6651b]">Flight itinerary builder</p><h3 className="mt-1 text-base font-extrabold text-[#123a35]">Timed flight connections</h3><p className="mt-1 text-xs leading-5 text-[#71857e]">Legs are joined only when airport identifiers and provider times support the connection.</p></div>
                           <div className="space-y-3">{networkOptions.slice(0,4).map((option:any,optionIndex:number)=>{
                             const legs=Array.isArray(option.legs)?option.legs:[];
+                            const originCode=String(legs[0]?.fromNode??"").split(":").at(-1);
+                            const destinationCode=String(legs[legs.length-1]?.toNode??"").split(":").at(-1);
+                            const originAccess=endpointAccess?.origin?.airports?.find((item:any)=>item.gateway?.iataCode===originCode);
+                            const destinationAccess=endpointAccess?.destination?.airports?.find((item:any)=>item.gateway?.iataCode===destinationCode);
                             const priced=option.priceComparable&&Number.isFinite(Number(option.price))&&option.currency;
                             return <article key={option.id??optionIndex} className="overflow-hidden rounded-2xl border border-[#123a35]/10 bg-white">
                               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#123a35]/8 px-4 py-3">
                                 <div><p className="text-[10px] font-black uppercase tracking-[.12em] text-[#e6651b]">{option.connectionStatus==="direct"?"Nonstop itinerary":"Connection times checked"}</p><h4 className="mt-1 text-sm font-extrabold text-[#123a35]">{legs[0]?.fromLabel??"Origin airport"} <span className="text-[#e6651b]">→</span> {legs[legs.length-1]?.toLabel??"Destination airport"}</h4></div>
                                 <span className="rounded-full bg-[#edf3ed] px-3 py-1.5 text-[10px] font-bold text-[#45645b]">{option.transferCount} transfer{option.transferCount===1?"":"s"}</span>
+                              </div>
+                              <div className="grid gap-2 bg-[#f7f9f5] px-4 py-3 sm:grid-cols-2">
+                                <div className="rounded-xl bg-white p-3"><p className="text-[9px] font-black uppercase tracking-[.12em] text-[#e6651b]">Departure access</p><p className="mt-1 text-[11px] font-bold text-[#123a35]">{draft.startLocation} → {originAccess?.gateway?.name??"Airport access not matched"}</p><p className="mt-1 text-[10px] leading-4 text-[#71857e]">{originAccess?.road?.status==="route_found"?originAccess.road.distanceKm+" km road · "+Math.floor((originAccess.road.durationMinutes??0)/60)+"h "+(originAccess.road.durationMinutes??0)%60+"m estimated":"Ground access not confirmed"}</p></div>
+                                <div className="rounded-xl bg-white p-3"><p className="text-[9px] font-black uppercase tracking-[.12em] text-[#e6651b]">Arrival access</p><p className="mt-1 text-[11px] font-bold text-[#123a35]">{destinationAccess?.gateway?.name??"Airport access not matched"} → {draft.destination}</p><p className="mt-1 text-[10px] leading-4 text-[#71857e]">{destinationAccess?.road?.status==="route_found"?destinationAccess.road.distanceKm+" km road · "+Math.floor((destinationAccess.road.durationMinutes??0)/60)+"h "+(destinationAccess.road.durationMinutes??0)%60+"m estimated":"Ground access not confirmed"}</p></div>
                               </div>
                               <div className="space-y-0 px-4 py-2">{legs.map((leg:any,legIndex:number)=>{
                                 const previous=legs[legIndex-1];
@@ -690,7 +698,7 @@ export default function JourneyStudio() {
                               })}</div>
                               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#123a35]/8 bg-[#f7f9f5] px-4 py-3">
                                 <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#45645b]"><span>{Number.isFinite(option.durationMinutes)?Math.floor(option.durationMinutes/60)+"h "+option.durationMinutes%60+"m total":"Total duration not provided"}</span><span>{priced?money(Number(option.price),String(option.currency)):"Combined fare not comparable"}</span></div>
-                                <button type="button" onClick={()=>addNetworkOptionToJourney(option)} className="inline-flex min-h-10 items-center rounded-xl bg-[#123a35] px-4 py-2 text-xs font-bold text-white">Add itinerary <ArrowRight className="ml-2 h-3.5 w-3.5"/></button>
+                                <button type="button" onClick={()=>addNetworkOptionToJourney(option)} className="inline-flex min-h-10 items-center rounded-xl bg-[#123a35] px-4 py-2 text-xs font-bold text-white">{originAccess?.road?.status==="route_found"&&destinationAccess?.road?.status==="route_found"?"Add full itinerary":"Add flight legs only"} <ArrowRight className="ml-2 h-3.5 w-3.5"/></button>
                               </div>
                             </article>;
                           })}</div>
