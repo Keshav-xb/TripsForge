@@ -187,8 +187,27 @@ export function buildJourneyOptions(input: {
 
   const unique = Array.from(new Map(options.map(option => [option.id, option])).values());
   unique.sort((a, b) => {
-    if (priority === "cheapest" && a.priceComparable !== b.priceComparable) return a.priceComparable ? -1 : 1;
-    if (priority === "fastest" && (a.durationMinutes !== undefined) !== (b.durationMinutes !== undefined)) return a.durationMinutes !== undefined ? -1 : 1;
+    // Use raw values for the requested objective. The normalized scores clamp
+    // at zero, which makes very expensive or very long journeys tie incorrectly.
+    if (priority === "cheapest") {
+      if (a.priceComparable !== b.priceComparable) return a.priceComparable ? -1 : 1;
+      if (a.priceComparable && b.priceComparable && a.price !== b.price) return (a.price ?? Number.MAX_SAFE_INTEGER) - (b.price ?? Number.MAX_SAFE_INTEGER);
+      if (a.durationMinutes !== undefined && b.durationMinutes !== undefined && a.durationMinutes !== b.durationMinutes) return a.durationMinutes - b.durationMinutes;
+      if ((a.durationMinutes !== undefined) !== (b.durationMinutes !== undefined)) return a.durationMinutes !== undefined ? -1 : 1;
+      return a.transferCount - b.transferCount || b.priorityScore - a.priorityScore;
+    }
+    if (priority === "fastest") {
+      if ((a.durationMinutes !== undefined) !== (b.durationMinutes !== undefined)) return a.durationMinutes !== undefined ? -1 : 1;
+      if (a.durationMinutes !== undefined && b.durationMinutes !== undefined && a.durationMinutes !== b.durationMinutes) return a.durationMinutes - b.durationMinutes;
+      if (a.priceComparable !== b.priceComparable) return a.priceComparable ? -1 : 1;
+      if (a.priceComparable && b.priceComparable && a.price !== b.price) return (a.price ?? Number.MAX_SAFE_INTEGER) - (b.price ?? Number.MAX_SAFE_INTEGER);
+      return a.transferCount - b.transferCount || b.priorityScore - a.priorityScore;
+    }
+    if (priority === "fewest_transfers") {
+      return a.transferCount - b.transferCount
+        || (a.durationMinutes ?? Number.MAX_SAFE_INTEGER) - (b.durationMinutes ?? Number.MAX_SAFE_INTEGER)
+        || b.priorityScore - a.priorityScore;
+    }
     return b.priorityScore - a.priorityScore
       || a.transferCount - b.transferCount
       || (a.durationMinutes ?? Number.MAX_SAFE_INTEGER) - (b.durationMinutes ?? Number.MAX_SAFE_INTEGER);
