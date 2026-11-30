@@ -66,7 +66,7 @@
 
 ## Broken logo repair
 
-- The reported missing logo was traced to Manus-only `/manus-storage/...` URLs that are not served by the GitHub-to-Vercel deployment.
+- The reported missing logo was traced to legacy `/manus-storage/...` URLs that are not served by the GitHub-to-Vercel deployment.
 - The verified logo, favicon, Apple touch icons, and social-share image were committed under `brand-assets/` in the public `Keshav-xb/TripsForge` repository and referenced through GitHub raw URLs.
 - The committed asset URLs returned HTTP 200 with the expected `image/png` or `image/jpeg` content types.
 - Desktop and mobile managed-preview screenshots after the asset commit show the compass logo and TripsForge wordmark visibly in both Home and Account headers.
@@ -75,7 +75,7 @@
 ## Destination image repair
 
 - The five recovered approved destination images (Jaipur, Goa, Manali, Kerala, and Srinagar) were normalized to correctly named JPEG assets and committed under `destination-assets/`.
-- Destination data now uses immutable public GitHub URLs pinned to commit `3307af91` so image delivery does not depend on Manus storage or mutable branch-cache behavior.
+- Destination data now uses immutable public GitHub URLs pinned to commit `3307af91` so image delivery does not depend on legacy hosted storage or mutable branch-cache behavior.
 - Desktop and mobile Explore-page previews show all seven destination cards with loaded imagery and no white broken-image boxes.
 - The active project test suite, TypeScript validation, and Vercel build pass after the destination URL repair.
 
