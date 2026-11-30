@@ -138,3 +138,67 @@ describe("gateway service graph offer isolation", () => {
     expect(result.serviceOptions.every(option => option.legs.length === 1)).toBe(true);
   });
 });
+
+
+describe("provider-backed leg network", () => {
+  it("joins verified legs through exact airport nodes and checked connection times", async () => {
+    const { buildProviderLegNetwork } = await import("./gatewayJourneys");
+    const retrievedAt = "2026-11-30T00:00:00.000Z";
+    const providerResults = [{
+      provider: "Flight supplier",
+      retrievedAt,
+      evidence: "published_schedule" as const,
+      status: "results" as const,
+      items: [
+        {
+          id: "leg-1", provider: "Flight supplier", mode: "flight" as const,
+          fromNodeId: "airport:iata:AAA", toNodeId: "airport:iata:HHH",
+          fromLabel: "Airport AAA", toLabel: "Airport HHH",
+          departureAt: "2026-12-01T08:00:00+05:30",
+          arrivalAt: "2026-12-01T10:00:00+05:30",
+          durationMinutes: 120, price: 3000, currency: "INR",
+          evidence: "published_schedule" as const, retrievedAt,
+          validUntil: "2026-12-01T08:00:00+05:30",
+        },
+        {
+          id: "leg-2", provider: "Flight supplier", mode: "flight" as const,
+          fromNodeId: "airport:iata:HHH", toNodeId: "airport:iata:BBB",
+          fromLabel: "Airport HHH", toLabel: "Airport BBB",
+          departureAt: "2026-12-01T12:00:00+05:30",
+          arrivalAt: "2026-12-01T14:00:00+05:30",
+          durationMinutes: 120, price: 2500, currency: "INR",
+          evidence: "published_schedule" as const, retrievedAt,
+          validUntil: "2026-12-01T12:00:00+05:30",
+        },
+      ],
+    }];
+    const network = buildProviderLegNetwork({
+      providerResults,
+      originNodes: ["airport:iata:AAA"],
+      destinationNodes: ["airport:iata:BBB"],
+      maxLegs: 3,
+    });
+    expect(network.legs).toHaveLength(2);
+    expect(network.options).toHaveLength(1);
+    expect(network.options[0].legs.map(leg => leg.id)).toEqual(["leg-1", "leg-2"]);
+    expect(network.options[0].price).toBe(5500);
+    expect(network.options[0].transferCount).toBe(1);
+  });
+
+  it("does not connect similarly named airports with different canonical IDs", async () => {
+    const { buildProviderLegNetwork } = await import("./gatewayJourneys");
+    const retrievedAt = "2026-11-30T00:00:00.000Z";
+    const network = buildProviderLegNetwork({
+      providerResults: [{
+        provider: "Flight supplier", retrievedAt, evidence: "published_schedule" as const,
+        status: "results" as const,
+        items: [
+          { id: "leg-1", provider: "Flight supplier", mode: "flight" as const, fromNodeId: "airport:iata:AAA", toNodeId: "airport:iata:HHH", fromLabel: "Airport AAA", toLabel: "Airport HHH", departureAt: "2026-12-01T08:00:00+05:30", arrivalAt: "2026-12-01T10:00:00+05:30", evidence: "published_schedule" as const, retrievedAt, validUntil: "2026-12-01T08:00:00+05:30" },
+          { id: "leg-2", provider: "Flight supplier", mode: "flight" as const, fromNodeId: "airport:iata:HHX", toNodeId: "airport:iata:BBB", fromLabel: "Airport HHH", toLabel: "Airport BBB", departureAt: "2026-12-01T12:00:00+05:30", arrivalAt: "2026-12-01T14:00:00+05:30", evidence: "published_schedule" as const, retrievedAt, validUntil: "2026-12-01T12:00:00+05:30" },
+        ],
+      }],
+      originNodes: ["airport:iata:AAA"], destinationNodes: ["airport:iata:BBB"],
+    });
+    expect(network.options).toHaveLength(0);
+  });
+});

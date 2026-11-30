@@ -3,8 +3,9 @@ import { searchIndianTrains } from "./railAvailability.js";
 import { searchPublicBuses } from "../publicBus.js";
 import type { TransportGateway } from "./gatewayDiscovery.js";
 import { normalizePublicBusResult, normalizeRailSearchResult, normalizeSerpApiFlightResult } from "./providerAdapters.js";
-import type { ProviderResult, NormalizedServiceLeg } from "./providerContract.js";
+import { isLegFresh, validateNormalizedLeg, type ProviderResult, type NormalizedServiceLeg } from "./providerContract.js";
 import { buildNormalizedJourneyGraph } from "./normalizedJourneyGraph.js";
+import { buildJourneyOptions, type JourneyCandidateLeg } from "./journeyGraph.js";
 import type { JourneyOption } from "./journeyGraph.js";
 
 type Point = { lat: number; lng: number };
@@ -88,6 +89,66 @@ export function buildGatewayServiceGraph(result?: ProviderResult<NormalizedServi
     serviceGraphDiagnostics.unsupportedConnection += built.graph.discarded.unsupportedConnection;
   }
   return { serviceOptions: serviceOptions.slice(0, 20), serviceGraphDiagnostics };
+}
+
+
+export type ProviderLegNetwork = {
+  legs: JourneyCandidateLeg[];
+  options: JourneyOption[];
+  diagnostics: { invalid: number; impossibleConnection: number; unsupportedConnection: number };
+};
+
+/**
+ * Build a connection network from independently returned, normalized provider
+ * legs. Nodes are provider-stable IDs; names and geographic proximity are never
+ * used to join legs. Connection options require actual timestamps and transfer
+ * buffers. Each leg's fare is kept only when its own provider supplied it.
+ */
+export function buildProviderLegNetwork(input: {
+  providerResults: ProviderResult<NormalizedServiceLeg>[];
+  originNodes: string[];
+  destinationNodes: string[];
+  maxLegs?: number;
+  maxOptions?: number;
+}): ProviderLegNetwork {
+  const legs: JourneyCandidateLeg[] = [];
+  for (const result of input.providerResults) {
+    if (result.status !== "results") continue;
+    for (const item of result.items) {
+      if (item.evidence === "static_network" || !isLegFresh(item) || !validateNormalizedLeg(item).valid) continue;
+      const evidence = item.evidence === "live_offer" ? "provider_offer"
+        : item.evidence === "published_schedule" ? "provider_schedule" : "route_estimate";
+      legs.push({
+        id: item.id, fromNode: item.fromNodeId, toNode: item.toNodeId, mode: item.mode,
+        fromLabel: item.fromLabel, toLabel: item.toLabel,
+        ...(item.departureAt ? { departureAt: item.departureAt } : {}),
+        ...(item.arrivalAt ? { arrivalAt: item.arrivalAt } : {}),
+        ...(item.durationMinutes !== undefined ? { durationMinutes: item.durationMinutes } : {}),
+        ...(item.price !== undefined ? { price: item.price, currency: item.currency } : {}),
+        provider: item.provider, evidence,
+        ...(item.bookingUrl ? { bookingUrl: item.bookingUrl } : {}),
+      });
+    }
+  }
+  const options: JourneyOption[] = [];
+  const diagnostics = { invalid: 0, impossibleConnection: 0, unsupportedConnection: 0 };
+  const uniqueOptions = new Map<string, JourneyOption>();
+  for (const originNode of Array.from(new Set(input.originNodes))) {
+    for (const destinationNode of Array.from(new Set(input.destinationNodes))) {
+      if (originNode === destinationNode) continue;
+      const built = buildJourneyOptions({
+        legs, originNode, destinationNode, maxLegs: input.maxLegs ?? 3,
+        maxOptions: input.maxOptions ?? 30,
+      });
+      diagnostics.invalid += built.discarded.invalid;
+      diagnostics.impossibleConnection += built.discarded.impossibleConnection;
+      diagnostics.unsupportedConnection += built.discarded.unsupportedConnection;
+      for (const option of built.options) uniqueOptions.set(option.id, option);
+    }
+  }
+  options.push(...Array.from(uniqueOptions.values()));
+  options.sort((a, b) => b.priorityScore - a.priorityScore || a.transferCount - b.transferCount);
+  return { legs, options: options.slice(0, input.maxOptions ?? 30), diagnostics };
 }
 
 async function withTimeout<T>(promise: Promise<T>, milliseconds: number): Promise<T> {
@@ -271,6 +332,14 @@ export async function searchGatewayJourneys(input: {
     const rank = (item: GatewaySearchResult) => item.connectionAssessment === "access_routes_found_timing_unverified" ? 0 : item.connectionAssessment === "access_route_incomplete" ? 1 : 2;
     return rank(a) - rank(b) || a.originGateway.distanceKm + a.destinationGateway.distanceKm - b.originGateway.distanceKm - b.destinationGateway.distanceKm;
   });
+  const networkProviderResults = results.flatMap(item => item.normalizedProviderResult ? [item.normalizedProviderResult] : []);
+  const network = buildProviderLegNetwork({
+    providerResults: networkProviderResults,
+    originNodes: originGateways.filter(item => item.mode === "flight" && item.iataCode).map(item => `airport:iata:${item.iataCode}`),
+    destinationNodes: destinationGateways.filter(item => item.mode === "flight" && item.iataCode).map(item => `airport:iata:${item.iataCode}`),
+    maxLegs: 3,
+    maxOptions: 30,
+  });
   return {
     retrievedAt: new Date().toISOString(),
     originLabel: input.originLabel,
@@ -282,6 +351,12 @@ export async function searchGatewayJourneys(input: {
       noServiceReturned: results.filter(item => item.status === "no_service_found").length,
     },
     candidates: filterActionableGatewayResults(results),
+    legNetwork: {
+      legCount: network.legs.length,
+      connectionOptions: network.options,
+      diagnostics: network.diagnostics,
+      scope: "Verified flight legs between discovered endpoint gateways; intermediate airport services appear only when provider results contain matching airport identifiers.",
+    },
     limitations: [
       "Up to four mapped gateways per mode are selected at each endpoint, then at most three gateway pairs per mode are queried in this beta.",
       "Mapped infrastructure is not proof of a scheduled service; only provider-returned services are listed.",
