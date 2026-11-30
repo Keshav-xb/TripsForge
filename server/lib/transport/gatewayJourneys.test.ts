@@ -224,6 +224,19 @@ describe("provider-backed leg network", () => {
 
 
 describe("route-midpoint flight hub discovery", () => {
+  it("prefers provider-searchable major hubs for long-haul routes", async () => {
+    const { buildFlightHubPairs } = await import("./gatewayJourneys");
+    const origin = { ...gateway("origin", "flight", 4), iataCode: "IXJ", lat: 32.6891, lng: 74.8374 };
+    const destination = { ...gateway("destination", "flight", 5), iataCode: "HND", lat: 35.5494, lng: 139.7798 };
+    const hubs = [
+      { ...gateway("near-midpoint", "flight", 10), iataCode: "URC", lat: 43.9071, lng: 87.4742 },
+      { ...gateway("hong-kong", "flight", 20), iataCode: "HKG", lat: 22.3080, lng: 113.9185 },
+      { ...gateway("delhi", "flight", 30), iataCode: "DEL", lat: 28.5562, lng: 77.1000 },
+      { ...gateway("singapore", "flight", 40), iataCode: "SIN", lat: 1.3644, lng: 103.9915 },
+    ];
+    const pairs = buildFlightHubPairs([origin], [destination], hubs);
+    expect(pairs.slice(0, 3).map(pair => pair.to.iataCode)).toEqual(["DEL", "HKG", "SIN"]);
+  });
   it("handles dateline routes and builds bounded provider search pairs", async () => {
     const { greatCircleMidpoint, buildFlightHubPairs } = await import("./gatewayJourneys");
     const midpoint = greatCircleMidpoint({ lat: 0, lng: 170 }, { lat: 0, lng: -170 });
