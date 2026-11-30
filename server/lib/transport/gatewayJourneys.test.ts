@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filterActionableGatewayResults, filterGatewaysToCountry, isCrossCountryRoute, isFlightDepartureOnDate, selectGateways, supportsLocalTransitProviders } from "./gatewayJourneys";
+import { filterActionableGatewayResults, filterGatewaysToCountry, isCrossCountryRoute, isFlightDepartureOnDate, nextFlightSearchDate, selectGateways, supportsLocalTransitProviders } from "./gatewayJourneys";
 import type { TransportGateway } from "./gatewayDiscovery";
 
 const gateway = (id: string, mode: TransportGateway["mode"], distanceKm: number): TransportGateway => ({
@@ -21,6 +21,11 @@ describe("supportsLocalTransitProviders", () => {
 });
 
 describe("gateway journey candidate selection", () => {
+  it("advances an overnight flight connection search across month and year boundaries", () => {
+    expect(nextFlightSearchDate("2026-11-30")).toBe("2026-12-01");
+    expect(nextFlightSearchDate("2026-12-31")).toBe("2027-01-01");
+    expect(() => nextFlightSearchDate("2026-02-30")).toThrow("INVALID_FLIGHT_DATE");
+  });
   it("returns matching gateways ordered by proximity for the requested mode", () => {
     const items = [
       gateway("airport-far", "flight", 90),
