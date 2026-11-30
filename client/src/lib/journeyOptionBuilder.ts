@@ -40,8 +40,8 @@ function stopMatchesCity(stop: unknown, city: string): boolean {
   const cityName = normalize(cityLabel);
   if (!cityName) return false;
   if ((" " + stopName + " ").includes(" " + cityName + " ")) return true;
-  const primaryCityToken = cityName.split(" ").find(token => token.length >= 4);
-  return !!primaryCityToken && (" " + stopName + " ").includes(" " + primaryCityToken + " ");
+  const cityTokens = cityName.split(" ").filter(token => token.length >= 4);
+  return cityTokens.some(token => (" " + stopName + " ").includes(" " + token + " "));
 }
 // RailCore timetable clock values are local to Indian rail services (IST, UTC+05:30).
 // Only strict clock values and a validated date are converted; unknown formats stay unknown.

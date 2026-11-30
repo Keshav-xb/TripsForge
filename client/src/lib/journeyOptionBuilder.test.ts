@@ -158,6 +158,29 @@ describe("createJourneyOptions", () => {
     expect(result.options.filter(option => option.legs[0].mode === "bus")).toHaveLength(1);
   });
 
+  it("matches Delhi stops for the New Delhi city alias", () => {
+    const result = createJourneyOptions({
+      research: {
+        ...research,
+        origin: "New Delhi, India",
+        destination: "Agra, Uttar Pradesh, India",
+        trainAvailability: { status: "no_service_found", provider: "RailCore", trains: [] },
+        road: null,
+      },
+      buses: {
+        status: "offers_found",
+        provider: "GTFS",
+        offers: [{
+          feedId: "delhi-alias",
+          route: "R2",
+          fromStop: "Delhi ISBT Kashmere Gate",
+          toStop: "Agra ISBT",
+        }],
+      },
+    });
+    expect(result.options.filter(option => option.legs[0].mode === "bus")).toHaveLength(1);
+  });
+
   it("keeps same-route bus offers from different GTFS feeds distinct", () => {
     const result = createJourneyOptions({
       research: { ...research, trainAvailability: { status: "no_service_found", provider: "RailCore", trains: [] }, road: null },
