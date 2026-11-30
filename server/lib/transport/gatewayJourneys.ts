@@ -12,7 +12,38 @@ type Point = { lat: number; lng: number };
 
 function countryFromRouteLabel(label: string): string | undefined {
   const parts = label.split(",").map(part => part.trim()).filter(Boolean);
-  return parts.length >= 2 ? parts[parts.length - 1].toLowerCase() : undefined;
+  if (parts.length < 2) return undefined;
+  const raw = parts[parts.length - 1].toLowerCase().replace(/\./g, "");
+  const aliases: Record<string, string> = {
+    "usa": "united states", "us": "united states", "united states of america": "united states",
+    "uk": "united kingdom", "great britain": "united kingdom", "england": "united kingdom",
+    "uae": "united arab emirates", "turkiye": "turkey", "türkiye": "turkey",
+    "republic of korea": "south korea", "korea, republic of": "south korea",
+  };
+  return aliases[raw] ?? raw;
+}
+
+const COUNTRY_CODE_BY_NAME: Record<string, string> = {
+  "india":"IN","japan":"JP","united states":"US","united kingdom":"GB","canada":"CA","australia":"AU",
+  "new zealand":"NZ","singapore":"SG","malaysia":"MY","thailand":"TH","indonesia":"ID","vietnam":"VN",
+  "south korea":"KR","north korea":"KP","china":"CN","taiwan":"TW","hong kong":"HK","nepal":"NP",
+  "bhutan":"BT","bangladesh":"BD","pakistan":"PK","sri lanka":"LK","united arab emirates":"AE",
+  "qatar":"QA","saudi arabia":"SA","turkey":"TR","france":"FR","germany":"DE","italy":"IT",
+  "spain":"ES","netherlands":"NL","switzerland":"CH","austria":"AT","greece":"GR","portugal":"PT",
+  "ireland":"IE","sweden":"SE","norway":"NO","denmark":"DK","finland":"FI","iceland":"IS",
+  "poland":"PL","czechia":"CZ","brazil":"BR","mexico":"MX","argentina":"AR","south africa":"ZA",
+  "egypt":"EG","morocco":"MA","kenya":"KE","nigeria":"NG","ethiopia":"ET","russia":"RU",
+  "ukraine":"UA","israel":"IL","jordan":"JO","oman":"OM","kuwait":"KW","bahrain":"BH",
+};
+
+function inferEndpointCountryCode(label: string, gateways: TransportGateway[]): string | undefined {
+  const normalizedCountry = countryFromRouteLabel(label);
+  const mapped = normalizedCountry ? COUNTRY_CODE_BY_NAME[normalizedCountry] : undefined;
+  if (mapped) return mapped;
+  // If the country name is not in the compact alias map, infer from the closest
+  // airport in the endpoint's own discovery radius, never from the other endpoint.
+  return gateways.filter(item => item.mode === "flight" && item.countryCode)
+    .sort((a, b) => a.distanceKm - b.distanceKm)[0]?.countryCode;
 }
 
 /** The configured rail and public-bus adapters currently provide Indian local transit data only. */
@@ -487,8 +518,8 @@ export async function searchGatewayJourneys(input: {
 
   // Keep gateway suggestions inside the traveler-selected country when known.
   // A border-adjacent airport must not be selected solely because it is nearby.
-  const originCountry = /\bIndia\b/i.test(input.originLabel) ? "IN" : undefined;
-  const destinationCountry = /\bIndia\b/i.test(input.destinationLabel) ? "IN" : undefined;
+  const originCountry = inferEndpointCountryCode(input.originLabel, input.gateways.origin);
+  const destinationCountry = inferEndpointCountryCode(input.destinationLabel, input.gateways.destination);
   const originGateways = ensureCityAirportGateway(filterGatewaysToCountry(input.gateways.origin, originCountry), input.originLabel, input.origin);
   const destinationGateways = ensureCityAirportGateway(filterGatewaysToCountry(input.gateways.destination, destinationCountry), input.destinationLabel, input.destination);
   for (const item of originGateways) endpointOriginIds.add(item.id);
