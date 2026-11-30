@@ -161,7 +161,8 @@ export default function JourneyStudio() {
       return;
     }
     const activeRunId = ++researchRunId.current;
-    const researchDate = getTransportResearchDate(transportLegs, draft.startDate);
+    // The selected trip departure date is canonical. Old segment dates must not shift provider searches into a different week.
+    const researchDate = draft.startDate;
     const researchCacheKey = JSON.stringify({
       origin: draft.startLocation, destination: draft.destination,
       originPoint: draft.startLocationPoint, destinationPoint: draft.destinationLocation,
