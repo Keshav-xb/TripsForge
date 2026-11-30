@@ -147,7 +147,7 @@ export function buildJourneyOptions(input: {
     legsById.set(leg.id, group);
   }
   const deduplicated: JourneyCandidateLeg[] = [];
-  for (const group of legsById.values()) {
+  for (const group of Array.from(legsById.values())) {
     const signatures = new Set(group.map(leg => JSON.stringify([
       leg.fromNode, leg.toNode, leg.mode, leg.fromLabel, leg.toLabel,
       leg.departureAt ?? null, leg.arrivalAt ?? null,
