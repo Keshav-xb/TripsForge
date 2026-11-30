@@ -116,7 +116,7 @@ async function serpApiRequest(params: URLSearchParams, apiKey: string) {
 }
 
 export async function searchSerpApiFlights(input: {
-  origin: string; destination: string; departureDate: string; adults?: number; currency?: string; allowConnections?: boolean;
+  origin: string; destination: string; departureDate: string; adults?: number; currency?: string; allowConnections?: boolean; deepSearch?: boolean;
 }): Promise<SerpApiFlightSearchResult> {
   const apiKey = process.env.SERPAPI_API_KEY?.trim();
   if (!apiKey) return {
@@ -143,7 +143,7 @@ export async function searchSerpApiFlights(input: {
     travel_class: "1",
     sort_by: "2",
     show_hidden: "true",
-    deep_search: "true",
+    deep_search: input.deepSearch === false ? "false" : "true",
     currency,
     gl: "in",
     hl: "en",
