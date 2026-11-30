@@ -370,6 +370,16 @@ export async function searchGatewayJourneys(input: {
 }) {
   const results: GatewaySearchResult[] = [];
   const tasks: Promise<void>[] = [];
+  const roadAccessCache = new Map<string, ReturnType<typeof roadAccess>>();
+  const cachedRoadAccess = (from: Point, to: Point) => {
+    const key = `${from.lat.toFixed(4)},${from.lng.toFixed(4)}:${to.lat.toFixed(4)},${to.lng.toFixed(4)}`;
+    let pending = roadAccessCache.get(key);
+    if (!pending) {
+      pending = roadAccess(from, to);
+      roadAccessCache.set(key, pending);
+    }
+    return pending;
+  };
   const searchedPairKeys = new Set<string>();
   const endpointOriginIds = new Set<string>();
   const endpointDestinationIds = new Set<string>();
@@ -456,8 +466,8 @@ export async function searchGatewayJourneys(input: {
         return;
       }
       const [originAccess, destinationAccess] = await Promise.all([
-        roadAccess(input.origin, { lat: from.lat, lng: from.lng }),
-        roadAccess({ lat: to.lat, lng: to.lng }, input.destination),
+        cachedRoadAccess(input.origin, { lat: from.lat, lng: from.lng }),
+        cachedRoadAccess({ lat: to.lat, lng: to.lng }, input.destination),
       ]);
       const accessComplete = originAccess.status === "route_found" && destinationAccess.status === "route_found";
       const serviceGraph = buildGatewayServiceGraph(normalizedProviderResult);
@@ -530,6 +540,22 @@ export async function searchGatewayJourneys(input: {
   }
 
   await Promise.all(tasks);
+  const nearestOriginAirport = selectGateways(originGateways, "flight")[0];
+  const nearestDestinationAirport = selectGateways(destinationGateways, "flight")[0];
+  const [originAirportRoad, destinationAirportRoad] = await Promise.all([
+    nearestOriginAirport ? cachedRoadAccess(input.origin, nearestOriginAirport) : Promise.resolve({ status: "unavailable" as const }),
+    nearestDestinationAirport ? cachedRoadAccess(nearestDestinationAirport, input.destination) : Promise.resolve({ status: "unavailable" as const }),
+  ]);
+  const endpointAccess = {
+    origin: nearestOriginAirport ? {
+      gateway: { id: nearestOriginAirport.id, name: nearestOriginAirport.name, iataCode: nearestOriginAirport.iataCode, distanceKm: nearestOriginAirport.distanceKm },
+      road: originAirportRoad,
+    } : null,
+    destination: nearestDestinationAirport ? {
+      gateway: { id: nearestDestinationAirport.id, name: nearestDestinationAirport.name, iataCode: nearestDestinationAirport.iataCode, distanceKm: nearestDestinationAirport.distanceKm },
+      road: destinationAirportRoad,
+    } : null,
+  };
   results.sort((a, b) => {
     const rank = (item: GatewaySearchResult) => item.connectionAssessment === "access_routes_found_timing_unverified" ? 0 : item.connectionAssessment === "access_route_incomplete" ? 1 : 2;
     return rank(a) - rank(b) || a.originGateway.distanceKm + a.destinationGateway.distanceKm - b.originGateway.distanceKm - b.destinationGateway.distanceKm;
@@ -564,6 +590,7 @@ export async function searchGatewayJourneys(input: {
       noServiceReturned: results.filter(item => item.status === "no_service_found").length,
     },
     candidates: groupGatewayCandidates(filterActionableGatewayResults(results)),
+    endpointAccess,
     legNetwork: {
       legCount: network.legs.length,
       connectionOptions: network.options,
