@@ -442,7 +442,8 @@ export default function JourneyStudio() {
       const input = {
         originLabel: String(finalLeg.toLabel),
         destinationLabel: draft.destination,
-        travelDate: arrivalDate,
+        arrivalAt,
+        arrivalAirportCode,
         countryCode: /\bIndia\b/i.test(draft.destination) ? "IN" : undefined,
       };
       const response = await fetch(`/api/trpc/route.gatewayAccess?input=${encodeURIComponent(JSON.stringify({ json: input }))}`, { signal: AbortSignal.timeout(8_000) });
