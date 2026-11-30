@@ -519,7 +519,7 @@ export async function searchGatewayJourneys(input: {
       scope: "Provider-backed flight legs from endpoint and route-midpoint airport searches. Midpoint airports are candidates, not proof of service; connections require exact airport identifiers and schedule validation.",
     },
     limitations: [
-      "Up to four endpoint gateways are considered per mode. Flight research adds up to three scheduled airport candidates near the great-circle route midpoint and queries at most six extra hub pairs.",
+      "Up to four endpoint gateways are considered per mode. Flight research adds up to two scheduled airport candidates near the great-circle route midpoint and queries at most four extra hub pairs.",
       "Mapped infrastructure is not proof of a scheduled service; only provider-returned services are listed.",
       "Road access estimates do not verify departure-time compatibility, terminal transfers, traffic, check-in cutoffs or road conditions.",
       "A candidate is not a guaranteed end-to-end connection. Exact schedule and transfer validation is a required next step.",
