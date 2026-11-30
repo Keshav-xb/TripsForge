@@ -646,7 +646,7 @@ export default function JourneyStudio() {
                                 <span className="text-[#71857e]">{outcome}</span>
                               </div>;
                             })}</div>
-                          </div>
+                          </div>}
                         </div>}
                         {networkOptions.length > 0 && <div className="mt-5 rounded-xl border border-[#123a35]/10 bg-white p-4">
                           <div className="flex flex-wrap items-start justify-between gap-2"><div><p className="text-[10px] font-black uppercase tracking-wider text-[#e6651b]">Verified leg network</p><h4 className="mt-1 text-sm font-extrabold text-[#123a35]">Connected flight legs</h4></div><span className="rounded-full bg-[#eef3ed] px-2.5 py-1 text-[10px] font-bold text-[#45645b]">{Number(gatewayJourneyResearch.legNetwork?.legCount ?? 0)} provider legs</span></div>
