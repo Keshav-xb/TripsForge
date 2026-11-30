@@ -40,3 +40,28 @@ export function resolveAirportTimezone(iataCode: string): Promise<string | undef
   pending.set(code, task);
   return task;
 }
+
+
+/** Convert a provider timestamp into the calendar date at the destination airport. */
+export function localArrivalDateAtTimezone(arrivalAt: string, timezone: string): string | undefined {
+  const value = arrivalAt.trim();
+  // Require an explicit offset or Z. A timezone-less timestamp is ambiguous and must not
+  // be used to query date-sensitive rail or bus timetables.
+  if (!/(?:Z|[+-]\\d{2}:?\\d{2})$/i.test(value)) return undefined;
+  const instant = new Date(value);
+  if (!Number.isFinite(instant.getTime())) return undefined;
+  try {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: timezone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).formatToParts(instant);
+    const get = (type: string) => parts.find(part => part.type === type)?.value;
+    const year = get("year"), month = get("month"), day = get("day");
+    if (!year || !month || !day) return undefined;
+    return `${year}-${month}-${day}`;
+  } catch {
+    return undefined;
+  }
+}
