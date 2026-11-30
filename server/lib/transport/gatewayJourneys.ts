@@ -243,7 +243,7 @@ export function buildFlightHubPairs(
       const aDetour = distanceKm(origin, a) + distanceKm(a, destination);
       const bDetour = distanceKm(origin, b) + distanceKm(b, destination);
       return aDetour - bDetour || a.distanceKm - b.distanceKm;
-    }).slice(0, 3);
+    }).slice(0, 2);
   const pairs: Array<{ from: TransportGateway; to: TransportGateway }> = [];
   const seen = new Set<string>();
   const add = (from: TransportGateway, to: TransportGateway) => {
@@ -442,7 +442,8 @@ export async function searchGatewayJourneys(input: {
       .filter(to => from.id !== to.id)
       .map(to => ({ from, to, distance: from.distanceKm + to.distanceKm })))
       .sort((a, b) => a.distance - b.distance)
-      .slice(0, 3);
+      // Keep provider load bounded; the nearest two endpoint pairs are the first priority.
+      .slice(0, 2);
     for (const pair of pairs) addPair(mode, pair.from, pair.to);
   }
   const flightOrigin = selectGateways(originGateways, "flight").find(item => item.iataCode);
@@ -451,7 +452,7 @@ export async function searchGatewayJourneys(input: {
     ? await discoverScheduledFlightHubs(
         greatCircleMidpoint(input.origin, input.destination),
         [...originGateways, ...destinationGateways].map(item => item.iataCode ?? "").filter(Boolean),
-        3,
+        2,
       )
     : [];
   // For a domestic route, do not send searches through a neighboring country.
