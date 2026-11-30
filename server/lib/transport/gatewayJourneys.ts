@@ -1,7 +1,7 @@
 import { resolveAirportCode, searchSerpApiFlights } from "./serpApiFlights.js";
 import { searchIndianTrains } from "./railAvailability.js";
 import { searchPublicBuses } from "../publicBus.js";
-import { discoverScheduledFlightHubs, distanceKm, type TransportGateway } from "./gatewayDiscovery.js";
+import { discoverScheduledFlightHubs, distanceKm, resolveAirportCoordinates, type TransportGateway } from "./gatewayDiscovery.js";
 import { normalizePublicBusResult, normalizeRailSearchResult, normalizeSerpApiFlightResult } from "./providerAdapters.js";
 import { isLegFresh, validateNormalizedLeg, type ProviderResult, type NormalizedServiceLeg } from "./providerContract.js";
 import { buildNormalizedJourneyGraph } from "./normalizedJourneyGraph.js";
@@ -65,16 +65,31 @@ export function isCrossCountryRoute(originLabel: string, destinationLabel: strin
   return Boolean(originCountry && destinationCountry && originCountry !== destinationCountry);
 }
 
-/** Use direct-search airport resolution when map/registry discovery misses a coded endpoint. */
-export function ensureCityAirportGateway(gateways: TransportGateway[], label: string, point: Point): TransportGateway[] {
+/** Add a coded endpoint airport only when its actual airport coordinates are known. */
+export function createCityAirportGatewayFallback(
+  gateways: TransportGateway[],
+  label: string,
+  point: Point,
+  iataCode: string,
+  airportCoordinates?: Point,
+): TransportGateway[] {
+  if (gateways.some(item => item.mode === "flight" && item.iataCode)) return gateways;
+  if (!airportCoordinates || !Number.isFinite(airportCoordinates.lat) || !Number.isFinite(airportCoordinates.lng)) return gateways;
+  const distance = distanceKm(point, airportCoordinates);
+  if (!Number.isFinite(distance)) return gateways;
+  return [...gateways, {
+    id: `fallback-city-airport-${iataCode}`, name: `${label} airport`, mode: "flight",
+    lat: airportCoordinates.lat, lng: airportCoordinates.lng, distanceKm: Math.round(distance * 10) / 10, iataCode,
+    source: "BuiltInAirportFallback",
+  }];
+}
+
+export async function ensureCityAirportGateway(gateways: TransportGateway[], label: string, point: Point): Promise<TransportGateway[]> {
   if (gateways.some(item => item.mode === "flight" && item.iataCode)) return gateways;
   let iataCode: string;
   try { iataCode = resolveAirportCode(label); } catch { return gateways; }
-  return [...gateways, {
-    id: `fallback-city-airport-${iataCode}`, name: `${label} airport`, mode: "flight",
-    lat: point.lat, lng: point.lng, distanceKm: 0, iataCode,
-    source: "BuiltInAirportFallback",
-  }];
+  const airportCoordinates = await resolveAirportCoordinates(iataCode);
+  return createCityAirportGatewayFallback(gateways, label, point, iataCode, airportCoordinates);
 }
 
 export function filterGatewaysToCountry(items: TransportGateway[], countryCode?: string): TransportGateway[] {
@@ -607,8 +622,10 @@ export async function searchGatewayJourneys(input: {
   // A border-adjacent airport must not be selected solely because it is nearby.
   const originCountry = inferEndpointCountryCode(input.originLabel, input.gateways.origin);
   const destinationCountry = inferEndpointCountryCode(input.destinationLabel, input.gateways.destination);
-  const originGateways = ensureCityAirportGateway(filterGatewaysToCountry(input.gateways.origin, originCountry), input.originLabel, input.origin);
-  const destinationGateways = ensureCityAirportGateway(filterGatewaysToCountry(input.gateways.destination, destinationCountry), input.destinationLabel, input.destination);
+  const [originGateways, destinationGateways] = await Promise.all([
+    ensureCityAirportGateway(filterGatewaysToCountry(input.gateways.origin, originCountry), input.originLabel, input.origin),
+    ensureCityAirportGateway(filterGatewaysToCountry(input.gateways.destination, destinationCountry), input.destinationLabel, input.destination),
+  ]);
   for (const item of originGateways) endpointOriginIds.add(item.id);
   for (const item of destinationGateways) endpointDestinationIds.add(item.id);
 
