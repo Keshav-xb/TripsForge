@@ -3,7 +3,7 @@ import { searchIndianTrains } from "./railAvailability.js";
 import { searchPublicBuses } from "../publicBus.js";
 import type { TransportGateway } from "./gatewayDiscovery.js";
 import { normalizePublicBusResult, normalizeRailSearchResult, normalizeSerpApiFlightResult } from "./providerAdapters.js";
-import type { ProviderResult, NormalizedServiceLeg } from "./providerContract.js";
+import { isLegFresh, validateNormalizedLeg, type ProviderResult, type NormalizedServiceLeg } from "./providerContract.js";
 import { buildNormalizedJourneyGraph } from "./normalizedJourneyGraph.js";
 import { buildJourneyOptions, type JourneyCandidateLeg } from "./journeyGraph.js";
 import type { JourneyOption } from "./journeyGraph.js";
@@ -133,8 +133,8 @@ export function buildProviderLegNetwork(input: {
   const options: JourneyOption[] = [];
   const diagnostics = { invalid: 0, impossibleConnection: 0, unsupportedConnection: 0 };
   const uniqueOptions = new Map<string, JourneyOption>();
-  for (const originNode of [...new Set(input.originNodes)]) {
-    for (const destinationNode of [...new Set(input.destinationNodes)]) {
+  for (const originNode of Array.from(new Set(input.originNodes))) {
+    for (const destinationNode of Array.from(new Set(input.destinationNodes))) {
       if (originNode === destinationNode) continue;
       const built = buildJourneyOptions({
         legs, originNode, destinationNode, maxLegs: input.maxLegs ?? 3,
@@ -146,7 +146,7 @@ export function buildProviderLegNetwork(input: {
       for (const option of built.options) uniqueOptions.set(option.id, option);
     }
   }
-  options.push(...uniqueOptions.values());
+  options.push(...Array.from(uniqueOptions.values()));
   options.sort((a, b) => b.priorityScore - a.priorityScore || a.transferCount - b.transferCount);
   return { legs, options: options.slice(0, input.maxOptions ?? 30), diagnostics };
 }
