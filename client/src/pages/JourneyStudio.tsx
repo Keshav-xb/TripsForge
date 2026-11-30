@@ -386,7 +386,8 @@ export default function JourneyStudio() {
     const originAccess = candidate?.access?.origin?.status === "route_found";
     const destinationAccess = candidate?.access?.destination?.status === "route_found";
     if (!originAccess || !destinationAccess || !Array.isArray(option?.legs) || option.legs.length === 0) return;
-    const date = getTransportResearchDate(transportLegs, draft.startDate);
+    const date = typeof option.departureAt === "string" && /^\d{4}-\d{2}-\d{2}/.test(option.departureAt)
+      ? option.departureAt.slice(0,10) : getTransportResearchDate(transportLegs, draft.startDate);
     const newLegs: TransportLeg[] = [
       { ...createEmptyTransportLeg(draft.startLocation, String(candidate.originGateway?.name ?? "Origin gateway")), mode: "car", travelDate: date, unitCost: 0 },
       ...option.legs.map((leg: any) => {
@@ -405,8 +406,10 @@ export default function JourneyStudio() {
   const addNetworkOptionToJourney = (option: any) => {
     if (!Array.isArray(option?.legs) || option.legs.length === 0) return;
     const endpointAccess = gatewayJourneyResearch?.endpointAccess;
-    const originAccess = endpointAccess?.origin?.road?.status === "route_found" ? endpointAccess.origin : null;
-    const destinationAccess = endpointAccess?.destination?.road?.status === "route_found" ? endpointAccess.destination : null;
+    const originCode = String(option.legs[0]?.fromNode ?? "").split(":").at(-1);
+    const destinationCode = String(option.legs[option.legs.length-1]?.toNode ?? "").split(":").at(-1);
+    const originAccess = endpointAccess?.origin?.airports?.find((item:any)=>item.gateway?.iataCode===originCode && item.road?.status==="route_found") ?? null;
+    const destinationAccess = endpointAccess?.destination?.airports?.find((item:any)=>item.gateway?.iataCode===destinationCode && item.road?.status==="route_found") ?? null;
     const accessLeg = (from: string, to: string, date: string) => ({
       ...createEmptyTransportLeg(from, to), mode: "car" as const, travelDate: date, unitCost: 0,
     });
