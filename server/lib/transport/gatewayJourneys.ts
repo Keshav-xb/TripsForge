@@ -602,9 +602,9 @@ export export async function searchGatewayJourneys(input: {
       .filter(to => from.id !== to.id)
       .map(to => ({ from, to, distance: from.distanceKm + to.distanceKm })))
       .sort((a, b) => a.distance - b.distance)
-      // Flight research is deliberately staged: one endpoint-to-endpoint query
-      // first. The bounded transfer pair below adds at most two more queries.
-      .slice(0, mode === "flight" ? 1 : 3);
+      // Direct flights are fetched once by flights.search. This network stage
+      // only searches the two legs through its single selected transfer hub.
+      .slice(0, mode === "flight" ? 0 : 3);
     for (const pair of pairs) addPair(mode, pair.from, pair.to);
   }
   const flightOrigin = selectGateways(originGateways, "flight").find(item => item.iataCode);
