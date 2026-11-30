@@ -678,6 +678,19 @@ export default function JourneyStudio() {
                               <h4 className="mt-1 text-sm font-extrabold text-[#123a35]">{item.place} <span className="text-[#e6651b]">→</span> {gateway?.name ?? "Nearest scheduled airport not identified"}</h4>
                               {found ? <p className="mt-2 text-xs leading-5 text-[#71857e]">{road.distanceKm} km by road · {Math.floor((road.durationMinutes??0)/60)}h {(road.durationMinutes??0)%60}m estimated. Road fare not provided.</p> : <p className="mt-2 text-xs leading-5 text-[#9a6a35]">Local road access to a suitable airport could not be verified. No distance or transfer is assumed.</p>}
                               {gateway?.iataCode && <p className="mt-2 text-[10px] font-bold text-[#45645b]">Airport code: {gateway.iataCode} · {gateway.distanceKm} km straight-line from selected place</p>}
+                              {item.access?.transit?.coverage === "india_provider" && <details className="mt-3 rounded-xl bg-[#f7f9f5] p-3">
+                                <summary className="cursor-pointer text-[11px] font-extrabold text-[#123a35]">Check local rail and bus to gateway area</summary>
+                                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                                  <div className="rounded-lg bg-white p-3"><p className="text-[10px] font-black uppercase tracking-[.1em] text-[#e6651b]">Rail</p>
+                                    {item.access.transit.rail?.status==="offers_found" ? <div className="mt-2 space-y-2">{item.access.transit.rail.trains.slice(0,2).map((train:any,index:number)=><div key={train.trainNumber??index}><p className="text-[11px] font-bold text-[#123a35]">{train.trainNumber} · {train.trainName}</p><p className="mt-1 text-[10px] text-[#71857e]">{train.departureTime??"Departure n/a"} → {train.arrivalTime??"Arrival n/a"}</p></div>)}</div> : <p className="mt-2 text-[10px] leading-4 text-[#71857e]">{item.access.transit.rail?.message??"No matching rail timetable returned. This does not prove trains do not operate."}</p>}
+                                  </div>
+                                  <div className="rounded-lg bg-white p-3"><p className="text-[10px] font-black uppercase tracking-[.1em] text-[#e6651b]">Public bus</p>
+                                    {item.access.transit.bus?.status==="offers_found" ? <div className="mt-2 space-y-2">{item.access.transit.bus.offers.slice(0,2).map((bus:any,index:number)=><div key={bus.route??index}><p className="text-[11px] font-bold text-[#123a35]">{bus.route} · {bus.headsign}</p><p className="mt-1 text-[10px] text-[#71857e]">{bus.departureTime??"Departure n/a"} → {bus.arrivalTime??"Arrival n/a"}</p><p className="mt-1 text-[10px] text-[#87958f]">{bus.fromStop??"Stop n/a"} → {bus.toStop??"Stop n/a"}</p></div>)}</div> : <p className="mt-2 text-[10px] leading-4 text-[#71857e]">{item.access.transit.bus?.message??"No matching published bus timetable returned."}</p>}
+                                  </div>
+                                </div>
+                                <p className="mt-3 text-[10px] leading-4 text-[#9a6a35]">{item.access.transit.note}</p>
+                              </details>}
+                              {item.access?.transit?.coverage === "arrival_date_pending" && <p className="mt-3 rounded-lg bg-[#fff7ef] p-3 text-[10px] leading-4 text-[#a85a22]">Onward rail and bus timetables need the selected flight's arrival date and airport. They are not searched against the departure date.</p>}
                             </article>;
                           })}
                         </section>}
