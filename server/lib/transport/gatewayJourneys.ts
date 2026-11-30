@@ -247,6 +247,16 @@ async function withTimeout<T>(promise: Promise<T>, milliseconds: number): Promis
   }
 }
 
+export function pendingOnwardTransit(gatewayName?: string) {
+  return {
+    coverage: "arrival_date_pending" as const,
+    gatewayName,
+    rail: null,
+    bus: null,
+    note: "Onward rail and bus timetables must be researched after selecting a flight itinerary, using its actual local arrival date and airport. The departure date is not a valid substitute.",
+  };
+}
+
 export async function searchGatewayAreaAccess(input: {
   cityLabel: string;
   gatewayName: string;
@@ -644,14 +654,12 @@ export async function searchGatewayJourneys(input: {
         travelDate: input.travelDate, countryCode: originCountry,
       })
     : Promise.resolve(null);
-  const destinationTransitPromise = crossCountryRoute
-    ? Promise.resolve({ coverage: "arrival_date_pending" as const, gatewayName: routeDestinationAirportForAccess?.name, rail: null, bus: null, note: "Onward rail and bus timetables must be searched using the selected flight itinerary's arrival date and airport." })
-    : routeDestinationAirportForAccess
-      ? searchGatewayAreaAccess({
-          cityLabel: routeDestinationAirportForAccess.name, gatewayName: input.destinationLabel,
-          travelDate: input.travelDate, countryCode: destinationCountry,
-        })
-      : Promise.resolve(null);
+  // Onward timetable dates depend on the selected flight's local arrival date,
+  // which can differ from the requested departure date. Until an option-specific
+  // arrival is selected, never search or display onward schedules for departure day.
+  const destinationTransitPromise = Promise.resolve(
+    pendingOnwardTransit(routeDestinationAirportForAccess?.name),
+  );
 
   for (const mode of ["flight", "train", "bus"] as const) {
     // These adapters currently return India-only rail and public-bus data.

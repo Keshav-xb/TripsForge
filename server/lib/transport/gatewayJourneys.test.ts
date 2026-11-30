@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createCityAirportGatewayFallback, buildFlightHubPairs, filterActionableGatewayResults, filterGatewaysToCountry, filterTransferHubsToCountry, areSameKnownCountries, isCrossCountryRoute, isFlightDepartureOnDate, isPlausibleLocalRoadAccess, groupGatewayCandidates, nextFlightSearchDate, selectGateways, supportsLocalTransitProviders } from "./gatewayJourneys";
+import { createCityAirportGatewayFallback, pendingOnwardTransit, buildFlightHubPairs, filterActionableGatewayResults, filterGatewaysToCountry, filterTransferHubsToCountry, areSameKnownCountries, isCrossCountryRoute, isFlightDepartureOnDate, isPlausibleLocalRoadAccess, groupGatewayCandidates, nextFlightSearchDate, selectGateways, supportsLocalTransitProviders } from "./gatewayJourneys";
 import type { TransportGateway } from "./gatewayDiscovery";
 
 const gateway = (id: string, mode: TransportGateway["mode"], distanceKm: number): TransportGateway => ({
@@ -395,5 +395,21 @@ describe("route country label normalization", () => {
   it("recognizes multi-part country suffixes", () => {
     expect(isCrossCountryRoute("Seoul, Korea, Republic of", "Busan, South Korea")).toBe(false);
     expect(isCrossCountryRoute("Seoul, South Korea", "Tokyo, Japan")).toBe(true);
+  });
+});
+
+
+describe("onward timetable date safety", () => {
+  it("does not use the trip departure date before a flight arrival is selected", () => {
+    const pending = pendingOnwardTransit("Jammu Airport");
+    expect(pending.coverage).toBe("arrival_date_pending");
+    expect(pending.gatewayName).toBe("Jammu Airport");
+    expect(pending.rail).toBeNull();
+    expect(pending.bus).toBeNull();
+    expect(pending.note).toContain("actual local arrival date");
+  });
+
+  it("supports a pending arrival when no destination airport is known", () => {
+    expect(pendingOnwardTransit().coverage).toBe("arrival_date_pending");
   });
 });
