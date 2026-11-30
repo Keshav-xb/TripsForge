@@ -30,13 +30,18 @@ const node = (value: string) => `city:${value.normalize("NFKD").toLowerCase().re
 function stopMatchesCity(stop: unknown, city: string): boolean {
   if (typeof stop !== "string" || !stop.trim() || !city.trim()) return false;
   const normalize = (value: string) => value.normalize("NFKD").toLowerCase()
-    .replace(/[\\u0300-\\u036f]/g, " ")
+    .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
+  // Location pickers often provide "City, State, Country". Match the city,
+  // not the entire administrative address, against the GTFS stop name.
+  const cityLabel = city.split(",")[0].trim();
   const stopName = normalize(stop);
-  const cityName = normalize(city);
-  return !!cityName && (` ${stopName} `).includes(` ${cityName} `)
-    || stopName.split(" ").some(token => token.length >= 4 && token === cityName);
+  const cityName = normalize(cityLabel);
+  if (!cityName) return false;
+  if ((" " + stopName + " ").includes(" " + cityName + " ")) return true;
+  const primaryCityToken = cityName.split(" ").find(token => token.length >= 4);
+  return !!primaryCityToken && (" " + stopName + " ").includes(" " + primaryCityToken + " ");
 }
 // RailCore timetable clock values are local to Indian rail services (IST, UTC+05:30).
 // Only strict clock values and a validated date are converted; unknown formats stay unknown.

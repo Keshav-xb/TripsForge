@@ -135,6 +135,29 @@ describe("createJourneyOptions", () => {
     expect(busOptions[0].legs[0].id).toContain("right-route");
   });
 
+  it("matches bus stops when the requested city includes state and country", () => {
+    const result = createJourneyOptions({
+      research: {
+        ...research,
+        origin: "Jammu, Jammu and Kashmir, India",
+        destination: "Delhi, India",
+        trainAvailability: { status: "no_service_found", provider: "RailCore", trains: [] },
+        road: null,
+      },
+      buses: {
+        status: "offers_found",
+        provider: "GTFS",
+        offers: [{
+          feedId: "qualified-city",
+          route: "R1",
+          fromStop: "Jammu Tawi Railway Station",
+          toStop: "Delhi ISBT",
+        }],
+      },
+    });
+    expect(result.options.filter(option => option.legs[0].mode === "bus")).toHaveLength(1);
+  });
+
   it("keeps same-route bus offers from different GTFS feeds distinct", () => {
     const result = createJourneyOptions({
       research: { ...research, trainAvailability: { status: "no_service_found", provider: "RailCore", trains: [] }, road: null },
