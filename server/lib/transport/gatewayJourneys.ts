@@ -455,7 +455,7 @@ export async function searchGatewayJourneys(input: {
       }
       if (status !== "offers_found") {
         results.push({
-          mode, searchedDate: searchDate, originGateway: from, destinationGateway: to, serviceProvider: provider,
+          mode, displayCandidate, searchedDate: searchDate, originGateway: from, destinationGateway: to, serviceProvider: provider,
           status, serviceCount: 0, services: [], serviceOptions: [], normalizedProviderResult,
           access: { origin: { status: "unavailable" }, destination: { status: "unavailable" } },
           connectionAssessment: "service_not_found",
@@ -465,10 +465,12 @@ export async function searchGatewayJourneys(input: {
         });
         return;
       }
-      const [originAccess, destinationAccess] = await Promise.all([
+      const accessRoutes = displayCandidate ? await Promise.all([
         cachedRoadAccess(input.origin, { lat: from.lat, lng: from.lng }),
         cachedRoadAccess({ lat: to.lat, lng: to.lng }, input.destination),
-      ]);
+      ]) : null;
+      const originAccess = accessRoutes?.[0] ?? { status: "unavailable" as const };
+      const destinationAccess = accessRoutes?.[1] ?? { status: "unavailable" as const };
       const accessComplete = originAccess.status === "route_found" && destinationAccess.status === "route_found";
       const serviceGraph = buildGatewayServiceGraph(normalizedProviderResult);
       results.push({
