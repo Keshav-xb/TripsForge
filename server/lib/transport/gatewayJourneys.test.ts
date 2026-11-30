@@ -54,6 +54,15 @@ describe("gateway journey candidate selection", () => {
     expect(selectGateways(items, "flight").map(item => item.id)).toEqual(["airport-near", "airport-mid", "airport-far"]);
   });
 
+  it("includes a reachable major airport ahead of a smaller airport when detour is reasonable", () => {
+    const items = [
+      { ...gateway("small-near", "flight", 45), airportType: "small_airport" as const },
+      { ...gateway("large-regional", "flight", 75), airportType: "large_airport" as const },
+      { ...gateway("medium", "flight", 60), airportType: "medium_airport" as const },
+    ];
+    expect(selectGateways(items, "flight").map(item => item.id)).toEqual(["large-regional", "medium", "small-near"]);
+  });
+
   it("caps gateway selection at the four nearest matching gateways", () => {
     const items = [
       gateway("g5", "flight", 50),
