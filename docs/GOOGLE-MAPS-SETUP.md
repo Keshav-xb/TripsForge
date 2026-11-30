@@ -16,4 +16,4 @@ OpenStreetMap data is © OpenStreetMap contributors. Keep attribution visible wh
 
 ## Other integrations
 
-The map migration does not remove Manus-backed integrations for LLM, storage, notifications, voice transcription, or Data API calls. Those are separate migration projects and may still require their existing credentials.
+The map migration does not remove hosted-runtime integrations for LLM, notifications, voice transcription, or Data API calls. These remain separate provider-migration projects and may still require their existing credentials.
