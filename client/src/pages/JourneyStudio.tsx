@@ -594,6 +594,8 @@ export default function JourneyStudio() {
                       const candidates = Array.isArray(gatewayJourneyResearch.candidates) ? gatewayJourneyResearch.candidates : [];
                       const networkOptions = Array.isArray(gatewayJourneyResearch.legNetwork?.connectionOptions) ? gatewayJourneyResearch.legNetwork.connectionOptions : [];
                       const checkedPairs = Number(gatewayJourneyResearch.searchedGatewayPairs ?? 0);
+                      const providerChecks = Array.isArray(gatewayJourneyResearch.providerChecks) ? gatewayJourneyResearch.providerChecks : [];
+                      const flightChecks = providerChecks.filter((check:any)=>check.mode==="flight");
                       return <section className="mt-6 rounded-2xl border border-[#123a35]/10 bg-[#f7f9f5] p-4 sm:p-5">
                         <div className="flex flex-wrap items-start justify-between gap-3">
                           <div><p className="text-[10px] font-black uppercase tracking-[.15em] text-[#e6651b]">Indirect transport</p><h3 className="mt-1 text-lg font-black text-[#123a35]">Services found beyond the direct route</h3><p className="mt-1 max-w-xl text-xs leading-5 text-[#71857e]">Only provider-returned services appear here. Failed gateway checks are kept out of your travel options.</p></div>
@@ -635,6 +637,16 @@ export default function JourneyStudio() {
                         })}</div> : <div className="mt-4 rounded-xl border border-[#dce5dc] bg-white p-4">
                           <p className="text-sm font-bold text-[#123a35]">No indirect service could be verified for this search</p>
                           <p className="mt-1 text-xs leading-5 text-[#71857e]">We checked {checkedPairs} gateway combinations, but the providers did not return usable service details. These failed checks are not shown as transport options. Direct road and any verified train or flight results remain above.</p>
+                          {flightChecks.length > 0 && <div className="mt-3 rounded-lg border border-[#123a35]/10 bg-[#f7f9f5] p-3">
+                            <p className="text-[10px] font-bold uppercase tracking-wider text-[#45645b]">Flight provider checks</p>
+                            <div className="mt-2 space-y-1.5">{flightChecks.slice(0,10).map((check:any,index:number)=>{
+                              const outcome = check.providerOutcome==="empty" ? "No offers returned" : check.providerOutcome==="timeout" ? "Timed out" : check.providerOutcome==="provider_error" ? "Provider error" : check.providerOutcome==="not_configured" ? "Not configured" : check.providerOutcome==="unsupported" ? "Unsupported search" : check.providerOutcome==="malformed_response" ? "Invalid provider data" : check.providerOutcome==="results" ? "Offers returned" : check.providerOutcome;
+                              return <div key={check.from+"-"+check.to+"-"+check.searchedDate+"-"+index} className="flex flex-wrap items-center justify-between gap-2 text-[10px]">
+                                <span className="font-semibold text-[#123a35]">{check.from} → {check.to} <span className="font-normal text-[#87958f]">({check.searchedDate})</span></span>
+                                <span className="text-[#71857e]">{outcome}</span>
+                              </div>;
+                            })}</div>
+                          </div>}
                         </div>}
                         {networkOptions.length > 0 && <div className="mt-5 rounded-xl border border-[#123a35]/10 bg-white p-4">
                           <div className="flex flex-wrap items-start justify-between gap-2"><div><p className="text-[10px] font-black uppercase tracking-wider text-[#e6651b]">Verified leg network</p><h4 className="mt-1 text-sm font-extrabold text-[#123a35]">Connected flight legs</h4></div><span className="rounded-full bg-[#eef3ed] px-2.5 py-1 text-[10px] font-bold text-[#45645b]">{Number(gatewayJourneyResearch.legNetwork?.legCount ?? 0)} provider legs</span></div>

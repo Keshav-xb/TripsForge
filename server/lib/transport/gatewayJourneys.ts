@@ -51,6 +51,7 @@ export function isFlightDepartureOnDate(departure: string | undefined, travelDat
 }
 type GatewaySearchResult = {
   mode: "flight" | "train" | "bus";
+  searchedDate: string;
   originGateway: TransportGateway;
   destinationGateway: TransportGateway;
   serviceProvider: string;
@@ -392,7 +393,7 @@ export async function searchGatewayJourneys(input: {
       }
       if (status !== "offers_found") {
         results.push({
-          mode, originGateway: from, destinationGateway: to, serviceProvider: provider,
+          mode, searchedDate: searchDate, originGateway: from, destinationGateway: to, serviceProvider: provider,
           status, serviceCount: 0, services: [], serviceOptions: [], normalizedProviderResult,
           access: { origin: { status: "unavailable" }, destination: { status: "unavailable" } },
           connectionAssessment: "service_not_found",
@@ -409,7 +410,7 @@ export async function searchGatewayJourneys(input: {
       const accessComplete = originAccess.status === "route_found" && destinationAccess.status === "route_found";
       const serviceGraph = buildGatewayServiceGraph(normalizedProviderResult);
       results.push({
-        mode, originGateway: from, destinationGateway: to, serviceProvider: provider,
+        mode, searchedDate: searchDate, originGateway: from, destinationGateway: to, serviceProvider: provider,
         status, serviceCount: services.length, services, ...serviceGraph, normalizedProviderResult,
         access: { origin: originAccess, destination: destinationAccess },
         connectionAssessment: accessComplete ? "access_routes_found_timing_unverified" : "access_route_incomplete",
@@ -492,7 +493,18 @@ export async function searchGatewayJourneys(input: {
     originLabel: input.originLabel,
     destinationLabel: input.destinationLabel,
     searchedGatewayPairs: tasks.length,
+    providerChecks: results.map(item => ({
+      mode: item.mode,
+      searchedDate: item.searchedDate,
+      from: item.originGateway.iataCode ?? item.originGateway.name,
+      to: item.destinationGateway.iataCode ?? item.destinationGateway.name,
+      provider: item.serviceProvider,
+      status: item.status,
+      providerOutcome: item.normalizedProviderResult?.status ?? "not_returned",
+    })),
     searchSummary: {
+      checkedPairs: results.length,
+      flightChecks: results.filter(item => item.mode === "flight").length,
       servicesFound: results.filter(item => item.status === "offers_found" && item.services.length > 0).length,
       providerUnavailable: results.filter(item => item.status === "provider_unavailable").length,
       noServiceReturned: results.filter(item => item.status === "no_service_found").length,
