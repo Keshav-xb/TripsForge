@@ -35,7 +35,7 @@ describe("TripsForge Supabase saved-trip policy", () => {
   });
 
   it("preserves owner-scoped read access to route results without client writes", () => {
-    expect(routeFoundationMigration).toContain("create policy \\"Users can read their route results\\" on public.travel_route_results");
+    expect(routeFoundationMigration).toContain('create policy "Users can read their route results" on public.travel_route_results');
     expect(routeFoundationMigration).toContain("r.user_id = (select auth.uid())");
     expect(routeEvidenceMigration).toContain("revoke all on table public.travel_route_results from public, anon, authenticated");
     expect(routeEvidenceMigration).toContain("grant select on table public.travel_route_results to authenticated");
