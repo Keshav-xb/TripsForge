@@ -215,7 +215,6 @@ export async function searchSerpApiFlights(input: {
             : oceaniaCodes.has(code) ? "oceania"
               : africaCodes.has(code) ? "africa" : "southAsia";
   const originRegion = region(originCode);
-  const destinationRegion = region(destinationCode);
   const routeHubs = hubGroups[originRegion] ?? hubGroups.southAsia;
   const preferredHubs = routeHubs.filter(code => code !== originCode && code !== destinationCode);
   const hub = preferredHubs[0];
@@ -242,7 +241,7 @@ export async function searchSerpApiFlights(input: {
         .filter(item => item.price !== undefined && item.flights?.length
           && item.flights[0]?.departure_airport?.id === originCode
           && item.flights[item.flights.length - 1]?.arrival_airport?.id === hub)
-        .slice(0, 2);
+        .slice(0, 1);
 
       for (const first of firstOptions) {
         const firstLeg = first.flights![first.flights!.length - 1];
