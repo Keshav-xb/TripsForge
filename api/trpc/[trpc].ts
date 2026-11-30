@@ -98,6 +98,10 @@ function trpcData(value: unknown) { return { result: { data: { json: value } } }
 function label(p: PhotonFeature["properties"]) {
   return [p.name, p.street, p.city, p.state, p.country].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(", ");
 }
+const gatewayJourneyCache = new Map<string, { expiresAt: number; value: unknown }>();
+const gatewayJourneyInFlight = new Map<string, Promise<unknown>>();
+const GATEWAY_JOURNEY_CACHE_TTL_MS = 5 * 60_000;
+
 const photonSearchCache = new Map<string, { expiresAt: number; value: unknown }>();
 const photonSearchInFlight = new Map<string, Promise<unknown>>();
 async function photon(url: URL, timeoutMs = 10000) {
@@ -321,16 +325,40 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       if (originLabel.length < 2 || destinationLabel.length < 2) throw new Error("INVALID_ROUTE_LABELS");
       if (!/^\d{4}-\d{2}-\d{2}$/.test(travelDate) || Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== travelDate) throw new Error("INVALID_TRAVEL_DATE");
       const radiusKm = Math.min(300, Math.max(25, Number(input.radiusKm ?? 150)));
-      const researchPromise = (async () => {
+      const adults = Math.min(9, Math.max(1, Number(input.adults ?? 1)));
+      const currency = String(input.currency ?? "INR").toUpperCase();
+      const cacheKey = JSON.stringify([
+        origin!.lat.toFixed(3), origin!.lng.toFixed(3),
+        destination!.lat.toFixed(3), destination!.lng.toFixed(3),
+        originLabel.toLowerCase(), destinationLabel.toLowerCase(),
+        travelDate, adults, currency, radiusKm,
+      ]);
+      const cached = gatewayJourneyCache.get(cacheKey);
+      if (cached && cached.expiresAt > Date.now()) {
+        res.setHeader("cache-control", "private, max-age=60");
+        return send(req, res, 200, trpcData(cached.value));
+      }
+      if (cached) gatewayJourneyCache.delete(cacheKey);
+      const existingResearch = gatewayJourneyInFlight.get(cacheKey);
+      const researchPromise = existingResearch ?? (async () => {
         const gateways = await discoverGateways({ origin: origin!, destination: destination!, radiusKm });
         const result = await searchGatewayJourneys({
           origin: origin!, destination: destination!, originLabel, destinationLabel, travelDate,
-          adults: Math.min(9, Math.max(1, Number(input.adults ?? 1))),
-          currency: String(input.currency ?? "INR").toUpperCase(),
+          adults, currency,
           gateways: { origin: gateways.origin, destination: gateways.destination },
         });
-        return { ...result, gatewayRadiusKm: gateways.radiusKm };
+        const value = { ...result, gatewayRadiusKm: gateways.radiusKm };
+        gatewayJourneyCache.set(cacheKey, { value, expiresAt: Date.now() + GATEWAY_JOURNEY_CACHE_TTL_MS });
+        if (gatewayJourneyCache.size > 100) {
+          const oldest = gatewayJourneyCache.keys().next().value;
+          if (oldest) gatewayJourneyCache.delete(oldest);
+        }
+        return value;
       })();
+      if (!existingResearch) {
+        gatewayJourneyInFlight.set(cacheKey, researchPromise);
+        void researchPromise.finally(() => gatewayJourneyInFlight.delete(cacheKey)).catch(() => undefined);
+      }
       // A slow map or timetable provider must not leave the planner loading indefinitely.
       let deadlineTimer: ReturnType<typeof setTimeout> | undefined;
       const deadline = new Promise<null>(resolve => {
