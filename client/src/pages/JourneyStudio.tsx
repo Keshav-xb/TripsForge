@@ -15,7 +15,7 @@ import { useTrip } from "@/contexts/TripContext";
 import { defaultPlan, type Interest, type PlanInputs } from "@/lib/tripData";
 import { assessTripReadiness } from "@/lib/tripReadiness";
 import { createJourneyOptions } from "@/lib/journeyOptionBuilder";
-import { getRouteResearchCache, setRouteResearchCache } from "@/lib/routeResearchCache";
+import { getRouteResearchCache, getStaleRouteResearchCache, setRouteResearchCache } from "@/lib/routeResearchCache";
 import type { JourneyPriority } from "../../../server/lib/transport/journeyGraph";
 
 const interests: Interest[] = ["Nature", "Food", "History", "Adventure", "Shopping", "Nightlife", "Photography", "Culture", "Beaches", "Architecture", "Family"];
@@ -170,7 +170,8 @@ export default function JourneyStudio() {
       originPoint: draft.startLocationPoint, destinationPoint: draft.destinationLocation,
       travelDate: researchDate, adults: draft.adults, currency: draft.currency,
     });
-    const cachedResearch = getRouteResearchCache<ResearchSnapshot>(researchCacheKey);
+    const cachedResearch = getRouteResearchCache<ResearchSnapshot>(researchCacheKey)
+      ?? getStaleRouteResearchCache<ResearchSnapshot>(researchCacheKey);
     let gatewayLookupStarted = false;
     let gatewayCacheSnapshot: Pick<ResearchSnapshot, "gatewayJourneyResearch" | "gatewayDiscovery"> | undefined;
     setResearching(true);
