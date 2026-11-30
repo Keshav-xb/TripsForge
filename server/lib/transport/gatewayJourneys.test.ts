@@ -30,6 +30,10 @@ describe("supportsLocalTransitProviders", () => {
   it("disables India-only transit adapters for international routes", () => {
     expect(supportsLocalTransitProviders("Jammu, India", "London, United Kingdom")).toBe(false);
   });
+
+  it("recognizes India by its ISO country code as well as its name", () => {
+    expect(supportsLocalTransitProviders("Jammu, IN", "Delhi, India")).toBe(true);
+  });
 });
 
 describe("gateway journey candidate selection", () => {
@@ -370,5 +374,18 @@ describe("transfer hub detour screening", () => {
     const destination = { ...gateway("destination", "flight", 5), iataCode: "BBB", lat: 19.1, lng: 72.9 };
     const hub = { ...gateway("hub", "flight", 30), iataCode: "HUB", lat: 25, lng: 74 };
     expect(buildFlightHubPairs([origin], [destination], [hub])).toHaveLength(2);
+  });
+});
+
+
+describe("route country label normalization", () => {
+  it("treats a country name and its ISO code as the same country", () => {
+    expect(isCrossCountryRoute("Jammu, India", "Delhi, IN")).toBe(false);
+    expect(isCrossCountryRoute("New York, US", "Boston, United States")).toBe(false);
+  });
+
+  it("recognizes multi-part country suffixes", () => {
+    expect(isCrossCountryRoute("Seoul, Korea, Republic of", "Busan, South Korea")).toBe(false);
+    expect(isCrossCountryRoute("Seoul, South Korea", "Tokyo, Japan")).toBe(true);
   });
 });
