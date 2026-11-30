@@ -35,7 +35,14 @@ const budgetDefaults: Array<{ category: BudgetCategory; label: string; rule: Bud
 const money = (amount: number, currency: string) => new Intl.NumberFormat(undefined, { style: "currency", currency, maximumFractionDigits: 0 }).format(amount);
 const countryFromLabel = (label: string) => {
   const parts = label.split(",").map(part => part.trim()).filter(Boolean);
-  return parts.length >= 2 ? parts[parts.length - 1].toLowerCase() : undefined;
+  if (parts.length < 2) return undefined;
+  const raw = parts[parts.length - 1].toLowerCase().replace(/\./g, "");
+  const aliases: Record<string, string> = {
+    usa: "united states", us: "united states", "united states of america": "united states",
+    uk: "united kingdom", "great britain": "united kingdom", england: "united kingdom",
+    uae: "united arab emirates", turkiye: "turkey", "türkiye": "turkey",
+  };
+  return aliases[raw] ?? raw;
 };
 const isInternationalRoute = (origin: string, destination: string) => {
   const originCountry = countryFromLabel(origin);
