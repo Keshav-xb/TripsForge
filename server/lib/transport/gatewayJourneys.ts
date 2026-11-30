@@ -430,7 +430,7 @@ function routeTransferGateway(hub: typeof ROUTE_TRANSFER_HUBS[number], origin: P
     source: "BuiltInAirportFallback",
   };
 }
-export export async function searchGatewayJourneys(input: {
+export async function searchGatewayJourneys(input: {
   origin: Point;
   destination: Point;
   originLabel: string;
