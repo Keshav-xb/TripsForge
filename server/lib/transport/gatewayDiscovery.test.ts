@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { discoverGateways, distanceKm, normalizeGatewaySearchRadius, normalizeGateways } from "./gatewayDiscovery";
+import { discoverGateways, distanceKm, enrichGatewayWithAirportMetadata, normalizeGatewaySearchRadius, normalizeGateways } from "./gatewayDiscovery";
 
 describe("transport gateway discovery", () => {
   it("validates and bounds the gateway search radius", () => {
@@ -79,5 +79,30 @@ describe("transport gateway discovery", () => {
     const element = { type: "node", id: 9, lat: 0.1, lon: 0.1, tags: { name: "Airport", aeroway: "aerodrome" } };
     const results = normalizeGateways([element, element], { lat: 0, lng: 0 }, 100);
     expect(results).toHaveLength(1);
+  });
+});
+
+
+describe("airport country metadata propagation", () => {
+  it("normalizes lowercase OSM country tags", () => {
+    const results = normalizeGateways([
+      { type: "node", id: 44, lat: 32.69, lon: 74.83, tags: {
+        name: "Jammu Airport", aeroway: "aerodrome", "ISO3166-1:alpha2": "in",
+      } },
+    ], { lat: 32.7, lng: 74.8 }, 20);
+    expect(results[0]?.countryCode).toBe("IN");
+  });
+
+  it("copies country and airport type from the scheduled-airport registry", () => {
+    const gateway = {
+      id: "node-55", name: "Airport mapped without country", mode: "flight" as const,
+      lat: 32.69, lng: 74.83, distanceKm: 2, source: "OpenStreetMap" as const,
+    };
+    const enriched = enrichGatewayWithAirportMetadata(gateway, {
+      iataCode: "IXJ", countryCode: "in", airportType: "medium_airport",
+    });
+    expect(enriched.iataCode).toBe("IXJ");
+    expect(enriched.countryCode).toBe("IN");
+    expect(enriched.airportType).toBe("medium_airport");
   });
 });

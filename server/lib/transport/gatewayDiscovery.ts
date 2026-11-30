@@ -86,7 +86,9 @@ export function normalizeGateways(
     const gateway: TransportGateway = {
       id, name: name.trim(), mode, lat: point.lat, lng: point.lon,
       distanceKm: Math.round(distance * 10) / 10,
-      ...(tags["ISO3166-1:alpha2"] ? { countryCode: tags["ISO3166-1:alpha2"] } : {}),
+      ...(typeof tags["ISO3166-1:alpha2"] === "string"
+        && /^[A-Z]{2}$/.test(tags["ISO3166-1:alpha2"].trim().toUpperCase())
+        ? { countryCode: tags["ISO3166-1:alpha2"].trim().toUpperCase() } : {}),
       ...(tags.iata ? { iataCode: tags.iata.toUpperCase() } : {}),
       ...(tags.uic_ref ?? tags.ref ? { stationCode: tags.uic_ref ?? tags.ref } : {}),
       source: "OpenStreetMap",
@@ -96,7 +98,7 @@ export function normalizeGateways(
   return Array.from(unique.values()).sort((a, b) => a.distanceKm - b.distanceKm);
 }
 
-type AirportRegistryEntry = { lat: number; lng: number; iataCode: string; name: string; countryCode?: string; airportType?: "large_airport" | "medium_airport" | "small_airport"; source?: "OurAirports" | "BuiltInAirportFallback" };
+export type AirportRegistryEntry = { lat: number; lng: number; iataCode: string; name: string; countryCode?: string; airportType?: "large_airport" | "medium_airport" | "small_airport"; source?: "OurAirports" | "BuiltInAirportFallback" };
 
 // Small infrastructure-only fallback for common Indian gateways. This is airport
 // metadata (coordinates and codes), never a timetable or assertion that flights operate.
@@ -124,6 +126,18 @@ function parseCsvLine(line: string): string[] {
   }
   values.push(value);
   return values;
+}
+
+export function enrichGatewayWithAirportMetadata(
+  gateway: TransportGateway,
+  airport: Pick<AirportRegistryEntry, "iataCode" | "countryCode" | "airportType">,
+): TransportGateway {
+  return {
+    ...gateway,
+    iataCode: gateway.iataCode ?? airport.iataCode,
+    ...(airport.countryCode ? { countryCode: airport.countryCode.trim().toUpperCase() } : {}),
+    ...(airport.airportType ? { airportType: airport.airportType } : {}),
+  };
 }
 
 async function getAirportRegistry(): Promise<AirportRegistryEntry[]> {
@@ -168,7 +182,7 @@ export async function enrichAirportGatewayCodes(gateways: TransportGateway[]): P
         .map(airport => ({ airport, distance: distanceKm(gateway, airport) }))
         .filter(item => item.distance <= 5)
         .sort((a, b) => a.distance - b.distance)[0];
-      return match ? { ...gateway, iataCode: match.airport.iataCode } : gateway;
+      return match ? enrichGatewayWithAirportMetadata(gateway, match.airport) : gateway;
     });
   } catch {
     // Keep mapped gateways visible; registry failure must not fabricate airport codes.
