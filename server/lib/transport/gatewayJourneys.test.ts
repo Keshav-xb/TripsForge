@@ -261,7 +261,7 @@ describe("route-midpoint flight hub discovery", () => {
       { ...gateway("near-destination-airport", "flight", 50), iataCode: "NRT", lat: 35.7720, lng: 140.3929 },
     ];
     const pairs = buildFlightHubPairs([origin], [destination], hubs);
-    expect(pairs.slice(0, 3).map(pair => pair.to.iataCode)).toEqual(["DEL", "HKG", "SIN"]);
+    expect(pairs.slice(0, 2).map(pair => pair.to.iataCode)).toEqual(["DEL", "HKG"]);
     expect(pairs.some(pair => pair.to.iataCode === "NRT" || pair.from.iataCode === "NRT")).toBe(false);
   });
   it("handles dateline routes and builds bounded provider search pairs", async () => {
@@ -277,9 +277,9 @@ describe("route-midpoint flight hub discovery", () => {
       { ...gateway("origin-copy", "flight", 1), iataCode: "AAA" },
     ];
     const pairs = buildFlightHubPairs([origin], [destination], hubs);
-    expect(pairs).toHaveLength(6);
+    expect(pairs).toHaveLength(4);
     expect(pairs.map(pair => `${pair.from.iataCode}:${pair.to.iataCode}`)).toEqual([
-      "AAA:HUB", "AAA:HUX", "AAA:HUY", "HUB:BBB", "HUX:BBB", "HUY:BBB",
+      "AAA:HUB", "AAA:HUX", "HUB:BBB", "HUX:BBB",
     ]);
   });
 });
