@@ -303,15 +303,44 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       if (originLabel.length < 2 || destinationLabel.length < 2) throw new Error("INVALID_ROUTE_LABELS");
       if (!/^\d{4}-\d{2}-\d{2}$/.test(travelDate) || Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== travelDate) throw new Error("INVALID_TRAVEL_DATE");
       const radiusKm = Math.min(300, Math.max(25, Number(input.radiusKm ?? 150)));
-      const gateways = await discoverGateways({ origin: origin!, destination: destination!, radiusKm });
-      const result = await searchGatewayJourneys({
-        origin: origin!, destination: destination!, originLabel, destinationLabel, travelDate,
-        adults: Math.min(9, Math.max(1, Number(input.adults ?? 1))),
-        currency: String(input.currency ?? "INR").toUpperCase(),
-        gateways: { origin: gateways.origin, destination: gateways.destination },
+      const researchPromise = (async () => {
+        const gateways = await discoverGateways({ origin: origin!, destination: destination!, radiusKm });
+        const result = await searchGatewayJourneys({
+          origin: origin!, destination: destination!, originLabel, destinationLabel, travelDate,
+          adults: Math.min(9, Math.max(1, Number(input.adults ?? 1))),
+          currency: String(input.currency ?? "INR").toUpperCase(),
+          gateways: { origin: gateways.origin, destination: gateways.destination },
+        });
+        return { ...result, gatewayRadiusKm: gateways.radiusKm };
+      })();
+      // A slow map or timetable provider must not leave the planner loading indefinitely.
+      let deadlineTimer: ReturnType<typeof setTimeout> | undefined;
+      const deadline = new Promise<null>(resolve => {
+        deadlineTimer = setTimeout(() => resolve(null), 15_000);
       });
+      const result = await Promise.race([researchPromise, deadline]);
+      if (deadlineTimer) clearTimeout(deadlineTimer);
       res.setHeader("cache-control", "no-store");
-      return send(req, res, 200, trpcData({ ...result, gatewayRadiusKm: gateways.radiusKm }));
+      if (!result) {
+        return send(req, res, 200, trpcData({
+          researchStatus: "deadline_exceeded",
+          retrievedAt: new Date().toISOString(),
+          originLabel, destinationLabel,
+          searchedGatewayPairs: 0,
+          providerChecks: [],
+          searchSummary: { checkedPairs: 0, flightChecks: 0, servicesFound: 0, providerUnavailable: 0, noServiceReturned: 0 },
+          candidates: [],
+          endpointAccess: null,
+          legNetwork: {
+            legCount: 0, connectionOptions: [],
+            diagnostics: { invalid: 0, impossibleConnection: 0, unsupportedConnection: 0 },
+            hubDiscovery: { candidateCount: 0, searchedPairs: 0, candidates: [] },
+          },
+          limitations: ["Indirect gateway research exceeded its 15-second response budget. Direct results remain available; no service availability conclusion can be made."],
+          gatewayRadiusKm: radiusKm,
+        }));
+      }
+      return send(req, res, 200, trpcData(result));
     }
     if (path === "route.gateways") {
       const origin = input.origin as Point | undefined;
