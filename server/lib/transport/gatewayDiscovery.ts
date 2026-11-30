@@ -95,7 +95,7 @@ export function normalizeGateways(
   return Array.from(unique.values()).sort((a, b) => a.distanceKm - b.distanceKm);
 }
 
-type AirportRegistryEntry = { lat: number; lng: number; iataCode: string; name: string; countryCode?: string; source?: "OurAirports" | "BuiltInAirportFallback" };
+type AirportRegistryEntry = { lat: number; lng: number; iataCode: string; name: string; countryCode?: string; airportType?: "large_airport" | "medium_airport" | "small_airport"; source?: "OurAirports" | "BuiltInAirportFallback" };
 
 // Small infrastructure-only fallback for common Indian gateways. This is airport
 // metadata (coordinates and codes), never a timetable or assertion that flights operate.
@@ -150,7 +150,7 @@ async function getAirportRegistry(): Promise<AirportRegistryEntry[]> {
     if (!/^[A-Z]{3}$/.test(iataCode) || row[scheduledIndex] !== "yes"
       || !["large_airport", "medium_airport", "small_airport"].includes(row[typeIndex])
       || !Number.isFinite(lat) || !Number.isFinite(lng)) return [];
-    return [{ lat, lng, iataCode, name: row[nameIndex] ?? "Airport", ...(row[countryIndex]?.trim() ? { countryCode: row[countryIndex].trim().toUpperCase() } : {}), source: "OurAirports" as const }];
+    return [{ lat, lng, iataCode, name: row[nameIndex] ?? "Airport", airportType: row[typeIndex] as "large_airport" | "medium_airport" | "small_airport", ...(row[countryIndex]?.trim() ? { countryCode: row[countryIndex].trim().toUpperCase() } : {}), source: "OurAirports" as const }];
   });
   airportRegistryCache = { entries, expiresAt: Date.now() + 24 * 60 * 60_000 };
   return entries;
@@ -203,6 +203,44 @@ async function queryPoint(point: { lat: number; lng: number }, radiusKm: number)
     // fail the entire route research request or hide registry-backed airports.
     return [];
   }
+}
+
+/** Discover scheduled-airport candidates near a route midpoint. Infrastructure only,
+ * not proof of an airline service. Provider results are required to create a leg.
+ */
+export async function discoverScheduledFlightHubs(
+  center: { lat: number; lng: number },
+  excludedIataCodes: string[] = [],
+  maxResults = 3,
+): Promise<TransportGateway[]> {
+  if (!isValidCoordinates(center.lat, center.lng)) return [];
+  const limit = Math.min(3, Math.max(0, Math.floor(maxResults)));
+  if (!limit) return [];
+  const excluded = new Set(excludedIataCodes.map(code => code.trim().toUpperCase()).filter(Boolean));
+  const registry = await getAirportRegistry().catch(() => []);
+  const byCode = new Map<string, AirportRegistryEntry>();
+  for (const airport of [...registry, ...BUILT_IN_AIRPORTS]) {
+    if (!/^[A-Z]{3}$/.test(airport.iataCode) || excluded.has(airport.iataCode)) continue;
+    const previous = byCode.get(airport.iataCode);
+    if (!previous || airport.source === "OurAirports") byCode.set(airport.iataCode, airport);
+  }
+  return Array.from(byCode.values())
+    .map(airport => {
+      const distance = distanceKm(center, airport);
+      const typeBias = airport.airportType === "large_airport" ? -100
+        : airport.airportType === "medium_airport" ? -35 : 0;
+      return { airport, distance, score: distance + typeBias };
+    })
+    .filter(item => Number.isFinite(item.distance) && item.distance <= 500)
+    .sort((x, y) => x.score - y.score || x.distance - y.distance)
+    .slice(0, limit)
+    .map(({ airport, distance }) => ({
+      id: `airport-${airport.iataCode}`, name: airport.name, mode: "flight" as const,
+      lat: airport.lat, lng: airport.lng, distanceKm: Math.round(distance * 10) / 10,
+      iataCode: airport.iataCode,
+      ...(airport.countryCode ? { countryCode: airport.countryCode } : airport.source === "BuiltInAirportFallback" ? { countryCode: "IN" } : {}),
+      source: airport.source ?? "OurAirports",
+    }));
 }
 
 export async function discoverGateways(input: {

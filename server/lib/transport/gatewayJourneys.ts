@@ -1,7 +1,7 @@
 import { searchSerpApiFlights } from "./serpApiFlights.js";
 import { searchIndianTrains } from "./railAvailability.js";
 import { searchPublicBuses } from "../publicBus.js";
-import type { TransportGateway } from "./gatewayDiscovery.js";
+import { discoverScheduledFlightHubs, type TransportGateway } from "./gatewayDiscovery.js";
 import { normalizePublicBusResult, normalizeRailSearchResult, normalizeSerpApiFlightResult } from "./providerAdapters.js";
 import { isLegFresh, validateNormalizedLeg, type ProviderResult, type NormalizedServiceLeg } from "./providerContract.js";
 import { buildNormalizedJourneyGraph } from "./normalizedJourneyGraph.js";
@@ -183,6 +183,47 @@ async function roadAccess(from: Point, to: Point) {
   }
 }
 
+/** Geographic midpoint on the great-circle path, including routes crossing the dateline. */
+export function greatCircleMidpoint(a: Point, b: Point): Point {
+  const radians = (degrees: number) => degrees * Math.PI / 180;
+  const degrees = (value: number) => value * 180 / Math.PI;
+  const lat1 = radians(a.lat), lon1 = radians(a.lng);
+  const lat2 = radians(b.lat), lon2 = radians(b.lng);
+  const bx = Math.cos(lat2) * Math.cos(lon2 - lon1);
+  const by = Math.cos(lat2) * Math.sin(lon2 - lon1);
+  const latitude = Math.atan2(
+    Math.sin(lat1) + Math.sin(lat2),
+    Math.sqrt((Math.cos(lat1) + bx) ** 2 + by ** 2),
+  );
+  const longitude = lon1 + Math.atan2(by, Math.cos(lat1) + bx);
+  return { lat: degrees(latitude), lng: ((degrees(longitude) + 540) % 360) - 180 };
+}
+
+/** At most six provider searches: nearest coded endpoint to/from up to three route-midpoint candidates. */
+export function buildFlightHubPairs(
+  originGateways: TransportGateway[],
+  destinationGateways: TransportGateway[],
+  hubs: TransportGateway[],
+): Array<{ from: TransportGateway; to: TransportGateway }> {
+  const origin = selectGateways(originGateways, "flight").find(item => item.iataCode);
+  const destination = selectGateways(destinationGateways, "flight").find(item => item.iataCode);
+  if (!origin || !destination) return [];
+  const excluded = new Set([origin.iataCode, destination.iataCode]);
+  const selected = hubs.filter(item => item.mode === "flight" && item.iataCode && !excluded.has(item.iataCode)).slice(0, 3);
+  const pairs: Array<{ from: TransportGateway; to: TransportGateway }> = [];
+  const seen = new Set<string>();
+  const add = (from: TransportGateway, to: TransportGateway) => {
+    if (!from.iataCode || !to.iataCode || from.iataCode === to.iataCode) return;
+    const key = `${from.iataCode}:${to.iataCode}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    pairs.push({ from, to });
+  };
+  for (const hub of selected) add(origin, hub);
+  for (const hub of selected) add(hub, destination);
+  return pairs;
+}
+
 export function selectGateways(items: TransportGateway[], mode: TransportGateway["mode"]) {
   return items.filter(item => item.mode === mode)
     .sort((a, b) => a.distanceKm - b.distanceKm)
@@ -209,7 +250,11 @@ export async function searchGatewayJourneys(input: {
 }) {
   const results: GatewaySearchResult[] = [];
   const tasks: Promise<void>[] = [];
+  const searchedPairKeys = new Set<string>();
   const addPair = (mode: "flight" | "train" | "bus", from: TransportGateway, to: TransportGateway) => {
+    const pairKey = `${mode}:${from.id}:${to.id}`;
+    if (searchedPairKeys.has(pairKey)) return;
+    searchedPairKeys.add(pairKey);
     tasks.push((async () => {
       let provider = mode === "flight" ? "SerpApi" : mode === "train" ? "RailCore" : "Public GTFS";
       let status: GatewaySearchResult["status"] = "provider_unavailable";
@@ -327,6 +372,26 @@ export async function searchGatewayJourneys(input: {
       .slice(0, 3);
     for (const pair of pairs) addPair(mode, pair.from, pair.to);
   }
+  const flightOrigin = selectGateways(originGateways, "flight").find(item => item.iataCode);
+  const flightDestination = selectGateways(destinationGateways, "flight").find(item => item.iataCode);
+  const discoveredHubCandidates = flightOrigin && flightDestination
+    ? await discoverScheduledFlightHubs(
+        greatCircleMidpoint(input.origin, input.destination),
+        [...originGateways, ...destinationGateways].map(item => item.iataCode ?? "").filter(Boolean),
+        3,
+      )
+    : [];
+  // For a domestic route, do not send searches through a neighboring country.
+  // The endpoint airport country codes come from the scheduled-airport registry.
+  const sameKnownCountry = Boolean(flightOrigin?.countryCode
+    && flightDestination?.countryCode
+    && flightOrigin.countryCode === flightDestination.countryCode);
+  const hubCandidates = sameKnownCountry
+    ? discoveredHubCandidates.filter(item => item.countryCode === flightOrigin!.countryCode)
+    : discoveredHubCandidates;
+  const hubPairs = buildFlightHubPairs(originGateways, destinationGateways, hubCandidates);
+  for (const pair of hubPairs) addPair("flight", pair.from, pair.to);
+
   await Promise.all(tasks);
   results.sort((a, b) => {
     const rank = (item: GatewaySearchResult) => item.connectionAssessment === "access_routes_found_timing_unverified" ? 0 : item.connectionAssessment === "access_route_incomplete" ? 1 : 2;
@@ -355,10 +420,11 @@ export async function searchGatewayJourneys(input: {
       legCount: network.legs.length,
       connectionOptions: network.options,
       diagnostics: network.diagnostics,
-      scope: "Verified flight legs between discovered endpoint gateways; intermediate airport services appear only when provider results contain matching airport identifiers.",
+      hubDiscovery: { candidateCount: hubCandidates.length, searchedPairs: hubPairs.length, candidates: hubCandidates.map(item => ({ name: item.name, iataCode: item.iataCode, distanceFromMidpointKm: item.distanceKm })) },
+      scope: "Provider-backed flight legs from endpoint and route-midpoint airport searches. Midpoint airports are candidates, not proof of service; connections require exact airport identifiers and schedule validation.",
     },
     limitations: [
-      "Up to four mapped gateways per mode are selected at each endpoint, then at most three gateway pairs per mode are queried in this beta.",
+      "Up to four endpoint gateways are considered per mode. Flight research adds up to three scheduled airport candidates near the great-circle route midpoint and queries at most six extra hub pairs.",
       "Mapped infrastructure is not proof of a scheduled service; only provider-returned services are listed.",
       "Road access estimates do not verify departure-time compatibility, terminal transfers, traffic, check-in cutoffs or road conditions.",
       "A candidate is not a guaranteed end-to-end connection. Exact schedule and transfer validation is a required next step.",
