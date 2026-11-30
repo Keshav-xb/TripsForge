@@ -232,9 +232,11 @@ export async function researchTrip(input: TripResearchInput): Promise<TripResear
 
   const route = `${origin} to ${destination}`;
   const dateContext = travelDate ? `for travel ${travelDate}` : "for an upcoming trip";
-  const international = primaryPlace(origin) !== primaryPlace(destination)
-    && !origin.toLocaleLowerCase().includes(destination.toLocaleLowerCase())
-    && !destination.toLocaleLowerCase().includes(origin.toLocaleLowerCase());
+  const originParts = origin.split(",").map(part => part.trim()).filter(Boolean);
+  const destinationParts = destination.split(",").map(part => part.trim()).filter(Boolean);
+  const originCountry = originParts.length >= 3 ? originParts[originParts.length - 1].toLocaleLowerCase() : "";
+  const destinationCountry = destinationParts.length >= 2 ? destinationParts[destinationParts.length - 1].toLocaleLowerCase() : "";
+  const international = Boolean(originCountry && destinationCountry && originCountry !== destinationCountry);
   const journeyTitle = international ? "Transit and arrival planning" : "Journey logistics";
   const searches = [
     {
