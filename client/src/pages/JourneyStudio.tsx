@@ -458,6 +458,39 @@ export default function JourneyStudio() {
     }
   };
 
+  const addSelectedOnwardService = (option: any, service: any, mode: "train" | "bus") => {
+    if (!Array.isArray(option?.legs) || option.legs.length === 0 || !service) return;
+    const finalLeg = option.legs[option.legs.length - 1];
+    const serviceDate = String(onwardAccessByOption[String(option.id ?? "")]?.serviceDate ?? "");
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(serviceDate)) return;
+    // Include the selected flight chain, then add the provider-backed onward
+    // service as a separate segment. The station/stop transfer remains explicitly
+    // unverified because the timetable adapter does not return that connection.
+    addNetworkOptionToJourney(option);
+    const serviceLabel = mode === "train"
+      ? `Train ${String(service.trainNumber ?? "").trim()} · ${String(service.trainName ?? "Rail service")}`
+      : `Public bus ${String(service.route ?? "").trim()} · ${String(service.headsign ?? "Scheduled service")}`;
+    const provider = String(mode === "train"
+      ? onwardAccessByOption[String(option.id ?? "")]?.rail?.provider ?? "Rail timetable provider"
+      : onwardAccessByOption[String(option.id ?? "")]?.bus?.provider ?? "Public timetable provider");
+    const transitLeg: TransportLeg = {
+      ...createEmptyTransportLeg(`${String(finalLeg.toLabel ?? "Arrival airport")} area (transfer not verified)`, draft.destination),
+      mode,
+      travelDate: serviceDate,
+      unitCost: 0,
+      providerService: {
+        provider,
+        label: serviceLabel,
+        ...(service.departureTime ? { departureTime: String(service.departureTime) } : {}),
+        ...(service.arrivalTime ? { arrivalTime: String(service.arrivalTime) } : {}),
+        serviceDate,
+        transferStatus: "not_verified",
+      },
+    };
+    setTransportLegs(current => [...current, transitLeg]);
+    document.getElementById("transport-plan")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
   const addNetworkOptionToJourney = (option: any) => {
     if (!Array.isArray(option?.legs) || option.legs.length === 0) return;
     const endpointAccess = gatewayJourneyResearch?.endpointAccess;
@@ -625,7 +658,7 @@ export default function JourneyStudio() {
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="flex min-w-0 items-center gap-2.5">
                         <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#eef3ed] text-[#31584e]"><ModeIcon className="h-[18px] w-[18px]"/></span>
-                        <div className="min-w-0"><p className="text-[10px] font-black uppercase tracking-[.15em] text-[#87958f]">Segment {index+1}</p><p className="mt-0.5 text-sm font-bold text-[#123a35]">{modeLabel}</p></div>
+                        <div className="min-w-0"><p className="text-[10px] font-black uppercase tracking-[.15em] text-[#87958f]">Segment {index+1}</p><p className="mt-0.5 text-sm font-bold text-[#123a35]">{modeLabel}</p>{leg.providerService && <p className="mt-1 text-[10px] leading-4 text-[#71857e]">{leg.providerService.label} · {leg.providerService.provider} · {leg.providerService.departureTime??"Departure time unavailable"} → {leg.providerService.arrivalTime??"Arrival time unavailable"}</p>}{leg.providerService && <p className="mt-1 text-[10px] font-semibold leading-4 text-[#a85a22]">Station/stop transfer not verified. Confirm the first/last-mile connection before relying on this itinerary.</p>}</div>
                       </div>
                       <div className="flex items-center gap-3">
                         <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#45645b]"><input type="checkbox" checked={leg.enabled} onChange={e=>updateTransportLeg(leg.id,{enabled:e.target.checked})} className="h-4 w-4 accent-[#123a35]"/> Include</label>
@@ -773,10 +806,10 @@ export default function JourneyStudio() {
                                 {onwardAccess.coverage==="lookup_unavailable" && <p className="mt-2 text-xs leading-5 text-[#9a6a35]">{onwardAccess.note}</p>}
                                 {onwardAccess.coverage==="india_provider" && <div className="mt-3 grid gap-3 sm:grid-cols-2">
                                   <div className="rounded-xl bg-[#f7f9f5] p-3"><p className="text-[10px] font-black uppercase tracking-[.1em] text-[#e6651b]">Rail to destination</p>
-                                    {onwardAccess.rail?.status==="offers_found"?onwardAccess.rail.trains.slice(0,2).map((train:any,index:number)=><div key={train.trainNumber??index} className="mt-2"><p className="text-xs font-bold text-[#123a35]">{train.trainNumber} · {train.trainName}</p><p className="mt-1 text-[10px] text-[#71857e]">{train.departureTime??"Departure n/a"} → {train.arrivalTime??"Arrival n/a"}</p></div>):<p className="mt-2 text-[10px] leading-4 text-[#71857e]">{onwardAccess.rail?.message??"No matching rail timetable returned."}</p>}
+                                    {onwardAccess.rail?.status==="offers_found"?onwardAccess.rail.trains.slice(0,2).map((train:any,index:number)=><div key={train.trainNumber??index} className="mt-2 rounded-lg bg-white p-2"><p className="text-xs font-bold text-[#123a35]">{train.trainNumber} · {train.trainName}</p><p className="mt-1 text-[10px] text-[#71857e]">{train.departureTime??"Departure n/a"} → {train.arrivalTime??"Arrival n/a"}</p><button type="button" onClick={()=>addSelectedOnwardService(option,train,"train")} className="mt-2 rounded-lg bg-[#123a35] px-3 py-2 text-[10px] font-bold text-white">Add train to itinerary</button></div>):<p className="mt-2 text-[10px] leading-4 text-[#71857e]">{onwardAccess.rail?.message??"No matching rail timetable returned."}</p>}
                                   </div>
                                   <div className="rounded-xl bg-[#f7f9f5] p-3"><p className="text-[10px] font-black uppercase tracking-[.1em] text-[#e6651b]">Public bus</p>
-                                    {onwardAccess.bus?.status==="offers_found"?onwardAccess.bus.offers.slice(0,2).map((bus:any,index:number)=><div key={bus.route??index} className="mt-2"><p className="text-xs font-bold text-[#123a35]">{bus.route} · {bus.headsign}</p><p className="mt-1 text-[10px] text-[#71857e]">{bus.departureTime??"Departure n/a"} → {bus.arrivalTime??"Arrival n/a"}</p></div>):<p className="mt-2 text-[10px] leading-4 text-[#71857e]">{onwardAccess.bus?.message??"No matching published bus timetable returned."}</p>}
+                                    {onwardAccess.bus?.status==="offers_found"?onwardAccess.bus.offers.slice(0,2).map((bus:any,index:number)=><div key={bus.route??index} className="mt-2 rounded-lg bg-white p-2"><p className="text-xs font-bold text-[#123a35]">{bus.route} · {bus.headsign}</p><p className="mt-1 text-[10px] text-[#71857e]">{bus.departureTime??"Departure n/a"} → {bus.arrivalTime??"Arrival n/a"}</p><button type="button" onClick={()=>addSelectedOnwardService(option,bus,"bus")} className="mt-2 rounded-lg bg-[#123a35] px-3 py-2 text-[10px] font-bold text-white">Add bus to itinerary</button></div>):<p className="mt-2 text-[10px] leading-4 text-[#71857e]">{onwardAccess.bus?.message??"No matching published bus timetable returned."}</p>}
                                   </div>
                                   <p className="text-[10px] leading-4 text-[#9a6a35] sm:col-span-2">{onwardAccess.note}</p>
                                 </div>}

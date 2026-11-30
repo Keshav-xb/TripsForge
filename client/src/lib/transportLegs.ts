@@ -8,6 +8,7 @@ export type TransportLeg = {
   travelDate: string;
   unitCost: number;
   enabled: boolean;
+  providerService?: { provider: string; label: string; departureTime?: string; arrivalTime?: string; serviceDate: string; transferStatus: "not_verified" };
 };
 
 let nextLegId = 1;
