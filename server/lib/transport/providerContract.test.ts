@@ -90,6 +90,18 @@ describe("normalized transport provider contract", () => {
     expect(isLegFresh({ retrievedAt, evidence: "route_estimate", validUntil: "2026-01-01T00:20:00Z" }, now)).toBe(true);
   });
 
+  it("excludes live flight offers whose departure has already passed", () => {
+    const retrievedAt = "2026-01-01T00:00:00Z";
+    const validUntil = "2026-01-01T00:30:00Z";
+    const departureAt = "2026-01-01T00:05:00Z";
+    expect(isLegFresh({
+      retrievedAt, validUntil, evidence: "live_offer", departureAt,
+    }, Date.parse("2026-01-01T00:10:00Z"))).toBe(false);
+    expect(isLegFresh({
+      retrievedAt, validUntil, evidence: "live_offer", departureAt,
+    }, Date.parse("2026-01-01T00:04:00Z"))).toBe(true);
+  });
+
   it("keeps published schedules current only until their departure", () => {
     const retrievedAt = "2026-01-01T00:00:00Z";
     const departureAt = "2026-01-01T02:00:00Z";
