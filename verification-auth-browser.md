@@ -66,7 +66,7 @@
 
 ## Broken logo repair
 
-- The reported missing logo was traced to legacy `/manus-storage/...` URLs that are not served by the GitHub-to-Vercel deployment.
+- The reported missing logo was traced to legacy legacy storage-proxy paths URLs that are not served by the GitHub-to-Vercel deployment.
 - The verified logo, favicon, Apple touch icons, and social-share image were committed under `brand-assets/` in the public `Keshav-xb/TripsForge` repository and referenced through GitHub raw URLs.
 - The committed asset URLs returned HTTP 200 with the expected `image/png` or `image/jpeg` content types.
 - Desktop and mobile managed-preview screenshots after the asset commit show the compass logo and TripsForge wordmark visibly in both Home and Account headers.
