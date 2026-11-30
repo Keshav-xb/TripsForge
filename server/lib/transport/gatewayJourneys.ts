@@ -284,7 +284,7 @@ function routeTransferGateway(hub: typeof ROUTE_TRANSFER_HUBS[number], origin: P
 }
 export function nextFlightSearchDate(date: string): string {
   const parsed = new Date(`${date}T00:00:00.000Z`);
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date) {
     throw new Error("INVALID_FLIGHT_DATE");
   }
   parsed.setUTCDate(parsed.getUTCDate() + 1);
