@@ -275,7 +275,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       const adults = Number(input.adults ?? 1);
       const displayCurrency = String(input.currency ?? "USD").toUpperCase();
       if (!/^[A-Z]{3}$/.test(displayCurrency)) throw new Error("INVALID_DISPLAY_CURRENCY");
-      const result = await searchSerpApiFlights({ origin, destination, departureDate, adults, currency: displayCurrency });
+      const result = await searchSerpApiFlights({ origin, destination, departureDate, adults, currency: displayCurrency, allowConnections: false, deepSearch: false });
       if (result.status === "offers_found") {
         const offers = await Promise.all(result.offers.map(async offer => ({
           ...offer,
