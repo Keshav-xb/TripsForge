@@ -17,7 +17,7 @@ describe("TripsForge Supabase saved-trip policy", () => {
     expect(migration).toContain("alter table public.saved_trips enable row level security");
     expect(migration).toContain("revoke all on table public.saved_trips from anon, authenticated");
     expect(migration).toContain("grant select, insert, update, delete on table public.saved_trips to authenticated");
-    expect(migration.split("(select auth.uid()) = user_id").length - 1).toBe(4);
+    expect(migration.split("(select auth.uid()) = user_id").length - 1).toBe(5);
   });
 
   it("exposes shared routes only through an explicit public-share function", () => {
