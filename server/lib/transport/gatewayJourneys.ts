@@ -217,7 +217,12 @@ export function buildFlightHubPairs(
   const excluded = new Set([origin.iataCode, destination.iataCode]);
   const majorHubCodes = new Set(["DEL", "BOM", "BLR", "HYD", "CCU", "DXB", "DOH", "AUH", "SIN", "HKG", "ICN", "IST", "FRA", "LHR", "BKK", "KUL", "TPE", "NRT", "YVR", "ORD", "JFK", "LAX"]);
   const longHaul = distanceKm(origin, destination) >= 1500;
-  const selected = hubs.filter(item => item.mode === "flight" && item.iataCode && !excluded.has(item.iataCode))
+  const uniqueCandidates = Array.from(new Map(
+    hubs.filter(item => item.mode === "flight" && item.iataCode && !excluded.has(item.iataCode)
+      && distanceKm(item, origin) > 100 && distanceKm(item, destination) > 100)
+      .map(item => [item.iataCode!, item] as const),
+  ).values());
+  const selected = uniqueCandidates
     .sort((a, b) => {
       const aMajor = longHaul && majorHubCodes.has(a.iataCode ?? "") ? 1 : 0;
       const bMajor = longHaul && majorHubCodes.has(b.iataCode ?? "") ? 1 : 0;
