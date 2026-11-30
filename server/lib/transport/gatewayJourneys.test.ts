@@ -236,7 +236,8 @@ describe("route-midpoint flight hub discovery", () => {
       { ...gateway("near-destination-airport", "flight", 50), iataCode: "NRT", lat: 35.7720, lng: 140.3929 },
     ];
     const pairs = buildFlightHubPairs([origin], [destination], hubs);
-    expect(pairs.slice(0, 3).map(pair => pair.to.iataCode)).toEqual(["DEL", "HKG", "SIN"]);\n    expect(pairs.some(pair => pair.to.iataCode === "NRT" || pair.from.iataCode === "NRT")).toBe(false);
+    expect(pairs.slice(0, 3).map(pair => pair.to.iataCode)).toEqual(["DEL", "HKG", "SIN"]);
+    expect(pairs.some(pair => pair.to.iataCode === "NRT" || pair.from.iataCode === "NRT")).toBe(false);
   });
   it("handles dateline routes and builds bounded provider search pairs", async () => {
     const { greatCircleMidpoint, buildFlightHubPairs } = await import("./gatewayJourneys");
