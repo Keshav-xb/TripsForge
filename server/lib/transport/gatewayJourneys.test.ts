@@ -164,7 +164,8 @@ describe("gateway candidate grouping", () => {
       access: { origin: { status: "route_found", distanceKm: 12 }, destination: { status: "route_found", distanceKm: 8 } },
       connectionAssessment: "access_routes_found_timing_unverified", caveat: "test",
     };
-    const grouped = groupGatewayCandidates([base, { ...base, searchedDate: "2026-12-05", services: [service, { ...service, id: "offer-2", amount: "120", segments: [{ ...service.segments[0], flightNumber: "AB456", departure: "2026-12-05 08:00", arrival: "2026-12-05 10:00" }] }]]);
+    const secondService = { ...service, id: "offer-2", amount: "120", segments: [{ ...service.segments[0], flightNumber: "AB456", departure: "2026-12-05 08:00", arrival: "2026-12-05 10:00" }] };
+    const grouped = groupGatewayCandidates([base, { ...base, searchedDate: "2026-12-05", services: [service, secondService] }]);
     expect(grouped).toHaveLength(1);
     expect(grouped[0].services).toHaveLength(2);
     expect(grouped[0].serviceCount).toBe(2);
