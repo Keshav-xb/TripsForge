@@ -632,12 +632,56 @@ export default function JourneyStudio() {
                       const checkedPairs = Number(gatewayJourneyResearch.searchedGatewayPairs ?? 0);
                       const providerChecks = Array.isArray(gatewayJourneyResearch.providerChecks) ? gatewayJourneyResearch.providerChecks : [];
                       const flightChecks = providerChecks.filter((check:any)=>check.mode==="flight");
+                      const endpointAccess = gatewayJourneyResearch.endpointAccess;
+                      const formatRouteTime = (value:any) => {
+                        if (typeof value !== "string" || !value) return "Time not provided";
+                        const parsed = new Date(value);
+                        return Number.isFinite(parsed.getTime()) ? parsed.toLocaleString(undefined,{weekday:"short",month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"}) : value;
+                      };
                       return <section className="mt-6 rounded-2xl border border-[#123a35]/10 bg-[#f7f9f5] p-4 sm:p-5">
                         <div className="flex flex-wrap items-start justify-between gap-3">
                           <div><p className="text-[10px] font-black uppercase tracking-[.15em] text-[#e6651b]">Indirect transport</p><h3 className="mt-1 text-lg font-black text-[#123a35]">Services found beyond the direct route</h3><p className="mt-1 max-w-xl text-xs leading-5 text-[#71857e]">Only provider-returned services appear here. Failed gateway checks are kept out of your travel options.</p></div>
-                          <span className="rounded-full bg-white px-3 py-1.5 text-[10px] font-bold text-[#45645b]">{candidates.length} with service data</span>
+                          <span className="rounded-full bg-white px-3 py-1.5 text-[10px] font-bold text-[#45645b]">{networkOptions.length} timed itineraries · {candidates.length} endpoint services</span>
                         </div>
-                        {candidates.length > 0 ? <div className="mt-4 space-y-3">{candidates.slice(0,6).map((candidate:any,index:number) => {
+                        {endpointAccess && <section className="mt-4 grid gap-3 sm:grid-cols-2">
+                          {[{label:"Start of journey",place:draft.startLocation,access:endpointAccess.origin},{label:"Arrival access",place:draft.destination,access:endpointAccess.destination}].map((item:any,index:number)=>{
+                            const road=item.access?.road;
+                            const gateway=item.access?.gateway;
+                            const found=road?.status==="route_found";
+                            return <article key={item.label} className="rounded-2xl border border-[#123a35]/10 bg-white p-4">
+                              <p className="text-[10px] font-black uppercase tracking-[.14em] text-[#e6651b]">{item.label}</p>
+                              <h4 className="mt-1 text-sm font-extrabold text-[#123a35]">{item.place} <span className="text-[#e6651b]">→</span> {gateway?.name ?? "Nearest scheduled airport not identified"}</h4>
+                              {found ? <p className="mt-2 text-xs leading-5 text-[#71857e]">{road.distanceKm} km by road · {Math.floor((road.durationMinutes??0)/60)}h {(road.durationMinutes??0)%60}m estimated. Road fare not provided.</p> : <p className="mt-2 text-xs leading-5 text-[#9a6a35]">Local road access to a suitable airport could not be verified. No distance or transfer is assumed.</p>}
+                              {gateway?.iataCode && <p className="mt-2 text-[10px] font-bold text-[#45645b]">Airport code: {gateway.iataCode} · {gateway.distanceKm} km straight-line from selected place</p>}
+                            </article>;
+                          })}
+                        </section>}
+                        {networkOptions.length > 0 && <section className="mt-5">
+                          <div className="mb-3"><p className="text-[10px] font-black uppercase tracking-[.14em] text-[#e6651b]">Flight itinerary builder</p><h3 className="mt-1 text-base font-extrabold text-[#123a35]">Timed flight connections</h3><p className="mt-1 text-xs leading-5 text-[#71857e]">Legs are joined only when airport identifiers and provider times support the connection.</p></div>
+                          <div className="space-y-3">{networkOptions.slice(0,4).map((option:any,optionIndex:number)=>{
+                            const legs=Array.isArray(option.legs)?option.legs:[];
+                            const priced=option.priceComparable&&Number.isFinite(Number(option.price))&&option.currency;
+                            return <article key={option.id??optionIndex} className="overflow-hidden rounded-2xl border border-[#123a35]/10 bg-white">
+                              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#123a35]/8 px-4 py-3">
+                                <div><p className="text-[10px] font-black uppercase tracking-[.12em] text-[#e6651b]">{option.connectionStatus==="direct"?"Nonstop itinerary":"Connection times checked"}</p><h4 className="mt-1 text-sm font-extrabold text-[#123a35]">{legs[0]?.fromLabel??"Origin airport"} <span className="text-[#e6651b]">→</span> {legs[legs.length-1]?.toLabel??"Destination airport"}</h4></div>
+                                <span className="rounded-full bg-[#edf3ed] px-3 py-1.5 text-[10px] font-bold text-[#45645b]">{option.transferCount} transfer{option.transferCount===1?"":"s"}</span>
+                              </div>
+                              <div className="space-y-0 px-4 py-2">{legs.map((leg:any,legIndex:number)=>{
+                                const previous=legs[legIndex-1];
+                                const gap=previous?.arrivalAt&&leg.departureAt?Math.round((Date.parse(leg.departureAt)-Date.parse(previous.arrivalAt))/60000):NaN;
+                                return <div key={leg.id??legIndex} className="relative py-3">
+                                  {legIndex>0&&<div className="mb-2 rounded-lg bg-[#fff7ef] px-3 py-2 text-[10px] font-bold text-[#a85a22]">{Number.isFinite(gap)&&gap>=0?Math.floor(gap/60)+"h "+gap%60+"m connection at "+leg.fromLabel:"Connection time unavailable"}</div>}
+                                  <div className="flex items-start gap-3"><span className="mt-1 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#edf3ed] text-[#45645b]"><Plane className="h-4 w-4"/></span><div className="min-w-0 flex-1"><p className="text-xs font-extrabold text-[#123a35]">{leg.fromLabel} <span className="text-[#e6651b]">→</span> {leg.toLabel}</p><p className="mt-1 text-[11px] leading-5 text-[#71857e]">{formatRouteTime(leg.departureAt)} <span className="text-[#e6651b]">→</span> {formatRouteTime(leg.arrivalAt)}</p><p className="mt-1 text-[10px] text-[#87958f]">{leg.provider} · {leg.evidence==="provider_offer"?"Live offer":"Provider schedule"}</p></div></div>
+                                </div>;
+                              })}</div>
+                              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#123a35]/8 bg-[#f7f9f5] px-4 py-3">
+                                <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#45645b]"><span>{Number.isFinite(option.durationMinutes)?Math.floor(option.durationMinutes/60)+"h "+option.durationMinutes%60+"m total":"Total duration not provided"}</span><span>{priced?money(Number(option.price),String(option.currency)):"Combined fare not comparable"}</span></div>
+                                <button type="button" onClick={()=>addNetworkOptionToJourney(option)} className="inline-flex min-h-10 items-center rounded-xl bg-[#123a35] px-4 py-2 text-xs font-bold text-white">Add itinerary <ArrowRight className="ml-2 h-3.5 w-3.5"/></button>
+                              </div>
+                            </article>;
+                          })}</div>
+                        </section>}
+                        {candidates.length > 0 || networkOptions.length > 0 ? <div className="mt-4 space-y-3">{candidates.slice(0,6).map((candidate:any,index:number) => {
                           const services = Array.isArray(candidate.services) ? candidate.services : [];
                           const options = Array.isArray(candidate.serviceOptions) ? candidate.serviceOptions : [];
                           const access = candidate.access ?? {};
