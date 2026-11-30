@@ -1,4 +1,4 @@
-import { searchSerpApiFlights } from "./serpApiFlights.js";
+import { resolveAirportCode, searchSerpApiFlights } from "./serpApiFlights.js";
 import { searchIndianTrains } from "./railAvailability.js";
 import { searchPublicBuses } from "../publicBus.js";
 import { discoverScheduledFlightHubs, distanceKm, type TransportGateway } from "./gatewayDiscovery.js";
@@ -25,6 +25,18 @@ export function isCrossCountryRoute(originLabel: string, destinationLabel: strin
   const originCountry = countryFromRouteLabel(originLabel);
   const destinationCountry = countryFromRouteLabel(destinationLabel);
   return Boolean(originCountry && destinationCountry && originCountry !== destinationCountry);
+}
+
+/** Use direct-search airport resolution when map/registry discovery misses a coded endpoint. */
+export function ensureCityAirportGateway(gateways: TransportGateway[], label: string, point: Point): TransportGateway[] {
+  if (gateways.some(item => item.mode === "flight" && item.iataCode)) return gateways;
+  let iataCode: string;
+  try { iataCode = resolveAirportCode(label); } catch { return gateways; }
+  return [...gateways, {
+    id: `fallback-city-airport-${iataCode}`, name: `${label} airport`, mode: "flight",
+    lat: point.lat, lng: point.lng, distanceKm: 0, iataCode,
+    source: "BuiltInAirportFallback",
+  }];
 }
 
 export function filterGatewaysToCountry(items: TransportGateway[], countryCode?: string): TransportGateway[] {
@@ -412,8 +424,8 @@ export async function searchGatewayJourneys(input: {
   // A border-adjacent airport must not be selected solely because it is nearby.
   const originCountry = /\bIndia\b/i.test(input.originLabel) ? "IN" : undefined;
   const destinationCountry = /\bIndia\b/i.test(input.destinationLabel) ? "IN" : undefined;
-  const originGateways = filterGatewaysToCountry(input.gateways.origin, originCountry);
-  const destinationGateways = filterGatewaysToCountry(input.gateways.destination, destinationCountry);
+  const originGateways = ensureCityAirportGateway(filterGatewaysToCountry(input.gateways.origin, originCountry), input.originLabel, input.origin);
+  const destinationGateways = ensureCityAirportGateway(filterGatewaysToCountry(input.gateways.destination, destinationCountry), input.destinationLabel, input.destination);
 
   const crossCountryRoute = isCrossCountryRoute(input.originLabel, input.destinationLabel);
 
