@@ -22,26 +22,53 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+function finiteNumber(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
+function isPoint(value: unknown): boolean {
+  return isRecord(value) && finiteNumber(value.lat) && finiteNumber(value.lng)
+    && Math.abs(value.lat) <= 90 && Math.abs(value.lng) <= 180;
+}
+
 function isPlan(value: unknown): value is PlanInputs {
   if (!isRecord(value)) return false;
   return typeof value.destination === "string"
     && typeof value.startLocation === "string"
     && typeof value.startDate === "string"
     && typeof value.endDate === "string"
-    && typeof value.adults === "number"
-    && typeof value.children === "number"
-    && typeof value.budget === "number"
+    && finiteNumber(value.adults) && value.adults >= 1
+    && finiteNumber(value.children) && value.children >= 0
+    && finiteNumber(value.budget) && value.budget >= 0
     && typeof value.currency === "string"
-    && Array.isArray(value.interests);
+    && ["Budget", "Balanced", "Premium"].includes(String(value.budgetLevel))
+    && ["Relaxed", "Balanced", "Packed"].includes(String(value.travelStyle))
+    && Array.isArray(value.interests)
+    && (value.destinationLocation === undefined || isPoint(value.destinationLocation))
+    && (value.startLocationPoint === undefined || isPoint(value.startLocationPoint));
 }
 
 function isTrip(value: unknown): value is ForgedTrip {
   if (!isRecord(value) || !isRecord(value.destination) || !isRecord(value.budget)) return false;
-  return typeof value.destination.name === "string"
+  const destination = value.destination;
+  const budget = value.budget;
+  const budgetFields = ["transportation", "hotels", "food", "activities", "miscellaneous", "total"];
+  const daysValid = Array.isArray(value.days) && value.days.every(day =>
+    isRecord(day) && finiteNumber(day.day) && typeof day.title === "string"
+    && typeof day.subtitle === "string" && Array.isArray(day.activities)
+    && day.activities.every(activity => isRecord(activity)
+      && typeof activity.id === "string" && typeof activity.title === "string"
+      && typeof activity.description === "string" && typeof activity.time === "string"),
+  );
+  return typeof destination.name === "string"
+    && isPoint(destination.location)
     && isPlan(value.plan)
-    && Array.isArray(value.days)
-    && typeof value.budget.total === "number"
-    && typeof value.score === "number";
+    && daysValid
+    && budgetFields.every(field => finiteNumber(budget[field]))
+    && finiteNumber(value.totalDistance)
+    && typeof value.travelTime === "string"
+    && finiteNumber(value.score)
+    && (value.transportLegs === undefined || Array.isArray(value.transportLegs));
 }
 
 /** Restore a locally saved draft. Malformed or inaccessible browser storage is ignored safely. */
