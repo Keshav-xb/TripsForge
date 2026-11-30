@@ -474,7 +474,7 @@ export async function searchGatewayJourneys(input: {
       const accessComplete = originAccess.status === "route_found" && destinationAccess.status === "route_found";
       const serviceGraph = buildGatewayServiceGraph(normalizedProviderResult);
       results.push({
-        mode, searchedDate: searchDate, originGateway: from, destinationGateway: to, serviceProvider: provider,
+        mode, displayCandidate, searchedDate: searchDate, originGateway: from, destinationGateway: to, serviceProvider: provider,
         status, serviceCount: services.length, services, ...serviceGraph, normalizedProviderResult,
         access: { origin: originAccess, destination: destinationAccess },
         connectionAssessment: accessComplete ? "access_routes_found_timing_unverified" : "access_route_incomplete",
