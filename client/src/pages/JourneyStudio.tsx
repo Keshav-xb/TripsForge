@@ -251,8 +251,10 @@ export default function JourneyStudio() {
           if (data.researchStatus === "deadline_exceeded") {
             setGatewayJourneyResearch(data);
             setGatewayDiscovery(null);
-            setGatewayResearchState("complete");
-            setGatewayResearchError("");
+            setGatewayResearchState("unavailable");
+            setGatewayResearchError(Array.isArray(data.limitations) && data.limitations[0]
+              ? data.limitations[0]
+              : "Gateway research timed out before a complete itinerary was assembled. This is not evidence that no service exists.");
             return;
           }
           const discovery = {
@@ -272,7 +274,7 @@ export default function JourneyStudio() {
           if (activeRunId !== researchRunId.current) return;
           const timedOut = error instanceof Error && (error.name === "TimeoutError" || /timeout/i.test(error.message));
           setGatewayResearchError(timedOut
-            ? "Indirect gateway research reached its 18-second limit. Direct and road results remain available; retry for connecting services."
+            ? "Gateway research timed out before a complete itinerary was assembled. This is not proof that transport is unavailable. Repeating immediately may reuse the in-progress or cached result."
             : error instanceof Error ? error.message : "Gateway research could not be completed.");
           setGatewayResearchState("unavailable");
         });
