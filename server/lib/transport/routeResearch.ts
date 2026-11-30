@@ -20,7 +20,7 @@ export type RouteResearchResult = {
   road:
     | null
     | { status: "route_found"; distanceKm: number; durationMinutes: number; provider: string }
-    | { status: "no_route_returned"; provider: string }
+    | { status: "no_route_returned"; provider: string; reason?: string }
     | { status: "unavailable"; provider: string; reason: string };
   infrastructure: InfrastructureEvidence[];
   modes: Array<{

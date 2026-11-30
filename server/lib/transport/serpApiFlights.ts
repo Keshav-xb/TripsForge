@@ -104,7 +104,7 @@ async function serpApiRequest(params: URLSearchParams, apiKey: string) {
   params.set("api_key", apiKey);
   const response = await fetch(`https://serpapi.com/search.json?${params.toString()}`, {
     headers: { accept: "application/json" },
-    signal: AbortSignal.timeout(25000),
+    signal: AbortSignal.timeout(7000),
   });
   const body = await response.json() as {
     error?: string;
@@ -188,10 +188,42 @@ export async function searchSerpApiFlights(input: {
   // This network is not tied to a particular city pair. Search each candidate independently and
   // combine only provider-returned legs whose airport and timing data form a valid connection.
   // Bounded global transfer network keeps provider requests controlled and never assumes a departure city.
-  const hubs = [
-    "DEL", "DXB", "DOH", "IST", "FRA", "LHR",
-    "SIN", "HKG", "ICN", "JFK", "GRU", "YYZ",
-  ].filter(code => code !== originCode && code !== destinationCode);
+  // Keep connection discovery within a strict request budget. The former
+  // twelve-hub fan-out followed by multiple onward-date and third-leg searches
+  // could consume dozens of SerpApi searches for one traveller action.
+  const hubGroups: Record<string, string[]> = {
+    southAsia: ["DEL", "DXB", "DOH", "SIN", "HKG"],
+    eastAsia: ["HKG", "ICN", "SIN", "DOH", "DXB"],
+    southeastAsia: ["SIN", "KUL", "HKG", "BKK", "DOH"],
+    europe: ["IST", "DOH", "DXB", "FRA", "LHR"],
+    americas: ["DOH", "IST", "DXB", "LHR", "FRA"],
+    oceania: ["SIN", "KUL", "HKG", "DOH", "DXB"],
+    africa: ["DOH", "DXB", "IST", "ADD", "NBO"],
+  };
+  const southAsiaCodes = new Set(["DEL", "BOM", "BLR", "HYD", "MAA", "CCU", "AMD", "PNQ", "IXJ", "SXR", "ATQ", "IXC", "KUU", "DHM", "DED", "GOI", "GOX", "COK", "TRV", "LKO", "JAI", "PAT", "IDR", "BHO", "NAG", "VNS"]);
+  const eastAsiaCodes = new Set(["HND", "NRT", "KIX", "ICN", "PUS", "PEK", "PVG", "CAN", "TPE", "HKG"]);
+  const southeastAsiaCodes = new Set(["SIN", "KUL", "BKK", "CGK", "MNL", "SGN", "HAN"]);
+  const europeCodes = new Set(["LHR", "CDG", "FRA", "AMS", "MAD", "ZRH", "FCO", "IST", "MUC", "VIE", "CPH"]);
+  const americasCodes = new Set(["JFK", "EWR", "ORD", "LAX", "SFO", "YYZ", "YVR", "ATL", "MIA", "DFW", "GRU", "MEX"]);
+  const oceaniaCodes = new Set(["SYD", "MEL", "AKL", "BNE", "PER"]);
+  const africaCodes = new Set(["JNB", "NBO", "ADD", "CAI", "CPT", "LOS"]);
+  const region = (code: string) => southAsiaCodes.has(code) ? "southAsia"
+    : eastAsiaCodes.has(code) ? "eastAsia"
+      : southeastAsiaCodes.has(code) ? "southeastAsia"
+        : europeCodes.has(code) ? "europe"
+          : americasCodes.has(code) ? "americas"
+            : oceaniaCodes.has(code) ? "oceania"
+              : africaCodes.has(code) ? "africa" : "southAsia";
+  const originRegion = region(originCode);
+  const routeHubs = hubGroups[originRegion] ?? hubGroups.southAsia;
+  const preferredHubs = routeHubs.filter(code => code !== originCode && code !== destinationCode);
+  // Select a hub using both endpoints, not only the origin region.
+  const destinationRegion = region(destinationCode);
+  const routePreferredHub = originRegion === "southAsia" && destinationRegion !== "southAsia" ? "DEL"
+    : originRegion === "americas" && destinationRegion === "southeastAsia" ? "FRA"
+      : preferredHubs[0];
+  const hub = routePreferredHub && routePreferredHub !== originCode && routePreferredHub !== destinationCode
+    ? routePreferredHub : preferredHubs[0];
   const recovered: SerpApiFlightOffer[] = [];
   const mapItineraryLegs = (item: GoogleFlightItinerary) => (item.flights ?? []).map(leg => ({
     from: [leg.departure_airport?.name, leg.departure_airport?.id].filter(Boolean).join(" (") + (leg.departure_airport?.name && leg.departure_airport?.id ? ")" : ""),
@@ -205,86 +237,43 @@ export async function searchSerpApiFlights(input: {
       ? { baggage: baggageDetails([...(leg.extensions ?? []), ...(item.extensions ?? [])]) } : {}),
   }));
 
-  const firstLegResults = await Promise.all(hubs.map(async hub => {
-    const query = new URLSearchParams(params);
-    query.set("arrival_id", hub);
-    const response = await serpApiRequest(query, apiKey);
-    return { hub, options: [...(response.best_flights ?? []), ...(response.other_flights ?? [])]
-      .filter(item => item.price !== undefined && item.flights?.length
-        && item.flights[0]?.departure_airport?.id === originCode
-        && item.flights[item.flights.length - 1]?.arrival_airport?.id === hub).slice(0, 2) };
-  }));
+  if (hub && hub !== destinationCode) {
+    try {
+      // Request 2: one candidate first leg from origin to the selected hub.
+      const firstParams = new URLSearchParams(params);
+      firstParams.set("arrival_id", hub);
+      const firstResponse = await serpApiRequest(firstParams, apiKey);
+      const firstOptions = [...(firstResponse.best_flights ?? []), ...(firstResponse.other_flights ?? [])]
+        .filter(item => item.price !== undefined && item.flights?.length
+          && item.flights[0]?.departure_airport?.id === originCode
+          && item.flights[item.flights.length - 1]?.arrival_airport?.id === hub)
+        .slice(0, 1);
 
-  for (const { hub, options } of firstLegResults) {
-    for (const first of options) {
-      const firstLeg = first.flights![first.flights!.length - 1];
-      const arrivalText = firstLeg.arrival_airport?.time ?? "";
-      const arrivalDate = arrivalText.slice(0, 10);
-      const arrivalMs = Date.parse(arrivalText.replace(" ", "T"));
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(arrivalDate) || !Number.isFinite(arrivalMs)) continue;
+      for (const first of firstOptions) {
+        const firstLeg = first.flights![first.flights!.length - 1];
+        const arrivalText = firstLeg.arrival_airport?.time ?? "";
+        const arrivalDate = arrivalText.slice(0, 10);
+        const arrivalMs = Date.parse(arrivalText.replace(" ", "T"));
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(arrivalDate) || !Number.isFinite(arrivalMs)) continue;
 
-      // A same-day-only onward search misses overnight connections. Search the arrival
-      // date plus the next two calendar days, then keep departures inside the 48-hour window.
-      const onwardDates = [0, 1].map(offset => {
-        const day = new Date(arrivalDate + "T00:00:00Z");
-        day.setUTCDate(day.getUTCDate() + offset);
-        return day.toISOString().slice(0, 10);
-      });
-      const onwardResponses = await Promise.all(onwardDates.map(async date => {
+        // Request 3: onward flight on the actual first-leg arrival date.
         const onwardParams = new URLSearchParams(params);
         onwardParams.set("departure_id", hub);
-        onwardParams.set("outbound_date", date);
-        const response = await serpApiRequest(onwardParams, apiKey);
-        return [...(response.best_flights ?? []), ...(response.other_flights ?? [])];
-      }));
-      const onwardOptions = onwardResponses.flat()
-        .filter(item => item.price !== undefined && item.flights?.length);
-      const validOnward = onwardOptions.filter(item => {
-        const next = item.flights![0];
-        const departureMs = Date.parse((next.departure_airport?.time ?? "").replace(" ", "T"));
-        return next.departure_airport?.id === hub && Number.isFinite(departureMs) &&
-          departureMs >= arrivalMs + 2 * 60 * 60 * 1000 && departureMs <= arrivalMs + 48 * 60 * 60 * 1000;
-      }).sort((left, right) => {
-        const leftTime = Date.parse((left.flights![0].departure_airport?.time ?? "").replace(" ", "T"));
-        const rightTime = Date.parse((right.flights![0].departure_airport?.time ?? "").replace(" ", "T"));
-        return leftTime - rightTime;
-      });
+        onwardParams.set("outbound_date", arrivalDate);
+        const onwardResponse = await serpApiRequest(onwardParams, apiKey);
+        const onwardOptions = [...(onwardResponse.best_flights ?? []), ...(onwardResponse.other_flights ?? [])]
+          .filter(item => item.price !== undefined && item.flights?.length
+            && item.flights[0]?.departure_airport?.id === hub
+            && item.flights[item.flights.length - 1]?.arrival_airport?.id === destinationCode);
+        const validOnward = onwardOptions.filter(item => {
+          const departureText = item.flights![0].departure_airport?.time ?? "";
+          const departureMs = Date.parse(departureText.replace(" ", "T"));
+          return Number.isFinite(departureMs)
+            && departureMs >= arrivalMs + 2 * 60 * 60 * 1000
+            && departureMs <= arrivalMs + 24 * 60 * 60 * 1000;
+        }).slice(0, 2);
 
-      for (const second of validOnward.slice(0, 3)) {
-        const secondLast = second.flights![second.flights!.length - 1];
-        const secondDestination = secondLast.arrival_airport?.id;
-        const secondArrivalText = secondLast.arrival_airport?.time ?? "";
-        const secondArrivalDate = secondArrivalText.slice(0, 10);
-        const secondArrivalMs = Date.parse(secondArrivalText.replace(" ", "T"));
-        const isDestination = secondDestination === destinationCode;
-        if (!isDestination && secondDestination && hubs.includes(secondDestination) &&
-            secondDestination !== hub && /^\d{4}-\d{2}-\d{2}$/.test(secondArrivalDate) && Number.isFinite(secondArrivalMs)) {
-          const finalParams = new URLSearchParams(params);
-          finalParams.set("departure_id", secondDestination);
-          finalParams.set("outbound_date", secondArrivalDate);
-          const finalResponse = await serpApiRequest(finalParams, apiKey);
-          const finalOptions = [...(finalResponse.best_flights ?? []), ...(finalResponse.other_flights ?? [])]
-            .filter(item => item.price !== undefined && item.flights?.length);
-          const final = finalOptions.find(item => {
-            const leg = item.flights![0];
-            const departureMs = Date.parse((leg.departure_airport?.time ?? "").replace(" ", "T"));
-            return leg.departure_airport?.id === secondDestination && Number.isFinite(departureMs) &&
-              departureMs >= secondArrivalMs + 2 * 60 * 60 * 1000 && departureMs <= secondArrivalMs + 30 * 60 * 60 * 1000 &&
-              leg.arrival_airport?.id === destinationCode;
-          });
-          if (!final) continue;
-          const segments = [...mapItineraryLegs(first), ...mapItineraryLegs(second), ...mapItineraryLegs(final)];
-          const startMs = Date.parse(segments[0].departure.replace(" ", "T"));
-          const endMs = Date.parse(segments[segments.length - 1].arrival.replace(" ", "T"));
-          recovered.push({
-            id: "serpapi-route-" + hub + "-" + secondDestination + "-" + recovered.length,
-            amount: String(Number(first.price) + Number(second.price) + Number(final.price)),
-            currency, owner: "Google Flights via SerpApi",
-            ...(Number.isFinite(startMs) && Number.isFinite(endMs) ? { totalDurationMinutes: Math.round((endMs - startMs) / 60000) } : {}),
-            connectionNote: "Suggested route via " + hub + " and " + secondDestination + ". These are separately searched flight legs and may be separate tickets; confirm baggage, terminal transfers and ticket conditions before travel.",
-            segments,
-          });
-        } else if (isDestination) {
+        for (const second of validOnward) {
           const segments = [...mapItineraryLegs(first), ...mapItineraryLegs(second)];
           const startMs = Date.parse(segments[0].departure.replace(" ", "T"));
           const endMs = Date.parse(segments[segments.length - 1].arrival.replace(" ", "T"));
@@ -292,12 +281,15 @@ export async function searchSerpApiFlights(input: {
             id: "serpapi-route-" + hub + "-" + recovered.length,
             amount: String(Number(first.price) + Number(second.price)),
             currency, owner: "Google Flights via SerpApi",
-            ...(Number.isFinite(startMs) && Number.isFinite(endMs) ? { totalDurationMinutes: Math.round((endMs - startMs) / 60000) } : {}),
-            connectionNote: "Suggested connection via " + hub + ". These are separately searched flight legs and may be separate tickets; confirm baggage, terminal transfers and ticket conditions before travel.",
+            ...(Number.isFinite(startMs) && Number.isFinite(endMs)
+              ? { totalDurationMinutes: Math.round((endMs - startMs) / 60000) } : {}),
+            connectionNote: "Suggested connection via " + hub + ". These separately searched flight legs may be separate tickets; confirm baggage, terminal transfers, visa/transit rules and ticket conditions before travel.",
             segments,
           });
         }
       }
+    } catch {
+      // A failed transfer lookup must not discard direct offers already found.
     }
   }
 

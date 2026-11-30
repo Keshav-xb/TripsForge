@@ -8,6 +8,7 @@ export type TransportGateway = {
   lng: number;
   distanceKm: number;
   countryCode?: string;
+  airportType?: "large_airport" | "medium_airport" | "small_airport";
   iataCode?: string;
   stationCode?: string;
   source: "OpenStreetMap" | "OurAirports" | "BuiltInAirportFallback";
@@ -291,7 +292,7 @@ export async function discoverGateways(input: {
     .map(({ airport, distance }) => ({
       id: `airport-${airport.iataCode}`, name: airport.name, mode: "flight" as const,
       lat: airport.lat, lng: airport.lng, distanceKm: Math.round(distance * 10) / 10,
-      iataCode: airport.iataCode, countryCode: airport.countryCode ?? (airport.source === "BuiltInAirportFallback" ? "IN" : undefined), source: airport.source ?? "OurAirports",
+      iataCode: airport.iataCode, countryCode: airport.countryCode ?? (airport.source === "BuiltInAirportFallback" ? "IN" : undefined), ...(airport.airportType ? { airportType: airport.airportType } : {}), source: airport.source ?? "OurAirports",
     }));
   const merge = (mapped: TransportGateway[], registryItems: TransportGateway[]) => {
     const byId = new Map<string, TransportGateway>();

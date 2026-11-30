@@ -74,5 +74,8 @@ describe("indirect flight route composition", () => {
     expect(requested).toContain("IXJ-CDG");
     expect(requested).toContain("IXJ-DEL");
     expect(requested).toContain("DEL-CDG");
+    // One direct search plus one origin-to-hub and one hub-to-destination
+    // query. This protects the live provider quota from hub fan-out regressions.
+    expect(requested).toHaveLength(3);
   });
 });

@@ -8,7 +8,7 @@ import { convertFlightPrice } from "../../server/lib/transport/currencyConversio
 import { searchIndianTrains } from "../../server/lib/transport/railAvailability.js";
 import { searchPublicBuses } from "../../server/lib/publicBus.js";
 import { discoverGateways } from "../../server/lib/transport/gatewayDiscovery.js";
-import { searchGatewayJourneys } from "../../server/lib/transport/gatewayJourneys.js";
+import { searchGatewayJourneys, searchGatewayAreaAccess, isCrossCountryRoute, isPlausibleRoadDistance, supportsLocalTransitProviders } from "../../server/lib/transport/gatewayJourneys.js";
 
 type Point = { lat: number; lng: number };
 type PhotonFeature = {
@@ -98,6 +98,10 @@ function trpcData(value: unknown) { return { result: { data: { json: value } } }
 function label(p: PhotonFeature["properties"]) {
   return [p.name, p.street, p.city, p.state, p.country].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(", ");
 }
+const gatewayJourneyCache = new Map<string, { expiresAt: number; value: unknown }>();
+const gatewayJourneyInFlight = new Map<string, Promise<unknown>>();
+const GATEWAY_JOURNEY_CACHE_TTL_MS = 5 * 60_000;
+
 const photonSearchCache = new Map<string, { expiresAt: number; value: unknown }>();
 const photonSearchInFlight = new Map<string, Promise<unknown>>();
 async function photon(url: URL, timeoutMs = 10000) {
@@ -271,7 +275,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       const adults = Number(input.adults ?? 1);
       const displayCurrency = String(input.currency ?? "USD").toUpperCase();
       if (!/^[A-Z]{3}$/.test(displayCurrency)) throw new Error("INVALID_DISPLAY_CURRENCY");
-      const result = await searchSerpApiFlights({ origin, destination, departureDate, adults, currency: displayCurrency });
+      const result = await searchSerpApiFlights({ origin, destination, departureDate, adults, currency: displayCurrency, allowConnections: false, deepSearch: false });
       if (result.status === "offers_found") {
         const offers = await Promise.all(result.offers.map(async offer => ({
           ...offer,
@@ -289,6 +293,24 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       const report = buildTravelIntelligence(research);
       return send(req, res, 200, trpcData(report));
     }
+    if (path === "route.gatewayAccess") {
+      const originLabel = String(input.originLabel ?? "").trim();
+      const destinationLabel = String(input.destinationLabel ?? "").trim();
+      const travelDate = String(input.travelDate ?? "");
+      const countryCode = String(input.countryCode ?? "").trim().toUpperCase();
+      const date = new Date(travelDate + "T00:00:00Z");
+      if (originLabel.length < 2 || originLabel.length > 180 || destinationLabel.length < 2 || destinationLabel.length > 180) throw new Error("INVALID_GATEWAY_ACCESS_LABELS");
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(travelDate) || Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== travelDate) throw new Error("INVALID_TRAVEL_DATE");
+      if (countryCode && !/^[A-Z]{2}$/.test(countryCode)) throw new Error("INVALID_GATEWAY_ACCESS_COUNTRY");
+      const result = await searchGatewayAreaAccess({
+        cityLabel: originLabel,
+        gatewayName: destinationLabel,
+        travelDate,
+        countryCode: countryCode === "IN" ? "IN" : undefined,
+      });
+      res.setHeader("cache-control", "no-store");
+      return send(req, res, 200, trpcData(result));
+    }
     if (path === "route.gatewayJourneys") {
       const origin = input.origin as Point | undefined;
       const destination = input.destination as Point | undefined;
@@ -303,15 +325,68 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       if (originLabel.length < 2 || destinationLabel.length < 2) throw new Error("INVALID_ROUTE_LABELS");
       if (!/^\d{4}-\d{2}-\d{2}$/.test(travelDate) || Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== travelDate) throw new Error("INVALID_TRAVEL_DATE");
       const radiusKm = Math.min(300, Math.max(25, Number(input.radiusKm ?? 150)));
-      const gateways = await discoverGateways({ origin: origin!, destination: destination!, radiusKm });
-      const result = await searchGatewayJourneys({
-        origin: origin!, destination: destination!, originLabel, destinationLabel, travelDate,
-        adults: Math.min(9, Math.max(1, Number(input.adults ?? 1))),
-        currency: String(input.currency ?? "INR").toUpperCase(),
-        gateways: { origin: gateways.origin, destination: gateways.destination },
+      const adults = Math.min(9, Math.max(1, Number(input.adults ?? 1)));
+      const currency = String(input.currency ?? "INR").toUpperCase();
+      const cacheKey = JSON.stringify([
+        origin!.lat.toFixed(3), origin!.lng.toFixed(3),
+        destination!.lat.toFixed(3), destination!.lng.toFixed(3),
+        originLabel.toLowerCase(), destinationLabel.toLowerCase(),
+        travelDate, adults, currency, radiusKm,
+      ]);
+      const cached = gatewayJourneyCache.get(cacheKey);
+      if (cached && cached.expiresAt > Date.now()) {
+        res.setHeader("cache-control", "private, max-age=60");
+        return send(req, res, 200, trpcData(cached.value));
+      }
+      if (cached) gatewayJourneyCache.delete(cacheKey);
+      const existingResearch = gatewayJourneyInFlight.get(cacheKey);
+      const researchPromise = existingResearch ?? (async () => {
+        const gateways = await discoverGateways({ origin: origin!, destination: destination!, radiusKm });
+        const result = await searchGatewayJourneys({
+          origin: origin!, destination: destination!, originLabel, destinationLabel, travelDate,
+          adults, currency,
+          gateways: { origin: gateways.origin, destination: gateways.destination },
+        });
+        const value = { ...result, gatewayRadiusKm: gateways.radiusKm };
+        gatewayJourneyCache.set(cacheKey, { value, expiresAt: Date.now() + GATEWAY_JOURNEY_CACHE_TTL_MS });
+        if (gatewayJourneyCache.size > 100) {
+          const oldest = gatewayJourneyCache.keys().next().value;
+          if (oldest) gatewayJourneyCache.delete(oldest);
+        }
+        return value;
+      })();
+      if (!existingResearch) {
+        gatewayJourneyInFlight.set(cacheKey, researchPromise);
+        void researchPromise.finally(() => gatewayJourneyInFlight.delete(cacheKey)).catch(() => undefined);
+      }
+      // A slow map or timetable provider must not leave the planner loading indefinitely.
+      let deadlineTimer: ReturnType<typeof setTimeout> | undefined;
+      const deadline = new Promise<null>(resolve => {
+        deadlineTimer = setTimeout(() => resolve(null), 15_000);
       });
+      const result = await Promise.race([researchPromise, deadline]);
+      if (deadlineTimer) clearTimeout(deadlineTimer);
       res.setHeader("cache-control", "no-store");
-      return send(req, res, 200, trpcData({ ...result, gatewayRadiusKm: gateways.radiusKm }));
+      if (!result) {
+        return send(req, res, 200, trpcData({
+          researchStatus: "deadline_exceeded",
+          retrievedAt: new Date().toISOString(),
+          originLabel, destinationLabel,
+          searchedGatewayPairs: 0,
+          providerChecks: [],
+          searchSummary: { checkedPairs: 0, flightChecks: 0, servicesFound: 0, providerUnavailable: 0, noServiceReturned: 0 },
+          candidates: [],
+          endpointAccess: null,
+          legNetwork: {
+            legCount: 0, connectionOptions: [],
+            diagnostics: { invalid: 0, impossibleConnection: 0, unsupportedConnection: 0 },
+            hubDiscovery: { candidateCount: 0, searchedPairs: 0, candidates: [] },
+          },
+          limitations: ["Gateway research exceeded its response budget before a complete result could be assembled. This response contains no confirmed itinerary and must not be interpreted as proof that transport service is unavailable. A completed in-flight result may be reused on a subsequent request."],
+          gatewayRadiusKm: radiusKm,
+        }));
+      }
+      return send(req, res, 200, trpcData(result));
     }
     if (path === "route.gateways") {
       const origin = input.origin as Point | undefined;
@@ -340,6 +415,11 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       // Run routing alongside infrastructure lookups and cap each public-provider
       // request below Vercel's short serverless execution window.
       const roadPromise = (async (): Promise<Parameters<typeof buildRouteResearch>[0]["road"]> => {
+        // OSRM is a road router, not a cross-border multimodal planner. Never
+        // present a long continental approximation as a usable car itinerary.
+        if (isCrossCountryRoute(origin, destination)) {
+          return { status: "no_route_returned", provider: "OSRM / OpenStreetMap", reason: "A continuous road route is not suitable for this international journey. Use gateway access and flight/rail/ferry legs instead." };
+        }
         try {
           const coordinates = `${resolvedOriginPoint.lng},${resolvedOriginPoint.lat};${resolvedDestinationPoint.lng},${resolvedDestinationPoint.lat}`;
           const url = new URL(`https://router.project-osrm.org/route/v1/driving/${coordinates}`);
@@ -349,15 +429,16 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
           if (!response.ok) throw new Error(`OSRM_HTTP_${response.status}`);
           const body = await response.text();
           let data: { code: string; routes?: Array<{ distance: number; duration: number }> };
-          try {
-            data = JSON.parse(body);
-          } catch {
-            throw new Error("OSRM_INVALID_RESPONSE");
-          }
+          try { data = JSON.parse(body); } catch { throw new Error("OSRM_INVALID_RESPONSE"); }
           const route = data.routes?.[0];
-          return data.code === "Ok" && route
-            ? { status: "route_found", distanceKm: Math.round(route.distance / 100) / 10, durationMinutes: Math.round(route.duration / 60), provider: "OSRM / OpenStreetMap" }
-            : { status: "no_route_returned", provider: "OSRM / OpenStreetMap" };
+          if (data.code !== "Ok" || !route || !Number.isFinite(route.distance) || !Number.isFinite(route.duration)) {
+            return { status: "no_route_returned", provider: "OSRM / OpenStreetMap" };
+          }
+          const roadKm = route.distance / 1000;
+          if (!isPlausibleRoadDistance(resolvedOriginPoint, resolvedDestinationPoint, roadKm)) {
+            return { status: "no_route_returned", provider: "OSRM / OpenStreetMap", reason: "The road provider returned a geographically implausible route, so it was excluded." };
+          }
+          return { status: "route_found", distanceKm: Math.round(roadKm * 10) / 10, durationMinutes: Math.round(route.duration / 60), provider: "OSRM / OpenStreetMap" };
         } catch (error) {
           return { status: "unavailable", provider: "OSRM / OpenStreetMap", reason: error instanceof Error ? error.message : "ROAD_ROUTE_UNAVAILABLE" };
         }
@@ -367,7 +448,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
 
       // Route research must not inherit the full latency of an optional rail provider.
       // The dedicated trains.search endpoint remains available for a deeper lookup.
-      const railPromise = (async () => {
+      const railPromise = supportsLocalTransitProviders(origin, destination) ? (async () => {
         let timeout: ReturnType<typeof setTimeout> | undefined;
         try {
           return await Promise.race([
@@ -384,7 +465,12 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
         } finally {
           if (timeout) clearTimeout(timeout);
         }
-      })();
+      })() : Promise.resolve({
+        status: "provider_not_configured" as const,
+        provider: "RailCore",
+        trains: [],
+        message: "This timetable integration currently covers India only. No rail availability conclusion is made for other countries or cross-border routes.",
+      });
 
       const infrastructureQueries: Array<{ kind: TransportResearchMode; filter: string }> = [
         { kind: "flight", filter: '["aeroway"="aerodrome"]' },
@@ -406,8 +492,10 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
         trainAvailability,
         busAvailability: {
           status: "provider_not_configured" as const,
-          provider: "RedBus SeatSeller / approved bus partner",
-          message: "Bus timetable search requires approved partner API credentials. Nearby bus stations are not treated as proof of a scheduled service.",
+          provider: "Public GTFS / approved bus partner",
+          message: supportsLocalTransitProviders(origin, destination)
+            ? "Bus timetable coverage is currently limited to configured Indian public GTFS feeds. Nearby bus stations are not proof of a scheduled service."
+            : "The configured public-bus timetable adapters cover India only. No bus availability conclusion is made for other countries or cross-border routes.",
         },
       };
       res.setHeader("cache-control", "no-store");

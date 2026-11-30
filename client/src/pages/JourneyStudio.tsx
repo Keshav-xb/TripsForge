@@ -35,8 +35,16 @@ const budgetDefaults: Array<{ category: BudgetCategory; label: string; rule: Bud
 const money = (amount: number, currency: string) => new Intl.NumberFormat(undefined, { style: "currency", currency, maximumFractionDigits: 0 }).format(amount);
 const countryFromLabel = (label: string) => {
   const parts = label.split(",").map(part => part.trim()).filter(Boolean);
-  return parts.length >= 2 ? parts[parts.length - 1].toLowerCase() : undefined;
+  if (parts.length < 2) return undefined;
+  const raw = parts[parts.length - 1].toLowerCase().replace(/\./g, "");
+  const aliases: Record<string, string> = {
+    usa: "united states", us: "united states", "united states of america": "united states",
+    uk: "united kingdom", "great britain": "united kingdom", england: "united kingdom",
+    uae: "united arab emirates", turkiye: "turkey", "türkiye": "turkey",
+  };
+  return aliases[raw] ?? raw;
 };
+const isIndiaRoute = (origin: string, destination: string) => /\bIndia\b/i.test(origin) && /\bIndia\b/i.test(destination);
 const isInternationalRoute = (origin: string, destination: string) => {
   const originCountry = countryFromLabel(origin);
   const destinationCountry = countryFromLabel(destination);
@@ -114,6 +122,8 @@ export default function JourneyStudio() {
   const [gatewayJourneyResearch, setGatewayJourneyResearch] = useState<any>(null);
   const [gatewayResearchState, setGatewayResearchState] = useState<"idle" | "searching" | "complete" | "unavailable">("idle");
   const [gatewayResearchError, setGatewayResearchError] = useState("");
+  const [onwardAccessByOption, setOnwardAccessByOption] = useState<Record<string, any>>({});
+  const [onwardAccessLoading, setOnwardAccessLoading] = useState<string | null>(null);
   const [researchError, setResearchError] = useState("");
   const researchRouteKey = [draft.startLocation, draft.destination, draft.startDate, draft.startLocationPoint?.lat, draft.startLocationPoint?.lng, draft.destinationLocation?.lat, draft.destinationLocation?.lng].join("|");
   const lastResearchRouteKey = useRef(researchRouteKey);
@@ -153,7 +163,8 @@ export default function JourneyStudio() {
       return;
     }
     const activeRunId = ++researchRunId.current;
-    const researchDate = getTransportResearchDate(transportLegs, draft.startDate);
+    // The selected trip departure date is canonical. Old segment dates must not shift provider searches into a different week.
+    const researchDate = draft.startDate;
     const researchCacheKey = JSON.stringify({
       origin: draft.startLocation, destination: draft.destination,
       originPoint: draft.startLocationPoint, destinationPoint: draft.destinationLocation,
@@ -225,7 +236,7 @@ export default function JourneyStudio() {
         origin: draft.startLocationPoint, destination: draft.destinationLocation,
         originLabel: draft.startLocation, destinationLabel: draft.destination,
         travelDate: input.travelDate, adults: draft.adults, currency: draft.currency, radiusKm: 300
-      } }))}`)
+      } }))}`, { signal: AbortSignal.timeout(18_000) })
         .then(async response => {
           const raw = await response.text();
           let payload: any = null;
@@ -237,6 +248,15 @@ export default function JourneyStudio() {
         })
         .then(data => {
           if (activeRunId !== researchRunId.current) return;
+          if (data.researchStatus === "deadline_exceeded") {
+            setGatewayJourneyResearch(data);
+            setGatewayDiscovery(null);
+            setGatewayResearchState("unavailable");
+            setGatewayResearchError(Array.isArray(data.limitations) && data.limitations[0]
+              ? data.limitations[0]
+              : "Gateway research timed out before a complete itinerary was assembled. This is not evidence that no service exists.");
+            return;
+          }
           const discovery = {
             radiusKm: Number.isFinite(data.gatewayRadiusKm) ? data.gatewayRadiusKm : 300,
             origin: Array.isArray(data.gateways?.origin) ? data.gateways.origin : [],
@@ -252,16 +272,28 @@ export default function JourneyStudio() {
         })
         .catch(error => {
           if (activeRunId !== researchRunId.current) return;
-          setGatewayResearchError(error instanceof Error ? error.message : "Gateway research could not be completed.");
+          const timedOut = error instanceof Error && (error.name === "TimeoutError" || /timeout/i.test(error.message));
+          setGatewayResearchError(timedOut
+            ? "Gateway research timed out before a complete itinerary was assembled. This is not proof that transport is unavailable. Repeating immediately may reuse the in-progress or cached result."
+            : error instanceof Error ? error.message : "Gateway research could not be completed.");
           setGatewayResearchState("unavailable");
         });
       // Query independent mode providers together. A failure in one mode must not hide the others.
       const safeModeSearch = async (mode: string, path: string, payload: Record<string, unknown>): Promise<any> => {
+        if (mode === "Buses" && !isIndiaRoute(draft.startLocation, draft.destination)) {
+          return { mode, status: "not_configured", headline: "Regional bus timetable not connected", detail: "The configured public timetable adapters currently cover India only. This is not evidence that local buses are unavailable in your destination country." };
+        }
         try {
           const response = await fetch(`/api/trpc/${path}?input=${encodeURIComponent(JSON.stringify({ json: payload }))}`);
           const raw = await response.text();
           const parsed = JSON.parse(raw) as { result?: { data?: { json?: Record<string, unknown> } }; error?: { json?: { message?: string } } };
-          if (!response.ok || !parsed.result?.data?.json) return { mode, status: "unavailable", headline: "Search unavailable", detail: parsed.error?.json?.message || `Provider returned HTTP ${response.status}.` };
+          if (!response.ok || !parsed.result?.data?.json) {
+            const message = parsed.error?.json?.message || `Provider returned HTTP ${response.status}.`;
+            if (mode === "Flights" && /FLIGHT_LOCATION_UNSUPPORTED/i.test(message)) {
+              return { mode, status: "gateway_search", headline: "Finding reachable airports", detail: "This place is not a directly searchable airport. TripsForge is checking nearby scheduled airports and the ground access needed to reach them." };
+            }
+            return { mode, status: "unavailable", headline: "Search unavailable", detail: message };
+          }
           const data = parsed.result.data.json;
           const offers = Array.isArray(data.offers) ? data.offers : [];
           if (mode === "Flights") {
@@ -270,9 +302,9 @@ export default function JourneyStudio() {
             const direct = found && offers.some((offer: any) => Array.isArray(offer.segments) && offer.segments.length === 1);
             return {
               mode,
-              status: found ? "available" : data.status === "provider_not_configured" ? "not_configured" : "unavailable",
-              headline: found ? `${offers.length} flight options available` : data.status === "provider_not_configured" ? "Flight search not configured" : "Flight search could not verify this route",
-              detail: found ? `${airportRoute}${direct ? " · Direct option found" : " · Connecting options"} · Supplier-returned results; confirm price and availability before booking.` : String(data.message ?? "The flight provider did not return a verifiable result. This is not proof that flights do not operate."),
+              status: found ? "available" : data.status === "provider_not_configured" ? "not_configured" : data.status === "no_offers" ? "no_direct_result" : "unavailable",
+              headline: found ? `${offers.length} flight options available` : data.status === "provider_not_configured" ? "Flight search not configured" : data.status === "no_offers" ? "No itinerary returned for this airport pair" : "Flight lookup could not complete",
+              detail: found ? `${airportRoute}${direct ? " · Nonstop option found" : " · Stops shown in itinerary"} · Supplier-returned results; confirm fare and availability before booking.` : data.status === "no_offers" ? "This result applies only to the selected city/airport pair. TripsForge is checking nearby gateways and timed connecting legs below. No service is inferred from airport proximity." : String(data.message ?? "The flight provider did not return a verifiable result. This is not proof that flights do not operate."),
               data
             };
           }
@@ -302,9 +334,12 @@ export default function JourneyStudio() {
       const computedJourneyOptions = createJourneyOptions({ research: safeResearch, flights: flightMode.data, buses: busMode.data, priority: journeyPriority });
       setJourneySources(computedJourneySources);
       setJourneyOptions(computedJourneyOptions);
-      const roadMode = safeResearch.road?.status === "route_found"
-        ? { mode: "Car", status: "estimated", headline: `${safeResearch.road.distanceKm} km · ${Math.floor((safeResearch.road.durationMinutes ?? 0) / 60)}h ${(safeResearch.road.durationMinutes ?? 0) % 60}m`, detail: "Driving route estimate from OSRM. Time can change with traffic, weather, road conditions and stops." }
-        : { mode: "Car", status: "unavailable", headline: "Road estimate unavailable", detail: "No reliable driving route was returned for these selected points." };
+      const internationalRoute = isInternationalRoute(safeResearch.origin, safeResearch.destination);
+      const roadMode = internationalRoute
+        ? { mode: "Car", status: "unavailable", headline: "Local road access only", detail: "A car is not an end-to-end option for this international journey. Use road travel only to reach a suitable airport, rail station or ferry terminal; TripsForge checks those gateway access legs separately." }
+        : safeResearch.road?.status === "route_found"
+          ? { mode: "Car", status: "estimated", headline: `${safeResearch.road.distanceKm} km · ${Math.floor((safeResearch.road.durationMinutes ?? 0) / 60)}h ${(safeResearch.road.durationMinutes ?? 0) % 60}m`, detail: "Driving route estimate from OSRM. Time can change with traffic, weather, road conditions and stops." }
+          : { mode: "Car", status: "unavailable", headline: "Road estimate unavailable", detail: "No reliable continuous driving route was returned for these selected points." };
       const trainFound = safeResearch.trainAvailability.status === "offers_found" && safeResearch.trainAvailability.trains.length > 0;
       const trainMode = trainFound
         ? { mode: "Trains", status: "available", headline: `${safeResearch.trainAvailability.trains.length} train services available`, detail: safeResearch.trainAvailability.disclaimer ?? "Published train timetable results. Verify running status and seat availability before travel." }
@@ -377,7 +412,8 @@ export default function JourneyStudio() {
     const originAccess = candidate?.access?.origin?.status === "route_found";
     const destinationAccess = candidate?.access?.destination?.status === "route_found";
     if (!originAccess || !destinationAccess || !Array.isArray(option?.legs) || option.legs.length === 0) return;
-    const date = getTransportResearchDate(transportLegs, draft.startDate);
+    const date = typeof option.departureAt === "string" && /^\d{4}-\d{2}-\d{2}/.test(option.departureAt)
+      ? option.departureAt.slice(0,10) : getTransportResearchDate(transportLegs, draft.startDate);
     const newLegs: TransportLeg[] = [
       { ...createEmptyTransportLeg(draft.startLocation, String(candidate.originGateway?.name ?? "Origin gateway")), mode: "car", travelDate: date, unitCost: 0 },
       ...option.legs.map((leg: any) => {
@@ -385,6 +421,62 @@ export default function JourneyStudio() {
         return { ...createEmptyTransportLeg(String(leg.fromLabel ?? candidate.originGateway?.name ?? ""), String(leg.toLabel ?? candidate.destinationGateway?.name ?? "")), mode, travelDate: date, unitCost: 0 };
       }),
       { ...createEmptyTransportLeg(String(candidate.destinationGateway?.name ?? "Destination gateway"), draft.destination), mode: "car", travelDate: date, unitCost: 0 },
+    ];
+    setTransportLegs(current => {
+      const empty = current.findIndex(leg => leg.enabled && leg.mode === "unverified" && !leg.origin.trim() && !leg.destination.trim());
+      return empty >= 0 ? [...current.slice(0, empty), ...newLegs, ...current.slice(empty + 1)] : [...current, ...newLegs];
+    });
+    document.getElementById("transport-plan")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const checkOnwardAccess = async (option: any) => {
+    const optionId = String(option?.id ?? "");
+    const finalLeg = Array.isArray(option?.legs) ? option.legs[option.legs.length - 1] : undefined;
+    if (!optionId || !finalLeg?.toLabel) return;
+    const arrivalDate = typeof option.arrivalAt === "string" && /^\d{4}-\d{2}-\d{2}/.test(option.arrivalAt)
+      ? option.arrivalAt.slice(0, 10) : draft.startDate;
+    setOnwardAccessLoading(optionId);
+    setOnwardAccessByOption(current => ({ ...current, [optionId]: null }));
+    try {
+      const input = {
+        originLabel: String(finalLeg.toLabel),
+        destinationLabel: draft.destination,
+        travelDate: arrivalDate,
+        countryCode: /\bIndia\b/i.test(draft.destination) ? "IN" : undefined,
+      };
+      const response = await fetch(`/api/trpc/route.gatewayAccess?input=${encodeURIComponent(JSON.stringify({ json: input }))}`, { signal: AbortSignal.timeout(8_000) });
+      const raw = await response.text();
+      const payload = JSON.parse(raw);
+      if (!response.ok || !payload?.result?.data?.json) throw new Error(payload?.error?.json?.message || "Onward transport lookup failed.");
+      setOnwardAccessByOption(current => ({ ...current, [optionId]: payload.result.data.json }));
+    } catch (error) {
+      setOnwardAccessByOption(current => ({ ...current, [optionId]: { coverage: "lookup_unavailable", note: error instanceof Error ? error.message : "Onward transport lookup failed." } }));
+    } finally {
+      setOnwardAccessLoading(current => current === optionId ? null : current);
+    }
+  };
+
+  const addNetworkOptionToJourney = (option: any) => {
+    if (!Array.isArray(option?.legs) || option.legs.length === 0) return;
+    const endpointAccess = gatewayJourneyResearch?.endpointAccess;
+    const originCode = String(option.legs[0]?.fromNode ?? "").split(":").at(-1);
+    const destinationCode = String(option.legs[option.legs.length-1]?.toNode ?? "").split(":").at(-1);
+    const originAccess = endpointAccess?.origin?.airports?.find((item:any)=>item.gateway?.iataCode===originCode && item.road?.status==="route_found") ?? null;
+    const destinationAccess = endpointAccess?.destination?.airports?.find((item:any)=>item.gateway?.iataCode===destinationCode && item.road?.status==="route_found") ?? null;
+    const accessLeg = (from: string, to: string, date: string) => ({
+      ...createEmptyTransportLeg(from, to), mode: "car" as const, travelDate: date, unitCost: 0,
+    });
+    const flightLegs = option.legs.map((leg: any) => {
+      const mode: TransportMode = ["flight", "train", "bus", "car", "ferry"].includes(String(leg.mode)) ? leg.mode : "other";
+      const date = typeof leg.departureAt === "string" && /^\d{4}-\d{2}-\d{2}/.test(leg.departureAt) ? leg.departureAt.slice(0, 10) : draft.startDate;
+      return { ...createEmptyTransportLeg(String(leg.fromLabel ?? "Departure gateway"), String(leg.toLabel ?? "Arrival gateway")), mode, travelDate: date, unitCost: 0 };
+    });
+    const startDate = flightLegs[0]?.travelDate ?? draft.startDate;
+    const endDate = flightLegs[flightLegs.length - 1]?.travelDate ?? startDate;
+    const newLegs: TransportLeg[] = [
+      ...(originAccess ? [accessLeg(draft.startLocation, String(originAccess.gateway?.name ?? "Origin airport"), startDate)] : []),
+      ...flightLegs,
+      ...(destinationAccess ? [accessLeg(String(destinationAccess.gateway?.name ?? "Destination airport"), draft.destination, endDate)] : []),
     ];
     setTransportLegs(current => {
       const empty = current.findIndex(leg => leg.enabled && leg.mode === "unverified" && !leg.origin.trim() && !leg.destination.trim());
@@ -596,23 +688,108 @@ export default function JourneyStudio() {
                       const checkedPairs = Number(gatewayJourneyResearch.searchedGatewayPairs ?? 0);
                       const providerChecks = Array.isArray(gatewayJourneyResearch.providerChecks) ? gatewayJourneyResearch.providerChecks : [];
                       const flightChecks = providerChecks.filter((check:any)=>check.mode==="flight");
+                      const endpointAccess = gatewayJourneyResearch.endpointAccess;
+                      const formatRouteTime = (value:any) => {
+                        if (typeof value !== "string" || !value) return "Time not provided";
+                        const parsed = new Date(value);
+                        return Number.isFinite(parsed.getTime()) ? parsed.toLocaleString(undefined,{weekday:"short",month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"}) : value;
+                      };
+                      if (gatewayJourneyResearch.researchStatus === "deadline_exceeded") return <section className="mt-6 rounded-2xl border border-[#e6651b]/20 bg-[#fffaf5] p-5"><p className="text-[10px] font-black uppercase tracking-[.14em] text-[#e6651b]">Route research paused</p><h3 className="mt-1 text-lg font-extrabold text-[#123a35]">Connecting route search reached its time limit</h3><p className="mt-2 text-sm leading-6 text-[#71857e]">The map or timetable providers did not return a complete gateway picture within 15 seconds. No service is marked unavailable because of this timeout. Your direct results remain available; retry gateway research to continue.</p><button type="button" onClick={()=>void runRouteResearch()} className="mt-4 inline-flex min-h-10 items-center rounded-xl bg-[#123a35] px-4 py-2 text-xs font-bold text-white">Retry route research <ArrowRight className="ml-2 h-3.5 w-3.5"/></button></section>;
                       return <section className="mt-6 rounded-2xl border border-[#123a35]/10 bg-[#f7f9f5] p-4 sm:p-5">
                         <div className="flex flex-wrap items-start justify-between gap-3">
-                          <div><p className="text-[10px] font-black uppercase tracking-[.15em] text-[#e6651b]">Indirect transport</p><h3 className="mt-1 text-lg font-black text-[#123a35]">Services found beyond the direct route</h3><p className="mt-1 max-w-xl text-xs leading-5 text-[#71857e]">Only provider-returned services appear here. Failed gateway checks are kept out of your travel options.</p></div>
-                          <span className="rounded-full bg-white px-3 py-1.5 text-[10px] font-bold text-[#45645b]">{candidates.length} with service data</span>
+                          <div><p className="text-[10px] font-black uppercase tracking-[.15em] text-[#e6651b]">Route intelligence</p><h3 className="mt-1 text-lg font-black text-[#123a35]">Airport services and verified connections</h3><p className="mt-1 max-w-xl text-xs leading-5 text-[#71857e]">Gateway-to-gateway legs are assembled into timed itineraries above. This section shows only provider-backed services for the selected endpoints.</p></div>
+                          <span className="rounded-full bg-white px-3 py-1.5 text-[10px] font-bold text-[#45645b]">{networkOptions.length} timed itineraries · {candidates.length} endpoint services</span>
                         </div>
-                        {candidates.length > 0 ? <div className="mt-4 space-y-3">{candidates.slice(0,6).map((candidate:any,index:number) => {
+                        {endpointAccess && <section className="mt-4 grid gap-3 sm:grid-cols-2">
+                          {[{label:"Start of journey",place:draft.startLocation,access:endpointAccess.origin},{label:"Arrival access",place:draft.destination,access:endpointAccess.destination}].map((item:any,index:number)=>{
+                            const road=item.access?.road;
+                            const gateway=item.access?.gateway;
+                            const found=road?.status==="route_found";
+                            return <article key={item.label} className="rounded-2xl border border-[#123a35]/10 bg-white p-4">
+                              <p className="text-[10px] font-black uppercase tracking-[.14em] text-[#e6651b]">{item.label}</p>
+                              <h4 className="mt-1 text-sm font-extrabold text-[#123a35]">{item.place} <span className="text-[#e6651b]">→</span> {gateway?.name ?? "Nearest scheduled airport not identified"}</h4>
+                              {found ? <p className="mt-2 text-xs leading-5 text-[#71857e]">{road.distanceKm} km by road · {Math.floor((road.durationMinutes??0)/60)}h {(road.durationMinutes??0)%60}m estimated. Road fare not provided.</p> : <p className="mt-2 text-xs leading-5 text-[#9a6a35]">Local road access to a suitable airport could not be verified. No distance or transfer is assumed.</p>}
+                              {gateway?.iataCode && <p className="mt-2 text-[10px] font-bold text-[#45645b]">Airport code: {gateway.iataCode} · {gateway.distanceKm} km straight-line from selected place</p>}
+                              {item.access?.transit?.coverage === "india_provider" && <details className="mt-3 rounded-xl bg-[#f7f9f5] p-3">
+                                <summary className="cursor-pointer text-[11px] font-extrabold text-[#123a35]">Check local rail and bus to {item.access.transit.gatewayName??"gateway area"}</summary>
+                                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                                  <div className="rounded-lg bg-white p-3"><p className="text-[10px] font-black uppercase tracking-[.1em] text-[#e6651b]">Rail</p>
+                                    {item.access.transit.rail?.status==="offers_found" ? <div className="mt-2 space-y-2">{item.access.transit.rail.trains.slice(0,2).map((train:any,index:number)=><div key={train.trainNumber??index}><p className="text-[11px] font-bold text-[#123a35]">{train.trainNumber} · {train.trainName}</p><p className="mt-1 text-[10px] text-[#71857e]">{train.departureTime??"Departure n/a"} → {train.arrivalTime??"Arrival n/a"}</p></div>)}</div> : <p className="mt-2 text-[10px] leading-4 text-[#71857e]">{item.access.transit.rail?.message??"No matching rail timetable returned. This does not prove trains do not operate."}</p>}
+                                  </div>
+                                  <div className="rounded-lg bg-white p-3"><p className="text-[10px] font-black uppercase tracking-[.1em] text-[#e6651b]">Public bus</p>
+                                    {item.access.transit.bus?.status==="offers_found" ? <div className="mt-2 space-y-2">{item.access.transit.bus.offers.slice(0,2).map((bus:any,index:number)=><div key={bus.route??index}><p className="text-[11px] font-bold text-[#123a35]">{bus.route} · {bus.headsign}</p><p className="mt-1 text-[10px] text-[#71857e]">{bus.departureTime??"Departure n/a"} → {bus.arrivalTime??"Arrival n/a"}</p><p className="mt-1 text-[10px] text-[#87958f]">{bus.fromStop??"Stop n/a"} → {bus.toStop??"Stop n/a"}</p></div>)}</div> : <p className="mt-2 text-[10px] leading-4 text-[#71857e]">{item.access.transit.bus?.message??"No matching published bus timetable returned."}</p>}
+                                  </div>
+                                </div>
+                                <p className="mt-3 text-[10px] leading-4 text-[#9a6a35]">{item.access.transit.note}</p>
+                              </details>}
+                              {item.access?.transit?.coverage === "arrival_date_pending" && <p className="mt-3 rounded-lg bg-[#fff7ef] p-3 text-[10px] leading-4 text-[#a85a22]">Onward rail and bus timetables need the selected flight's arrival date and airport. They are not searched against the departure date.</p>}
+                            </article>;
+                          })}
+                        </section>}
+                        {networkOptions.length > 0 && <section className="mt-5">
+                          <div className="mb-3"><p className="text-[10px] font-black uppercase tracking-[.14em] text-[#e6651b]">Flight itinerary builder</p><h3 className="mt-1 text-base font-extrabold text-[#123a35]">Timed flight connections</h3><p className="mt-1 text-xs leading-5 text-[#71857e]">Legs are joined only when airport identifiers and provider times support the connection.</p></div>
+                          <div className="space-y-3">{networkOptions.slice(0,4).map((option:any,optionIndex:number)=>{
+                            const legs=Array.isArray(option.legs)?option.legs:[];
+                            const originCode=String(legs[0]?.fromNode??"").split(":").at(-1);
+                            const destinationCode=String(legs[legs.length-1]?.toNode??"").split(":").at(-1);
+                            const originAccess=endpointAccess?.origin?.airports?.find((item:any)=>item.gateway?.iataCode===originCode);
+                            const destinationAccess=endpointAccess?.destination?.airports?.find((item:any)=>item.gateway?.iataCode===destinationCode);
+                            const priced=option.priceComparable&&Number.isFinite(Number(option.price))&&option.currency;
+                            const onwardAccess=onwardAccessByOption[String(option.id??"")];
+                            const onwardLoading=onwardAccessLoading===String(option.id??"");
+                            return <article key={option.id??optionIndex} className="overflow-hidden rounded-2xl border border-[#123a35]/10 bg-white">
+                              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#123a35]/8 px-4 py-3">
+                                <div><p className="text-[10px] font-black uppercase tracking-[.12em] text-[#e6651b]">{option.connectionStatus==="direct"?"Nonstop itinerary":"Connection times checked"}</p><h4 className="mt-1 text-sm font-extrabold text-[#123a35]">{legs[0]?.fromLabel??"Origin airport"} <span className="text-[#e6651b]">→</span> {legs[legs.length-1]?.toLabel??"Destination airport"}</h4></div>
+                                <span className="rounded-full bg-[#edf3ed] px-3 py-1.5 text-[10px] font-bold text-[#45645b]">{option.transferCount} transfer{option.transferCount===1?"":"s"}</span>
+                              </div>
+                              <div className="grid gap-2 bg-[#f7f9f5] px-4 py-3 sm:grid-cols-2">
+                                <div className="rounded-xl bg-white p-3"><p className="text-[9px] font-black uppercase tracking-[.12em] text-[#e6651b]">Departure access</p><p className="mt-1 text-[11px] font-bold text-[#123a35]">{draft.startLocation} → {originAccess?.gateway?.name??"Airport access not matched"}</p><p className="mt-1 text-[10px] leading-4 text-[#71857e]">{originAccess?.road?.status==="route_found"?originAccess.road.distanceKm+" km road · "+Math.floor((originAccess.road.durationMinutes??0)/60)+"h "+(originAccess.road.durationMinutes??0)%60+"m estimated":"Ground access not confirmed"}</p></div>
+                                <div className="rounded-xl bg-white p-3"><p className="text-[9px] font-black uppercase tracking-[.12em] text-[#e6651b]">Arrival access</p><p className="mt-1 text-[11px] font-bold text-[#123a35]">{destinationAccess?.gateway?.name??"Airport access not matched"} → {draft.destination}</p><p className="mt-1 text-[10px] leading-4 text-[#71857e]">{destinationAccess?.road?.status==="route_found"?destinationAccess.road.distanceKm+" km road · "+Math.floor((destinationAccess.road.durationMinutes??0)/60)+"h "+(destinationAccess.road.durationMinutes??0)%60+"m estimated":"Ground access not confirmed"}</p></div>
+                              </div>
+                              <div className="space-y-0 px-4 py-2">{legs.map((leg:any,legIndex:number)=>{
+                                const previous=legs[legIndex-1];
+                                const gap=previous?.arrivalAt&&leg.departureAt?Math.round((Date.parse(leg.departureAt)-Date.parse(previous.arrivalAt))/60000):NaN;
+                                return <div key={leg.id??legIndex} className="relative py-3">
+                                  {legIndex>0&&<div className="mb-2 rounded-lg bg-[#fff7ef] px-3 py-2 text-[10px] font-bold text-[#a85a22]">{Number.isFinite(gap)&&gap>=0?Math.floor(gap/60)+"h "+gap%60+"m connection at "+leg.fromLabel:"Connection time unavailable"}</div>}
+                                  <div className="flex items-start gap-3"><span className="mt-1 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#edf3ed] text-[#45645b]"><Plane className="h-4 w-4"/></span><div className="min-w-0 flex-1"><p className="text-xs font-extrabold text-[#123a35]">{leg.fromLabel} <span className="text-[#e6651b]">→</span> {leg.toLabel}</p><p className="mt-1 text-[11px] leading-5 text-[#71857e]">{formatRouteTime(leg.departureAt)} <span className="text-[#e6651b]">→</span> {formatRouteTime(leg.arrivalAt)}</p><p className="mt-1 text-[10px] text-[#87958f]">{leg.provider} · {leg.evidence==="provider_offer"?"Live offer":"Provider schedule"}</p></div></div>
+                                </div>;
+                              })}</div>
+                              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#123a35]/8 bg-[#f7f9f5] px-4 py-3">
+                                <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#45645b]"><span>{Number.isFinite(option.durationMinutes)?Math.floor(option.durationMinutes/60)+"h "+option.durationMinutes%60+"m total":"Total duration not provided"}</span><span>{priced?money(Number(option.price),String(option.currency)):"Combined fare not comparable"}</span></div>
+                                <div className="flex flex-wrap gap-2">
+                                  <button type="button" onClick={()=>addNetworkOptionToJourney(option)} className="inline-flex min-h-10 items-center rounded-xl bg-[#123a35] px-4 py-2 text-xs font-bold text-white">{originAccess?.road?.status==="route_found"&&destinationAccess?.road?.status==="route_found"?"Add full itinerary":"Add flight legs only"} <ArrowRight className="ml-2 h-3.5 w-3.5"/></button>
+                                  <button type="button" disabled={onwardLoading} onClick={()=>void checkOnwardAccess(option)} className="inline-flex min-h-10 items-center rounded-xl border border-[#123a35]/15 bg-white px-4 py-2 text-xs font-bold text-[#123a35] disabled:opacity-60">{onwardLoading?"Checking onward…":"Check onward rail / bus"}</button>
+                                </div>
+                              </div>
+                              {onwardAccess && <details className="border-t border-[#123a35]/8 px-4 py-3">
+                                <summary className="cursor-pointer text-xs font-extrabold text-[#123a35]">Onward transport · arrival date {typeof option.arrivalAt==="string"?option.arrivalAt.slice(0,10):draft.startDate}</summary>
+                                {onwardAccess.coverage==="not_supported" && <p className="mt-2 text-xs leading-5 text-[#71857e]">{onwardAccess.note}</p>}
+                                {onwardAccess.coverage==="lookup_unavailable" && <p className="mt-2 text-xs leading-5 text-[#9a6a35]">{onwardAccess.note}</p>}
+                                {onwardAccess.coverage==="india_provider" && <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                                  <div className="rounded-xl bg-[#f7f9f5] p-3"><p className="text-[10px] font-black uppercase tracking-[.1em] text-[#e6651b]">Rail to destination</p>
+                                    {onwardAccess.rail?.status==="offers_found"?onwardAccess.rail.trains.slice(0,2).map((train:any,index:number)=><div key={train.trainNumber??index} className="mt-2"><p className="text-xs font-bold text-[#123a35]">{train.trainNumber} · {train.trainName}</p><p className="mt-1 text-[10px] text-[#71857e]">{train.departureTime??"Departure n/a"} → {train.arrivalTime??"Arrival n/a"}</p></div>):<p className="mt-2 text-[10px] leading-4 text-[#71857e]">{onwardAccess.rail?.message??"No matching rail timetable returned."}</p>}
+                                  </div>
+                                  <div className="rounded-xl bg-[#f7f9f5] p-3"><p className="text-[10px] font-black uppercase tracking-[.1em] text-[#e6651b]">Public bus</p>
+                                    {onwardAccess.bus?.status==="offers_found"?onwardAccess.bus.offers.slice(0,2).map((bus:any,index:number)=><div key={bus.route??index} className="mt-2"><p className="text-xs font-bold text-[#123a35]">{bus.route} · {bus.headsign}</p><p className="mt-1 text-[10px] text-[#71857e]">{bus.departureTime??"Departure n/a"} → {bus.arrivalTime??"Arrival n/a"}</p></div>):<p className="mt-2 text-[10px] leading-4 text-[#71857e]">{onwardAccess.bus?.message??"No matching published bus timetable returned."}</p>}
+                                  </div>
+                                  <p className="text-[10px] leading-4 text-[#9a6a35] sm:col-span-2">{onwardAccess.note}</p>
+                                </div>}
+                              </details>}
+                            </article>;
+                          })}</div>
+                        </section>}
+                        {candidates.length > 0 || networkOptions.length > 0 ? <div className="mt-4 space-y-3">{candidates.slice(0,6).map((candidate:any,index:number) => {
                           const services = Array.isArray(candidate.services) ? candidate.services : [];
                           const options = Array.isArray(candidate.serviceOptions) ? candidate.serviceOptions : [];
                           const access = candidate.access ?? {};
                           const accessComplete = access.origin?.status === "route_found" && access.destination?.status === "route_found";
                           const modeLabel = candidate.mode === "flight" ? "Flight" : candidate.mode === "train" ? "Train" : "Public bus";
                           const serviceTitle = (service:any) => candidate.mode === "flight"
-                            ? String(service.carrier || service.segments?.map((segment:any)=>segment.flightNumber).filter(Boolean).join(" · ") || "Flight service")
+                            ? String(service.segments?.map((segment:any)=>[segment.carrier,segment.flightNumber].filter(Boolean).join(" ")).filter(Boolean).join(" · ") || "Flight service")
                             : candidate.mode === "train" ? `Train ${service.trainNumber ?? ""} · ${service.trainName ?? "Service"}`
                             : `Route ${service.route ?? ""} · ${service.headsign ?? "Bus service"}`;
                           const serviceTime = (service:any) => candidate.mode === "flight"
-                            ? (service.segments ?? []).map((segment:any)=>`${segment.departure ?? "Departure n/a"} → ${segment.arrival ?? "Arrival n/a"}`).join(" · ")
+                            ? (service.segments ?? []).map((segment:any)=>`${segment.from ?? "Airport"} ${segment.departure ?? "Departure n/a"} → ${segment.to ?? "Airport"} ${segment.arrival ?? "Arrival n/a"}`).join(" · ")
                             : `${service.departureTime ?? "Departure n/a"} → ${service.arrivalTime ?? "Arrival n/a"}`;
                           return <article key={candidate.originGateway?.id + "-" + candidate.destinationGateway?.id + "-" + candidate.mode + "-" + index} className="overflow-hidden rounded-2xl border border-[#123a35]/10 bg-white">
                             <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#123a35]/8 px-4 py-3">
@@ -630,8 +807,8 @@ export default function JourneyStudio() {
                               </div>;
                             })}</div>
                             <div className="border-t border-[#123a35]/8 px-4 py-3">
-                              {accessComplete ? <p className="text-[10px] leading-5 text-[#71857e]">Road access estimate: {access.origin.distanceKm} km from your origin and {access.destination.distanceKm} km to your destination. Ground travel times are estimates, not live traffic.</p> : <p className="text-[10px] leading-5 text-[#9a6a35]">Ground access to one or both hubs could not be verified. This is a service lead, not a complete end-to-end itinerary.</p>}
-                              {accessComplete && options.length > 0 && <div className="mt-3 space-y-2">{options.slice(0,2).map((option:any,optionIndex:number)=><div key={option.id ?? optionIndex} className="rounded-lg border border-[#123a35]/10 p-3"><p className="text-xs font-bold text-[#123a35]">Connection assessment</p><p className="mt-1 text-[10px] leading-5 text-[#71857e]">Provider legs found. Transfer timing and terminal compatibility still require confirmation.</p><button type="button" onClick={()=>addGatewayOptionToJourney(candidate,option)} className="mt-2 inline-flex min-h-9 items-center rounded-lg bg-[#123a35] px-3 py-2 text-[10px] font-bold text-white">Add candidate to segments <ArrowRight className="ml-2 h-3 w-3"/></button></div>)}</div>}
+                              {accessComplete ? <p className="text-[10px] leading-5 text-[#71857e]">Verified local road access: {access.origin.distanceKm} km from your departure point and {access.destination.distanceKm} km to your destination. Times are estimates; road fares are not provided.</p> : <p className="text-[10px] leading-5 text-[#9a6a35]">Local road access is not confirmed. This provider result is shown as a service lead, not a complete door-to-door itinerary.</p>}
+                              {accessComplete && options.length > 0 && <button type="button" onClick={()=>addGatewayOptionToJourney(candidate,options[0])} className="mt-3 inline-flex min-h-10 items-center rounded-xl bg-[#123a35] px-4 py-2 text-xs font-bold text-white">Add flight and local access <ArrowRight className="ml-2 h-3.5 w-3.5"/></button>}
                             </div>
                           </article>;
                         })}</div> : <div className="mt-4 rounded-xl border border-[#dce5dc] bg-white p-4">

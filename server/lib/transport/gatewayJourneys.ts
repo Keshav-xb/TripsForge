@@ -12,7 +12,38 @@ type Point = { lat: number; lng: number };
 
 function countryFromRouteLabel(label: string): string | undefined {
   const parts = label.split(",").map(part => part.trim()).filter(Boolean);
-  return parts.length >= 2 ? parts[parts.length - 1].toLowerCase() : undefined;
+  if (parts.length < 2) return undefined;
+  const raw = parts[parts.length - 1].toLowerCase().replace(/\./g, "");
+  const aliases: Record<string, string> = {
+    "usa": "united states", "us": "united states", "united states of america": "united states",
+    "uk": "united kingdom", "great britain": "united kingdom", "england": "united kingdom",
+    "uae": "united arab emirates", "turkiye": "turkey", "türkiye": "turkey",
+    "republic of korea": "south korea", "korea, republic of": "south korea",
+  };
+  return aliases[raw] ?? raw;
+}
+
+const COUNTRY_CODE_BY_NAME: Record<string, string> = {
+  "india":"IN","japan":"JP","united states":"US","united kingdom":"GB","canada":"CA","australia":"AU",
+  "new zealand":"NZ","singapore":"SG","malaysia":"MY","thailand":"TH","indonesia":"ID","vietnam":"VN",
+  "south korea":"KR","north korea":"KP","china":"CN","taiwan":"TW","hong kong":"HK","nepal":"NP",
+  "bhutan":"BT","bangladesh":"BD","pakistan":"PK","sri lanka":"LK","united arab emirates":"AE",
+  "qatar":"QA","saudi arabia":"SA","turkey":"TR","france":"FR","germany":"DE","italy":"IT",
+  "spain":"ES","netherlands":"NL","switzerland":"CH","austria":"AT","greece":"GR","portugal":"PT",
+  "ireland":"IE","sweden":"SE","norway":"NO","denmark":"DK","finland":"FI","iceland":"IS",
+  "poland":"PL","czechia":"CZ","brazil":"BR","mexico":"MX","argentina":"AR","south africa":"ZA",
+  "egypt":"EG","morocco":"MA","kenya":"KE","nigeria":"NG","ethiopia":"ET","russia":"RU",
+  "ukraine":"UA","israel":"IL","jordan":"JO","oman":"OM","kuwait":"KW","bahrain":"BH",
+};
+
+function inferEndpointCountryCode(label: string, gateways: TransportGateway[]): string | undefined {
+  const normalizedCountry = countryFromRouteLabel(label);
+  const mapped = normalizedCountry ? COUNTRY_CODE_BY_NAME[normalizedCountry] : undefined;
+  if (mapped) return mapped;
+  // If the country name is not in the compact alias map, infer from the closest
+  // airport in the endpoint's own discovery radius, never from the other endpoint.
+  return gateways.filter(item => item.mode === "flight" && item.countryCode)
+    .sort((a, b) => a.distanceKm - b.distanceKm)[0]?.countryCode;
 }
 
 /** The configured rail and public-bus adapters currently provide Indian local transit data only. */
@@ -46,11 +77,21 @@ export function filterGatewaysToCountry(items: TransportGateway[], countryCode?:
 }
 
 /** True only when a provider's first flight segment departs on the selected local date. */
+export function nextFlightSearchDate(date: string): string {
+  const parsed = new Date(`${date}T00:00:00.000Z`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date) {
+    throw new Error("INVALID_FLIGHT_DATE");
+  }
+  parsed.setUTCDate(parsed.getUTCDate() + 1);
+  return parsed.toISOString().slice(0, 10);
+}
+
 export function isFlightDepartureOnDate(departure: string | undefined, travelDate: string): boolean {
   return Boolean(departure && (departure.startsWith(`${travelDate} `) || departure.startsWith(`${travelDate}T`)));
 }
-type GatewaySearchResult = {
+export type GatewaySearchResult = {
   mode: "flight" | "train" | "bus";
+  displayCandidate: boolean;
   searchedDate: string;
   originGateway: TransportGateway;
   destinationGateway: TransportGateway;
@@ -184,7 +225,67 @@ async function withTimeout<T>(promise: Promise<T>, milliseconds: number): Promis
   }
 }
 
+export async function searchGatewayAreaAccess(input: {
+  cityLabel: string;
+  gatewayName: string;
+  travelDate: string;
+  countryCode?: string;
+}) {
+  if (input.countryCode !== "IN") {
+    return {
+      coverage: "not_supported" as const,
+      gatewayName: input.gatewayName,
+      rail: null,
+      bus: null,
+      note: "The configured rail and public-bus timetable adapters currently cover India only. This is not evidence that local services do not operate.",
+    };
+  }
+  const [rail, bus] = await Promise.all([
+    withTimeout(searchIndianTrains({ origin: input.cityLabel, destination: input.gatewayName, travelDate: input.travelDate }), 5500)
+      .catch(() => ({ status: "lookup_unavailable" as const, provider: "RailCore", trains: [], message: "Rail timetable lookup timed out." })),
+    withTimeout(searchPublicBuses({ origin: input.cityLabel, destination: input.gatewayName, travelDate: input.travelDate }), 5500)
+      .catch(() => ({ status: "feed_not_available" as const, provider: "Public GTFS", offers: [], message: "Public-bus timetable lookup timed out." })),
+  ]);
+  return {
+    coverage: "india_provider" as const,
+    gatewayName: input.gatewayName,
+    rail: {
+      status: rail.status,
+      provider: rail.provider,
+      ...(rail.status === "offers_found" ? {
+        fromStationCode: rail.originStationCode,
+        toStationCode: rail.destinationStationCode,
+        trains: rail.trains.slice(0, 3),
+      } : { trains: [], message: "message" in rail ? rail.message : "No matching rail service was returned." }),
+    },
+    bus: {
+      status: bus.status,
+      provider: bus.provider,
+      offers: bus.status === "offers_found" ? bus.offers.slice(0, 3) : [],
+      ...("message" in bus ? { message: bus.message } : {}),
+    },
+    note: "These are provider-returned services to the gateway area. A station or bus stop to airport transfer must be checked separately; no door-to-airport connection is assumed.",
+  };
+}
+
+export function isPlausibleRoadDistance(from: Point, to: Point, roadDistanceKm: number): boolean {
+  const straightDistanceKm = distanceKm(from, to);
+  return Number.isFinite(straightDistanceKm) && Number.isFinite(roadDistanceKm)
+    && roadDistanceKm >= straightDistanceKm * 0.85
+    && roadDistanceKm <= Math.max(straightDistanceKm * 3.5, straightDistanceKm + 250);
+}
+
+export function isPlausibleLocalRoadAccess(from: Point, to: Point, roadDistanceKm: number): boolean {
+  return distanceKm(from, to) <= 650 && isPlausibleRoadDistance(from, to, roadDistanceKm);
+}
+
 async function roadAccess(from: Point, to: Point) {
+  // This function is only for local first/last-mile access to an endpoint gateway.
+  // A transfer airport in another country must never be treated as a road-access point.
+  const straightDistanceKm = distanceKm(from, to);
+  if (!Number.isFinite(straightDistanceKm) || straightDistanceKm > 650) {
+    return { status: "unavailable" as const };
+  }
   try {
     const url = new URL(`https://router.project-osrm.org/route/v1/driving/${from.lng},${from.lat};${to.lng},${to.lat}`);
     url.searchParams.set("overview", "false");
@@ -196,7 +297,9 @@ async function roadAccess(from: Point, to: Point) {
     if (body.code !== "Ok" || !route || !Number.isFinite(route.distance) || !Number.isFinite(route.duration)) {
       return { status: "unavailable" as const };
     }
-    return { status: "route_found" as const, distanceKm: Math.round(route.distance / 100) / 10, durationMinutes: Math.round(route.duration / 60) };
+    const roadDistanceKm = route.distance / 1000;
+    if (!isPlausibleLocalRoadAccess(from, to, roadDistanceKm)) return { status: "unavailable" as const };
+    return { status: "route_found" as const, distanceKm: Math.round(roadDistanceKm * 10) / 10, durationMinutes: Math.round(route.duration / 60) };
   } catch {
     return { status: "unavailable" as const };
   }
@@ -218,7 +321,7 @@ export function greatCircleMidpoint(a: Point, b: Point): Point {
   return { lat: degrees(latitude), lng: ((degrees(longitude) + 540) % 360) - 180 };
 }
 
-/** At most six provider searches: nearest coded endpoint to/from up to three route-midpoint candidates. */
+/** At most two transfer-leg searches: nearest coded endpoints through one selected route hub. */
 export function buildFlightHubPairs(
   originGateways: TransportGateway[],
   destinationGateways: TransportGateway[],
@@ -243,7 +346,7 @@ export function buildFlightHubPairs(
       const aDetour = distanceKm(origin, a) + distanceKm(a, destination);
       const bDetour = distanceKm(origin, b) + distanceKm(b, destination);
       return aDetour - bDetour || a.distanceKm - b.distanceKm;
-    }).slice(0, 3);
+    }) .slice(0, 2);
   const pairs: Array<{ from: TransportGateway; to: TransportGateway }> = [];
   const seen = new Set<string>();
   const add = (from: TransportGateway, to: TransportGateway) => {
@@ -260,7 +363,14 @@ export function buildFlightHubPairs(
 
 export function selectGateways(items: TransportGateway[], mode: TransportGateway["mode"]) {
   return items.filter(item => item.mode === mode)
-    .sort((a, b) => a.distanceKm - b.distanceKm)
+    .sort((a, b) => {
+      const airportBias = (item: TransportGateway) => mode === "flight"
+        ? item.airportType === "large_airport" ? -100
+          : item.airportType === "medium_airport" ? -35 : 0
+        : 0;
+      return a.distanceKm + airportBias(a) - b.distanceKm - airportBias(b)
+        || a.distanceKm - b.distanceKm;
+    })
     .slice(0, 4);
 }
 
@@ -268,8 +378,37 @@ export function selectGateways(items: TransportGateway[], mode: TransportGateway
  * Failed and empty provider attempts remain in server diagnostics, never in
  * traveller-facing itinerary candidates.
  */
-export function filterActionableGatewayResults<T extends { status: string; services: unknown[]; serviceOptions: unknown[] }>(results: T[]): T[] {
-  return results.filter(result => result.status === "offers_found" && result.services.length > 0);
+export function filterActionableGatewayResults<T extends { status: string; services: unknown[]; serviceOptions: unknown[]; displayCandidate?: boolean }>(results: T[]): T[] {
+  // Hub-to-hub legs are network evidence, not standalone traveller itineraries.
+  return results.filter(result => result.displayCandidate !== false && result.status === "offers_found" && result.services.length > 0);
+}
+
+export function groupGatewayCandidates(results: GatewaySearchResult[]): GatewaySearchResult[] {
+  const groups = new Map<string, GatewaySearchResult>();
+  const serviceKey = (service: Record<string, unknown>) => {
+    const segments = Array.isArray(service.segments) ? service.segments as Array<Record<string, unknown>> : [];
+    if (segments.length) return segments.map(segment => [
+      segment.from, segment.to, segment.departure, segment.arrival, segment.flightNumber,
+    ].join("|")).join("::") + "|" + String(service.amount ?? "") + "|" + String(service.currency ?? "");
+    return [service.trainNumber, service.trainName, service.route, service.departureTime, service.arrivalTime].map(value => String(value ?? "")).join("|");
+  };
+  for (const result of results) {
+    const key = `${result.mode}:${result.originGateway.id}:${result.destinationGateway.id}`;
+    const current = groups.get(key);
+    if (!current) {
+      groups.set(key, { ...result, services: [...result.services], serviceOptions: [...result.serviceOptions] });
+      continue;
+    }
+    const services = new Map(current.services.map(service => [serviceKey(service), service]));
+    for (const service of result.services) services.set(serviceKey(service), service);
+    const options = new Map(current.serviceOptions.map(option => [option.id, option]));
+    for (const option of result.serviceOptions) options.set(option.id, option);
+    current.services = Array.from(services.values());
+    current.serviceOptions = Array.from(options.values());
+    current.serviceCount = current.services.length;
+    current.searchedDate = current.searchedDate <= result.searchedDate ? current.searchedDate : result.searchedDate;
+  }
+  return Array.from(groups.values());
 }
 
 const ROUTE_TRANSFER_HUBS: Array<{ iataCode: string; name: string; lat: number; lng: number }> = [
@@ -300,15 +439,6 @@ function routeTransferGateway(hub: typeof ROUTE_TRANSFER_HUBS[number], origin: P
     source: "BuiltInAirportFallback",
   };
 }
-export function nextFlightSearchDate(date: string): string {
-  const parsed = new Date(`${date}T00:00:00.000Z`);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date) {
-    throw new Error("INVALID_FLIGHT_DATE");
-  }
-  parsed.setUTCDate(parsed.getUTCDate() + 1);
-  return parsed.toISOString().slice(0, 10);
-}
-
 export async function searchGatewayJourneys(input: {
   origin: Point;
   destination: Point;
@@ -321,8 +451,21 @@ export async function searchGatewayJourneys(input: {
 }) {
   const results: GatewaySearchResult[] = [];
   const tasks: Promise<void>[] = [];
+  const roadAccessCache = new Map<string, ReturnType<typeof roadAccess>>();
+  const cachedRoadAccess = (from: Point, to: Point) => {
+    const key = `${from.lat.toFixed(4)},${from.lng.toFixed(4)}:${to.lat.toFixed(4)},${to.lng.toFixed(4)}`;
+    let pending = roadAccessCache.get(key);
+    if (!pending) {
+      pending = roadAccess(from, to);
+      roadAccessCache.set(key, pending);
+    }
+    return pending;
+  };
   const searchedPairKeys = new Set<string>();
+  const endpointOriginIds = new Set<string>();
+  const endpointDestinationIds = new Set<string>();
   const addPair = (mode: "flight" | "train" | "bus", from: TransportGateway, to: TransportGateway, searchDate = input.travelDate) => {
+    const displayCandidate = endpointOriginIds.has(from.id) && endpointDestinationIds.has(to.id);
     const pairKey = `${mode}:${from.id}:${to.id}:${searchDate}`;
     if (searchedPairKeys.has(pairKey)) return;
     searchedPairKeys.add(pairKey);
@@ -393,7 +536,7 @@ export async function searchGatewayJourneys(input: {
       }
       if (status !== "offers_found") {
         results.push({
-          mode, searchedDate: searchDate, originGateway: from, destinationGateway: to, serviceProvider: provider,
+          mode, displayCandidate, searchedDate: searchDate, originGateway: from, destinationGateway: to, serviceProvider: provider,
           status, serviceCount: 0, services: [], serviceOptions: [], normalizedProviderResult,
           access: { origin: { status: "unavailable" }, destination: { status: "unavailable" } },
           connectionAssessment: "service_not_found",
@@ -403,14 +546,16 @@ export async function searchGatewayJourneys(input: {
         });
         return;
       }
-      const [originAccess, destinationAccess] = await Promise.all([
-        roadAccess(input.origin, { lat: from.lat, lng: from.lng }),
-        roadAccess({ lat: to.lat, lng: to.lng }, input.destination),
-      ]);
+      const accessRoutes = displayCandidate ? await Promise.all([
+        cachedRoadAccess(input.origin, { lat: from.lat, lng: from.lng }),
+        cachedRoadAccess({ lat: to.lat, lng: to.lng }, input.destination),
+      ]) : null;
+      const originAccess = accessRoutes?.[0] ?? { status: "unavailable" as const };
+      const destinationAccess = accessRoutes?.[1] ?? { status: "unavailable" as const };
       const accessComplete = originAccess.status === "route_found" && destinationAccess.status === "route_found";
       const serviceGraph = buildGatewayServiceGraph(normalizedProviderResult);
       results.push({
-        mode, searchedDate: searchDate, originGateway: from, destinationGateway: to, serviceProvider: provider,
+        mode, displayCandidate, searchedDate: searchDate, originGateway: from, destinationGateway: to, serviceProvider: provider,
         status, serviceCount: services.length, services, ...serviceGraph, normalizedProviderResult,
         access: { origin: originAccess, destination: destinationAccess },
         connectionAssessment: accessComplete ? "access_routes_found_timing_unverified" : "access_route_incomplete",
@@ -423,12 +568,36 @@ export async function searchGatewayJourneys(input: {
 
   // Keep gateway suggestions inside the traveler-selected country when known.
   // A border-adjacent airport must not be selected solely because it is nearby.
-  const originCountry = /\bIndia\b/i.test(input.originLabel) ? "IN" : undefined;
-  const destinationCountry = /\bIndia\b/i.test(input.destinationLabel) ? "IN" : undefined;
+  const originCountry = inferEndpointCountryCode(input.originLabel, input.gateways.origin);
+  const destinationCountry = inferEndpointCountryCode(input.destinationLabel, input.gateways.destination);
   const originGateways = ensureCityAirportGateway(filterGatewaysToCountry(input.gateways.origin, originCountry), input.originLabel, input.origin);
   const destinationGateways = ensureCityAirportGateway(filterGatewaysToCountry(input.gateways.destination, destinationCountry), input.destinationLabel, input.destination);
+  for (const item of originGateways) endpointOriginIds.add(item.id);
+  for (const item of destinationGateways) endpointDestinationIds.add(item.id);
 
   const crossCountryRoute = isCrossCountryRoute(input.originLabel, input.destinationLabel);
+  const originAirportsForAccess = selectGateways(originGateways, "flight").slice(0, 3).sort((a, b) => a.distanceKm - b.distanceKm);
+  const destinationAirportsForAccess = selectGateways(destinationGateways, "flight").slice(0, 3).sort((a, b) => a.distanceKm - b.distanceKm);
+  const originAirportAccessPromise = Promise.all(originAirportsForAccess.map(async gateway => ({ gateway, road: await cachedRoadAccess(input.origin, gateway) })));
+  const destinationAirportAccessPromise = Promise.all(destinationAirportsForAccess.map(async gateway => ({ gateway, road: await cachedRoadAccess(gateway, input.destination) })));
+  const nearestOriginAirportForAccess = originAirportsForAccess[0];
+  const nearestDestinationAirportForAccess = destinationAirportsForAccess[0];
+  const routeOriginAirportForAccess = selectGateways(originGateways, "flight")[0];
+  const routeDestinationAirportForAccess = selectGateways(destinationGateways, "flight")[0];
+  const originTransitPromise = routeOriginAirportForAccess
+    ? searchGatewayAreaAccess({
+        cityLabel: input.originLabel, gatewayName: routeOriginAirportForAccess.name,
+        travelDate: input.travelDate, countryCode: originCountry,
+      })
+    : Promise.resolve(null);
+  const destinationTransitPromise = crossCountryRoute
+    ? Promise.resolve({ coverage: "arrival_date_pending" as const, gatewayName: routeDestinationAirportForAccess?.name, rail: null, bus: null, note: "Onward rail and bus timetables must be searched using the selected flight itinerary's arrival date and airport." })
+    : routeDestinationAirportForAccess
+      ? searchGatewayAreaAccess({
+          cityLabel: routeDestinationAirportForAccess.name, gatewayName: input.destinationLabel,
+          travelDate: input.travelDate, countryCode: destinationCountry,
+        })
+      : Promise.resolve(null);
 
   for (const mode of ["flight", "train", "bus"] as const) {
     // These adapters currently return India-only rail and public-bus data.
@@ -442,7 +611,9 @@ export async function searchGatewayJourneys(input: {
       .filter(to => from.id !== to.id)
       .map(to => ({ from, to, distance: from.distanceKm + to.distanceKm })))
       .sort((a, b) => a.distance - b.distance)
-      .slice(0, 3);
+      // Direct flights are fetched once by flights.search. This network stage
+      // only searches the two legs through its single selected transfer hub.
+      .slice(0, mode === "flight" ? 0 : 3);
     for (const pair of pairs) addPair(mode, pair.from, pair.to);
   }
   const flightOrigin = selectGateways(originGateways, "flight").find(item => item.iataCode);
@@ -451,7 +622,7 @@ export async function searchGatewayJourneys(input: {
     ? await discoverScheduledFlightHubs(
         greatCircleMidpoint(input.origin, input.destination),
         [...originGateways, ...destinationGateways].map(item => item.iataCode ?? "").filter(Boolean),
-        3,
+        2,
       )
     : [];
   // For a domestic route, do not send searches through a neighboring country.
@@ -468,14 +639,38 @@ export async function searchGatewayJourneys(input: {
     : [];
   const allHubCandidates = [...fallbackHubs, ...hubCandidates];
   const hubPairs = buildFlightHubPairs(originGateways, destinationGateways, allHubCandidates);
-  for (const pair of hubPairs) {
-    addPair("flight", pair.from, pair.to, input.travelDate);
-    if (flightDestination && pair.to.iataCode === flightDestination.iataCode) {
-      addPair("flight", pair.from, pair.to, nextFlightSearchDate(input.travelDate));
-    }
+  // One transfer hub produces a coherent two-leg candidate. Searching two hubs
+  // plus next-day duplicates multiplied SerpAPI usage and often hit the route
+  // deadline before the response could be assembled.
+  const firstHubPair = hubPairs[0];
+  if (firstHubPair) {
+    const hubCode = firstHubPair.to.iataCode;
+    const onwardPair = hubPairs.find(pair => pair.from.iataCode === hubCode
+      && pair.to.iataCode === flightDestination?.iataCode);
+    addPair("flight", firstHubPair.from, firstHubPair.to, input.travelDate);
+    if (onwardPair) addPair("flight", onwardPair.from, onwardPair.to, input.travelDate);
   }
 
   await Promise.all(tasks);
+  const [originTransit, destinationTransit, originAirportAccess, destinationAirportAccess] = await Promise.all([
+    originTransitPromise, destinationTransitPromise, originAirportAccessPromise, destinationAirportAccessPromise,
+  ]);
+  const nearestOriginAirport = originAirportAccess[0];
+  const nearestDestinationAirport = destinationAirportAccess[0];
+  const endpointAccess = {
+    origin: nearestOriginAirport ? {
+      gateway: { id: nearestOriginAirport.gateway.id, name: nearestOriginAirport.gateway.name, iataCode: nearestOriginAirport.gateway.iataCode, distanceKm: nearestOriginAirport.gateway.distanceKm },
+      road: nearestOriginAirport.road,
+      transit: originTransit,
+      airports: originAirportAccess.map(item => ({ gateway: { id: item.gateway.id, name: item.gateway.name, iataCode: item.gateway.iataCode, distanceKm: item.gateway.distanceKm }, road: item.road })),
+    } : null,
+    destination: nearestDestinationAirport ? {
+      gateway: { id: nearestDestinationAirport.gateway.id, name: nearestDestinationAirport.gateway.name, iataCode: nearestDestinationAirport.gateway.iataCode, distanceKm: nearestDestinationAirport.gateway.distanceKm },
+      road: nearestDestinationAirport.road,
+      transit: destinationTransit,
+      airports: destinationAirportAccess.map(item => ({ gateway: { id: item.gateway.id, name: item.gateway.name, iataCode: item.gateway.iataCode, distanceKm: item.gateway.distanceKm }, road: item.road })),
+    } : null,
+  };
   results.sort((a, b) => {
     const rank = (item: GatewaySearchResult) => item.connectionAssessment === "access_routes_found_timing_unverified" ? 0 : item.connectionAssessment === "access_route_incomplete" ? 1 : 2;
     return rank(a) - rank(b) || a.originGateway.distanceKm + a.destinationGateway.distanceKm - b.originGateway.distanceKm - b.destinationGateway.distanceKm;
@@ -509,7 +704,8 @@ export async function searchGatewayJourneys(input: {
       providerUnavailable: results.filter(item => item.status === "provider_unavailable").length,
       noServiceReturned: results.filter(item => item.status === "no_service_found").length,
     },
-    candidates: filterActionableGatewayResults(results),
+    candidates: groupGatewayCandidates(filterActionableGatewayResults(results)),
+    endpointAccess,
     legNetwork: {
       legCount: network.legs.length,
       connectionOptions: network.options,
@@ -518,7 +714,7 @@ export async function searchGatewayJourneys(input: {
       scope: "Provider-backed flight legs from endpoint and route-midpoint airport searches. Midpoint airports are candidates, not proof of service; connections require exact airport identifiers and schedule validation.",
     },
     limitations: [
-      "Up to four endpoint gateways are considered per mode. Flight research adds up to three scheduled airport candidates near the great-circle route midpoint and queries at most six extra hub pairs.",
+      "Up to four endpoint gateways are considered per mode. The primary flight search handles direct offers once. Gateway research adds one selected transfer hub and at most two provider-backed transfer-leg searches.",
       "Mapped infrastructure is not proof of a scheduled service; only provider-returned services are listed.",
       "Road access estimates do not verify departure-time compatibility, terminal transfers, traffic, check-in cutoffs or road conditions.",
       "A candidate is not a guaranteed end-to-end connection. Exact schedule and transfer validation is a required next step.",

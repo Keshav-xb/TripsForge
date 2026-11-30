@@ -1,9 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { ensureCityAirportGateway, filterActionableGatewayResults, filterGatewaysToCountry, isCrossCountryRoute, isFlightDepartureOnDate, nextFlightSearchDate, selectGateways, supportsLocalTransitProviders } from "./gatewayJourneys";
+import { ensureCityAirportGateway, filterActionableGatewayResults, filterGatewaysToCountry, isCrossCountryRoute, isFlightDepartureOnDate, isPlausibleLocalRoadAccess, groupGatewayCandidates, nextFlightSearchDate, selectGateways, supportsLocalTransitProviders } from "./gatewayJourneys";
 import type { TransportGateway } from "./gatewayDiscovery";
 
 const gateway = (id: string, mode: TransportGateway["mode"], distanceKm: number): TransportGateway => ({
   id, mode, distanceKm, name: id, lat: 0, lng: 0, source: "OpenStreetMap",
+});
+
+describe("local road access validation", () => {
+  it("accepts plausible first/last-mile road access", () => {
+    expect(isPlausibleLocalRoadAccess({ lat: 28.6, lng: 77.2 }, { lat: 28.7, lng: 77.1 }, 25)).toBe(true);
+  });
+  it("rejects transfer airports hundreds of kilometres away as local access", () => {
+    expect(isPlausibleLocalRoadAccess({ lat: 32.7, lng: 74.8 }, { lat: 37.5, lng: 126.4 }, 6791)).toBe(false);
+  });
+  it("rejects geographically implausible road-provider detours", () => {
+    expect(isPlausibleLocalRoadAccess({ lat: 28.6, lng: 77.2 }, { lat: 28.7, lng: 77.1 }, 1200)).toBe(false);
+  });
 });
 
 describe("supportsLocalTransitProviders", () => {
@@ -40,6 +52,15 @@ describe("gateway journey candidate selection", () => {
       gateway("airport-mid", "flight", 30),
     ];
     expect(selectGateways(items, "flight").map(item => item.id)).toEqual(["airport-near", "airport-mid", "airport-far"]);
+  });
+
+  it("includes a reachable major airport ahead of a smaller airport when detour is reasonable", () => {
+    const items = [
+      { ...gateway("small-near", "flight", 45), airportType: "small_airport" as const },
+      { ...gateway("large-regional", "flight", 75), airportType: "large_airport" as const },
+      { ...gateway("medium", "flight", 60), airportType: "medium_airport" as const },
+    ];
+    expect(selectGateways(items, "flight").map(item => item.id)).toEqual(["large-regional", "medium", "small-near"]);
   });
 
   it("caps gateway selection at the four nearest matching gateways", () => {
@@ -86,6 +107,11 @@ describe("gateway mode feasibility by country", () => {
     expect(isCrossCountryRoute("Jammu, Jammu and Kashmir, India", "Delhi, India")).toBe(false);
   });
 
+  it("normalizes common country aliases for worldwide domestic routes", () => {
+    expect(isCrossCountryRoute("New York, USA", "Boston, United States")).toBe(false);
+    expect(isCrossCountryRoute("London, UK", "Manchester, United Kingdom")).toBe(false);
+    expect(isCrossCountryRoute("Shimla, India", "Tokyo, Japan")).toBe(true);
+  });
   it("does not infer a country when labels are incomplete", () => {
     expect(isCrossCountryRoute("Jammu", "Delhi")).toBe(false);
   });
@@ -118,6 +144,13 @@ describe("traveller-facing gateway results", () => {
     expect(filterActionableGatewayResults(results).map(result => result.id)).toEqual(["service"]);
   });
 
+  it("keeps hub-to-hub flight legs out of standalone traveller options", () => {
+    expect(filterActionableGatewayResults([
+      { status: "offers_found", services: [{ id: "hub-leg" }], serviceOptions: [], displayCandidate: false, id: "transfer-leg" },
+      { status: "offers_found", services: [{ id: "end-to-end" }], serviceOptions: [], displayCandidate: true, id: "endpoint-pair" },
+    ]).map(result => result.id)).toEqual(["endpoint-pair"]);
+  });
+
   it("does not expose an offers status without service evidence", () => {
     expect(filterActionableGatewayResults([
       { status: "offers_found", services: [], serviceOptions: [{ id: "unvalidated" }], id: "no-service-data" },
@@ -125,6 +158,28 @@ describe("traveller-facing gateway results", () => {
   });
 });
 
+
+describe("gateway candidate grouping", () => {
+  it("merges duplicate date searches for the same airport pair without duplicate services", () => {
+    const origin = { ...gateway("origin", "flight", 5), iataCode: "AAA" };
+    const destination = { ...gateway("destination", "flight", 8), iataCode: "BBB" };
+    const service = { id: "offer-1", amount: "100", currency: "INR", segments: [
+      { from: "AAA", to: "BBB", departure: "2026-12-04 08:00", arrival: "2026-12-04 10:00", flightNumber: "AB123" },
+    ] };
+    const base: any = {
+      mode: "flight", displayCandidate: true, searchedDate: "2026-12-04",
+      originGateway: origin, destinationGateway: destination, serviceProvider: "SerpApi",
+      status: "offers_found", serviceCount: 1, services: [service], serviceOptions: [],
+      access: { origin: { status: "route_found", distanceKm: 12 }, destination: { status: "route_found", distanceKm: 8 } },
+      connectionAssessment: "access_routes_found_timing_unverified", caveat: "test",
+    };
+    const secondService = { ...service, id: "offer-2", amount: "120", segments: [{ ...service.segments[0], flightNumber: "AB456", departure: "2026-12-05 08:00", arrival: "2026-12-05 10:00" }] };
+    const grouped = groupGatewayCandidates([base, { ...base, searchedDate: "2026-12-05", services: [service, secondService] }]);
+    expect(grouped).toHaveLength(1);
+    expect(grouped[0].services).toHaveLength(2);
+    expect(grouped[0].serviceCount).toBe(2);
+  });
+});
 
 describe("gateway service graph offer isolation", () => {
   it("retains separate provider offers without mixing their segments", async () => {
@@ -242,7 +297,7 @@ describe("route-midpoint flight hub discovery", () => {
       { ...gateway("near-destination-airport", "flight", 50), iataCode: "NRT", lat: 35.7720, lng: 140.3929 },
     ];
     const pairs = buildFlightHubPairs([origin], [destination], hubs);
-    expect(pairs.slice(0, 3).map(pair => pair.to.iataCode)).toEqual(["DEL", "HKG", "SIN"]);
+    expect(pairs.slice(0, 2).map(pair => pair.to.iataCode)).toEqual(["DEL", "HKG"]);
     expect(pairs.some(pair => pair.to.iataCode === "NRT" || pair.from.iataCode === "NRT")).toBe(false);
   });
   it("handles dateline routes and builds bounded provider search pairs", async () => {
@@ -258,9 +313,9 @@ describe("route-midpoint flight hub discovery", () => {
       { ...gateway("origin-copy", "flight", 1), iataCode: "AAA" },
     ];
     const pairs = buildFlightHubPairs([origin], [destination], hubs);
-    expect(pairs).toHaveLength(6);
+    expect(pairs).toHaveLength(4);
     expect(pairs.map(pair => `${pair.from.iataCode}:${pair.to.iataCode}`)).toEqual([
-      "AAA:HUB", "AAA:HUX", "AAA:HUY", "HUB:BBB", "HUX:BBB", "HUY:BBB",
+      "AAA:HUB", "AAA:HUX", "HUB:BBB", "HUX:BBB",
     ]);
   });
 });
