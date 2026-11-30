@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ensureCityAirportGateway, filterActionableGatewayResults, filterGatewaysToCountry, isCrossCountryRoute, isFlightDepartureOnDate, isPlausibleLocalRoadAccess, groupGatewayCandidates, nextFlightSearchDate, selectGateways, supportsLocalTransitProviders } from "./gatewayJourneys";
+import { ensureCityAirportGateway, filterActionableGatewayResults, filterGatewaysToCountry, filterTransferHubsToCountry, isCrossCountryRoute, isFlightDepartureOnDate, isPlausibleLocalRoadAccess, groupGatewayCandidates, nextFlightSearchDate, selectGateways, supportsLocalTransitProviders } from "./gatewayJourneys";
 import type { TransportGateway } from "./gatewayDiscovery";
 
 const gateway = (id: string, mode: TransportGateway["mode"], distanceKm: number): TransportGateway => ({
@@ -317,5 +317,25 @@ describe("route-midpoint flight hub discovery", () => {
     expect(pairs.map(pair => `${pair.from.iataCode}:${pair.to.iataCode}`)).toEqual([
       "AAA:HUB", "AAA:HUX", "HUB:BBB", "HUX:BBB",
     ]);
+  });
+});
+
+
+describe("static transfer hub country filtering", () => {
+  it("keeps domestic routes from using foreign fallback hubs", () => {
+    const hubs = [
+      { ...gateway("delhi", "flight", 1), iataCode: "DEL", countryCode: "IN" },
+      { ...gateway("dubai", "flight", 2), iataCode: "DXB", countryCode: "AE" },
+      { ...gateway("doha", "flight", 3), iataCode: "DOH", countryCode: "QA" },
+    ];
+    expect(filterTransferHubsToCountry(hubs, "IN").map(item => item.iataCode)).toEqual(["DEL"]);
+  });
+
+  it("retains international transfer hubs when endpoint country is not shared", () => {
+    const hubs = [
+      { ...gateway("delhi", "flight", 1), countryCode: "IN" },
+      { ...gateway("dubai", "flight", 2), countryCode: "AE" },
+    ];
+    expect(filterTransferHubsToCountry(hubs).map(item => item.id)).toEqual(["delhi", "dubai"]);
   });
 });

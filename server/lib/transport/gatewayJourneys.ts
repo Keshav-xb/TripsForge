@@ -431,11 +431,25 @@ const ROUTE_TRANSFER_HUBS: Array<{ iataCode: string; name: string; lat: number; 
   { iataCode: "JFK", name: "New York JFK", lat: 40.6413, lng: -73.7781 },
   { iataCode: "LAX", name: "Los Angeles", lat: 33.9416, lng: -118.4085 },
 ];
+const ROUTE_HUB_COUNTRY_CODES: Record<string, string> = {
+  DEL: "IN", BOM: "IN", DXB: "AE", DOH: "QA", AUH: "AE", SIN: "SG",
+  HKG: "HK", ICN: "KR", IST: "TR", FRA: "DE", LHR: "GB", BKK: "TH",
+  KUL: "MY", TPE: "TW", NRT: "JP", ORD: "US", JFK: "US", LAX: "US",
+};
+
+export function filterTransferHubsToCountry<T extends { countryCode?: string }>(
+  hubs: T[],
+  countryCode?: string,
+): T[] {
+  return countryCode ? hubs.filter(hub => hub.countryCode === countryCode) : hubs;
+}
+
 function routeTransferGateway(hub: typeof ROUTE_TRANSFER_HUBS[number], origin: Point, destination: Point): TransportGateway {
   return {
     id: `route-hub-${hub.iataCode}`, name: hub.name, mode: "flight", iataCode: hub.iataCode,
     lat: hub.lat, lng: hub.lng,
     distanceKm: Math.round(distanceKm(greatCircleMidpoint(origin, destination), hub) * 10) / 10,
+    countryCode: ROUTE_HUB_COUNTRY_CODES[hub.iataCode],
     source: "BuiltInAirportFallback",
   };
 }
@@ -635,7 +649,10 @@ export async function searchGatewayJourneys(input: {
     : discoveredHubCandidates;
   const routeDistanceKm = distanceKm(input.origin, input.destination);
   const fallbackHubs = routeDistanceKm >= 1500
-    ? ROUTE_TRANSFER_HUBS.map(hub => routeTransferGateway(hub, input.origin, input.destination))
+    ? filterTransferHubsToCountry(
+        ROUTE_TRANSFER_HUBS.map(hub => routeTransferGateway(hub, input.origin, input.destination)),
+        sameKnownCountry ? flightOrigin?.countryCode : undefined,
+      )
     : [];
   const allHubCandidates = [...fallbackHubs, ...hubCandidates];
   const hubPairs = buildFlightHubPairs(originGateways, destinationGateways, allHubCandidates);
