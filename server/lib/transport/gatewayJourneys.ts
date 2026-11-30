@@ -333,10 +333,21 @@ export function buildFlightHubPairs(
   const excluded = new Set([origin.iataCode, destination.iataCode]);
   const majorHubCodes = new Set(["DEL", "BOM", "BLR", "HYD", "CCU", "DXB", "DOH", "AUH", "SIN", "HKG", "ICN", "IST", "FRA", "LHR", "BKK", "KUL", "TPE", "NRT", "YVR", "ORD", "JFK", "LAX"]);
   const longHaul = distanceKm(origin, destination) >= 1500;
+  const directDistanceKm = distanceKm(origin, destination);
+  // A hub must not create a wildly indirect route just because it is a major
+  // airport. Keep candidates within a bounded geographic detour of the direct
+  // endpoint distance; provider schedules still decide whether either leg runs.
+  const maxDetourRatio = 2.2;
   const uniqueCandidates = Array.from(new Map(
-    hubs.filter(item => item.mode === "flight" && item.iataCode && !excluded.has(item.iataCode)
-      && distanceKm(item, origin) > 100 && distanceKm(item, destination) > 100)
-      .map(item => [item.iataCode!, item] as const),
+    hubs.filter(item => {
+      if (item.mode !== "flight" || !item.iataCode || excluded.has(item.iataCode)) return false;
+      const firstLegKm = distanceKm(origin, item);
+      const secondLegKm = distanceKm(item, destination);
+      const detourRatio = (firstLegKm + secondLegKm) / directDistanceKm;
+      return Number.isFinite(directDistanceKm) && directDistanceKm > 0
+        && firstLegKm > 100 && secondLegKm > 100
+        && Number.isFinite(detourRatio) && detourRatio <= maxDetourRatio;
+    }).map(item => [item.iataCode!, item] as const),
   ).values());
   const selected = uniqueCandidates
     .sort((a, b) => {

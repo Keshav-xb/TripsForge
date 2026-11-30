@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ensureCityAirportGateway, filterActionableGatewayResults, filterGatewaysToCountry, filterTransferHubsToCountry, areSameKnownCountries, isCrossCountryRoute, isFlightDepartureOnDate, isPlausibleLocalRoadAccess, groupGatewayCandidates, nextFlightSearchDate, selectGateways, supportsLocalTransitProviders } from "./gatewayJourneys";
+import { ensureCityAirportGateway, buildFlightHubPairs, filterActionableGatewayResults, filterGatewaysToCountry, filterTransferHubsToCountry, areSameKnownCountries, isCrossCountryRoute, isFlightDepartureOnDate, isPlausibleLocalRoadAccess, groupGatewayCandidates, nextFlightSearchDate, selectGateways, supportsLocalTransitProviders } from "./gatewayJourneys";
 import type { TransportGateway } from "./gatewayDiscovery";
 
 const gateway = (id: string, mode: TransportGateway["mode"], distanceKm: number): TransportGateway => ({
@@ -307,9 +307,9 @@ describe("route-midpoint flight hub discovery", () => {
     const origin = { ...gateway("origin", "flight", 4), iataCode: "AAA", lat: 0, lng: 170 };
     const destination = { ...gateway("destination", "flight", 5), iataCode: "BBB", lat: 0, lng: -170 };
     const hubs = [
-      { ...gateway("hub1", "flight", 10), iataCode: "HUB" },
-      { ...gateway("hub2", "flight", 20), iataCode: "HUX" },
-      { ...gateway("hub3", "flight", 30), iataCode: "HUY" },
+      { ...gateway("hub1", "flight", 10), iataCode: "HUB", lat: 0, lng: 179 },
+      { ...gateway("hub2", "flight", 20), iataCode: "HUX", lat: 0, lng: -179 },
+      { ...gateway("hub3", "flight", 30), iataCode: "HUY", lat: 0, lng: 178 },
       { ...gateway("origin-copy", "flight", 1), iataCode: "AAA" },
     ];
     const pairs = buildFlightHubPairs([origin], [destination], hubs);
@@ -350,5 +350,25 @@ describe("resolved endpoint country transfer restriction", () => {
     expect(areSameKnownCountries("IN", "AE")).toBe(false);
     expect(areSameKnownCountries("IN", undefined)).toBe(false);
     expect(areSameKnownCountries(undefined, undefined)).toBe(false);
+  });
+});
+
+
+describe("transfer hub detour screening", () => {
+  it("rejects a distant major hub that creates an excessive geographic detour", () => {
+    const origin = { ...gateway("origin", "flight", 5), iataCode: "AAA", lat: 28.6, lng: 77.2 };
+    const destination = { ...gateway("destination", "flight", 5), iataCode: "BBB", lat: 19.1, lng: 72.9 };
+    const onRouteHub = { ...gateway("near-route", "flight", 20), iataCode: "HUB", lat: 24, lng: 75 };
+    const remoteHub = { ...gateway("remote-major", "flight", 30), iataCode: "DXB", lat: 25.25, lng: 55.36 };
+    const pairs = buildFlightHubPairs([origin], [destination], [remoteHub, onRouteHub]);
+    expect(pairs.some(pair => pair.to.iataCode === "HUB" || pair.from.iataCode === "HUB")).toBe(true);
+    expect(pairs.some(pair => pair.to.iataCode === "DXB" || pair.from.iataCode === "DXB")).toBe(false);
+  });
+
+  it("keeps geographically reasonable hubs even when not the nearest airport", () => {
+    const origin = { ...gateway("origin", "flight", 5), iataCode: "AAA", lat: 28.6, lng: 77.2 };
+    const destination = { ...gateway("destination", "flight", 5), iataCode: "BBB", lat: 19.1, lng: 72.9 };
+    const hub = { ...gateway("hub", "flight", 30), iataCode: "HUB", lat: 25, lng: 74 };
+    expect(buildFlightHubPairs([origin], [destination], [hub])).toHaveLength(2);
   });
 });
