@@ -1,7 +1,7 @@
-import { searchSerpApiFlights } from "./serpApiFlights.js";
+import { resolveAirportCode, searchSerpApiFlights } from "./serpApiFlights.js";
 import { searchIndianTrains } from "./railAvailability.js";
 import { searchPublicBuses } from "../publicBus.js";
-import { discoverScheduledFlightHubs, type TransportGateway } from "./gatewayDiscovery.js";
+import { discoverScheduledFlightHubs, distanceKm, type TransportGateway } from "./gatewayDiscovery.js";
 import { normalizePublicBusResult, normalizeRailSearchResult, normalizeSerpApiFlightResult } from "./providerAdapters.js";
 import { isLegFresh, validateNormalizedLeg, type ProviderResult, type NormalizedServiceLeg } from "./providerContract.js";
 import { buildNormalizedJourneyGraph } from "./normalizedJourneyGraph.js";
@@ -25,6 +25,18 @@ export function isCrossCountryRoute(originLabel: string, destinationLabel: strin
   const originCountry = countryFromRouteLabel(originLabel);
   const destinationCountry = countryFromRouteLabel(destinationLabel);
   return Boolean(originCountry && destinationCountry && originCountry !== destinationCountry);
+}
+
+/** Use direct-search airport resolution when map/registry discovery misses a coded endpoint. */
+export function ensureCityAirportGateway(gateways: TransportGateway[], label: string, point: Point): TransportGateway[] {
+  if (gateways.some(item => item.mode === "flight" && item.iataCode)) return gateways;
+  let iataCode: string;
+  try { iataCode = resolveAirportCode(label); } catch { return gateways; }
+  return [...gateways, {
+    id: `fallback-city-airport-${iataCode}`, name: `${label} airport`, mode: "flight",
+    lat: point.lat, lng: point.lng, distanceKm: 0, iataCode,
+    source: "BuiltInAirportFallback",
+  }];
 }
 
 export function filterGatewaysToCountry(items: TransportGateway[], countryCode?: string): TransportGateway[] {
@@ -215,7 +227,22 @@ export function buildFlightHubPairs(
   const destination = selectGateways(destinationGateways, "flight").find(item => item.iataCode);
   if (!origin || !destination) return [];
   const excluded = new Set([origin.iataCode, destination.iataCode]);
-  const selected = hubs.filter(item => item.mode === "flight" && item.iataCode && !excluded.has(item.iataCode)).slice(0, 3);
+  const majorHubCodes = new Set(["DEL", "BOM", "BLR", "HYD", "CCU", "DXB", "DOH", "AUH", "SIN", "HKG", "ICN", "IST", "FRA", "LHR", "BKK", "KUL", "TPE", "NRT", "YVR", "ORD", "JFK", "LAX"]);
+  const longHaul = distanceKm(origin, destination) >= 1500;
+  const uniqueCandidates = Array.from(new Map(
+    hubs.filter(item => item.mode === "flight" && item.iataCode && !excluded.has(item.iataCode)
+      && distanceKm(item, origin) > 100 && distanceKm(item, destination) > 100)
+      .map(item => [item.iataCode!, item] as const),
+  ).values());
+  const selected = uniqueCandidates
+    .sort((a, b) => {
+      const aMajor = longHaul && majorHubCodes.has(a.iataCode ?? "") ? 1 : 0;
+      const bMajor = longHaul && majorHubCodes.has(b.iataCode ?? "") ? 1 : 0;
+      if (aMajor !== bMajor) return bMajor - aMajor;
+      const aDetour = distanceKm(origin, a) + distanceKm(a, destination);
+      const bDetour = distanceKm(origin, b) + distanceKm(b, destination);
+      return aDetour - bDetour || a.distanceKm - b.distanceKm;
+    }).slice(0, 3);
   const pairs: Array<{ from: TransportGateway; to: TransportGateway }> = [];
   const seen = new Set<string>();
   const add = (from: TransportGateway, to: TransportGateway) => {
@@ -244,6 +271,43 @@ export function filterActionableGatewayResults<T extends { status: string; servi
   return results.filter(result => result.status === "offers_found" && result.services.length > 0);
 }
 
+const ROUTE_TRANSFER_HUBS: Array<{ iataCode: string; name: string; lat: number; lng: number }> = [
+  { iataCode: "DEL", name: "Delhi", lat: 28.5562, lng: 77.1000 },
+  { iataCode: "BOM", name: "Mumbai", lat: 19.0896, lng: 72.8656 },
+  { iataCode: "DXB", name: "Dubai", lat: 25.2532, lng: 55.3657 },
+  { iataCode: "DOH", name: "Doha", lat: 25.2731, lng: 51.6081 },
+  { iataCode: "AUH", name: "Abu Dhabi", lat: 24.4330, lng: 54.6511 },
+  { iataCode: "SIN", name: "Singapore", lat: 1.3644, lng: 103.9915 },
+  { iataCode: "HKG", name: "Hong Kong", lat: 22.3080, lng: 113.9185 },
+  { iataCode: "ICN", name: "Seoul Incheon", lat: 37.4602, lng: 126.4407 },
+  { iataCode: "IST", name: "Istanbul", lat: 41.2753, lng: 28.7519 },
+  { iataCode: "FRA", name: "Frankfurt", lat: 50.0379, lng: 8.5622 },
+  { iataCode: "LHR", name: "London Heathrow", lat: 51.4700, lng: -0.4543 },
+  { iataCode: "BKK", name: "Bangkok", lat: 13.6900, lng: 100.7501 },
+  { iataCode: "KUL", name: "Kuala Lumpur", lat: 2.7456, lng: 101.7072 },
+  { iataCode: "TPE", name: "Taipei", lat: 25.0797, lng: 121.2342 },
+  { iataCode: "NRT", name: "Tokyo Narita", lat: 35.7720, lng: 140.3929 },
+  { iataCode: "ORD", name: "Chicago O'Hare", lat: 41.9742, lng: -87.9073 },
+  { iataCode: "JFK", name: "New York JFK", lat: 40.6413, lng: -73.7781 },
+  { iataCode: "LAX", name: "Los Angeles", lat: 33.9416, lng: -118.4085 },
+];
+function routeTransferGateway(hub: typeof ROUTE_TRANSFER_HUBS[number], origin: Point, destination: Point): TransportGateway {
+  return {
+    id: `route-hub-${hub.iataCode}`, name: hub.name, mode: "flight", iataCode: hub.iataCode,
+    lat: hub.lat, lng: hub.lng,
+    distanceKm: Math.round(distanceKm(greatCircleMidpoint(origin, destination), hub) * 10) / 10,
+    source: "BuiltInAirportFallback",
+  };
+}
+export function nextFlightSearchDate(date: string): string {
+  const parsed = new Date(`${date}T00:00:00.000Z`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date) {
+    throw new Error("INVALID_FLIGHT_DATE");
+  }
+  parsed.setUTCDate(parsed.getUTCDate() + 1);
+  return parsed.toISOString().slice(0, 10);
+}
+
 export async function searchGatewayJourneys(input: {
   origin: Point;
   destination: Point;
@@ -257,8 +321,8 @@ export async function searchGatewayJourneys(input: {
   const results: GatewaySearchResult[] = [];
   const tasks: Promise<void>[] = [];
   const searchedPairKeys = new Set<string>();
-  const addPair = (mode: "flight" | "train" | "bus", from: TransportGateway, to: TransportGateway) => {
-    const pairKey = `${mode}:${from.id}:${to.id}`;
+  const addPair = (mode: "flight" | "train" | "bus", from: TransportGateway, to: TransportGateway, searchDate = input.travelDate) => {
+    const pairKey = `${mode}:${from.id}:${to.id}:${searchDate}`;
     if (searchedPairKeys.has(pairKey)) return;
     searchedPairKeys.add(pairKey);
     tasks.push((async () => {
@@ -276,13 +340,13 @@ export async function searchGatewayJourneys(input: {
             };
           } else {
             const result = await withTimeout(searchSerpApiFlights({
-              origin: from.iataCode, destination: to.iataCode, departureDate: input.travelDate,
+              origin: from.iataCode, destination: to.iataCode, departureDate: searchDate,
               adults: input.adults ?? 1, currency: input.currency ?? "INR", allowConnections: false, deepSearch: false,
             }), 8000);
             // Providers can return stale/cached offers for a different departure day.
             // Enforce the selected local departure date before exposing or graphing them.
             const dateScopedOffers = result.status === "offers_found"
-              ? result.offers.filter(offer => isFlightDepartureOnDate(offer.segments[0]?.departure, input.travelDate))
+              ? result.offers.filter(offer => isFlightDepartureOnDate(offer.segments[0]?.departure, searchDate))
               : [];
             const dateScopedResult = result.status === "offers_found"
               ? { ...result, offers: dateScopedOffers }
@@ -360,8 +424,8 @@ export async function searchGatewayJourneys(input: {
   // A border-adjacent airport must not be selected solely because it is nearby.
   const originCountry = /\bIndia\b/i.test(input.originLabel) ? "IN" : undefined;
   const destinationCountry = /\bIndia\b/i.test(input.destinationLabel) ? "IN" : undefined;
-  const originGateways = filterGatewaysToCountry(input.gateways.origin, originCountry);
-  const destinationGateways = filterGatewaysToCountry(input.gateways.destination, destinationCountry);
+  const originGateways = ensureCityAirportGateway(filterGatewaysToCountry(input.gateways.origin, originCountry), input.originLabel, input.origin);
+  const destinationGateways = ensureCityAirportGateway(filterGatewaysToCountry(input.gateways.destination, destinationCountry), input.destinationLabel, input.destination);
 
   const crossCountryRoute = isCrossCountryRoute(input.originLabel, input.destinationLabel);
 
@@ -397,8 +461,18 @@ export async function searchGatewayJourneys(input: {
   const hubCandidates = sameKnownCountry
     ? discoveredHubCandidates.filter(item => item.countryCode === flightOrigin!.countryCode)
     : discoveredHubCandidates;
-  const hubPairs = buildFlightHubPairs(originGateways, destinationGateways, hubCandidates);
-  for (const pair of hubPairs) addPair("flight", pair.from, pair.to);
+  const routeDistanceKm = distanceKm(input.origin, input.destination);
+  const fallbackHubs = routeDistanceKm >= 1500
+    ? ROUTE_TRANSFER_HUBS.map(hub => routeTransferGateway(hub, input.origin, input.destination))
+    : [];
+  const allHubCandidates = [...fallbackHubs, ...hubCandidates];
+  const hubPairs = buildFlightHubPairs(originGateways, destinationGateways, allHubCandidates);
+  for (const pair of hubPairs) {
+    addPair("flight", pair.from, pair.to, input.travelDate);
+    if (flightDestination && pair.to.iataCode === flightDestination.iataCode) {
+      addPair("flight", pair.from, pair.to, nextFlightSearchDate(input.travelDate));
+    }
+  }
 
   await Promise.all(tasks);
   results.sort((a, b) => {

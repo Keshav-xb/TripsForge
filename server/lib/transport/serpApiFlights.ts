@@ -80,7 +80,7 @@ const AIRPORT_CODES: Array<{ aliases: string[]; code: string }> = [
   { aliases: ["sao paulo"], code: "GRU" }, { aliases: ["mexico city"], code: "MEX" },
 ];
 
-function resolveAirportCode(value: string): string {
+export function resolveAirportCode(value: string): string {
   const normalized = value.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
   if (/^[a-z]{3}$/i.test(value.trim())) return value.trim().toUpperCase();
   const match = AIRPORT_CODES.find(({ aliases }) => aliases.some(alias => normalized === alias || normalized.startsWith(alias + " ")));

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filterActionableGatewayResults, filterGatewaysToCountry, isCrossCountryRoute, isFlightDepartureOnDate, selectGateways, supportsLocalTransitProviders } from "./gatewayJourneys";
+import { ensureCityAirportGateway, filterActionableGatewayResults, filterGatewaysToCountry, isCrossCountryRoute, isFlightDepartureOnDate, nextFlightSearchDate, selectGateways, supportsLocalTransitProviders } from "./gatewayJourneys";
 import type { TransportGateway } from "./gatewayDiscovery";
 
 const gateway = (id: string, mode: TransportGateway["mode"], distanceKm: number): TransportGateway => ({
@@ -21,6 +21,17 @@ describe("supportsLocalTransitProviders", () => {
 });
 
 describe("gateway journey candidate selection", () => {
+  it("resolves a coded airport fallback when map discovery misses the airport", () => {
+    const origin = ensureCityAirportGateway([], "Jammu, Jammu and Kashmir, India", { lat: 32.7, lng: 74.8 });
+    const destination = ensureCityAirportGateway([], "Tokyo, Japan", { lat: 35.6, lng: 139.7 });
+    expect(origin.find(item => item.iataCode)?.iataCode).toBe("IXJ");
+    expect(destination.find(item => item.iataCode)?.iataCode).toBe("HND");
+  });
+  it("advances an overnight flight connection search across month and year boundaries", () => {
+    expect(nextFlightSearchDate("2026-11-30")).toBe("2026-12-01");
+    expect(nextFlightSearchDate("2026-12-31")).toBe("2027-01-01");
+    expect(() => nextFlightSearchDate("2026-02-30")).toThrow("INVALID_FLIGHT_DATE");
+  });
   it("returns matching gateways ordered by proximity for the requested mode", () => {
     const items = [
       gateway("airport-far", "flight", 90),
@@ -219,12 +230,27 @@ describe("provider-backed leg network", () => {
 
 
 describe("route-midpoint flight hub discovery", () => {
+  it("prefers provider-searchable major hubs for long-haul routes", async () => {
+    const { buildFlightHubPairs } = await import("./gatewayJourneys");
+    const origin = { ...gateway("origin", "flight", 4), iataCode: "IXJ", lat: 32.6891, lng: 74.8374 };
+    const destination = { ...gateway("destination", "flight", 5), iataCode: "HND", lat: 35.5494, lng: 139.7798 };
+    const hubs = [
+      { ...gateway("near-midpoint", "flight", 10), iataCode: "URC", lat: 43.9071, lng: 87.4742 },
+      { ...gateway("hong-kong", "flight", 20), iataCode: "HKG", lat: 22.3080, lng: 113.9185 },
+      { ...gateway("delhi", "flight", 30), iataCode: "DEL", lat: 28.5562, lng: 77.1000 },
+      { ...gateway("singapore", "flight", 40), iataCode: "SIN", lat: 1.3644, lng: 103.9915 },
+      { ...gateway("near-destination-airport", "flight", 50), iataCode: "NRT", lat: 35.7720, lng: 140.3929 },
+    ];
+    const pairs = buildFlightHubPairs([origin], [destination], hubs);
+    expect(pairs.slice(0, 3).map(pair => pair.to.iataCode)).toEqual(["DEL", "HKG", "SIN"]);
+    expect(pairs.some(pair => pair.to.iataCode === "NRT" || pair.from.iataCode === "NRT")).toBe(false);
+  });
   it("handles dateline routes and builds bounded provider search pairs", async () => {
     const { greatCircleMidpoint, buildFlightHubPairs } = await import("./gatewayJourneys");
     const midpoint = greatCircleMidpoint({ lat: 0, lng: 170 }, { lat: 0, lng: -170 });
     expect(Math.abs(Math.abs(midpoint.lng) - 180)).toBeLessThan(0.001);
-    const origin = { ...gateway("origin", "flight", 4), iataCode: "AAA" };
-    const destination = { ...gateway("destination", "flight", 5), iataCode: "BBB" };
+    const origin = { ...gateway("origin", "flight", 4), iataCode: "AAA", lat: 0, lng: 170 };
+    const destination = { ...gateway("destination", "flight", 5), iataCode: "BBB", lat: 0, lng: -170 };
     const hubs = [
       { ...gateway("hub1", "flight", 10), iataCode: "HUB" },
       { ...gateway("hub2", "flight", 20), iataCode: "HUX" },
