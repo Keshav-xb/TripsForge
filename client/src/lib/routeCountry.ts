@@ -20,7 +20,7 @@ const COUNTRY_ALIASES: Record<string, string> = {
 export function countryFromLabel(label: string): string | undefined {
   const parts = label.split(",").map(part => part.trim()).filter(Boolean);
   if (parts.length < 2) return undefined;
-  const raw = parts.at(-1)!.toLowerCase().replace(/\./g, "");
+  const raw = parts[parts.length - 1].toLowerCase().replace(/\./g, "");
   const suffix = parts.slice(-2).join(", ").toLowerCase().replace(/\./g, "");
   const normalized = COUNTRY_ALIASES[suffix] ?? COUNTRY_ALIASES[raw] ?? raw;
   return COUNTRY_NAME_BY_CODE[normalized.toUpperCase()] ?? normalized;
