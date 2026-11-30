@@ -1,6 +1,7 @@
-/** Monsoon Atlas state: a compact client-only trip dossier that can later be replaced by real planning APIs. */
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+/** Client trip state with browser-local draft restore; cloud sync remains a separate saved-trip feature. */
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { buildTrip, defaultPlan, type ForgedTrip, type PlanInputs } from "@/lib/tripData";
+import { readTripDraft, writeTripDraft } from "@/lib/tripDraftStorage";
 import type { TransportLeg } from "@/lib/transportLegs";
 
 type TripContextValue = {
@@ -15,12 +16,27 @@ type TripContextValue = {
 const TripContext = createContext<TripContextValue | undefined>(undefined);
 
 export function TripProvider({ children }: { children: ReactNode }) {
-  const [plan, setPlan] = useState(defaultPlan);
-  const [trip, setTrip] = useState(() => buildTrip(defaultPlan));
+  // Read once per provider mount so a refresh restores the last browser-local draft.
+  const [initialDraft] = useState(() => readTripDraft());
+  const [plan, setPlan] = useState(() => initialDraft?.plan ?? defaultPlan);
+  const [trip, setTrip] = useState(() => initialDraft?.trip ?? buildTrip(defaultPlan));
   const [isGenerating, setIsGenerating] = useState(false);
-  const forgeTrip = useCallback((nextPlan: PlanInputs, transportLegs: TransportLeg[] = []) => { setPlan(nextPlan); setTrip({ ...buildTrip(nextPlan), transportLegs }); setIsGenerating(true); }, []);
+
+  useEffect(() => {
+    // This is local recovery only. It does not sync across devices or imply a booking.
+    writeTripDraft(plan, trip);
+  }, [plan, trip]);
+
+  const forgeTrip = useCallback((nextPlan: PlanInputs, transportLegs: TransportLeg[] = []) => {
+    setPlan(nextPlan);
+    setTrip({ ...buildTrip(nextPlan), transportLegs });
+    setIsGenerating(true);
+  }, []);
   const finishGeneration = useCallback(() => setIsGenerating(false), []);
-  const updateTrip = useCallback((nextTrip: ForgedTrip) => setTrip(nextTrip), []);
+  const updateTrip = useCallback((nextTrip: ForgedTrip) => {
+    setTrip(nextTrip);
+    setPlan(nextTrip.plan);
+  }, []);
   const value = useMemo(() => ({
     plan,
     trip,
