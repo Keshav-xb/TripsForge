@@ -70,6 +70,30 @@ describe("createJourneyOptions", () => {
     expect(train?.departureAt).toBeUndefined();
     expect(train?.arrivalAt).toBeUndefined();
   });
+  it("does not turn missing or blank flight fares into zero", () => {
+    const now = Date.now();
+    const result = createJourneyOptions({
+      research,
+      flights: {
+        status: "offers_found",
+        provider: "SerpApi",
+        checkedAt: new Date(now).toISOString(),
+        offers: [
+          { id: "missing-fare", amount: null, currency: "INR" },
+          { id: "blank-fare", amount: "", currency: "INR" },
+          { id: "known-fare", amount: "4500", currency: "INR" },
+        ],
+      },
+      now,
+      priority: "cheapest",
+    });
+    const flightOptions = result.options.filter(option => option.legs[0].mode === "flight");
+    expect(flightOptions).toHaveLength(3);
+    expect(flightOptions[0].legs[0].id).toBe("known-fare");
+    expect(flightOptions.find(option => option.legs[0].id === "missing-fare")?.price).toBeUndefined();
+    expect(flightOptions.find(option => option.legs[0].id === "blank-fare")?.price).toBeUndefined();
+  });
+
   it("excludes flight snapshots older than the five-minute application TTL", () => {
     const now = Date.now();
     const result = createJourneyOptions({

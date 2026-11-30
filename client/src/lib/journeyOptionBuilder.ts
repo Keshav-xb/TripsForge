@@ -98,7 +98,11 @@ export function createJourneyOptions(input: {
 
   if (flights?.status === "offers_found" && isFreshSnapshot(flights.checkedAt, now, FLIGHT_SNAPSHOT_TTL_MS)) {
     (flights.offers ?? []).forEach((offer, index) => {
-      const amount = Number(offer.amount);
+      const rawAmount = offer.amount;
+      const amountText = typeof rawAmount === "string" ? rawAmount.trim() : rawAmount;
+      const amount = rawAmount !== null && rawAmount !== undefined && amountText !== ""
+        ? Number(amountText)
+        : Number.NaN;
       const duration = Number(offer.totalDurationMinutes);
       legs.push({
         id: String(offer.id ?? `flight-${index}`),
