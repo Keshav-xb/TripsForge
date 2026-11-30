@@ -8,7 +8,7 @@ import { convertFlightPrice } from "../../server/lib/transport/currencyConversio
 import { searchIndianTrains } from "../../server/lib/transport/railAvailability.js";
 import { searchPublicBuses } from "../../server/lib/publicBus.js";
 import { discoverGateways } from "../../server/lib/transport/gatewayDiscovery.js";
-import { searchGatewayJourneys, isCrossCountryRoute, isPlausibleRoadDistance } from "../../server/lib/transport/gatewayJourneys.js";
+import { searchGatewayJourneys, isCrossCountryRoute, isPlausibleRoadDistance, supportsLocalTransitProviders } from "../../server/lib/transport/gatewayJourneys.js";
 
 type Point = { lat: number; lng: number };
 type PhotonFeature = {
@@ -402,7 +402,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
 
       // Route research must not inherit the full latency of an optional rail provider.
       // The dedicated trains.search endpoint remains available for a deeper lookup.
-      const railPromise = (async () => {
+      const railPromise = supportsLocalTransitProviders(origin, destination) ? (async () => {
         let timeout: ReturnType<typeof setTimeout> | undefined;
         try {
           return await Promise.race([
@@ -419,7 +419,12 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
         } finally {
           if (timeout) clearTimeout(timeout);
         }
-      })();
+      })() : Promise.resolve({
+        status: "provider_not_configured" as const,
+        provider: "RailCore",
+        trains: [],
+        message: "This timetable integration currently covers India only. No rail availability conclusion is made for other countries or cross-border routes.",
+      });
 
       const infrastructureQueries: Array<{ kind: TransportResearchMode; filter: string }> = [
         { kind: "flight", filter: '["aeroway"="aerodrome"]' },
@@ -441,8 +446,10 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
         trainAvailability,
         busAvailability: {
           status: "provider_not_configured" as const,
-          provider: "RedBus SeatSeller / approved bus partner",
-          message: "Bus timetable search requires approved partner API credentials. Nearby bus stations are not treated as proof of a scheduled service.",
+          provider: "Public GTFS / approved bus partner",
+          message: supportsLocalTransitProviders(origin, destination)
+            ? "Bus timetable coverage is currently limited to configured Indian public GTFS feeds. Nearby bus stations are not proof of a scheduled service."
+            : "The configured public-bus timetable adapters cover India only. No bus availability conclusion is made for other countries or cross-border routes.",
         },
       };
       res.setHeader("cache-control", "no-store");
