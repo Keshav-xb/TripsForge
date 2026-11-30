@@ -77,6 +77,15 @@ export function filterGatewaysToCountry(items: TransportGateway[], countryCode?:
 }
 
 /** True only when a provider's first flight segment departs on the selected local date. */
+export function nextFlightSearchDate(date: string): string {
+  const parsed = new Date(`${date}T00:00:00.000Z`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date) {
+    throw new Error("INVALID_FLIGHT_DATE");
+  }
+  parsed.setUTCDate(parsed.getUTCDate() + 1);
+  return parsed.toISOString().slice(0, 10);
+}
+
 export function isFlightDepartureOnDate(departure: string | undefined, travelDate: string): boolean {
   return Boolean(departure && (departure.startsWith(`${travelDate} `) || departure.startsWith(`${travelDate}T`)));
 }
@@ -337,7 +346,7 @@ export function buildFlightHubPairs(
       const aDetour = distanceKm(origin, a) + distanceKm(a, destination);
       const bDetour = distanceKm(origin, b) + distanceKm(b, destination);
       return aDetour - bDetour || a.distanceKm - b.distanceKm;
-    }) .slice(0, 1);
+    }) .slice(0, 2);
   const pairs: Array<{ from: TransportGateway; to: TransportGateway }> = [];
   const seen = new Set<string>();
   const add = (from: TransportGateway, to: TransportGateway) => {
