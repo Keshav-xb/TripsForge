@@ -652,7 +652,7 @@ export async function searchGatewayJourneys(input: {
   const sameKnownCountry = areSameKnownCountries(originCountry, destinationCountry);
   const transferHubCountryCode = sameKnownCountry ? originCountry : undefined;
   const hubCandidates = sameKnownCountry
-    ? discoveredHubCandidates.filter(item => item.countryCode === flightOrigin!.countryCode)
+    ? discoveredHubCandidates.filter(item => item.countryCode === transferHubCountryCode)
     : discoveredHubCandidates;
   const routeDistanceKm = distanceKm(input.origin, input.destination);
   const fallbackHubs = routeDistanceKm >= 1500
