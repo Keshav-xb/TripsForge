@@ -286,7 +286,7 @@ export async function researchTrip(input: TripResearchInput): Promise<TripResear
     return {
       id: item.id,
       title: item.title,
-      summary: item.includeAnswer ? clipText(result.value.answer, 620) || null : null,
+      summary: item.includeAnswer && hasPlaceMention(String(result.value.answer ?? ""), destination) ? clipText(result.value.answer, 620) || null : null,
       results: filterTripResults(normalizeTripResults(result.value), destination, item.id),
     };
   });
