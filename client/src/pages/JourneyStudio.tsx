@@ -113,6 +113,7 @@ export default function JourneyStudio() {
     busAvailability: { status: string; provider: string; message: string };
   } | null>(null);
   const [researching, setResearching] = useState(false);
+  const [showingStaleResearch, setShowingStaleResearch] = useState(false);
   const researchRunId = useRef(0);
   const [modeComparison, setModeComparison] = useState<Array<{ mode: string; status: string; headline: string; detail: string }>>([]);
   const [journeyPriority, setJourneyPriority] = useState<JourneyPriority>("balanced");
@@ -170,8 +171,10 @@ export default function JourneyStudio() {
       originPoint: draft.startLocationPoint, destinationPoint: draft.destinationLocation,
       travelDate: researchDate, adults: draft.adults, currency: draft.currency,
     });
-    const cachedResearch = getRouteResearchCache<ResearchSnapshot>(researchCacheKey)
-      ?? getStaleRouteResearchCache<ResearchSnapshot>(researchCacheKey);
+    const freshCachedResearch = getRouteResearchCache<ResearchSnapshot>(researchCacheKey);
+    const staleCachedResearch = freshCachedResearch ? undefined : getStaleRouteResearchCache<ResearchSnapshot>(researchCacheKey);
+    const cachedResearch = freshCachedResearch ?? staleCachedResearch;
+    setShowingStaleResearch(Boolean(staleCachedResearch));
     let gatewayLookupStarted = false;
     let gatewayCacheSnapshot: Pick<ResearchSnapshot, "gatewayJourneyResearch" | "gatewayDiscovery"> | undefined;
     setResearching(true);
@@ -228,6 +231,7 @@ export default function JourneyStudio() {
         },
       };
       setRouteResearch(safeResearch);
+      setShowingStaleResearch(false);
       setGatewayDiscovery(null);
       // Gateway research is visible and reports failures instead of silently disappearing.
       setGatewayResearchState("searching");
@@ -656,6 +660,7 @@ export default function JourneyStudio() {
                 <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-[10px] font-black uppercase tracking-[.15em] text-[#e6651b]">Route intelligence</p><h3 className="mt-1 font-display text-xl">Research this route</h3><p className="mt-1 text-xs leading-5 text-[#71857e]">Research available road estimates, published train and bus services, and flight options for your selected route and date. Add a suitable result to your journey segments.</p></div><button type="button" disabled={researching||!draft.startLocationPoint||!draft.destinationLocation} onClick={runRouteResearch} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#123a35] px-4 py-2.5 text-xs font-bold text-white disabled:cursor-not-allowed disabled:opacity-45">{researching?"Researching sources…":"Research route"} <ArrowRight className="h-4 w-4"/></button></div>
                 {(!draft.startLocationPoint||!draft.destinationLocation)&&<p className="mt-3 text-xs text-[#9a6a35]">Select both endpoints from the location suggestions to enable route research.</p>}
                 {researching&&routeResearch&&<p className="mt-3 text-xs text-[#71857e]">Showing your previous route research while providers refresh.</p>}
+                {showingStaleResearch&&routeResearch&&<div role="status" className="mt-3 rounded-xl border border-[#e6a24b]/35 bg-[#fff7e8] p-3"><p className="text-xs font-extrabold text-[#8a5719]">Previous research · not freshly verified</p><p className="mt-1 text-[11px] leading-5 text-[#9a6a35]">These results are from an earlier search and may have changed. We’ll replace this snapshot when the current route lookup completes. Check provider dates before relying on schedules or fares.</p></div>}
                 {researching&&<div role="status" aria-live="polite" className="mt-5 overflow-hidden rounded-2xl border border-[#123a35]/10 bg-white p-4 shadow-[0_12px_36px_rgba(18,58,53,0.06)]"><div className="flex items-center gap-3"><span className="relative grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#eef3ed]"><span className="absolute h-6 w-6 animate-ping rounded-full bg-[#e6651b]/15"/><Compass className="relative h-5 w-5 text-[#123a35]"/></span><div className="min-w-0 flex-1"><p className="text-sm font-extrabold text-[#123a35]">Building your route picture</p><p className="mt-0.5 text-xs leading-5 text-[#71857e]">Checking road, rail, flight and public transport sources independently. Results appear as each check completes.</p></div><span className="h-2 w-2 animate-pulse rounded-full bg-[#e6651b]"/></div><div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[#eef3ed]"><div className="h-full w-2/5 animate-pulse rounded-full bg-[#e6651b]"/></div></div>}{researchError&&<p role="alert" className="mt-3 rounded-lg bg-[#fff0e5] p-3 text-xs leading-5 text-[#a84b19]">{researchError}</p>}
                 {routeResearch&&<div className="mt-5 space-y-5">
                   <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-bold">{routeResearch.origin} <span className="px-1 text-[#e6651b]">→</span> {routeResearch.destination}</p><span className="text-[10px] text-[#87958f]">Checked {new Date(routeResearch.retrievedAt).toLocaleString()}</span></div>
