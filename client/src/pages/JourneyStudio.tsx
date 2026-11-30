@@ -225,7 +225,7 @@ export default function JourneyStudio() {
         origin: draft.startLocationPoint, destination: draft.destinationLocation,
         originLabel: draft.startLocation, destinationLabel: draft.destination,
         travelDate: input.travelDate, adults: draft.adults, currency: draft.currency, radiusKm: 300
-      } }))}`)
+      } }))}`, { signal: AbortSignal.timeout(18_000) })
         .then(async response => {
           const raw = await response.text();
           let payload: any = null;
