@@ -374,13 +374,21 @@ export async function searchGatewayJourneys(input: {
   }
   const flightOrigin = selectGateways(originGateways, "flight").find(item => item.iataCode);
   const flightDestination = selectGateways(destinationGateways, "flight").find(item => item.iataCode);
-  const hubCandidates = flightOrigin && flightDestination
+  const discoveredHubCandidates = flightOrigin && flightDestination
     ? await discoverScheduledFlightHubs(
         greatCircleMidpoint(input.origin, input.destination),
         [...originGateways, ...destinationGateways].map(item => item.iataCode ?? "").filter(Boolean),
         3,
       )
     : [];
+  // For a domestic route, do not send searches through a neighboring country.
+  // The endpoint airport country codes come from the scheduled-airport registry.
+  const sameKnownCountry = Boolean(flightOrigin?.countryCode
+    && flightDestination?.countryCode
+    && flightOrigin.countryCode === flightDestination.countryCode);
+  const hubCandidates = sameKnownCountry
+    ? discoveredHubCandidates.filter(item => item.countryCode === flightOrigin!.countryCode)
+    : discoveredHubCandidates;
   const hubPairs = buildFlightHubPairs(originGateways, destinationGateways, hubCandidates);
   for (const pair of hubPairs) addPair("flight", pair.from, pair.to);
 
