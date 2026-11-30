@@ -733,6 +733,8 @@ export default function JourneyStudio() {
                             const originAccess=endpointAccess?.origin?.airports?.find((item:any)=>item.gateway?.iataCode===originCode);
                             const destinationAccess=endpointAccess?.destination?.airports?.find((item:any)=>item.gateway?.iataCode===destinationCode);
                             const priced=option.priceComparable&&Number.isFinite(Number(option.price))&&option.currency;
+                            const onwardAccess=onwardAccessByOption[String(option.id??"")];
+                            const onwardLoading=onwardAccessLoading===String(option.id??"");
                             return <article key={option.id??optionIndex} className="overflow-hidden rounded-2xl border border-[#123a35]/10 bg-white">
                               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#123a35]/8 px-4 py-3">
                                 <div><p className="text-[10px] font-black uppercase tracking-[.12em] text-[#e6651b]">{option.connectionStatus==="direct"?"Nonstop itinerary":"Connection times checked"}</p><h4 className="mt-1 text-sm font-extrabold text-[#123a35]">{legs[0]?.fromLabel??"Origin airport"} <span className="text-[#e6651b]">→</span> {legs[legs.length-1]?.toLabel??"Destination airport"}</h4></div>
@@ -752,8 +754,25 @@ export default function JourneyStudio() {
                               })}</div>
                               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#123a35]/8 bg-[#f7f9f5] px-4 py-3">
                                 <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#45645b]"><span>{Number.isFinite(option.durationMinutes)?Math.floor(option.durationMinutes/60)+"h "+option.durationMinutes%60+"m total":"Total duration not provided"}</span><span>{priced?money(Number(option.price),String(option.currency)):"Combined fare not comparable"}</span></div>
-                                <button type="button" onClick={()=>addNetworkOptionToJourney(option)} className="inline-flex min-h-10 items-center rounded-xl bg-[#123a35] px-4 py-2 text-xs font-bold text-white">{originAccess?.road?.status==="route_found"&&destinationAccess?.road?.status==="route_found"?"Add full itinerary":"Add flight legs only"} <ArrowRight className="ml-2 h-3.5 w-3.5"/></button>
+                                <div className="flex flex-wrap gap-2">
+                                  <button type="button" onClick={()=>addNetworkOptionToJourney(option)} className="inline-flex min-h-10 items-center rounded-xl bg-[#123a35] px-4 py-2 text-xs font-bold text-white">{originAccess?.road?.status==="route_found"&&destinationAccess?.road?.status==="route_found"?"Add full itinerary":"Add flight legs only"} <ArrowRight className="ml-2 h-3.5 w-3.5"/></button>
+                                  <button type="button" disabled={onwardLoading} onClick={()=>void checkOnwardAccess(option)} className="inline-flex min-h-10 items-center rounded-xl border border-[#123a35]/15 bg-white px-4 py-2 text-xs font-bold text-[#123a35] disabled:opacity-60">{onwardLoading?"Checking onward…":"Check onward rail / bus"}</button>
+                                </div>
                               </div>
+                              {onwardAccess && <details className="border-t border-[#123a35]/8 px-4 py-3">
+                                <summary className="cursor-pointer text-xs font-extrabold text-[#123a35]">Onward transport · arrival date {typeof option.arrivalAt==="string"?option.arrivalAt.slice(0,10):draft.startDate}</summary>
+                                {onwardAccess.coverage==="not_supported" && <p className="mt-2 text-xs leading-5 text-[#71857e]">{onwardAccess.note}</p>}
+                                {onwardAccess.coverage==="lookup_unavailable" && <p className="mt-2 text-xs leading-5 text-[#9a6a35]">{onwardAccess.note}</p>}
+                                {onwardAccess.coverage==="india_provider" && <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                                  <div className="rounded-xl bg-[#f7f9f5] p-3"><p className="text-[10px] font-black uppercase tracking-[.1em] text-[#e6651b]">Rail to destination</p>
+                                    {onwardAccess.rail?.status==="offers_found"?onwardAccess.rail.trains.slice(0,2).map((train:any,index:number)=><div key={train.trainNumber??index} className="mt-2"><p className="text-xs font-bold text-[#123a35]">{train.trainNumber} · {train.trainName}</p><p className="mt-1 text-[10px] text-[#71857e]">{train.departureTime??"Departure n/a"} → {train.arrivalTime??"Arrival n/a"}</p></div>):<p className="mt-2 text-[10px] leading-4 text-[#71857e]">{onwardAccess.rail?.message??"No matching rail timetable returned."}</p>}
+                                  </div>
+                                  <div className="rounded-xl bg-[#f7f9f5] p-3"><p className="text-[10px] font-black uppercase tracking-[.1em] text-[#e6651b]">Public bus</p>
+                                    {onwardAccess.bus?.status==="offers_found"?onwardAccess.bus.offers.slice(0,2).map((bus:any,index:number)=><div key={bus.route??index} className="mt-2"><p className="text-xs font-bold text-[#123a35]">{bus.route} · {bus.headsign}</p><p className="mt-1 text-[10px] text-[#71857e]">{bus.departureTime??"Departure n/a"} → {bus.arrivalTime??"Arrival n/a"}</p></div>):<p className="mt-2 text-[10px] leading-4 text-[#71857e]">{onwardAccess.bus?.message??"No matching published bus timetable returned."}</p>}
+                                  </div>
+                                  <p className="text-[10px] leading-4 text-[#9a6a35] sm:col-span-2">{onwardAccess.note}</p>
+                                </div>}
+                              </details>}
                             </article>;
                           })}</div>
                         </section>}
