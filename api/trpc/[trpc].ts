@@ -321,7 +321,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
         travelDate = localDate;
       }
       const date = new Date(travelDate + "T00:00:00Z");
-      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(travelDate) || Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== travelDate) throw new Error("INVALID_TRAVEL_DATE");
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(travelDate) || Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== travelDate) throw new Error("INVALID_TRAVEL_DATE");
       const result = await searchGatewayAreaAccess({
         cityLabel: originLabel,
         gatewayName: destinationLabel,
