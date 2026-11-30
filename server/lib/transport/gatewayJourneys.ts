@@ -185,6 +185,13 @@ async function withTimeout<T>(promise: Promise<T>, milliseconds: number): Promis
   }
 }
 
+export function isPlausibleLocalRoadAccess(from: Point, to: Point, roadDistanceKm: number): boolean {
+  const straightDistanceKm = distanceKm(from, to);
+  return Number.isFinite(straightDistanceKm) && straightDistanceKm <= 650
+    && Number.isFinite(roadDistanceKm) && roadDistanceKm >= straightDistanceKm
+    && roadDistanceKm <= Math.max(straightDistanceKm * 3.5, straightDistanceKm + 250);
+}
+
 async function roadAccess(from: Point, to: Point) {
   // This function is only for local first/last-mile access to an endpoint gateway.
   // A transfer airport in another country must never be treated as a road-access point.
@@ -204,9 +211,7 @@ async function roadAccess(from: Point, to: Point) {
       return { status: "unavailable" as const };
     }
     const roadDistanceKm = route.distance / 1000;
-    if (roadDistanceKm > Math.max(straightDistanceKm * 3.5, straightDistanceKm + 250)) {
-      return { status: "unavailable" as const };
-    }
+    if (!isPlausibleLocalRoadAccess(from, to, roadDistanceKm)) return { status: "unavailable" as const };
     return { status: "route_found" as const, distanceKm: Math.round(roadDistanceKm * 10) / 10, durationMinutes: Math.round(route.duration / 60) };
   } catch {
     return { status: "unavailable" as const };
