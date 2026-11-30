@@ -98,7 +98,7 @@ export function normalizeGateways(
   return Array.from(unique.values()).sort((a, b) => a.distanceKm - b.distanceKm);
 }
 
-type AirportRegistryEntry = { lat: number; lng: number; iataCode: string; name: string; countryCode?: string; airportType?: "large_airport" | "medium_airport" | "small_airport"; source?: "OurAirports" | "BuiltInAirportFallback" };
+export type AirportRegistryEntry = { lat: number; lng: number; iataCode: string; name: string; countryCode?: string; airportType?: "large_airport" | "medium_airport" | "small_airport"; source?: "OurAirports" | "BuiltInAirportFallback" };
 
 // Small infrastructure-only fallback for common Indian gateways. This is airport
 // metadata (coordinates and codes), never a timetable or assertion that flights operate.
