@@ -49,8 +49,9 @@ export function filterGatewaysToCountry(items: TransportGateway[], countryCode?:
 export function isFlightDepartureOnDate(departure: string | undefined, travelDate: string): boolean {
   return Boolean(departure && (departure.startsWith(`${travelDate} `) || departure.startsWith(`${travelDate}T`)));
 }
-type GatewaySearchResult = {
+export type GatewaySearchResult = {
   mode: "flight" | "train" | "bus";
+  displayCandidate: boolean;
   searchedDate: string;
   originGateway: TransportGateway;
   destinationGateway: TransportGateway;
@@ -185,6 +186,12 @@ async function withTimeout<T>(promise: Promise<T>, milliseconds: number): Promis
 }
 
 async function roadAccess(from: Point, to: Point) {
+  // This function is only for local first/last-mile access to an endpoint gateway.
+  // A transfer airport in another country must never be treated as a road-access point.
+  const straightDistanceKm = distanceKm(from, to);
+  if (!Number.isFinite(straightDistanceKm) || straightDistanceKm > 650) {
+    return { status: "unavailable" as const };
+  }
   try {
     const url = new URL(`https://router.project-osrm.org/route/v1/driving/${from.lng},${from.lat};${to.lng},${to.lat}`);
     url.searchParams.set("overview", "false");
@@ -196,7 +203,11 @@ async function roadAccess(from: Point, to: Point) {
     if (body.code !== "Ok" || !route || !Number.isFinite(route.distance) || !Number.isFinite(route.duration)) {
       return { status: "unavailable" as const };
     }
-    return { status: "route_found" as const, distanceKm: Math.round(route.distance / 100) / 10, durationMinutes: Math.round(route.duration / 60) };
+    const roadDistanceKm = route.distance / 1000;
+    if (roadDistanceKm > Math.max(straightDistanceKm * 3.5, straightDistanceKm + 250)) {
+      return { status: "unavailable" as const };
+    }
+    return { status: "route_found" as const, distanceKm: Math.round(roadDistanceKm * 10) / 10, durationMinutes: Math.round(route.duration / 60) };
   } catch {
     return { status: "unavailable" as const };
   }
@@ -268,8 +279,37 @@ export function selectGateways(items: TransportGateway[], mode: TransportGateway
  * Failed and empty provider attempts remain in server diagnostics, never in
  * traveller-facing itinerary candidates.
  */
-export function filterActionableGatewayResults<T extends { status: string; services: unknown[]; serviceOptions: unknown[] }>(results: T[]): T[] {
-  return results.filter(result => result.status === "offers_found" && result.services.length > 0);
+export function filterActionableGatewayResults<T extends { status: string; services: unknown[]; serviceOptions: unknown[]; displayCandidate?: boolean }>(results: T[]): T[] {
+  // Hub-to-hub legs are network evidence, not standalone traveller itineraries.
+  return results.filter(result => result.displayCandidate !== false && result.status === "offers_found" && result.services.length > 0);
+}
+
+export function groupGatewayCandidates(results: GatewaySearchResult[]): GatewaySearchResult[] {
+  const groups = new Map<string, GatewaySearchResult>();
+  const serviceKey = (service: Record<string, unknown>) => {
+    const segments = Array.isArray(service.segments) ? service.segments as Array<Record<string, unknown>> : [];
+    if (segments.length) return segments.map(segment => [
+      segment.from, segment.to, segment.departure, segment.arrival, segment.flightNumber,
+    ].join("|")).join("::") + "|" + String(service.amount ?? "") + "|" + String(service.currency ?? "");
+    return [service.trainNumber, service.trainName, service.route, service.departureTime, service.arrivalTime].map(value => String(value ?? "")).join("|");
+  };
+  for (const result of results) {
+    const key = `${result.mode}:${result.originGateway.id}:${result.destinationGateway.id}`;
+    const current = groups.get(key);
+    if (!current) {
+      groups.set(key, { ...result, services: [...result.services], serviceOptions: [...result.serviceOptions] });
+      continue;
+    }
+    const services = new Map(current.services.map(service => [serviceKey(service), service]));
+    for (const service of result.services) services.set(serviceKey(service), service);
+    const options = new Map(current.serviceOptions.map(option => [option.id, option]));
+    for (const option of result.serviceOptions) options.set(option.id, option);
+    current.services = Array.from(services.values());
+    current.serviceOptions = Array.from(options.values());
+    current.serviceCount = current.services.length;
+    current.searchedDate = current.searchedDate <= result.searchedDate ? current.searchedDate : result.searchedDate;
+  }
+  return Array.from(groups.values());
 }
 
 const ROUTE_TRANSFER_HUBS: Array<{ iataCode: string; name: string; lat: number; lng: number }> = [
@@ -322,7 +362,10 @@ export async function searchGatewayJourneys(input: {
   const results: GatewaySearchResult[] = [];
   const tasks: Promise<void>[] = [];
   const searchedPairKeys = new Set<string>();
+  const endpointOriginIds = new Set<string>();
+  const endpointDestinationIds = new Set<string>();
   const addPair = (mode: "flight" | "train" | "bus", from: TransportGateway, to: TransportGateway, searchDate = input.travelDate) => {
+    const displayCandidate = endpointOriginIds.has(from.id) && endpointDestinationIds.has(to.id);
     const pairKey = `${mode}:${from.id}:${to.id}:${searchDate}`;
     if (searchedPairKeys.has(pairKey)) return;
     searchedPairKeys.add(pairKey);
@@ -427,6 +470,8 @@ export async function searchGatewayJourneys(input: {
   const destinationCountry = /\bIndia\b/i.test(input.destinationLabel) ? "IN" : undefined;
   const originGateways = ensureCityAirportGateway(filterGatewaysToCountry(input.gateways.origin, originCountry), input.originLabel, input.origin);
   const destinationGateways = ensureCityAirportGateway(filterGatewaysToCountry(input.gateways.destination, destinationCountry), input.destinationLabel, input.destination);
+  for (const item of originGateways) endpointOriginIds.add(item.id);
+  for (const item of destinationGateways) endpointDestinationIds.add(item.id);
 
   const crossCountryRoute = isCrossCountryRoute(input.originLabel, input.destinationLabel);
 
@@ -509,7 +554,7 @@ export async function searchGatewayJourneys(input: {
       providerUnavailable: results.filter(item => item.status === "provider_unavailable").length,
       noServiceReturned: results.filter(item => item.status === "no_service_found").length,
     },
-    candidates: filterActionableGatewayResults(results),
+    candidates: groupGatewayCandidates(filterActionableGatewayResults(results)),
     legNetwork: {
       legCount: network.legs.length,
       connectionOptions: network.options,
