@@ -191,6 +191,23 @@ function primaryPlace(value: string) {
   return value.split(",")[0]?.trim().toLocaleLowerCase() ?? value.toLocaleLowerCase();
 }
 
+const knownCountryNames = new Set([
+  "india", "japan", "united states", "usa", "united kingdom", "uk", "canada", "australia",
+  "new zealand", "singapore", "malaysia", "thailand", "indonesia", "vietnam", "south korea",
+  "china", "taiwan", "hong kong", "nepal", "bhutan", "bangladesh", "pakistan", "sri lanka",
+  "uae", "united arab emirates", "qatar", "saudi arabia", "turkey", "Türkiye", "france",
+  "germany", "italy", "spain", "netherlands", "switzerland", "austria", "greece", "portugal",
+  "ireland", "sweden", "norway", "denmark", "finland", "iceland", "poland", "czechia",
+  "brazil", "mexico", "argentina", "south africa", "egypt", "morocco",
+]);
+
+function countryFromTripLabel(value: string) {
+  const parts = value.split(",").map(part => part.trim()).filter(Boolean);
+  if (parts.length >= 3) return parts[parts.length - 1].toLocaleLowerCase();
+  const last = parts[parts.length - 1]?.toLocaleLowerCase() ?? "";
+  return knownCountryNames.has(last) ? last : "";
+}
+
 function hasPlaceMention(text: string, place: string) {
   const normalized = text.toLocaleLowerCase().replace(/[^a-z0-9]+/g, " ");
   const candidates = [primaryPlace(place), ...place.split(",").slice(1).map(part => part.trim().toLocaleLowerCase())]
@@ -198,7 +215,7 @@ function hasPlaceMention(text: string, place: string) {
   return candidates.some(candidate => normalized.includes(candidate.replace(/[^a-z0-9]+/g, " ").trim()));
 }
 
-function filterTripResults(results: WebResearchResult[], origin: string, destination: string, sectionId: TripResearchSection["id"]) {
+function filterTripResults(results: WebResearchResult[], destination: string, sectionId: TripResearchSection["id"]) {
   const logisticsTerms = /airport|flight|transit|transfer|arrival|getting around|transport|travel|route|connection|visa|entry|rail|train|bus|road|weather|advisory|closure|service/i;
   return results.filter(result => {
     const sourceText = `${result.title} ${result.snippet} ${result.sourceDomain}`;
@@ -232,10 +249,8 @@ export async function researchTrip(input: TripResearchInput): Promise<TripResear
 
   const route = `${origin} to ${destination}`;
   const dateContext = travelDate ? `for travel ${travelDate}` : "for an upcoming trip";
-  const originParts = origin.split(",").map(part => part.trim()).filter(Boolean);
-  const destinationParts = destination.split(",").map(part => part.trim()).filter(Boolean);
-  const originCountry = originParts.length >= 3 ? originParts[originParts.length - 1].toLocaleLowerCase() : "";
-  const destinationCountry = destinationParts.length >= 2 ? destinationParts[destinationParts.length - 1].toLocaleLowerCase() : "";
+  const originCountry = countryFromTripLabel(origin);
+  const destinationCountry = countryFromTripLabel(destination);
   const international = Boolean(originCountry && destinationCountry && originCountry !== destinationCountry);
   const journeyTitle = international ? "Transit and arrival planning" : "Journey logistics";
   const searches = [
@@ -272,7 +287,7 @@ export async function researchTrip(input: TripResearchInput): Promise<TripResear
       id: item.id,
       title: item.title,
       summary: item.includeAnswer ? clipText(result.value.answer, 620) || null : null,
-      results: filterTripResults(normalizeTripResults(result.value), origin, destination, item.id),
+      results: filterTripResults(normalizeTripResults(result.value), destination, item.id),
     };
   });
   const totalResults = sections.reduce((count, section) => count + section.results.length, 0);
