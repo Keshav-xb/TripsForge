@@ -17,6 +17,7 @@ import { assessTripReadiness } from "@/lib/tripReadiness";
 import { createJourneyOptions } from "@/lib/journeyOptionBuilder";
 import { getRouteResearchCache, setRouteResearchCache } from "@/lib/routeResearchCache";
 import type { JourneyPriority } from "../../../server/lib/transport/journeyGraph";
+import { supportsLocalTransitProviders } from "../../../server/lib/transport/gatewayJourneys";
 
 const interests: Interest[] = ["Nature", "Food", "History", "Adventure", "Shopping", "Nightlife", "Photography", "Culture", "Beaches", "Architecture", "Family"];
 const budgetDefaults: Array<{ category: BudgetCategory; label: string; rule: BudgetQuantityRule }> = [
@@ -274,6 +275,9 @@ export default function JourneyStudio() {
         });
       // Query independent mode providers together. A failure in one mode must not hide the others.
       const safeModeSearch = async (mode: string, path: string, payload: Record<string, unknown>): Promise<any> => {
+        if (mode === "Buses" && !supportsLocalTransitProviders(draft.startLocation, draft.destination)) {
+          return { mode, status: "not_configured", headline: "Regional bus timetable not connected", detail: "The configured public timetable adapters currently cover India only. This is not evidence that local buses are unavailable in your destination country." };
+        }
         try {
           const response = await fetch(`/api/trpc/${path}?input=${encodeURIComponent(JSON.stringify({ json: payload }))}`);
           const raw = await response.text();
