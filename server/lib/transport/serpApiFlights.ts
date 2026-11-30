@@ -104,7 +104,7 @@ async function serpApiRequest(params: URLSearchParams, apiKey: string) {
   params.set("api_key", apiKey);
   const response = await fetch(`https://serpapi.com/search.json?${params.toString()}`, {
     headers: { accept: "application/json" },
-    signal: AbortSignal.timeout(25000),
+    signal: AbortSignal.timeout(7000),
   });
   const body = await response.json() as {
     error?: string;
