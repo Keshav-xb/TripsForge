@@ -7,7 +7,7 @@ import { searchSerpApiFlights } from "../../server/lib/transport/serpApiFlights.
 import { convertFlightPrice } from "../../server/lib/transport/currencyConversion.js";
 import { searchIndianTrains } from "../../server/lib/transport/railAvailability.js";
 import { searchPublicBuses } from "../../server/lib/publicBus.js";
-import { discoverGateways, distanceKm } from "../../server/lib/transport/gatewayDiscovery.js";
+import { discoverGateways } from "../../server/lib/transport/gatewayDiscovery.js";
 import { searchGatewayJourneys, isCrossCountryRoute, isPlausibleRoadDistance } from "../../server/lib/transport/gatewayJourneys.js";
 
 type Point = { lat: number; lng: number };
