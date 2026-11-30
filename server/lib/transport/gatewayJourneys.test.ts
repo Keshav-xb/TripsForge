@@ -1,9 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { ensureCityAirportGateway, filterActionableGatewayResults, filterGatewaysToCountry, isCrossCountryRoute, isFlightDepartureOnDate, nextFlightSearchDate, selectGateways, supportsLocalTransitProviders } from "./gatewayJourneys";
+import { ensureCityAirportGateway, filterActionableGatewayResults, filterGatewaysToCountry, isCrossCountryRoute, isFlightDepartureOnDate, isPlausibleLocalRoadAccess, nextFlightSearchDate, selectGateways, supportsLocalTransitProviders } from "./gatewayJourneys";
 import type { TransportGateway } from "./gatewayDiscovery";
 
 const gateway = (id: string, mode: TransportGateway["mode"], distanceKm: number): TransportGateway => ({
   id, mode, distanceKm, name: id, lat: 0, lng: 0, source: "OpenStreetMap",
+});
+
+describe("local road access validation", () => {
+  it("accepts plausible first/last-mile road access", () => {
+    expect(isPlausibleLocalRoadAccess({ lat: 28.6, lng: 77.2 }, { lat: 28.7, lng: 77.1 }, 25)).toBe(true);
+  });
+  it("rejects transfer airports hundreds of kilometres away as local access", () => {
+    expect(isPlausibleLocalRoadAccess({ lat: 32.7, lng: 74.8 }, { lat: 37.5, lng: 126.4 }, 6791)).toBe(false);
+  });
+  it("rejects geographically implausible road-provider detours", () => {
+    expect(isPlausibleLocalRoadAccess({ lat: 28.6, lng: 77.2 }, { lat: 28.7, lng: 77.1 }, 1200)).toBe(false);
+  });
 });
 
 describe("supportsLocalTransitProviders", () => {
@@ -116,6 +128,13 @@ describe("traveller-facing gateway results", () => {
       { status: "offers_found", services: [{ trainNumber: "123" }], serviceOptions: [], id: "service" },
     ];
     expect(filterActionableGatewayResults(results).map(result => result.id)).toEqual(["service"]);
+  });
+
+  it("keeps hub-to-hub flight legs out of standalone traveller options", () => {
+    expect(filterActionableGatewayResults([
+      { status: "offers_found", services: [{ id: "hub-leg" }], serviceOptions: [], displayCandidate: false, id: "transfer-leg" },
+      { status: "offers_found", services: [{ id: "end-to-end" }], serviceOptions: [], displayCandidate: true, id: "endpoint-pair" },
+    ]).map(result => result.id)).toEqual(["endpoint-pair"]);
   });
 
   it("does not expose an offers status without service evidence", () => {
