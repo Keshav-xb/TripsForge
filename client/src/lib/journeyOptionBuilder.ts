@@ -6,7 +6,7 @@ type Research = {
   travelDate?: string;
   retrievedAt?: string;
   road?: { status: string; durationMinutes?: number; provider: string } | null;
-  trainAvailability?: { status: string; provider: string; trains?: Array<{ trainNumber: string; trainName: string; departureTime?: string; arrivalTime?: string; durationMinutes?: number }> };
+  trainAvailability?: { status: string; provider: string; retrievedAt?: string; trains?: Array<{ trainNumber: string; trainName: string; departureTime?: string; arrivalTime?: string; durationMinutes?: number }> };
 };
 type SearchData = {
   status?: string;
@@ -19,6 +19,7 @@ type SearchData = {
 
 const FLIGHT_SNAPSHOT_TTL_MS = 5 * 60 * 1000;
 const ROAD_ESTIMATE_TTL_MS = 24 * 60 * 60 * 1000;
+const SCHEDULE_SNAPSHOT_TTL_MS = 24 * 60 * 60 * 1000;
 
 function isFreshSnapshot(value: string | undefined, now: number, ttlMs: number): boolean {
   if (!value || !/(?:Z|[+-]\d{2}:\d{2})$/i.test(value)) return false;
@@ -113,7 +114,8 @@ export function createJourneyOptions(input: {
     });
   }
 
-  if (research.trainAvailability?.status === "offers_found") {
+  if (research.trainAvailability?.status === "offers_found"
+    && isFreshSnapshot(research.trainAvailability.retrievedAt ?? research.retrievedAt, now, SCHEDULE_SNAPSHOT_TTL_MS)) {
     for (const train of research.trainAvailability.trains ?? []) {
       legs.push({
         id: `train-${train.trainNumber}`,
@@ -127,7 +129,8 @@ export function createJourneyOptions(input: {
     }
   }
 
-  if (buses?.status === "offers_found") {
+  if (buses?.status === "offers_found"
+    && isFreshSnapshot(buses.checkedAt ?? research.retrievedAt, now, SCHEDULE_SNAPSHOT_TTL_MS)) {
     (buses.offers ?? []).forEach((offer, index) => {
       // A provider's stop names are not proof that the requested city pair is
       // served. Keep the offer out unless both endpoints identify the query cities.
