@@ -592,6 +592,7 @@ export default function JourneyStudio() {
                     {gatewayResearchState === "unavailable" && <div role="alert" className="mt-5 rounded-xl border border-[#b44b3e]/20 bg-[#fff4f0] p-4"><p className="text-sm font-bold text-[#9d4338]">Indirect gateway research could not complete</p><p className="mt-1 text-xs leading-5 text-[#8d625b]">{gatewayResearchError || "The gateway provider request failed. Direct transport results above remain available."}</p></div>}
                     {gatewayResearchState === "complete" && gatewayJourneyResearch && (() => {
                       const candidates = Array.isArray(gatewayJourneyResearch.candidates) ? gatewayJourneyResearch.candidates : [];
+                      const networkOptions = Array.isArray(gatewayJourneyResearch.legNetwork?.connectionOptions) ? gatewayJourneyResearch.legNetwork.connectionOptions : [];
                       const checkedPairs = Number(gatewayJourneyResearch.searchedGatewayPairs ?? 0);
                       return <section className="mt-6 rounded-2xl border border-[#123a35]/10 bg-[#f7f9f5] p-4 sm:p-5">
                         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -634,6 +635,15 @@ export default function JourneyStudio() {
                         })}</div> : <div className="mt-4 rounded-xl border border-[#dce5dc] bg-white p-4">
                           <p className="text-sm font-bold text-[#123a35]">No indirect service could be verified for this search</p>
                           <p className="mt-1 text-xs leading-5 text-[#71857e]">We checked {checkedPairs} gateway combinations, but the providers did not return usable service details. These failed checks are not shown as transport options. Direct road and any verified train or flight results remain above.</p>
+                        </div>}
+                        {networkOptions.length > 0 && <div className="mt-5 rounded-xl border border-[#123a35]/10 bg-white p-4">
+                          <div className="flex flex-wrap items-start justify-between gap-2"><div><p className="text-[10px] font-black uppercase tracking-wider text-[#e6651b]">Verified leg network</p><h4 className="mt-1 text-sm font-extrabold text-[#123a35]">Connected flight legs</h4></div><span className="rounded-full bg-[#eef3ed] px-2.5 py-1 text-[10px] font-bold text-[#45645b]">{Number(gatewayJourneyResearch.legNetwork?.legCount ?? 0)} provider legs</span></div>
+                          <div className="mt-3 space-y-2">{networkOptions.slice(0,4).map((option:any,index:number)=><article key={option.id ?? index} className="rounded-lg bg-[#f7f9f5] p-3">
+                            <p className="text-xs font-bold text-[#123a35]">{option.legs?.map((leg:any)=>leg.fromLabel).at(0)} <span className="text-[#e6651b]">→</span> {option.legs?.at(-1)?.toLabel}</p>
+                            <p className="mt-1 text-[10px] text-[#71857e]">{option.legs?.map((leg:any)=>String(leg.fromNode).replace("airport:iata:","") + " → " + String(leg.toNode).replace("airport:iata:","")).join(" · ")}</p>
+                            <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-[#71857e]"><span>{option.transferCount} transfer{option.transferCount===1?"":"s"} · time checked</span><span>{option.durationMinutes!==undefined?Math.floor(option.durationMinutes/60)+"h "+option.durationMinutes%60+"m":"Duration unknown"}</span><span>{option.price!==undefined&&option.currency?new Intl.NumberFormat(undefined,{style:"currency",currency:option.currency,maximumFractionDigits:0}).format(option.price):"Fare not comparable"}</span></div>
+                            <p className="mt-2 text-[10px] leading-5 text-[#87958f]">Provider legs joined by exact airport code and schedule. Separate fares may mean separate tickets; verify booking and transfer conditions.</p>
+                          </article>)}</div>
                         </div>}
                       </section>;
                     })()}
