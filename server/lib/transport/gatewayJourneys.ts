@@ -444,6 +444,11 @@ export function filterTransferHubsToCountry<T extends { countryCode?: string }>(
   return countryCode ? hubs.filter(hub => hub.countryCode === countryCode) : hubs;
 }
 
+/** Restrict transfer hubs only when both endpoints resolve to the same country. */
+export function areSameKnownCountries(originCountryCode?: string, destinationCountryCode?: string): boolean {
+  return Boolean(originCountryCode && destinationCountryCode && originCountryCode === destinationCountryCode);
+}
+
 function routeTransferGateway(hub: typeof ROUTE_TRANSFER_HUBS[number], origin: Point, destination: Point): TransportGateway {
   return {
     id: `route-hub-${hub.iataCode}`, name: hub.name, mode: "flight", iataCode: hub.iataCode,
@@ -641,9 +646,11 @@ export async function searchGatewayJourneys(input: {
     : [];
   // For a domestic route, do not send searches through a neighboring country.
   // The endpoint airport country codes come from the scheduled-airport registry.
-  const sameKnownCountry = Boolean(flightOrigin?.countryCode
-    && flightDestination?.countryCode
-    && flightOrigin.countryCode === flightDestination.countryCode);
+  // Country identity can come from the user's resolved endpoint labels even
+  // when the airport registry omits country metadata. Prefer those resolved
+  // endpoint codes, which already fall back to the nearest discovered gateway.
+  const sameKnownCountry = areSameKnownCountries(originCountry, destinationCountry);
+  const transferHubCountryCode = sameKnownCountry ? originCountry : undefined;
   const hubCandidates = sameKnownCountry
     ? discoveredHubCandidates.filter(item => item.countryCode === flightOrigin!.countryCode)
     : discoveredHubCandidates;
@@ -651,7 +658,7 @@ export async function searchGatewayJourneys(input: {
   const fallbackHubs = routeDistanceKm >= 1500
     ? filterTransferHubsToCountry(
         ROUTE_TRANSFER_HUBS.map(hub => routeTransferGateway(hub, input.origin, input.destination)),
-        sameKnownCountry ? flightOrigin?.countryCode : undefined,
+        transferHubCountryCode,
       )
     : [];
   const allHubCandidates = [...fallbackHubs, ...hubCandidates];
