@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filterActionableGatewayResults, filterGatewaysToCountry, isCrossCountryRoute, isFlightDepartureOnDate, nextFlightSearchDate, selectGateways, supportsLocalTransitProviders } from "./gatewayJourneys";
+import { ensureCityAirportGateway, filterActionableGatewayResults, filterGatewaysToCountry, isCrossCountryRoute, isFlightDepartureOnDate, nextFlightSearchDate, selectGateways, supportsLocalTransitProviders } from "./gatewayJourneys";
 import type { TransportGateway } from "./gatewayDiscovery";
 
 const gateway = (id: string, mode: TransportGateway["mode"], distanceKm: number): TransportGateway => ({
@@ -21,6 +21,12 @@ describe("supportsLocalTransitProviders", () => {
 });
 
 describe("gateway journey candidate selection", () => {
+  it("resolves a coded airport fallback when map discovery misses the airport", () => {
+    const origin = ensureCityAirportGateway([], "Jammu, Jammu and Kashmir, India", { lat: 32.7, lng: 74.8 });
+    const destination = ensureCityAirportGateway([], "Tokyo, Japan", { lat: 35.6, lng: 139.7 });
+    expect(origin.find(item => item.iataCode)?.iataCode).toBe("IXJ");
+    expect(destination.find(item => item.iataCode)?.iataCode).toBe("HND");
+  });
   it("advances an overnight flight connection search across month and year boundaries", () => {
     expect(nextFlightSearchDate("2026-11-30")).toBe("2026-12-01");
     expect(nextFlightSearchDate("2026-12-31")).toBe("2027-01-01");
