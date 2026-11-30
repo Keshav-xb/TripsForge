@@ -466,7 +466,8 @@ export default function JourneyStudio() {
     // Include the selected flight chain, then add the provider-backed onward
     // service as a separate segment. The station/stop transfer remains explicitly
     // unverified because the timetable adapter does not return that connection.
-    addNetworkOptionToJourney(option);
+    // Onward rail/bus replaces the destination airport-to-final-destination road leg.
+    addNetworkOptionToJourney(option, false);
     const serviceLabel = mode === "train"
       ? `Train ${String(service.trainNumber ?? "").trim()} · ${String(service.trainName ?? "Rail service")}`
       : `Public bus ${String(service.route ?? "").trim()} · ${String(service.headsign ?? "Scheduled service")}`;
@@ -491,7 +492,7 @@ export default function JourneyStudio() {
     document.getElementById("transport-plan")?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
-  const addNetworkOptionToJourney = (option: any) => {
+  const addNetworkOptionToJourney = (option: any, includeDestinationAccess = true) => {
     if (!Array.isArray(option?.legs) || option.legs.length === 0) return;
     const endpointAccess = gatewayJourneyResearch?.endpointAccess;
     const originCode = String(option.legs[0]?.fromNode ?? "").split(":").at(-1);
@@ -511,7 +512,7 @@ export default function JourneyStudio() {
     const newLegs: TransportLeg[] = [
       ...(originAccess ? [accessLeg(draft.startLocation, String(originAccess.gateway?.name ?? "Origin airport"), startDate)] : []),
       ...flightLegs,
-      ...(destinationAccess ? [accessLeg(String(destinationAccess.gateway?.name ?? "Destination airport"), draft.destination, endDate)] : []),
+      ...(includeDestinationAccess && destinationAccess ? [accessLeg(String(destinationAccess.gateway?.name ?? "Destination airport"), draft.destination, endDate)] : []),
     ];
     setTransportLegs(current => {
       const empty = current.findIndex(leg => leg.enabled && leg.mode === "unverified" && !leg.origin.trim() && !leg.destination.trim());
