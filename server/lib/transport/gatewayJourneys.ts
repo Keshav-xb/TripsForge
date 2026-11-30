@@ -185,11 +185,15 @@ async function withTimeout<T>(promise: Promise<T>, milliseconds: number): Promis
   }
 }
 
-export function isPlausibleLocalRoadAccess(from: Point, to: Point, roadDistanceKm: number): boolean {
+export function isPlausibleRoadDistance(from: Point, to: Point, roadDistanceKm: number): boolean {
   const straightDistanceKm = distanceKm(from, to);
-  return Number.isFinite(straightDistanceKm) && straightDistanceKm <= 650
-    && Number.isFinite(roadDistanceKm) && roadDistanceKm >= straightDistanceKm
+  return Number.isFinite(straightDistanceKm) && Number.isFinite(roadDistanceKm)
+    && roadDistanceKm >= straightDistanceKm * 0.85
     && roadDistanceKm <= Math.max(straightDistanceKm * 3.5, straightDistanceKm + 250);
+}
+
+export function isPlausibleLocalRoadAccess(from: Point, to: Point, roadDistanceKm: number): boolean {
+  return distanceKm(from, to) <= 650 && isPlausibleRoadDistance(from, to, roadDistanceKm);
 }
 
 async function roadAccess(from: Point, to: Point) {
