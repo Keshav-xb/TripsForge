@@ -31,6 +31,26 @@ describe("createJourneyOptions", () => {
     );
   });
 
+  it("does not collapse a multi-segment flight itinerary into a direct option", () => {
+    const now = Date.now();
+    const result = createJourneyOptions({
+      research: { ...research, road: null, trainAvailability: { status: "no_service_found", provider: "RailCore", trains: [] } },
+      flights: {
+        status: "offers_found",
+        provider: "SerpApi",
+        checkedAt: new Date(now).toISOString(),
+        offers: [
+          { id: "direct", amount: "5000", currency: "INR", totalDurationMinutes: 90, segments: [{ from: "Jammu (IXJ)", to: "Delhi (DEL)" }] },
+          { id: "connecting", amount: "4200", currency: "INR", totalDurationMinutes: 250, segments: [{ from: "Jammu (IXJ)", to: "Delhi (DEL)" }, { from: "Delhi (DEL)", to: "Manali (KUU)" }] },
+        ],
+      },
+      now,
+    });
+    const flights = result.options.filter(option => option.legs[0].mode === "flight");
+    expect(flights.map(option => option.legs[0].id)).toEqual(["direct"]);
+    expect(flights.every(option => option.connectionStatus === "direct")).toBe(true);
+  });
+
   it("does not invent bus results when a provider has none", () => {
     const result = createJourneyOptions({
       research: { ...research, trainAvailability: { status: "no_service_found", provider: "RailCore", trains: [] } },

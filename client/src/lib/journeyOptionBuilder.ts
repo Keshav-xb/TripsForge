@@ -129,6 +129,10 @@ export function createJourneyOptions(input: {
 
   if (flights?.status === "offers_found" && isFreshSnapshot(flights.checkedAt, now, FLIGHT_SNAPSHOT_TTL_MS)) {
     (flights.offers ?? []).forEach((offer, index) => {
+      // This builder represents only endpoint-to-endpoint direct options.
+      // Multi-segment flight itineraries are handled by the normalized gateway
+      // graph, which preserves each airport, timestamp and connection.
+      if (Array.isArray(offer.segments) && offer.segments.length > 1) return;
       const rawAmount = offer.amount;
       const amountText = typeof rawAmount === "string" ? rawAmount.trim() : rawAmount;
       const amount = rawAmount !== null && rawAmount !== undefined && amountText !== ""
