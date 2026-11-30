@@ -312,7 +312,7 @@ export function greatCircleMidpoint(a: Point, b: Point): Point {
   return { lat: degrees(latitude), lng: ((degrees(longitude) + 540) % 360) - 180 };
 }
 
-/** At most four provider searches: nearest coded endpoint to/from up to two route-midpoint candidates. */
+/** At most two transfer-leg searches: nearest coded endpoints through one selected route hub. */
 export function buildFlightHubPairs(
   originGateways: TransportGateway[],
   destinationGateways: TransportGateway[],
@@ -337,7 +337,7 @@ export function buildFlightHubPairs(
       const aDetour = distanceKm(origin, a) + distanceKm(a, destination);
       const bDetour = distanceKm(origin, b) + distanceKm(b, destination);
       return aDetour - bDetour || a.distanceKm - b.distanceKm;
-    }).slice(0, 1);
+    }) .slice(0, 1);
   const pairs: Array<{ from: TransportGateway; to: TransportGateway }> = [];
   const seen = new Set<string>();
   const add = (from: TransportGateway, to: TransportGateway) => {
@@ -705,7 +705,7 @@ export export async function searchGatewayJourneys(input: {
       scope: "Provider-backed flight legs from endpoint and route-midpoint airport searches. Midpoint airports are candidates, not proof of service; connections require exact airport identifiers and schedule validation.",
     },
     limitations: [
-      "Up to four endpoint gateways are considered per mode. Flight research adds up to two scheduled airport candidates near the great-circle route midpoint and queries at most four extra hub pairs.",
+      "Up to four endpoint gateways are considered per mode. Flight research uses one selected transfer hub, with at most two provider-backed transfer-leg searches in addition to one endpoint-pair search.",
       "Mapped infrastructure is not proof of a scheduled service; only provider-returned services are listed.",
       "Road access estimates do not verify departure-time compatibility, terminal transfers, traffic, check-in cutoffs or road conditions.",
       "A candidate is not a guaranteed end-to-end connection. Exact schedule and transfer validation is a required next step.",
