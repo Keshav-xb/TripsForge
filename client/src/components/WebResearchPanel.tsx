@@ -107,7 +107,7 @@ export default function WebResearchPanel({ origin, destination, travelDate }: { 
             const selected = activeSection?.id === section.id;
             return <button key={section.id} type="button" role="tab" aria-selected={selected} onClick={() => { setActiveSectionId(section.id); setShowAllSources(false); }} className={`flex min-w-0 flex-col items-center justify-center gap-1.5 rounded-lg px-1.5 py-2.5 text-center transition-colors ${selected ? "bg-white text-[#123a35] shadow-sm" : "text-[#6e8179] hover:bg-white/60"}`}>
               <Icon className="h-4 w-4" />
-              <span className="text-[10px] font-semibold leading-3">{sectionLabels[section.id]}</span>
+              <span className="text-[10px] font-semibold leading-3">{section.id === "stops" ? section.title : sectionLabels[section.id]}</span>
               <span className={`text-[10px] tabular-nums ${selected ? "text-[#bd632e]" : "text-[#82918a]"}`}>{section.results.length} sources</span>
             </button>;
           })}
