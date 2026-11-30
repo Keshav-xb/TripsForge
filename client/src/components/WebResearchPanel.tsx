@@ -30,7 +30,7 @@ function safeSourceUrl(value: string) {
 }
 
 const sectionIcons = { destination: MapPin, stops: Route, updates: Newspaper };
-const sectionLabels = { destination: "Destination", stops: "Along the route", updates: "Travel updates" };
+const sectionLabels = { destination: "Destination", stops: "Journey logistics", updates: "Travel updates" };
 
 export default function WebResearchPanel({ origin, destination, travelDate }: { origin: string; destination: string; travelDate: string }) {
   const [response, setResponse] = useState<ResearchResponse | null>(null);
@@ -82,7 +82,7 @@ export default function WebResearchPanel({ origin, destination, travelDate }: { 
         <div className="min-w-0 flex-1">
           <p className="text-[10px] font-bold uppercase tracking-[.16em] text-[#bd632e]">TripsForge trip intelligence</p>
           <h3 id="web-research-heading" className="mt-1 font-display text-xl leading-tight text-[#123a35]">Know the place before you go.</h3>
-          <p className="mt-1.5 text-xs leading-5 text-[#71827b]">Places to explore, useful stops, and travel updates for this route.</p>
+          <p className="mt-1.5 text-xs leading-5 text-[#71827b]">Destination highlights, journey logistics, and travel updates that help you continue this trip.</p>
           <p className="mt-2 break-words text-[11px] font-semibold leading-4 text-[#315b50]">{origin || "Starting point"} <span aria-hidden="true">→</span> {destination || "Destination"}{travelDate ? ` · ${travelDate}` : ""}</p>
         </div>
       </div>
@@ -107,7 +107,7 @@ export default function WebResearchPanel({ origin, destination, travelDate }: { 
             const selected = activeSection?.id === section.id;
             return <button key={section.id} type="button" role="tab" aria-selected={selected} onClick={() => { setActiveSectionId(section.id); setShowAllSources(false); }} className={`flex min-w-0 flex-col items-center justify-center gap-1.5 rounded-lg px-1.5 py-2.5 text-center transition-colors ${selected ? "bg-white text-[#123a35] shadow-sm" : "text-[#6e8179] hover:bg-white/60"}`}>
               <Icon className="h-4 w-4" />
-              <span className="text-[10px] font-semibold leading-3">{sectionLabels[section.id]}</span>
+              <span className="text-[10px] font-semibold leading-3">{section.id === "stops" ? section.title : sectionLabels[section.id]}</span>
               <span className={`text-[10px] tabular-nums ${selected ? "text-[#bd632e]" : "text-[#82918a]"}`}>{section.results.length} sources</span>
             </button>;
           })}
@@ -122,7 +122,7 @@ export default function WebResearchPanel({ origin, destination, travelDate }: { 
               <p className="mb-1 text-[9px] font-bold uppercase tracking-[.14em] text-[#bd632e]">Quick take</p>
               <p className="break-words text-xs leading-[1.35rem] text-[#45645b]" style={{ display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden", maxHeight: "4.1rem" }}>{activeSection.summary}</p>
             </div>}
-            {activeSection.results.length === 0 && <p className="text-xs leading-5 text-[#82918a]">No sources found for this topic in this search.</p>}
+            {activeSection.results.length === 0 && <p className="text-xs leading-5 text-[#82918a]">No destination-relevant sources matched this topic. We filtered out results that did not appear useful for your selected destination.</p>}
             <div className="space-y-2">
               {visibleSources.map((source, index) => {
                 const href = safeSourceUrl(source.url);

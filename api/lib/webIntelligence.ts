@@ -187,6 +187,46 @@ function normalizeTripResults(payload: { results?: TavilyResult[] }): WebResearc
   });
 }
 
+function primaryPlace(value: string) {
+  return value.split(",")[0]?.trim().toLocaleLowerCase() ?? value.toLocaleLowerCase();
+}
+
+const knownCountryNames = new Set([
+  "india", "japan", "united states", "usa", "united kingdom", "uk", "canada", "australia",
+  "new zealand", "singapore", "malaysia", "thailand", "indonesia", "vietnam", "south korea",
+  "china", "taiwan", "hong kong", "nepal", "bhutan", "bangladesh", "pakistan", "sri lanka",
+  "uae", "united arab emirates", "qatar", "saudi arabia", "turkey", "Türkiye", "france",
+  "germany", "italy", "spain", "netherlands", "switzerland", "austria", "greece", "portugal",
+  "ireland", "sweden", "norway", "denmark", "finland", "iceland", "poland", "czechia",
+  "brazil", "mexico", "argentina", "south africa", "egypt", "morocco",
+]);
+
+function countryFromTripLabel(value: string) {
+  const parts = value.split(",").map(part => part.trim()).filter(Boolean);
+  if (parts.length >= 3) return parts[parts.length - 1].toLocaleLowerCase();
+  const last = parts[parts.length - 1]?.toLocaleLowerCase() ?? "";
+  return knownCountryNames.has(last) ? last : "";
+}
+
+function hasPlaceMention(text: string, place: string) {
+  const normalized = text.toLocaleLowerCase().replace(/[^a-z0-9]+/g, " ");
+  const candidates = [primaryPlace(place), ...place.split(",").slice(1).map(part => part.trim().toLocaleLowerCase())]
+    .filter(part => part.length >= 3);
+  return candidates.some(candidate => normalized.includes(candidate.replace(/[^a-z0-9]+/g, " ").trim()));
+}
+
+function filterTripResults(results: WebResearchResult[], destination: string, sectionId: TripResearchSection["id"]) {
+  const logisticsTerms = /airport|flight|transit|transfer|arrival|getting around|transport|travel|route|connection|visa|entry|rail|train|bus|road|weather|advisory|closure|service/i;
+  return results.filter(result => {
+    const sourceText = `${result.title} ${result.snippet} ${result.sourceDomain}`;
+    // Destination relevance is mandatory. This rejects origin-city attraction pages
+    // (e.g. Jammu sightseeing) from a Jammu-to-Tokyo trip.
+    if (!hasPlaceMention(sourceText, destination)) return false;
+    if (sectionId === "destination") return true;
+    return logisticsTerms.test(sourceText);
+  });
+}
+
 /**
  * Trip-first research: one compact destination search, one route-stop search,
  * and one recent-news search. Never return full extracted page text to the UI.
@@ -209,25 +249,31 @@ export async function researchTrip(input: TripResearchInput): Promise<TripResear
 
   const route = `${origin} to ${destination}`;
   const dateContext = travelDate ? `for travel ${travelDate}` : "for an upcoming trip";
+  const originCountry = countryFromTripLabel(origin);
+  const destinationCountry = countryFromTripLabel(destination);
+  const international = Boolean(originCountry && destinationCountry && originCountry !== destinationCountry);
+  const journeyTitle = international ? "Transit and arrival planning" : "Journey logistics";
   const searches = [
     {
       id: "destination" as const,
-      title: `Places to visit in ${destination}`,
-      query: `Best places to visit, attractions, local experiences and visitor highlights in ${destination}, India ${dateContext}. Prioritize destination tourism sources and practical traveller information.`,
+      title: `Destination guide: ${destination}`,
+      query: `Traveller guide for ${destination} ${dateContext}: destination attractions, neighbourhoods, local experiences, practical visitor tips and local transport. Focus on ${destination}; do not return sightseeing for the origin city ${origin}. Prioritize destination tourism and official visitor sources.`,
       topic: "general" as const,
       includeAnswer: true,
     },
     {
       id: "stops" as const,
-      title: `Worthwhile stops: ${route}`,
-      query: `Interesting towns, scenic stops, attractions and useful stopover places along the road journey from ${origin} to ${destination}, India ${dateContext}. Distinguish places actually along the route from detours.`,
+      title: journeyTitle,
+      query: international
+        ? `Practical journey logistics for a traveller going from ${origin} to ${destination} ${dateContext}: likely airport arrival options, connecting/transfer guidance, transit visa considerations from official sources, airport-to-destination transport and onward local travel. Focus on ${destination} and travel between these places. Do not recommend attractions or sightseeing in ${origin}; do not invent a route, flight connection or schedule.`
+        : `Practical route and journey planning between ${origin} and ${destination} ${dateContext}: transport interchange areas, relevant towns or stops only when actually on the route, arrival logistics, and onward local transport. Focus on ${destination} and the journey itself. Do not return origin-city sightseeing or assume a road route without evidence.`,
       topic: "general" as const,
       includeAnswer: false,
     },
     {
       id: "updates" as const,
-      title: `Recent travel news and route conditions`,
-      query: `Recent road conditions, closures, weather-related travel advisories, roadwork and travel news relevant to ${route}, India ${dateContext}. Prefer official authorities and reputable news sources. Do not report old advisories as current.`,
+      title: `Travel alerts and updates: ${destination}`,
+      query: `Recent travel advisories, destination weather affecting travellers, airport or public transport disruptions, entry-rule updates and relevant travel news for ${destination} ${dateContext}. Include ${origin} only when the item directly affects this journey to ${destination}. Prefer official authorities and reputable news. Do not report old advisories as current.`,
       topic: "news" as const,
       includeAnswer: false,
     },
@@ -240,8 +286,8 @@ export async function researchTrip(input: TripResearchInput): Promise<TripResear
     return {
       id: item.id,
       title: item.title,
-      summary: item.includeAnswer ? clipText(result.value.answer, 620) || null : null,
-      results: normalizeTripResults(result.value),
+      summary: item.includeAnswer && hasPlaceMention(String(result.value.answer ?? ""), destination) ? clipText(result.value.answer, 620) || null : null,
+      results: filterTripResults(normalizeTripResults(result.value), destination, item.id),
     };
   });
   const totalResults = sections.reduce((count, section) => count + section.results.length, 0);

@@ -51,8 +51,8 @@ describe("trip-first web intelligence", () => {
     process.env.TAVILY_API_KEY = "test-key";
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(new Response(JSON.stringify({ answer: "Manali has mountain viewpoints and local attractions.", results: [{ title: "Manali attractions", url: "https://tourism.example/manali", content: "Visit the local attractions and viewpoints.", raw_content: "This must not be requested or surfaced.", published_date: "2026-11-20" }] }), { status: 200 }))
-      .mockResolvedValueOnce(new Response(JSON.stringify({ results: [{ title: "Stops en route", url: "https://route.example/stops", content: "Potential stops on the route." }] }), { status: 200 }))
-      .mockResolvedValueOnce(new Response(JSON.stringify({ results: [{ title: "Road update", url: "https://news.example/road", content: "Recent road advisory.", published_date: "2026-11-28" }] }), { status: 200 }));
+      .mockResolvedValueOnce(new Response(JSON.stringify({ results: [{ title: "Stops en route", url: "https://route.example/stops", content: "Manali journey logistics and useful transfer points from Jammu." }] }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ results: [{ title: "Road update", url: "https://news.example/road", content: "Recent Manali road advisory for travellers.", published_date: "2026-11-28" }] }), { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
     const result = await researchTrip({ origin: "Jammu", destination: "Manali", travelDate: "December 2026" });
     expect(result.status).toBe("results_found");
@@ -67,10 +67,41 @@ describe("trip-first web intelligence", () => {
     expect(bodies[1].query).toContain("Jammu");
     expect(bodies[1].query).toContain("Manali");
     expect(bodies[0].query).toContain("Manali");
-    expect(bodies[1].query).toContain("along the road journey");
+    expect(bodies[1].query).toContain("Practical route and journey planning between Jammu and Manali");
     expect(bodies[2]).toMatchObject({ topic: "news", time_range: "month", include_raw_content: false });
     expect(result.sections[0].results[0].pageContent).toBeNull();
     expect(result.sections[0].results[0].snippet.length).toBeLessThanOrEqual(320);
+  });
+  it("keeps web sources destination-focused on an international trip", async () => {
+    process.env.TAVILY_API_KEY = "test-key";
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ answer: "Tokyo arrival tips.", results: [{ title: "Tokyo visitor guide", url: "https://tokyo.example/guide", content: "Tokyo neighbourhoods and local transport." }] }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ results: [
+        { title: "Top places to visit in Jammu", url: "https://jammu.example/places", content: "Jammu attractions and sightseeing." },
+        { title: "Tokyo airport transfer guide", url: "https://tokyo.example/airport", content: "Getting from Tokyo airport to the city." },
+      ] }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ results: [
+        { title: "Jammu tourism update", url: "https://jammu.example/news", content: "Local sightseeing updates." },
+        { title: "Tokyo transit notice", url: "https://tokyo.example/transit", content: "Public transport disruption affecting travellers in Tokyo." },
+      ] }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const result = await researchTrip({
+      origin: "Jammu, India",
+      destination: "Tokyo, Japan",
+      travelDate: "December 4, 2026",
+    });
+    expect(result.status).toBe("results_found");
+    if (result.status !== "results_found") return;
+    expect(result.sections[1].title).toBe("Transit and arrival planning");
+    expect(result.sections[1].results.map(item => item.title)).toEqual(["Tokyo airport transfer guide"]);
+    expect(result.sections[2].results.map(item => item.title)).toEqual(["Tokyo transit notice"]);
+    const bodies = fetchMock.mock.calls.map(call => JSON.parse(String(call[1]?.body)));
+    expect(bodies[1].query).toContain("Jammu");
+    expect(bodies[1].query).toContain("Tokyo");
+    expect(bodies[1].query).toContain("Do not recommend attractions or sightseeing in Jammu");
+    expect(bodies[1].query).toContain("airport arrival options");
+    expect(bodies[1].query).not.toContain("road journey");
+    expect(bodies[0].query).not.toContain("India for travel");
   });
   it("requires a selected route", async () => {
     await expect(researchTrip({ origin: "J", destination: "" })).rejects.toThrow("WEB_RESEARCH_ROUTE_REQUIRED");
