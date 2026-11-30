@@ -401,6 +401,33 @@ export default function JourneyStudio() {
     });
     document.getElementById("transport-plan")?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
+
+  const addNetworkOptionToJourney = (option: any) => {
+    if (!Array.isArray(option?.legs) || option.legs.length === 0) return;
+    const endpointAccess = gatewayJourneyResearch?.endpointAccess;
+    const originAccess = endpointAccess?.origin?.road?.status === "route_found" ? endpointAccess.origin : null;
+    const destinationAccess = endpointAccess?.destination?.road?.status === "route_found" ? endpointAccess.destination : null;
+    const accessLeg = (from: string, to: string, date: string) => ({
+      ...createEmptyTransportLeg(from, to), mode: "car" as const, travelDate: date, unitCost: 0,
+    });
+    const flightLegs = option.legs.map((leg: any) => {
+      const mode: TransportMode = ["flight", "train", "bus", "car", "ferry"].includes(String(leg.mode)) ? leg.mode : "other";
+      const date = typeof leg.departureAt === "string" && /^\d{4}-\d{2}-\d{2}/.test(leg.departureAt) ? leg.departureAt.slice(0, 10) : draft.startDate;
+      return { ...createEmptyTransportLeg(String(leg.fromLabel ?? "Departure gateway"), String(leg.toLabel ?? "Arrival gateway")), mode, travelDate: date, unitCost: 0 };
+    });
+    const startDate = flightLegs[0]?.travelDate ?? draft.startDate;
+    const endDate = flightLegs[flightLegs.length - 1]?.travelDate ?? startDate;
+    const newLegs: TransportLeg[] = [
+      ...(originAccess ? [accessLeg(draft.startLocation, String(originAccess.gateway?.name ?? "Origin airport"), startDate)] : []),
+      ...flightLegs,
+      ...(destinationAccess ? [accessLeg(String(destinationAccess.gateway?.name ?? "Destination airport"), draft.destination, endDate)] : []),
+    ];
+    setTransportLegs(current => {
+      const empty = current.findIndex(leg => leg.enabled && leg.mode === "unverified" && !leg.origin.trim() && !leg.destination.trim());
+      return empty >= 0 ? [...current.slice(0, empty), ...newLegs, ...current.slice(empty + 1)] : [...current, ...newLegs];
+    });
+    document.getElementById("transport-plan")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
   const [infants, setInfants] = useState(0);
   const [rooms, setRooms] = useState(1);
   const [budgetItems, setBudgetItems] = useState<BudgetCostItem[]>(() => budgetDefaults.map(item => ({
