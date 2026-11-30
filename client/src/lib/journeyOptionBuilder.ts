@@ -27,6 +27,22 @@ function isFreshSnapshot(value: string | undefined, now: number, ttlMs: number):
 }
 
 const node = (value: string) => `city:${value.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
+const countryFromLabel = (value: string) => value.split(",").map(part => part.trim()).filter(Boolean).at(-1)?.toLowerCase() ?? "";
+const ISLAND_COUNTRIES_WITHOUT_ROAD_CONTINUITY = new Set([
+  "japan", "united kingdom", "uk", "great britain", "ireland", "australia", "new zealand",
+  "sri lanka", "indonesia", "philippines", "singapore", "iceland", "malta", "cyprus",
+  "taiwan", "madagascar", "cuba", "jamaica", "haiti", "dominican republic", "fiji",
+]);
+export function isRoadEstimateGeographicallyCompatible(origin: string, destination: string): boolean {
+  const originCountry = countryFromLabel(origin);
+  const destinationCountry = countryFromLabel(destination);
+  if (!originCountry || !destinationCountry || originCountry === destinationCountry) return true;
+  // OSRM's global road graph can return a long route through disconnected
+  // networks or an implicit sea crossing. Without a separately verified ferry
+  // leg, don't present such a route as a drivable end-to-end journey.
+  return !ISLAND_COUNTRIES_WITHOUT_ROAD_CONTINUITY.has(originCountry)
+    && !ISLAND_COUNTRIES_WITHOUT_ROAD_CONTINUITY.has(destinationCountry);
+}
 function stopMatchesCity(stop: unknown, city: string): boolean {
   if (typeof stop !== "string" || !stop.trim() || !city.trim()) return false;
   const normalize = (value: string) => value.normalize("NFKD").toLowerCase()
@@ -86,7 +102,7 @@ export function createJourneyOptions(input: {
   const destinationNode = node(research.destination);
   const legs: JourneyCandidateLeg[] = [];
 
-  if (research.road?.status === "route_found" && Number.isFinite(research.road.durationMinutes)
+  if (research.road?.status === "route_found" && isRoadEstimateGeographicallyCompatible(research.origin, research.destination) && Number.isFinite(research.road.durationMinutes)
     && isFreshSnapshot(research.retrievedAt, now, ROAD_ESTIMATE_TTL_MS)) {
     legs.push({
       id: "road-osrm-estimate",

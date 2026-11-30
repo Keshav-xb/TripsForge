@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createJourneyOptions } from "./journeyOptionBuilder";
+import { createJourneyOptions, isRoadEstimateGeographicallyCompatible } from "./journeyOptionBuilder";
 
 const research = {
   origin: "Jammu",
@@ -15,6 +15,19 @@ const research = {
 };
 
 describe("createJourneyOptions", () => {
+  it("does not present an OSRM route as a direct car journey across a sea gap", () => {
+    expect(isRoadEstimateGeographicallyCompatible("Jammu, Jammu and Kashmir, India", "Tokyo, Japan")).toBe(false);
+    const result = createJourneyOptions({
+      research: {
+        ...research,
+        origin: "Jammu, Jammu and Kashmir, India",
+        destination: "Tokyo, Japan",
+        road: { status: "route_found", durationMinutes: 5790, provider: "OSRM" },
+        trainAvailability: { status: "no_service_found", provider: "RailCore", trains: [] },
+      },
+    });
+    expect(result.options.some(option => option.legs.some(leg => leg.mode === "car"))).toBe(false);
+  });
   it("compares only provider-backed flights, trains and road estimates", () => {
     const result = createJourneyOptions({
       research,
