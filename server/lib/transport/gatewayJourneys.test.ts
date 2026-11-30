@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ensureCityAirportGateway, filterActionableGatewayResults, filterGatewaysToCountry, filterTransferHubsToCountry, isCrossCountryRoute, isFlightDepartureOnDate, isPlausibleLocalRoadAccess, groupGatewayCandidates, nextFlightSearchDate, selectGateways, supportsLocalTransitProviders } from "./gatewayJourneys";
+import { ensureCityAirportGateway, filterActionableGatewayResults, filterGatewaysToCountry, filterTransferHubsToCountry, areSameKnownCountries, isCrossCountryRoute, isFlightDepartureOnDate, isPlausibleLocalRoadAccess, groupGatewayCandidates, nextFlightSearchDate, selectGateways, supportsLocalTransitProviders } from "./gatewayJourneys";
 import type { TransportGateway } from "./gatewayDiscovery";
 
 const gateway = (id: string, mode: TransportGateway["mode"], distanceKm: number): TransportGateway => ({
@@ -337,5 +337,18 @@ describe("static transfer hub country filtering", () => {
       { ...gateway("dubai", "flight", 2), countryCode: "AE" },
     ];
     expect(filterTransferHubsToCountry(hubs).map(item => item.id)).toEqual(["delhi", "dubai"]);
+  });
+});
+
+
+describe("resolved endpoint country transfer restriction", () => {
+  it("restricts hubs when endpoint country codes are resolved from labels", () => {
+    expect(areSameKnownCountries("IN", "IN")).toBe(true);
+  });
+
+  it("does not restrict international or unknown-country routes", () => {
+    expect(areSameKnownCountries("IN", "AE")).toBe(false);
+    expect(areSameKnownCountries("IN", undefined)).toBe(false);
+    expect(areSameKnownCountries(undefined, undefined)).toBe(false);
   });
 });
