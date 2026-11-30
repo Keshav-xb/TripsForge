@@ -574,12 +574,12 @@ export async function searchGatewayJourneys(input: {
   for (const item of destinationGateways) endpointDestinationIds.add(item.id);
 
   const crossCountryRoute = isCrossCountryRoute(input.originLabel, input.destinationLabel);
-  const originAirportsForAccess = selectGateways(originGateways, "flight").slice(0, 3);
-  const destinationAirportsForAccess = selectGateways(destinationGateways, "flight").slice(0, 3);
+  const originAirportsForAccess = selectGateways(originGateways, "flight").slice(0, 3).sort((a, b) => a.distanceKm - b.distanceKm);
+  const destinationAirportsForAccess = selectGateways(destinationGateways, "flight").slice(0, 3).sort((a, b) => a.distanceKm - b.distanceKm);
   const originAirportAccessPromise = Promise.all(originAirportsForAccess.map(async gateway => ({ gateway, road: await cachedRoadAccess(input.origin, gateway) })));
   const destinationAirportAccessPromise = Promise.all(destinationAirportsForAccess.map(async gateway => ({ gateway, road: await cachedRoadAccess(gateway, input.destination) })));
-  const nearestOriginAirportForAccess = selectGateways(originGateways, "flight")[0];
-  const nearestDestinationAirportForAccess = selectGateways(destinationGateways, "flight")[0];
+  const nearestOriginAirportForAccess = originAirportsForAccess[0];
+  const nearestDestinationAirportForAccess = destinationAirportsForAccess[0];
   const originTransitPromise = nearestOriginAirportForAccess
     ? searchGatewayAreaAccess({
         cityLabel: input.originLabel, gatewayName: nearestOriginAirportForAccess.name,
