@@ -158,6 +158,24 @@ describe("createJourneyOptions", () => {
     expect(result.options.filter(option => option.legs[0].mode === "bus")).toHaveLength(1);
   });
 
+  it("rejects stop names that share only one word with a multi-word city", () => {
+    const result = createJourneyOptions({
+      research: {
+        ...research,
+        origin: "New York",
+        destination: "Boston",
+        trainAvailability: { status: "no_service_found", provider: "RailCore", trains: [] },
+        road: null,
+      },
+      buses: {
+        status: "offers_found",
+        provider: "GTFS",
+        offers: [{ feedId: "partial-city", route: "R3", fromStop: "York Bus Terminal", toStop: "Boston South Station" }],
+      },
+    });
+    expect(result.options.filter(option => option.legs[0].mode === "bus")).toHaveLength(0);
+  });
+
   it("matches Delhi stops for the New Delhi city alias", () => {
     const result = createJourneyOptions({
       research: {

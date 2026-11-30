@@ -39,9 +39,20 @@ function stopMatchesCity(stop: unknown, city: string): boolean {
   const stopName = normalize(stop);
   const cityName = normalize(cityLabel);
   if (!cityName) return false;
-  if ((" " + stopName + " ").includes(" " + cityName + " ")) return true;
-  const cityTokens = cityName.split(" ").filter(token => token.length >= 4);
-  return cityTokens.some(token => (" " + stopName + " ").includes(" " + token + " "));
+  const aliases: Record<string, string[]> = {
+    "delhi": ["new delhi"],
+    "new delhi": ["delhi"],
+    "mumbai": ["bombay"],
+    "bombay": ["mumbai"],
+    "kolkata": ["calcutta"],
+    "calcutta": ["kolkata"],
+    "chennai": ["madras"],
+    "madras": ["chennai"],
+    "bengaluru": ["bangalore"],
+    "bangalore": ["bengaluru"],
+  };
+  const candidates = [cityName, ...(aliases[cityName] ?? [])];
+  return candidates.some(candidate => (" " + stopName + " ").includes(" " + candidate + " "));
 }
 // RailCore timetable clock values are local to Indian rail services (IST, UTC+05:30).
 // Only strict clock values and a validated date are converted; unknown formats stay unknown.
