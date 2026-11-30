@@ -382,7 +382,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
             diagnostics: { invalid: 0, impossibleConnection: 0, unsupportedConnection: 0 },
             hubDiscovery: { candidateCount: 0, searchedPairs: 0, candidates: [] },
           },
-          limitations: ["Indirect gateway research exceeded its 15-second response budget. Direct results remain available; no service availability conclusion can be made."],
+          limitations: ["Gateway research exceeded its response budget before a complete result could be assembled. This response contains no confirmed itinerary and must not be interpreted as proof that transport service is unavailable. A completed in-flight result may be reused on a subsequent request."],
           gatewayRadiusKm: radiusKm,
         }));
       }
