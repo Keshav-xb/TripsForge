@@ -158,6 +158,14 @@ export function isLegFresh(
     if (validUntil === undefined || validUntil <= now) return false;
   }
 
+  // A current fare snapshot is not actionable after the flight has departed.
+  // Keep untimed live offers available for display, but never rank a past
+  // departure as a current travel option.
+  if (leg.evidence === "live_offer" && leg.departureAt !== undefined) {
+    const departure = parseOffsetTimestamp(leg.departureAt);
+    if (departure === undefined || departure <= now) return false;
+  }
+
   // A published timetable is actionable only before its scheduled departure.
   // A missing departure timestamp cannot be promoted to a current service.
   if (leg.evidence === "published_schedule") {

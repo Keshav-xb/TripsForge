@@ -110,4 +110,34 @@ describe("buildJourneyOptions", () => {
     expect(result.options).toHaveLength(0);
     expect(result.discarded.invalid).toBe(1);
   });
+
+  it("orders high fares by exact price even when normalized scores are clamped", () => {
+    const result = buildJourneyOptions({
+      legs: [
+        { ...legs[2], id: "very-expensive", price: 800000 },
+        { ...legs[2], id: "less-expensive", price: 125000 },
+      ],
+      originNode: "A", destinationNode: "C", priority: "cheapest",
+    });
+    expect(result.options.map(option => option.legs[0].id)).toEqual(["less-expensive", "very-expensive"]);
+  });
+
+  it("orders very long journeys by exact duration when normalized scores are clamped", () => {
+    const result = buildJourneyOptions({
+      legs: [
+        {
+          ...legs[2], id: "longer", price: 5000,
+          departureAt: "2026-12-01T08:00:00+05:30",
+          arrivalAt: "2026-12-08T08:00:00+05:30",
+        },
+        {
+          ...legs[2], id: "shorter", price: 5000,
+          departureAt: "2026-12-01T08:00:00+05:30",
+          arrivalAt: "2026-12-06T08:00:00+05:30",
+        },
+      ],
+      originNode: "A", destinationNode: "C", priority: "fastest",
+    });
+    expect(result.options.map(option => option.legs[0].id)).toEqual(["shorter", "longer"]);
+  });
 });

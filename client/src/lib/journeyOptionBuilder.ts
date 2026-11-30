@@ -27,6 +27,33 @@ function isFreshSnapshot(value: string | undefined, now: number, ttlMs: number):
 }
 
 const node = (value: string) => `city:${value.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
+function stopMatchesCity(stop: unknown, city: string): boolean {
+  if (typeof stop !== "string" || !stop.trim() || !city.trim()) return false;
+  const normalize = (value: string) => value.normalize("NFKD").toLowerCase()
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+  // Location pickers often provide "City, State, Country". Match the city,
+  // not the entire administrative address, against the GTFS stop name.
+  const cityLabel = city.split(",")[0].trim();
+  const stopName = normalize(stop);
+  const cityName = normalize(cityLabel);
+  if (!cityName) return false;
+  const aliases: Record<string, string[]> = {
+    "delhi": ["new delhi"],
+    "new delhi": ["delhi"],
+    "mumbai": ["bombay"],
+    "bombay": ["mumbai"],
+    "kolkata": ["calcutta"],
+    "calcutta": ["kolkata"],
+    "chennai": ["madras"],
+    "madras": ["chennai"],
+    "bengaluru": ["bangalore"],
+    "bangalore": ["bengaluru"],
+  };
+  const candidates = [cityName, ...(aliases[cityName] ?? [])];
+  return candidates.some(candidate => (" " + stopName + " ").includes(" " + candidate + " "));
+}
 // RailCore timetable clock values are local to Indian rail services (IST, UTC+05:30).
 // Only strict clock values and a validated date are converted; unknown formats stay unknown.
 function railTimeToTimestamp(value: string | undefined, travelDate: string | undefined): string | undefined {
@@ -86,6 +113,10 @@ export function createJourneyOptions(input: {
 
   if (buses?.status === "offers_found") {
     (buses.offers ?? []).forEach((offer, index) => {
+      // A provider's stop names are not proof that the requested city pair is
+      // served. Keep the offer out unless both endpoints identify the query cities.
+      if (!stopMatchesCity(offer.fromStop, research.origin)
+        || !stopMatchesCity(offer.toStop, research.destination)) return;
       legs.push({
         id: `bus-${String(offer.feedId ?? "feed")}-${String(offer.route ?? "route")}-${String(offer.departureTime ?? index)}`,
         fromNode: originNode, toNode: destinationNode, mode: "bus",
@@ -98,7 +129,11 @@ export function createJourneyOptions(input: {
 
   if (flights?.status === "offers_found" && isFreshSnapshot(flights.checkedAt, now, FLIGHT_SNAPSHOT_TTL_MS)) {
     (flights.offers ?? []).forEach((offer, index) => {
-      const amount = Number(offer.amount);
+      const rawAmount = offer.amount;
+      const amountText = typeof rawAmount === "string" ? rawAmount.trim() : rawAmount;
+      const amount = rawAmount !== null && rawAmount !== undefined && amountText !== ""
+        ? Number(amountText)
+        : Number.NaN;
       const duration = Number(offer.totalDurationMinutes);
       legs.push({
         id: String(offer.id ?? `flight-${index}`),

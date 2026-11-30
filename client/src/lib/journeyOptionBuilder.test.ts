@@ -70,6 +70,30 @@ describe("createJourneyOptions", () => {
     expect(train?.departureAt).toBeUndefined();
     expect(train?.arrivalAt).toBeUndefined();
   });
+  it("does not turn missing or blank flight fares into zero", () => {
+    const now = Date.now();
+    const result = createJourneyOptions({
+      research,
+      flights: {
+        status: "offers_found",
+        provider: "SerpApi",
+        checkedAt: new Date(now).toISOString(),
+        offers: [
+          { id: "missing-fare", amount: null, currency: "INR" },
+          { id: "blank-fare", amount: "", currency: "INR" },
+          { id: "known-fare", amount: "4500", currency: "INR" },
+        ],
+      },
+      now,
+      priority: "cheapest",
+    });
+    const flightOptions = result.options.filter(option => option.legs[0].mode === "flight");
+    expect(flightOptions).toHaveLength(3);
+    expect(flightOptions[0].legs[0].id).toBe("known-fare");
+    expect(flightOptions.find(option => option.legs[0].id === "missing-fare")?.price).toBeUndefined();
+    expect(flightOptions.find(option => option.legs[0].id === "blank-fare")?.price).toBeUndefined();
+  });
+
   it("excludes flight snapshots older than the five-minute application TTL", () => {
     const now = Date.now();
     const result = createJourneyOptions({
@@ -92,6 +116,87 @@ describe("createJourneyOptions", () => {
       now,
     });
     expect(result.options.some(option => option.legs[0].mode === "car")).toBe(false);
+  });
+
+  it("rejects bus stops that do not match the requested city endpoints", () => {
+    const result = createJourneyOptions({
+      research: { ...research, trainAvailability: { status: "no_service_found", provider: "RailCore", trains: [] }, road: null },
+      buses: {
+        status: "offers_found",
+        provider: "GTFS",
+        offers: [
+          { feedId: "wrong-route", route: "R9", fromStop: "Srinagar", toStop: "Delhi" },
+          { feedId: "right-route", route: "R1", fromStop: "Jammu Tawi", toStop: "Delhi ISBT" },
+        ],
+      },
+    });
+    const busOptions = result.options.filter(option => option.legs[0].mode === "bus");
+    expect(busOptions).toHaveLength(1);
+    expect(busOptions[0].legs[0].id).toContain("right-route");
+  });
+
+  it("matches bus stops when the requested city includes state and country", () => {
+    const result = createJourneyOptions({
+      research: {
+        ...research,
+        origin: "Jammu, Jammu and Kashmir, India",
+        destination: "Delhi, India",
+        trainAvailability: { status: "no_service_found", provider: "RailCore", trains: [] },
+        road: null,
+      },
+      buses: {
+        status: "offers_found",
+        provider: "GTFS",
+        offers: [{
+          feedId: "qualified-city",
+          route: "R1",
+          fromStop: "Jammu Tawi Railway Station",
+          toStop: "Delhi ISBT",
+        }],
+      },
+    });
+    expect(result.options.filter(option => option.legs[0].mode === "bus")).toHaveLength(1);
+  });
+
+  it("rejects stop names that share only one word with a multi-word city", () => {
+    const result = createJourneyOptions({
+      research: {
+        ...research,
+        origin: "New York",
+        destination: "Boston",
+        trainAvailability: { status: "no_service_found", provider: "RailCore", trains: [] },
+        road: null,
+      },
+      buses: {
+        status: "offers_found",
+        provider: "GTFS",
+        offers: [{ feedId: "partial-city", route: "R3", fromStop: "York Bus Terminal", toStop: "Boston South Station" }],
+      },
+    });
+    expect(result.options.filter(option => option.legs[0].mode === "bus")).toHaveLength(0);
+  });
+
+  it("matches Delhi stops for the New Delhi city alias", () => {
+    const result = createJourneyOptions({
+      research: {
+        ...research,
+        origin: "New Delhi, India",
+        destination: "Agra, Uttar Pradesh, India",
+        trainAvailability: { status: "no_service_found", provider: "RailCore", trains: [] },
+        road: null,
+      },
+      buses: {
+        status: "offers_found",
+        provider: "GTFS",
+        offers: [{
+          feedId: "delhi-alias",
+          route: "R2",
+          fromStop: "Delhi ISBT Kashmere Gate",
+          toStop: "Agra ISBT",
+        }],
+      },
+    });
+    expect(result.options.filter(option => option.legs[0].mode === "bus")).toHaveLength(1);
   });
 
   it("keeps same-route bus offers from different GTFS feeds distinct", () => {
