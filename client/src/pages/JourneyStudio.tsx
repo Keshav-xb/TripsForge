@@ -237,6 +237,13 @@ export default function JourneyStudio() {
         })
         .then(data => {
           if (activeRunId !== researchRunId.current) return;
+          if (data.researchStatus === "deadline_exceeded") {
+            setGatewayJourneyResearch(data);
+            setGatewayDiscovery(null);
+            setGatewayResearchState("complete");
+            setGatewayResearchError("");
+            return;
+          }
           const discovery = {
             radiusKm: Number.isFinite(data.gatewayRadiusKm) ? data.gatewayRadiusKm : 300,
             origin: Array.isArray(data.gateways?.origin) ? data.gateways.origin : [],
@@ -252,7 +259,10 @@ export default function JourneyStudio() {
         })
         .catch(error => {
           if (activeRunId !== researchRunId.current) return;
-          setGatewayResearchError(error instanceof Error ? error.message : "Gateway research could not be completed.");
+          const timedOut = error instanceof Error && (error.name === "TimeoutError" || /timeout/i.test(error.message));
+          setGatewayResearchError(timedOut
+            ? "Indirect gateway research reached its 18-second limit. Direct and road results remain available; retry for connecting services."
+            : error instanceof Error ? error.message : "Gateway research could not be completed.");
           setGatewayResearchState("unavailable");
         });
       // Query independent mode providers together. A failure in one mode must not hide the others.
@@ -641,6 +651,7 @@ export default function JourneyStudio() {
                         const parsed = new Date(value);
                         return Number.isFinite(parsed.getTime()) ? parsed.toLocaleString(undefined,{weekday:"short",month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"}) : value;
                       };
+                      if (gatewayJourneyResearch.researchStatus === "deadline_exceeded") return <section className="mt-6 rounded-2xl border border-[#e6651b]/20 bg-[#fffaf5] p-5"><p className="text-[10px] font-black uppercase tracking-[.14em] text-[#e6651b]">Route research paused</p><h3 className="mt-1 text-lg font-extrabold text-[#123a35]">Connecting route search reached its time limit</h3><p className="mt-2 text-sm leading-6 text-[#71857e]">The map or timetable providers did not return a complete gateway picture within 15 seconds. No service is marked unavailable because of this timeout. Your direct results remain available; retry gateway research to continue.</p><button type="button" onClick={()=>void runRouteResearch()} className="mt-4 inline-flex min-h-10 items-center rounded-xl bg-[#123a35] px-4 py-2 text-xs font-bold text-white">Retry route research <ArrowRight className="ml-2 h-3.5 w-3.5"/></button></section>;
                       return <section className="mt-6 rounded-2xl border border-[#123a35]/10 bg-[#f7f9f5] p-4 sm:p-5">
                         <div className="flex flex-wrap items-start justify-between gap-3">
                           <div><p className="text-[10px] font-black uppercase tracking-[.15em] text-[#e6651b]">Indirect transport</p><h3 className="mt-1 text-lg font-black text-[#123a35]">Services found beyond the direct route</h3><p className="mt-1 max-w-xl text-xs leading-5 text-[#71857e]">Only provider-returned services appear here. Failed gateway checks are kept out of your travel options.</p></div>
