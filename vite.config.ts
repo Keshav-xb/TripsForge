@@ -3,9 +3,9 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import path from "node:path";
 import { defineConfig } from "vite";
-import { vitePluginHostedRuntime } from "vite-plugin-manus-runtime";
+import { vitePluginManusRuntime as vitePluginHostedRuntime } from "vite-plugin-manus-runtime";
 
-const plugins = [react(), tailwindcss(), jsxLocPlugin(), vitePluginManusRuntime()];
+const plugins = [react(), tailwindcss(), jsxLocPlugin(), vitePluginHostedRuntime()];
 
 export default defineConfig({
   plugins,
