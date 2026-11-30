@@ -243,8 +243,8 @@ describe("route-midpoint flight hub discovery", () => {
     const { greatCircleMidpoint, buildFlightHubPairs } = await import("./gatewayJourneys");
     const midpoint = greatCircleMidpoint({ lat: 0, lng: 170 }, { lat: 0, lng: -170 });
     expect(Math.abs(Math.abs(midpoint.lng) - 180)).toBeLessThan(0.001);
-    const origin = { ...gateway("origin", "flight", 4), iataCode: "AAA" };
-    const destination = { ...gateway("destination", "flight", 5), iataCode: "BBB" };
+    const origin = { ...gateway("origin", "flight", 4), iataCode: "AAA", lat: 0, lng: 170 };
+    const destination = { ...gateway("destination", "flight", 5), iataCode: "BBB", lat: 0, lng: -170 };
     const hubs = [
       { ...gateway("hub1", "flight", 10), iataCode: "HUB" },
       { ...gateway("hub2", "flight", 20), iataCode: "HUX" },
