@@ -352,7 +352,14 @@ export function buildFlightHubPairs(
 
 export function selectGateways(items: TransportGateway[], mode: TransportGateway["mode"]) {
   return items.filter(item => item.mode === mode)
-    .sort((a, b) => a.distanceKm - b.distanceKm)
+    .sort((a, b) => {
+      const airportBias = (item: TransportGateway) => mode === "flight"
+        ? item.airportType === "large_airport" ? -100
+          : item.airportType === "medium_airport" ? -35 : 0
+        : 0;
+      return a.distanceKm + airportBias(a) - b.distanceKm - airportBias(b)
+        || a.distanceKm - b.distanceKm;
+    })
     .slice(0, 4);
 }
 
