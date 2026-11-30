@@ -574,6 +574,10 @@ export async function searchGatewayJourneys(input: {
   for (const item of destinationGateways) endpointDestinationIds.add(item.id);
 
   const crossCountryRoute = isCrossCountryRoute(input.originLabel, input.destinationLabel);
+  const originAirportsForAccess = selectGateways(originGateways, "flight").slice(0, 3);
+  const destinationAirportsForAccess = selectGateways(destinationGateways, "flight").slice(0, 3);
+  const originAirportAccessPromise = Promise.all(originAirportsForAccess.map(async gateway => ({ gateway, road: await cachedRoadAccess(input.origin, gateway) })));
+  const destinationAirportAccessPromise = Promise.all(destinationAirportsForAccess.map(async gateway => ({ gateway, road: await cachedRoadAccess(gateway, input.destination) })));
   const nearestOriginAirportForAccess = selectGateways(originGateways, "flight")[0];
   const nearestDestinationAirportForAccess = selectGateways(destinationGateways, "flight")[0];
   const originTransitPromise = nearestOriginAirportForAccess
@@ -637,12 +641,8 @@ export async function searchGatewayJourneys(input: {
   }
 
   await Promise.all(tasks);
-  const [originTransit, destinationTransit] = await Promise.all([originTransitPromise, destinationTransitPromise]);
-  const originAirports = selectGateways(originGateways, "flight").slice(0, 3);
-  const destinationAirports = selectGateways(destinationGateways, "flight").slice(0, 3);
-  const [originAirportAccess, destinationAirportAccess] = await Promise.all([
-    Promise.all(originAirports.map(async gateway => ({ gateway, road: await cachedRoadAccess(input.origin, gateway) }))),
-    Promise.all(destinationAirports.map(async gateway => ({ gateway, road: await cachedRoadAccess(gateway, input.destination) }))),
+  const [originTransit, destinationTransit, originAirportAccess, destinationAirportAccess] = await Promise.all([
+    originTransitPromise, destinationTransitPromise, originAirportAccessPromise, destinationAirportAccessPromise,
   ]);
   const nearestOriginAirport = originAirportAccess[0];
   const nearestDestinationAirport = destinationAirportAccess[0];
