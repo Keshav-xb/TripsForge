@@ -688,11 +688,11 @@ export default function JourneyStudio() {
                           const accessComplete = access.origin?.status === "route_found" && access.destination?.status === "route_found";
                           const modeLabel = candidate.mode === "flight" ? "Flight" : candidate.mode === "train" ? "Train" : "Public bus";
                           const serviceTitle = (service:any) => candidate.mode === "flight"
-                            ? String(service.carrier || service.segments?.map((segment:any)=>segment.flightNumber).filter(Boolean).join(" · ") || "Flight service")
+                            ? String(service.segments?.map((segment:any)=>[segment.carrier,segment.flightNumber].filter(Boolean).join(" ")).filter(Boolean).join(" · ") || "Flight service")
                             : candidate.mode === "train" ? `Train ${service.trainNumber ?? ""} · ${service.trainName ?? "Service"}`
                             : `Route ${service.route ?? ""} · ${service.headsign ?? "Bus service"}`;
                           const serviceTime = (service:any) => candidate.mode === "flight"
-                            ? (service.segments ?? []).map((segment:any)=>`${segment.departure ?? "Departure n/a"} → ${segment.arrival ?? "Arrival n/a"}`).join(" · ")
+                            ? (service.segments ?? []).map((segment:any)=>`${segment.from ?? "Airport"} ${segment.departure ?? "Departure n/a"} → ${segment.to ?? "Airport"} ${segment.arrival ?? "Arrival n/a"}`).join(" · ")
                             : `${service.departureTime ?? "Departure n/a"} → ${service.arrivalTime ?? "Arrival n/a"}`;
                           return <article key={candidate.originGateway?.id + "-" + candidate.destinationGateway?.id + "-" + candidate.mode + "-" + index} className="overflow-hidden rounded-2xl border border-[#123a35]/10 bg-white">
                             <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#123a35]/8 px-4 py-3">
@@ -710,8 +710,8 @@ export default function JourneyStudio() {
                               </div>;
                             })}</div>
                             <div className="border-t border-[#123a35]/8 px-4 py-3">
-                              {accessComplete ? <p className="text-[10px] leading-5 text-[#71857e]">Road access estimate: {access.origin.distanceKm} km from your origin and {access.destination.distanceKm} km to your destination. Ground travel times are estimates, not live traffic.</p> : <p className="text-[10px] leading-5 text-[#9a6a35]">Ground access to one or both hubs could not be verified. This is a service lead, not a complete end-to-end itinerary.</p>}
-                              {accessComplete && options.length > 0 && <div className="mt-3 space-y-2">{options.slice(0,2).map((option:any,optionIndex:number)=><div key={option.id ?? optionIndex} className="rounded-lg border border-[#123a35]/10 p-3"><p className="text-xs font-bold text-[#123a35]">Connection assessment</p><p className="mt-1 text-[10px] leading-5 text-[#71857e]">Provider legs found. Transfer timing and terminal compatibility still require confirmation.</p><button type="button" onClick={()=>addGatewayOptionToJourney(candidate,option)} className="mt-2 inline-flex min-h-9 items-center rounded-lg bg-[#123a35] px-3 py-2 text-[10px] font-bold text-white">Add candidate to segments <ArrowRight className="ml-2 h-3 w-3"/></button></div>)}</div>}
+                              {accessComplete ? <p className="text-[10px] leading-5 text-[#71857e]">Verified local road access: {access.origin.distanceKm} km from your departure point and {access.destination.distanceKm} km to your destination. Times are estimates; road fares are not provided.</p> : <p className="text-[10px] leading-5 text-[#9a6a35]">Local road access is not confirmed. This provider result is shown as a service lead, not a complete door-to-door itinerary.</p>}
+                              {accessComplete && options.length > 0 && <button type="button" onClick={()=>addGatewayOptionToJourney(candidate,options[0])} className="mt-3 inline-flex min-h-10 items-center rounded-xl bg-[#123a35] px-4 py-2 text-xs font-bold text-white">Add flight and local access <ArrowRight className="ml-2 h-3.5 w-3.5"/></button>}
                             </div>
                           </article>;
                         })}</div> : <div className="mt-4 rounded-xl border border-[#dce5dc] bg-white p-4">
