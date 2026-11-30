@@ -540,20 +540,24 @@ export async function searchGatewayJourneys(input: {
   }
 
   await Promise.all(tasks);
-  const nearestOriginAirport = selectGateways(originGateways, "flight")[0];
-  const nearestDestinationAirport = selectGateways(destinationGateways, "flight")[0];
-  const [originAirportRoad, destinationAirportRoad] = await Promise.all([
-    nearestOriginAirport ? cachedRoadAccess(input.origin, nearestOriginAirport) : Promise.resolve({ status: "unavailable" as const }),
-    nearestDestinationAirport ? cachedRoadAccess(nearestDestinationAirport, input.destination) : Promise.resolve({ status: "unavailable" as const }),
+  const originAirports = selectGateways(originGateways, "flight").slice(0, 3);
+  const destinationAirports = selectGateways(destinationGateways, "flight").slice(0, 3);
+  const [originAirportAccess, destinationAirportAccess] = await Promise.all([
+    Promise.all(originAirports.map(async gateway => ({ gateway, road: await cachedRoadAccess(input.origin, gateway) }))),
+    Promise.all(destinationAirports.map(async gateway => ({ gateway, road: await cachedRoadAccess(gateway, input.destination) }))),
   ]);
+  const nearestOriginAirport = originAirportAccess[0];
+  const nearestDestinationAirport = destinationAirportAccess[0];
   const endpointAccess = {
     origin: nearestOriginAirport ? {
-      gateway: { id: nearestOriginAirport.id, name: nearestOriginAirport.name, iataCode: nearestOriginAirport.iataCode, distanceKm: nearestOriginAirport.distanceKm },
-      road: originAirportRoad,
+      gateway: { id: nearestOriginAirport.gateway.id, name: nearestOriginAirport.gateway.name, iataCode: nearestOriginAirport.gateway.iataCode, distanceKm: nearestOriginAirport.gateway.distanceKm },
+      road: nearestOriginAirport.road,
+      airports: originAirportAccess.map(item => ({ gateway: { id: item.gateway.id, name: item.gateway.name, iataCode: item.gateway.iataCode, distanceKm: item.gateway.distanceKm }, road: item.road })),
     } : null,
     destination: nearestDestinationAirport ? {
-      gateway: { id: nearestDestinationAirport.id, name: nearestDestinationAirport.name, iataCode: nearestDestinationAirport.iataCode, distanceKm: nearestDestinationAirport.distanceKm },
-      road: destinationAirportRoad,
+      gateway: { id: nearestDestinationAirport.gateway.id, name: nearestDestinationAirport.gateway.name, iataCode: nearestDestinationAirport.gateway.iataCode, distanceKm: nearestDestinationAirport.gateway.distanceKm },
+      road: nearestDestinationAirport.road,
+      airports: destinationAirportAccess.map(item => ({ gateway: { id: item.gateway.id, name: item.gateway.name, iataCode: item.gateway.iataCode, distanceKm: item.gateway.distanceKm }, road: item.road })),
     } : null,
   };
   results.sort((a, b) => {
