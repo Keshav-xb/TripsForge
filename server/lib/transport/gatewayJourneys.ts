@@ -304,8 +304,8 @@ export async function searchGatewayJourneys(input: {
   const results: GatewaySearchResult[] = [];
   const tasks: Promise<void>[] = [];
   const searchedPairKeys = new Set<string>();
-  const addPair = (mode: "flight" | "train" | "bus", from: TransportGateway, to: TransportGateway) => {
-    const pairKey = `${mode}:${from.id}:${to.id}`;
+  const addPair = (mode: "flight" | "train" | "bus", from: TransportGateway, to: TransportGateway, searchDate = input.travelDate) => {
+    const pairKey = `${mode}:${from.id}:${to.id}:${searchDate}`;
     if (searchedPairKeys.has(pairKey)) return;
     searchedPairKeys.add(pairKey);
     tasks.push((async () => {
