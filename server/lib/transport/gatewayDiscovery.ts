@@ -314,10 +314,10 @@ export async function discoverGateways(input: {
 export async function resolveAirportCoordinates(iataCode: string): Promise<{ lat: number; lng: number } | undefined> {
   const code = iataCode.trim().toUpperCase();
   if (!/^[A-Z]{3}$/.test(code)) return undefined;
-  try {
-    const airport = (await getAirportRegistry()).find(item => item.iataCode === code);
-    return airport ? { lat: airport.lat, lng: airport.lng } : undefined;
-  } catch {
-    return undefined;
-  }
+  // Keep the infrastructure-only fallback coordinates available if the live
+  // registry is unavailable or omits a built-in regional airport.
+  const registry = await getAirportRegistry().catch(() => []);
+  const airport = registry.find(item => item.iataCode === code)
+    ?? BUILT_IN_AIRPORTS.find(item => item.iataCode === code);
+  return airport ? { lat: airport.lat, lng: airport.lng } : undefined;
 }
