@@ -421,16 +421,17 @@ export default function JourneyStudio() {
     const optionId = String(option?.id ?? "");
     const finalLeg = Array.isArray(option?.legs) ? option.legs[option.legs.length - 1] : undefined;
     if (!optionId || !finalLeg?.toLabel) return;
-    const arrivalDate = typeof option.arrivalAt === "string" && /^\d{4}-\d{2}-\d{2}/.test(option.arrivalAt)
-      ? option.arrivalAt.slice(0, 10) : "";
-    // Never substitute the trip's departure date for an unknown flight arrival date.
-    // Rail and bus services are date-sensitive, so a guessed date can show a false itinerary.
-    if (!arrivalDate || Number.isNaN(Date.parse(`${arrivalDate}T12:00:00Z`))) {
+    const arrivalAt = typeof option.arrivalAt === "string" ? option.arrivalAt
+      : typeof finalLeg.arrivalAt === "string" ? finalLeg.arrivalAt : "";
+    const arrivalAirportCode = String(finalLeg.toNode ?? "").split(":").at(-1)?.toUpperCase() ?? "";
+    // The date must be calculated in the arrival airport's timezone on the server.
+    // UTC date slicing can be wrong around midnight and across the international date line.
+    if (!arrivalAt || !/^[A-Z]{3}$/.test(arrivalAirportCode)) {
       setOnwardAccessByOption(current => ({
         ...current,
         [optionId]: {
           coverage: "arrival_date_pending",
-          note: "This flight option has no reliable arrival date. Onward timetable research is withheld until its actual local arrival date is available.",
+          note: "This flight has no reliable arrival timestamp or airport code. Onward timetable research is withheld rather than using the trip departure date.",
         },
       }));
       return;
@@ -441,7 +442,8 @@ export default function JourneyStudio() {
       const input = {
         originLabel: String(finalLeg.toLabel),
         destinationLabel: draft.destination,
-        travelDate: arrivalDate,
+        arrivalAt,
+        arrivalAirportCode,
         countryCode: /\bIndia\b/i.test(draft.destination) ? "IN" : undefined,
       };
       const response = await fetch(`/api/trpc/route.gatewayAccess?input=${encodeURIComponent(JSON.stringify({ json: input }))}`, { signal: AbortSignal.timeout(8_000) });
@@ -765,7 +767,7 @@ export default function JourneyStudio() {
                                 </div>
                               </div>
                               {onwardAccess && <details className="border-t border-[#123a35]/8 px-4 py-3">
-                                <summary className="cursor-pointer text-xs font-extrabold text-[#123a35]">Onward transport · arrival date {typeof option.arrivalAt==="string"?option.arrivalAt.slice(0,10):draft.startDate}</summary>
+                                <summary className="cursor-pointer text-xs font-extrabold text-[#123a35]">Onward transport · local arrival date {onwardAccess.serviceDate??"pending verification"}</summary>
                                 {onwardAccess.coverage==="arrival_date_pending" && <p className="mt-2 text-xs leading-5 text-[#9a6a35]">{onwardAccess.note}</p>}
                                 {onwardAccess.coverage==="not_supported" && <p className="mt-2 text-xs leading-5 text-[#71857e]">{onwardAccess.note}</p>}
                                 {onwardAccess.coverage==="lookup_unavailable" && <p className="mt-2 text-xs leading-5 text-[#9a6a35]">{onwardAccess.note}</p>}

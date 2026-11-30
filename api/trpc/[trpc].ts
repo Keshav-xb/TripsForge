@@ -9,6 +9,7 @@ import { searchIndianTrains } from "../../server/lib/transport/railAvailability.
 import { searchPublicBuses } from "../../server/lib/publicBus.js";
 import { discoverGateways } from "../../server/lib/transport/gatewayDiscovery.js";
 import { searchGatewayJourneys, searchGatewayAreaAccess, isCrossCountryRoute, isPlausibleRoadDistance, supportsLocalTransitProviders } from "../../server/lib/transport/gatewayJourneys.js";
+import { resolveAirportTimezone, localArrivalDateAtTimezone } from "../../server/lib/transport/airportTimezone.js";
 
 type Point = { lat: number; lng: number };
 type PhotonFeature = {
@@ -296,18 +297,38 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     if (path === "route.gatewayAccess") {
       const originLabel = String(input.originLabel ?? "").trim();
       const destinationLabel = String(input.destinationLabel ?? "").trim();
-      const travelDate = String(input.travelDate ?? "");
+      let travelDate = String(input.travelDate ?? "");
+      const arrivalAt = String(input.arrivalAt ?? "").trim();
+      const arrivalAirportCode = String(input.arrivalAirportCode ?? "").trim().toUpperCase();
       const countryCode = String(input.countryCode ?? "").trim().toUpperCase();
-      const date = new Date(travelDate + "T00:00:00Z");
       if (originLabel.length < 2 || originLabel.length > 180 || destinationLabel.length < 2 || destinationLabel.length > 180) throw new Error("INVALID_GATEWAY_ACCESS_LABELS");
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(travelDate) || Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== travelDate) throw new Error("INVALID_TRAVEL_DATE");
       if (countryCode && !/^[A-Z]{2}$/.test(countryCode)) throw new Error("INVALID_GATEWAY_ACCESS_COUNTRY");
+      if (arrivalAt || arrivalAirportCode) {
+        if (!arrivalAt || !/^[A-Z]{3}$/.test(arrivalAirportCode)) throw new Error("INVALID_ARRIVAL_AIRPORT_EVIDENCE");
+        const timezone = await resolveAirportTimezone(arrivalAirportCode);
+        const localDate = timezone ? localArrivalDateAtTimezone(arrivalAt, timezone) : undefined;
+        if (!localDate) {
+          res.setHeader("cache-control", "no-store");
+          return send(req, res, 200, trpcData({
+            coverage: "arrival_date_pending",
+            gatewayName: destinationLabel,
+            serviceDate: null,
+            rail: null,
+            bus: null,
+            note: "The airport's local arrival date could not be verified. Onward timetable lookup was not run.",
+          }));
+        }
+        travelDate = localDate;
+      }
+      const date = new Date(travelDate + "T00:00:00Z");
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(travelDate) || Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== travelDate) throw new Error("INVALID_TRAVEL_DATE");
       const result = await searchGatewayAreaAccess({
         cityLabel: originLabel,
         gatewayName: destinationLabel,
         travelDate,
         countryCode: countryCode === "IN" ? "IN" : undefined,
       });
+      Object.assign(result, { serviceDate: travelDate });
       res.setHeader("cache-control", "no-store");
       return send(req, res, 200, trpcData(result));
     }
