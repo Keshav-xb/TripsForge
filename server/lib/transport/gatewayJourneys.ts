@@ -14,13 +14,16 @@ function countryFromRouteLabel(label: string): string | undefined {
   const parts = label.split(",").map(part => part.trim()).filter(Boolean);
   if (parts.length < 2) return undefined;
   const raw = parts[parts.length - 1].toLowerCase().replace(/\./g, "");
+  const twoPartSuffix = parts.slice(-2).join(", ").toLowerCase().replace(/\./g, "");
   const aliases: Record<string, string> = {
     "usa": "united states", "us": "united states", "united states of america": "united states",
-    "uk": "united kingdom", "great britain": "united kingdom", "england": "united kingdom",
-    "uae": "united arab emirates", "turkiye": "turkey", "türkiye": "turkey",
+    "uk": "united kingdom", "gb": "united kingdom", "great britain": "united kingdom", "england": "united kingdom",
+    "uae": "united arab emirates", "ae": "united arab emirates", "turkiye": "turkey", "türkiye": "turkey",
+    "in": "india", "ind": "india",
     "republic of korea": "south korea", "korea, republic of": "south korea",
   };
-  return aliases[raw] ?? raw;
+  const suffixAlias = aliases[twoPartSuffix] ?? aliases[raw] ?? raw;
+  return ISO_COUNTRY_NAME_BY_CODE[suffixAlias.toUpperCase()] ?? suffixAlias;
 }
 
 const COUNTRY_CODE_BY_NAME: Record<string, string> = {
@@ -36,6 +39,10 @@ const COUNTRY_CODE_BY_NAME: Record<string, string> = {
   "ukraine":"UA","israel":"IL","jordan":"JO","oman":"OM","kuwait":"KW","bahrain":"BH",
 };
 
+const ISO_COUNTRY_NAME_BY_CODE: Record<string, string> = Object.fromEntries(
+  Object.entries(COUNTRY_CODE_BY_NAME).map(([name, code]) => [code, name]),
+);
+
 function inferEndpointCountryCode(label: string, gateways: TransportGateway[]): string | undefined {
   const normalizedCountry = countryFromRouteLabel(label);
   const mapped = normalizedCountry ? COUNTRY_CODE_BY_NAME[normalizedCountry] : undefined;
@@ -48,8 +55,8 @@ function inferEndpointCountryCode(label: string, gateways: TransportGateway[]): 
 
 /** The configured rail and public-bus adapters currently provide Indian local transit data only. */
 export function supportsLocalTransitProviders(originLabel: string, destinationLabel: string): boolean {
-  const hasIndiaCountry = (label: string) => label.split(",").some(part => part.trim().toLowerCase() === "india");
-  return hasIndiaCountry(originLabel) && hasIndiaCountry(destinationLabel);
+  return countryFromRouteLabel(originLabel) === "india"
+    && countryFromRouteLabel(destinationLabel) === "india";
 }
 
 export function isCrossCountryRoute(originLabel: string, destinationLabel: string): boolean {
