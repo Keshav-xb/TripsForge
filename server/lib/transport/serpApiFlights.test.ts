@@ -11,6 +11,25 @@ afterEach(() => {
 });
 
 describe("searchSerpApiFlights", () => {
+  it("supports a fast atomic-leg search without nested connection discovery", async () => {
+    process.env.SERPAPI_API_KEY = "server-only-test-key";
+    let requestCount = 0;
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      requestCount += 1;
+      const url = new URL(String(input));
+      expect(url.searchParams.get("deep_search")).toBe("false");
+      expect(url.searchParams.get("departure_id")).toBe("IXJ");
+      expect(url.searchParams.get("arrival_id")).toBe("DEL");
+      return new Response(JSON.stringify({ best_flights: [], other_flights: [] }), { status: 200 });
+    }) as typeof fetch;
+    const result = await searchSerpApiFlights({
+      origin: "IXJ", destination: "DEL", departureDate: "2026-12-20",
+      allowConnections: false, deepSearch: false,
+    });
+    expect(result.status).toBe("no_offers");
+    expect(requestCount).toBe(1);
+  });
+
   it("reports missing credentials without pretending a search happened", async () => {
     delete process.env.SERPAPI_API_KEY;
     const result = await searchSerpApiFlights({
