@@ -93,9 +93,18 @@ describe("buildJourneyOptions", () => {
     expect(result.discarded.invalid).toBe(1);
   });
 
-  it("deduplicates provider leg identifiers", () => {
+  it("rejects conflicting records that reuse a provider leg identifier", () => {
     const result = buildJourneyOptions({
       legs: [legs[2], { ...legs[2], price: 9000 }],
+      originNode: "A", destinationNode: "C",
+    });
+    expect(result.options).toHaveLength(0);
+    expect(result.discarded.invalid).toBe(2);
+  });
+
+  it("collapses exact duplicate provider leg records", () => {
+    const result = buildJourneyOptions({
+      legs: [legs[2], { ...legs[2] }],
       originNode: "A", destinationNode: "C",
     });
     expect(result.options).toHaveLength(1);
