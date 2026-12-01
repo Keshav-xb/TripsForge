@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
-import { ArrowLeft, Bus, CarFront, Clock3, TrainFront, CalendarDays, ArrowRight, Info, ShieldCheck, Plus, Check } from "lucide-react";
+import { ArrowLeft, Bus, CarFront, Clock3, TrainFront, CalendarDays, ArrowRight, Info, ShieldCheck, Plus, Check, ClipboardList } from "lucide-react";
 import SiteHeader from "@/components/SiteHeader";
 import { useTrip } from "@/contexts/TripContext";
 import SiteFooter from "@/components/SiteFooter";
@@ -74,7 +74,7 @@ export default function TransportSearch() {
   return <div className="min-h-screen bg-[#f7f2e7] text-[#123a35]">
     <SiteHeader />
     <main className="mx-auto max-w-3xl px-5 py-10 sm:py-14">
-      <button type="button" onClick={() => navigate("/planner")} className="mb-8 inline-flex items-center gap-2 text-sm font-semibold text-[#637e76]"><ArrowLeft className="h-4 w-4" /> Back to Journey Studio</button>
+      <div className="mb-8 flex flex-wrap items-center justify-between gap-3"><button type="button" onClick={() => navigate("/transport")} className="inline-flex items-center gap-2 text-sm font-semibold text-[#637e76]"><ArrowLeft className="h-4 w-4" /> Transport search</button><button type="button" onClick={() => navigate("/transportation")} className="inline-flex items-center gap-2 rounded-full border border-[#123a35]/15 bg-white px-4 py-2.5 text-sm font-bold text-[#123a35]"><ClipboardList className="h-4 w-4" /> My Journey <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#e9eee7] px-1 text-[10px]">{trip.transportLegs?.length ?? 0}</span></button></div>
       <div className="mb-8">
         <span className="inline-flex items-center gap-2 rounded-full bg-[#e9eee7] px-3 py-2 text-xs font-bold uppercase tracking-wider text-[#45645b]"><Icon className="h-4 w-4" /> TripsForge {title}</span>
         <h1 className="mt-5 font-display text-4xl tracking-tight sm:text-5xl">{title}</h1>
