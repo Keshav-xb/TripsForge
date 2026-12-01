@@ -32,6 +32,17 @@ export function getTransportLegTotal(legs: TransportLeg[]): number {
   }, 0) * 100) / 100;
 }
 
+/** A segment counts as priced only when the traveller entered a positive cost. */
+export function getTransportCostCoverage(legs: TransportLeg[]) {
+  const enabled = legs.filter(leg => leg.enabled);
+  const pricedSegments = enabled.filter(leg => Number.isFinite(leg.unitCost) && leg.unitCost > 0).length;
+  return {
+    enabledSegments: enabled.length,
+    pricedSegments,
+    unpricedSegments: enabled.length - pricedSegments,
+  };
+}
+
 export function validateTransportLegs(legs: TransportLeg[]): string[] {
   return legs.filter(leg => leg.enabled).flatMap((leg, index) => {
     const errors: string[] = [];
