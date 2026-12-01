@@ -16,6 +16,15 @@ export function getSupabaseConfiguration({ url, publishableKey }: SupabaseConfig
   };
 }
 
+export function getSupabaseAuthOptions(storage?: Storage) {
+  return {
+    persistSession: true,
+    autoRefreshToken: true,
+    detectSessionInUrl: true,
+    ...(storage ? { storage } : {}),
+  };
+}
+
 const configuration = getSupabaseConfiguration({
   url: import.meta.env.VITE_SUPABASE_URL as string | undefined,
   publishableKey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined,
@@ -29,7 +38,7 @@ export const supabase = createClient(
   configuration.url ?? "https://tripsforge-supabase-unconfigured.invalid",
   configuration.publishableKey ?? "sb_publishable_unconfigured",
   {
-    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+    auth: getSupabaseAuthOptions(typeof window !== "undefined" ? window.sessionStorage : undefined),
   }
 );
 
