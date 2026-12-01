@@ -6,6 +6,7 @@ import SiteHeader from "@/components/SiteHeader";
 import { MapView, type MapMarker } from "@/components/Map";
 import { useTrip } from "@/contexts/TripContext";
 import { defaultPlan } from "@/lib/tripData";
+import { setPageSEO } from "@/lib/seo";
 
 type Place = {
   id: string;
@@ -21,6 +22,7 @@ type NearbyResponse = {
 };
 
 export default function DestinationDetail() {
+  useEffect(() => setPageSEO({ title: "Destination Details | TripsForge", description: "Explore a selected destination and nearby places with TripsForge.", path: "/destination", indexable: false }), []);
   const [, setLocation] = useLocation();
   const { forgeTrip } = useTrip();
   const params = new URLSearchParams(window.location.search);
