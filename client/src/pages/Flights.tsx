@@ -16,7 +16,7 @@ type SearchResult = { status: string; provider?: string; environment?: "test" | 
 const localDateString = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 const today = localDateString(new Date());
 const dateFromISO = (value: string) => {
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return undefined;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined;
   const date = new Date(`${value}T12:00:00`);
   return localDateString(date) === value ? date : undefined;
 };
