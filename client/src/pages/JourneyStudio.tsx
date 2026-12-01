@@ -100,7 +100,6 @@ export default function JourneyStudio() {
     busAvailability: { status: string; provider: string; message: string };
   } | null>(null);
   const [researching, setResearching] = useState(false);
-  const [transportSearchOpen, setTransportSearchOpen] = useState(false);
   const [showingStaleResearch, setShowingStaleResearch] = useState(false);
   const researchRunId = useRef(0);
   const [modeComparison, setModeComparison] = useState<Array<{ mode: string; status: string; headline: string; detail: string }>>([]);
@@ -683,7 +682,16 @@ export default function JourneyStudio() {
                       <span className="inline-flex items-center gap-1.5 rounded-full bg-[#f3f5ef] px-3 py-1.5 text-[11px] font-semibold text-[#45645b]"><BusFront className="h-3.5 w-3.5"/> Buses</span>
                     </div>
                   </div>
-                  <button type="button" onClick={() => setTransportSearchOpen(true)} className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#123a35] px-6 py-3 text-sm font-extrabold text-white shadow-[0_8px_22px_rgba(18,58,53,.16)] transition hover:bg-[#1d514a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e6651b] focus-visible:ring-offset-2 sm:w-auto">
+                  <button type="button" onClick={() => {
+                    const query = new URLSearchParams();
+                    if (draft.startLocation) query.set("origin", draft.startLocation);
+                    if (draft.destination) query.set("destination", draft.destination);
+                    if (draft.startDate) { query.set("travelDate", draft.startDate); query.set("departureDate", draft.startDate); }
+                    query.set("adults", String(draft.adults));
+                    if (draft.startLocationPoint) { query.set("originLat", String(draft.startLocationPoint.lat)); query.set("originLng", String(draft.startLocationPoint.lng)); }
+                    if (draft.destinationLocation) { query.set("destinationLat", String(draft.destinationLocation.lat)); query.set("destinationLng", String(draft.destinationLocation.lng)); }
+                    navigate("/transport?" + query.toString());
+                  }} className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#123a35] px-6 py-3 text-sm font-extrabold text-white shadow-[0_8px_22px_rgba(18,58,53,.16)] transition hover:bg-[#1d514a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e6651b] focus-visible:ring-offset-2 sm:w-auto">
                     Search Transport <ArrowRight className="h-4 w-4"/>
                   </button>
                 </div>
@@ -695,33 +703,6 @@ export default function JourneyStudio() {
                   <span className="text-[#71857e]">{draft.startDate ? new Date(draft.startDate + "T12:00:00").toLocaleDateString(undefined, {month:"short",day:"numeric",year:"numeric"}) : "Travel date not set"}</span>
                 </div>
               </section>
-              {transportSearchOpen && <div className="fixed inset-0 z-[1500] flex items-center justify-center bg-[#0c2824]/55 p-4 backdrop-blur-[3px]">
-                <section role="dialog" aria-modal="true" aria-labelledby="transport-search-title" className="w-full max-w-xl overflow-hidden rounded-[28px] border border-white/60 bg-[#f7f2e7] shadow-2xl">
-                  <div className="flex items-start justify-between gap-4 border-b border-[#123a35]/10 px-5 py-5 sm:px-7">
-                    <div>
-                      <p className="text-[10px] font-black uppercase tracking-[.16em] text-[#e6651b]">TripsForge · Transport</p>
-                      <h3 id="transport-search-title" className="mt-1 font-display text-2xl text-[#123a35]">Your journey, one search</h3>
-                      <p className="mt-2 text-sm leading-6 text-[#71857e]">Search for flights, trains, taxis, buses and more.</p>
-                    </div>
-                    <button type="button" aria-label="Close transport search" onClick={() => setTransportSearchOpen(false)} className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-[#123a35]/15 bg-white text-lg text-[#45645b] transition hover:bg-[#eef3ed]">×</button>
-                  </div>
-                  <div className="space-y-4 p-5 sm:p-7">
-                    <div className="rounded-2xl border border-[#123a35]/10 bg-white p-4">
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-[#87958f]">Selected route</p>
-                      <p className="mt-2 flex flex-wrap items-center gap-2 text-sm font-extrabold text-[#123a35]"><span>{draft.startLocation || "Choose departure above"}</span><ArrowRight className="h-3.5 w-3.5 text-[#e6651b]"/><span>{draft.destination || "Choose destination above"}</span></p>
-                      <p className="mt-2 text-xs text-[#71857e]">Travel date · {draft.startDate ? new Date(draft.startDate + "T12:00:00").toLocaleDateString(undefined, {weekday:"short",month:"short",day:"numeric",year:"numeric"}) : "Not selected"}</p>
-                    </div>
-                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                      <div className="rounded-xl bg-white px-3 py-3 text-center"><Plane className="mx-auto h-5 w-5 text-[#45645b]"/><p className="mt-2 text-xs font-bold text-[#123a35]">Flights</p></div>
-                      <div className="rounded-xl bg-white px-3 py-3 text-center"><TrainFront className="mx-auto h-5 w-5 text-[#45645b]"/><p className="mt-2 text-xs font-bold text-[#123a35]">Trains</p></div>
-                      <div className="rounded-xl bg-white px-3 py-3 text-center"><CarFront className="mx-auto h-5 w-5 text-[#45645b]"/><p className="mt-2 text-xs font-bold text-[#123a35]">Taxi / car</p></div>
-                      <div className="rounded-xl bg-white px-3 py-3 text-center"><BusFront className="mx-auto h-5 w-5 text-[#45645b]"/><p className="mt-2 text-xs font-bold text-[#123a35]">Buses</p></div>
-                    </div>
-                    <p className="rounded-xl border border-[#e6a24b]/30 bg-[#fff7e8] px-3.5 py-3 text-xs leading-5 text-[#8a5719">This is the new search entry point. Provider search and live results will be connected in the next build step. No search is sent yet.</p>
-                    <button type="button" onClick={() => setTransportSearchOpen(false)} className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[#123a35] px-4 py-3 text-sm font-bold text-white transition hover:bg-[#1d514a]">Close</button>
-                  </div>
-                </section>
-              </div>}
             </div>
             <div id="trip-budget" className="scroll-mt-6 rounded-2xl border border-[#123a35]/10 bg-[#f5f7f2] p-4 sm:p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
