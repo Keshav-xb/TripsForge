@@ -2,7 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { buildTrip, defaultPlan, type ForgedTrip, type PlanInputs } from "@/lib/tripData";
 import { readTripDraft, writeTripDraft } from "@/lib/tripDraftStorage";
-import type { TransportLeg } from "@/lib/transportLegs";
+import { createSelectedTransportLeg, prioritizeTransportLegs, type SelectedTransportInput, type TransportLeg } from "@/lib/transportLegs";
 
 type TripContextValue = {
   plan: PlanInputs;
@@ -11,6 +11,9 @@ type TripContextValue = {
   forgeTrip: (nextPlan: PlanInputs, transportLegs?: TransportLeg[]) => void;
   finishGeneration: () => void;
   updateTrip: (nextTrip: ForgedTrip) => void;
+  addTransportOption: (input: SelectedTransportInput) => void;
+  removeTransportOption: (id: string) => void;
+  moveTransportOption: (id: string, direction: -1 | 1) => void;
 };
 
 const TripContext = createContext<TripContextValue | undefined>(undefined);
@@ -37,6 +40,27 @@ export function TripProvider({ children }: { children: ReactNode }) {
     setTrip(nextTrip);
     setPlan(nextTrip.plan);
   }, []);
+  const addTransportOption = useCallback((input: SelectedTransportInput) => {
+    setTrip(current => {
+      const legs = current.transportLegs ?? [];
+      if (legs.some(leg => leg.selectedOption?.key === input.key)) return current;
+      const next = createSelectedTransportLeg(input, legs.length + 1);
+      return { ...current, transportLegs: [...legs, next] };
+    });
+  }, []);
+  const removeTransportOption = useCallback((id: string) => {
+    setTrip(current => ({ ...current, transportLegs: prioritizeTransportLegs((current.transportLegs ?? []).filter(leg => leg.id !== id)) }));
+  }, []);
+  const moveTransportOption = useCallback((id: string, direction: -1 | 1) => {
+    setTrip(current => {
+      const legs = prioritizeTransportLegs(current.transportLegs ?? []);
+      const index = legs.findIndex(leg => leg.id === id);
+      const target = index + direction;
+      if (index < 0 || target < 0 || target >= legs.length) return current;
+      [legs[index], legs[target]] = [legs[target], legs[index]];
+      return { ...current, transportLegs: prioritizeTransportLegs(legs) };
+    });
+  }, []);
   const value = useMemo(() => ({
     plan,
     trip,
@@ -44,7 +68,10 @@ export function TripProvider({ children }: { children: ReactNode }) {
     forgeTrip,
     finishGeneration,
     updateTrip,
-  }), [finishGeneration, forgeTrip, isGenerating, plan, trip, updateTrip]);
+    addTransportOption,
+    removeTransportOption,
+    moveTransportOption,
+  }), [finishGeneration, forgeTrip, isGenerating, plan, trip, updateTrip, addTransportOption, removeTransportOption, moveTransportOption]);
   return <TripContext.Provider value={value}>{children}</TripContext.Provider>;
 }
 
