@@ -463,24 +463,37 @@ export default function JourneyStudio() {
     const finalLeg = option.legs[option.legs.length - 1];
     const serviceDate = String(onwardAccessByOption[String(option.id ?? "")]?.serviceDate ?? "");
     if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(serviceDate)) return;
-    const alreadyAdded = transportLegs.some(leg => leg.mode === mode
-      && leg.providerService?.serviceDate === serviceDate
-      && leg.providerService?.label === serviceLabel
-      && leg.providerService?.provider === provider);
-    if (alreadyAdded) return;
-    // Include the selected flight chain, then add the provider-backed onward
-    // service as a separate segment. The station/stop transfer remains explicitly
-    // unverified because the timetable adapter does not return that connection.
-    // Onward rail/bus replaces the destination airport-to-final-destination road leg.
-    addNetworkOptionToJourney(option, false);
     const serviceLabel = mode === "train"
       ? `Train ${String(service.trainNumber ?? "").trim()} · ${String(service.trainName ?? "Rail service")}`
       : `Public bus ${String(service.route ?? "").trim()} · ${String(service.headsign ?? "Scheduled service")}`;
     const provider = String(mode === "train"
       ? onwardAccessByOption[String(option.id ?? "")]?.rail?.provider ?? "Rail timetable provider"
       : onwardAccessByOption[String(option.id ?? "")]?.bus?.provider ?? "Public timetable provider");
+    const alreadyAdded = transportLegs.some(leg => leg.mode === mode
+      && leg.providerService?.serviceDate === serviceDate
+      && leg.providerService?.label === serviceLabel
+      && leg.providerService?.provider === provider);
+    if (alreadyAdded) return;
+
+    // Provider timetable data does not prove airport-to-station/stop transfer.
+    // Add an editable, explicitly unverified gap so the itinerary never hides it.
+    // Onward rail/bus replaces the destination airport-to-final-destination road leg.
+    addNetworkOptionToJourney(option, false);
+    const stationOrStop = String(service.fromStop ?? service.fromStation ?? service.originStation ?? "Departure station / stop (confirm)");
+    const transferLeg: TransportLeg = {
+      ...createEmptyTransportLeg(String(finalLeg.toLabel ?? "Arrival airport"), stationOrStop),
+      mode: "unverified",
+      travelDate: serviceDate,
+      unitCost: 0,
+      providerService: {
+        provider: "Traveller verification",
+        label: "Required airport-to-station / stop transfer",
+        serviceDate,
+        transferStatus: "not_verified",
+      },
+    };
     const transitLeg: TransportLeg = {
-      ...createEmptyTransportLeg(`${String(finalLeg.toLabel ?? "Arrival airport")} area (transfer not verified)`, draft.destination),
+      ...createEmptyTransportLeg(stationOrStop, String(service.toStop ?? service.toStation ?? service.destinationStation ?? draft.destination)),
       mode,
       travelDate: serviceDate,
       unitCost: 0,
@@ -493,7 +506,7 @@ export default function JourneyStudio() {
         transferStatus: "not_verified",
       },
     };
-    setTransportLegs(current => [...current, transitLeg]);
+    setTransportLegs(current => [...current, transferLeg, transitLeg]);
     document.getElementById("transport-plan")?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
