@@ -67,37 +67,48 @@ function ChartContainer({
   );
 }
 
-const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
-  const colorConfig = Object.entries(config).filter(
-    ([, config]) => config.theme || config.color
-  );
+const SAFE_CSS_COLOR = /^(?:#[0-9a-f]{3,8}|[a-z]{1,20}|var\\(--[a-zA-Z0-9_-]+\\)|(?:rgb|rgba|hsl|hsla|oklch|oklab|lab|lch)\\((?:[0-9.% ,/+()-]+|var\\(--[a-zA-Z0-9_-]+\\))\\))$/i;
 
-  if (!colorConfig.length) {
-    return null;
-  }
-
-  return (
-    <style
-      dangerouslySetInnerHTML={{
-        __html: Object.entries(THEMES)
-          .map(
-            ([theme, prefix]) => `
-${prefix} [data-chart=${id}] {
-${colorConfig
-  .map(([key, itemConfig]) => {
-    const color =
-      itemConfig.theme?.[theme as keyof typeof itemConfig.theme] ||
-      itemConfig.color;
-    return color ? `  --color-${key}: ${color};` : null;
-  })
-  .join("\n")}
+function safeCssIdentifier(value: string) {
+  return value.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 80);
 }
-`
-          )
-          .join("\n"),
-      }}
-    />
-  );
+
+function safeCssColor(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const color = value.trim();
+  if (color.length > 100 || !SAFE_CSS_COLOR.test(color)) return null;
+  return color;
+}
+
+export function buildChartCss(id: string, config: ChartConfig): string {
+  const safeId = safeCssIdentifier(id);
+  if (!safeId) return "";
+
+  return Object.entries(THEMES)
+    .map(([theme, prefix]) => {
+      const declarations = Object.entries(config)
+        .map(([key, itemConfig]) => {
+          const safeKey = safeCssIdentifier(key);
+          const color = safeCssColor(
+            itemConfig.theme?.[theme as keyof typeof itemConfig.theme] || itemConfig.color
+          );
+          return safeKey && color ? `  --color-${safeKey}: ${color};` : null;
+        })
+        .filter(Boolean)
+        .join("\\n");
+
+      return declarations
+        ? `${prefix} [data-chart=${safeId}] {\\n${declarations}\\n}\\n`
+        : "";
+    })
+    .join("\\n");
+}
+
+const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
+  const css = buildChartCss(id, config);
+  if (!css) return null;
+
+  return <style dangerouslySetInnerHTML={{ __html: css }} />;
 };
 
 const ChartTooltip = RechartsPrimitive.Tooltip;
