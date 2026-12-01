@@ -1,7 +1,37 @@
 import { describe, expect, it } from "vitest";
-import { createEmptyTransportLeg, getTransportLegTotal, getTransportCostCoverage, getTransportResearchDate, validateTransportLegs } from "./transportLegs";
+import { createEmptyTransportLeg, createSelectedTransportLeg, prioritizeTransportLegs, getTransportLegTotal, getTransportCostCoverage, getTransportResearchDate, validateTransportLegs } from "./transportLegs";
 
 describe("transport leg helpers", () => {
+  it("creates a selected result with its exact route, evidence and priority", () => {
+    const leg = createSelectedTransportLeg({
+      key: "flight:2026-12-20:offer-1",
+      mode: "flight",
+      origin: "Jammu",
+      destination: "Delhi",
+      travelDate: "2026-12-20",
+      label: "Airline AB 123",
+      provider: "Ignav",
+      details: ["Nonstop"],
+      fareAmount: 4500,
+      fareCurrency: "INR",
+      priceLabel: "₹4,500",
+      evidence: "live_offer",
+    }, 2);
+    expect(leg).toMatchObject({
+      origin: "Jammu", destination: "Delhi", mode: "flight", travelDate: "2026-12-20",
+      priority: 2, unitCost: 4500,
+      selectedOption: { key: "flight:2026-12-20:offer-1", provider: "Ignav", fareAmount: 4500, fareCurrency: "INR", evidence: "live_offer" },
+    });
+  });
+
+  it("keeps unknown fares unknown and reassigns sequence priorities", () => {
+    const a = createSelectedTransportLeg({ key: "a", mode: "train", origin: "A", destination: "B", travelDate: "", label: "Train", evidence: "published_schedule" }, 7);
+    const b = createSelectedTransportLeg({ key: "b", mode: "car", origin: "B", destination: "C", travelDate: "", label: "Road route", evidence: "route_estimate" }, 9);
+    expect(a.unitCost).toBe(0);
+    expect(a.selectedOption?.fareAmount).toBeUndefined();
+    expect(prioritizeTransportLegs([a, b]).map(leg => leg.priority)).toEqual([1, 2]);
+  });
+
   it("creates a leg with the supplied endpoints", () => {
     expect(createEmptyTransportLeg("Jammu", "Delhi")).toMatchObject({ origin: "Jammu", destination: "Delhi", mode: "unverified", unitCost: 0, enabled: true });
   });

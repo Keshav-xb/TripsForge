@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useLocation } from "wouter";
-import { ArrowLeft, ArrowRight, CalendarDays, MapPin } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarDays, MapPin, ClipboardList } from "lucide-react";
+import { useTrip } from "@/contexts/TripContext";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import { setPageSEO } from "@/lib/seo";
@@ -65,6 +66,8 @@ const transportOptions = [
 
 export default function TransportOptions() {
   const [, navigate] = useLocation();
+  const { trip } = useTrip();
+  const selectedCount = trip.transportLegs?.length ?? 0;
 
   useEffect(
     () =>
@@ -81,14 +84,19 @@ export default function TransportOptions() {
     <div className="min-h-screen bg-[#f7f2e7] text-[#123a35]">
       <SiteHeader />
       <main className="mx-auto max-w-5xl px-5 py-8 sm:py-12">
-        <button
-          type="button"
-          onClick={() => navigate("/planner")}
-          className="mb-8 inline-flex items-center gap-2 text-sm font-semibold text-[#637e76] transition hover:text-[#123a35]"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Back to Journey Studio
-        </button>
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => navigate("/planner")}
+            className="inline-flex items-center gap-2 text-sm font-semibold text-[#637e76] transition hover:text-[#123a35]"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Back to Journey Studio
+          </button>
+          <button type="button" onClick={() => navigate("/transportation")} className="inline-flex items-center gap-2 rounded-full border border-[#123a35]/15 bg-white px-4 py-2.5 text-sm font-bold text-[#123a35] transition hover:border-[#e6651b]/50">
+            <ClipboardList className="h-4 w-4" /> My Journey <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#e9eee7] px-1 text-[10px]">{selectedCount}</span>
+          </button>
+        </div>
 
         <header className="max-w-2xl">
           <p className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[.16em] text-[#637e76]">
