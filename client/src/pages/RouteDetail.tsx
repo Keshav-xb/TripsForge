@@ -3,14 +3,14 @@ import { useEffect, useState } from "react";
 import { Link, useRoute } from "wouter";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
-import { formatRouteBudget, type RouteRecord } from "@/lib/routeData";
+import { formatRouteBudget, SAMPLE_ROUTES, type RouteRecord } from "@/lib/routeData";
 import { getExploreRoute } from "@/lib/supabaseRoutes";
 import { setPageSEO } from "@/lib/seo";
 
 export default function RouteDetail() {
   const [, params] = useRoute("/routes/:slug");
-  const [route, setRoute] = useState<RouteRecord | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [route, setRoute] = useState<RouteRecord | null>(() => SAMPLE_ROUTES.find((item) => item.slug === params?.slug) ?? null);
+  const [loading, setLoading] = useState(() => !SAMPLE_ROUTES.some((item) => item.slug === params?.slug));
   useEffect(() => { let active = true; if (!params?.slug) return; void getExploreRoute(params.slug).then((result) => active && setRoute(result.route)).finally(() => active && setLoading(false)); return () => { active = false; }; }, [params?.slug]);
 
   useEffect(() => {
@@ -18,7 +18,7 @@ export default function RouteDetail() {
     const stops = route.intermediateStops.slice(0, 3).join(", ");
     setPageSEO({
       title: `${route.name} Itinerary | TripsForge`,
-      description: `Explore a ${route.durationDays}-day ${route.country} itinerary from ${route.startDestination} to ${route.endDestination}, via ${stops}. Route highlights and trip planning with TripsForge.`,
+      description: `Plan a ${route.durationDays}-day itinerary through ${route.country}, from ${route.startDestination} to ${route.endDestination}. Explore the route with TripsForge.`,
       path: `/routes/${route.slug}`,
     });
   }, [route]);
