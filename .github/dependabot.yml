@@ -3,13 +3,21 @@ updates:
   - package-ecosystem: npm
     directory: /
     schedule:
-      interval: weekly
-      day: monday
-      time: "06:00"
+      interval: daily
+      time: "05:00"
       timezone: Asia/Kolkata
-    open-pull-requests-limit: 10
+    open-pull-requests-limit: 20
     groups:
+      security-updates:
+        applies-to: security-updates
+        patterns:
+          - "*"
+        update-types:
+          - major
+          - minor
+          - patch
       npm-minor-patch:
+        applies-to: version-updates
         patterns:
           - "*"
         update-types:
@@ -19,8 +27,7 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
-      day: monday
-      time: "06:30"
+      interval: daily
+      time: "05:30"
       timezone: Asia/Kolkata
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 10
