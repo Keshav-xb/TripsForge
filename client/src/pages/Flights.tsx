@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { setPageSEO } from "@/lib/seo";
-import { AlertCircle, ArrowLeftRight, CalendarDays, Clock3, Luggage, Plane, Search, SlidersHorizontal, Users, ChevronDown, X, Plus, Check } from "lucide-react";
+import { AlertCircle, ArrowLeftRight, CalendarDays, Clock3, Luggage, Plane, Search, SlidersHorizontal, Users, ChevronDown, X, Plus, Check, ClipboardList } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
 import SiteHeader from "@/components/SiteHeader";
 import { useTrip } from "@/contexts/TripContext";
@@ -152,6 +152,7 @@ export default function Flights() {
         <h1 className="mt-5 font-display text-4xl leading-tight tracking-tight sm:text-6xl">Compare flights for your journey.</h1>
         {origin.trim() && destination.trim() && <p className="mx-auto mt-3 text-sm font-semibold text-[#45645b]">From {origin} to {destination}</p>}
         <p className="mx-auto mt-4 max-w-xl text-base leading-7 text-[#637e76]">Start with your route and date. We’ll show available options and clearly label what can and cannot be verified. TripsForge does not book or ticket flights yet.</p>
+        <a href="/transportation" className="mx-auto mt-4 inline-flex items-center gap-2 rounded-full border border-[#123a35]/15 bg-white px-4 py-2.5 text-sm font-bold text-[#123a35] transition hover:border-[#e6651b]/50"><ClipboardList className="h-4 w-4" /> My Journey <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#e9eee7] px-1 text-[10px]">{trip.transportLegs?.length ?? 0}</span></a>
       </div>
       <form onSubmit={search} className="mx-auto mt-9 max-w-4xl rounded-[2rem] border border-[#123a35]/10 bg-[#fffdf8] p-5 shadow-[0_18px_60px_rgba(18,58,53,.08)] sm:p-8">
         <div className="grid gap-4 sm:grid-cols-2">
