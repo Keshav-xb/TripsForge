@@ -1,5 +1,6 @@
 import { ArrowLeft, ArrowRight, Check, Clock3, Coins, GitCompareArrows, History, Lightbulb, Plane, RotateCcw, Save, Sparkles, Trash2, UsersRound } from "lucide-react";
-import { useMemo, useState } from "react";
+import { setPageSEO } from "@/lib/seo";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
 import SiteHeader from "@/components/SiteHeader";
 import { useTrip } from "@/contexts/TripContext";
@@ -14,6 +15,7 @@ const transportOptions = [{ value: "flight", label: "Flight", detail: "Faster, h
 const styleOptions = ["Backpacking", "Budget", "Balanced", "Comfortable", "Luxury"] as const;
 
 export default function Simulator() {
+  useEffect(() => setPageSEO({ title: "Trip Budget Simulator | TripsForge", description: "Compare travel budget scenarios for your TripsForge journey.", path: "/simulator", indexable: false }), []);
   const { trip, updateTrip } = useTrip();
   const [controls, setControls] = useState<SimulatorControls>(() => defaultSimulatorControls(trip));
   const [result, setResult] = useState<SimulatorResult>(() => simulateTrip(trip, defaultSimulatorControls(trip)));
