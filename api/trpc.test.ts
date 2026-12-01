@@ -24,10 +24,11 @@ describe("TripsForge API request guardrails", () => {
     expect(response.headers.get("cache-control")).toBe("no-store");
   });
 
-  it("answers OPTIONS preflight without invoking a provider", async () => {
+  it("does not grant cross-origin API access by default", async () => {
     const response = await invoke("OPTIONS", "/api/trpc/location.search");
     expect(response.status).toBe(204);
-    expect(response.headers.get("access-control-allow-methods")).toBe("GET, OPTIONS");
+    expect(response.headers.get("access-control-allow-origin")).toBeUndefined();
+    expect(response.headers.get("access-control-allow-methods")).toBeUndefined();
   });
 
   it("returns a client error for malformed JSON", async () => {
