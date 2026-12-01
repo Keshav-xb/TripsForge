@@ -1,5 +1,5 @@
 import { ArrowRight, Compass, Globe2, MapPin, Search, Sparkles } from "lucide-react";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation } from "wouter";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
@@ -7,6 +7,7 @@ import LocationSearch from "@/components/LocationSearch";
 import { MapView, type MapMarker } from "@/components/Map";
 import { useTrip } from "@/contexts/TripContext";
 import { defaultPlan } from "@/lib/tripData";
+import { setPageSEO } from "@/lib/seo";
 
 type SelectedPlace = {
   label: string;
@@ -18,6 +19,13 @@ type SelectedPlace = {
 const WORLD_CENTER = { lat: 20, lng: 0 };
 
 export default function Explore() {
+  useEffect(() => {
+    setPageSEO({
+      title: "Explore Destinations Worldwide | TripsForge",
+      description: "Search cities, countries and landmarks around the world, see them on the map and start building a personalized travel itinerary.",
+      path: "/explore",
+    });
+  }, []);
   const [searchValue, setSearchValue] = useState("");
   const [selectedPlace, setSelectedPlace] = useState<SelectedPlace | null>(null);
   const [mapError, setMapError] = useState(false);
