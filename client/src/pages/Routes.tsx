@@ -5,6 +5,7 @@ import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
 import { formatRouteBudget, type RouteRecord } from "@/lib/routeData";
 import { listExploreRoutes } from "@/lib/supabaseRoutes";
+import { setPageSEO } from "@/lib/seo";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const selectTriggerClass = "h-11 w-full rounded-xl border-[#123a35]/15 bg-white px-3 text-sm font-semibold text-[#355752] shadow-none transition hover:border-[#e6651b]/50 focus:ring-2 focus:ring-[#e6651b]/15";
@@ -28,6 +29,14 @@ export default function Routes() {
     let active = true;
     void listExploreRoutes().then((result) => { if (active) { setRoutes(result.routes); setSource(result.source); } }).finally(() => active && setLoading(false));
     return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    setPageSEO({
+      title: "Worldwide Multi-Destination Travel Routes | TripsForge",
+      description: "Explore curated multi-stop travel routes across continents. Compare destinations, trip length, travel styles and budget ranges before planning your itinerary.",
+      path: "/routes",
+    });
   }, []);
 
   const filtered = useMemo(() => routes.filter((route) => {
