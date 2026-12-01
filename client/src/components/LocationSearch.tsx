@@ -29,6 +29,8 @@ type Props = {
   onChange: (value: string) => void;
   onSelect: (value: LocationValue) => void;
   suggestionType?: "departure" | "destination";
+  required?: boolean;
+  minLength?: number;
 };
 
 export default function LocationSearch({
@@ -38,6 +40,8 @@ export default function LocationSearch({
   onChange,
   onSelect,
   suggestionType = "destination",
+  required = false,
+  minLength,
 }: Props) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -130,6 +134,8 @@ export default function LocationSearch({
             setOpen(true);
           }}
           placeholder={placeholder}
+          required={required}
+          minLength={minLength}
           autoComplete="off"
           className="w-full rounded-2xl border border-[#123a35]/15 bg-[#fffdf8] py-4 pl-11 pr-10 text-base font-medium outline-none focus:ring-2 focus:ring-[#e6651b]"
         />
