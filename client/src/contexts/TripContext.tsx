@@ -14,6 +14,7 @@ type TripContextValue = {
   addTransportOption: (input: SelectedTransportInput) => void;
   removeTransportOption: (id: string) => void;
   moveTransportOption: (id: string, direction: -1 | 1) => void;
+  updateTransportDate: (id: string, travelDate: string) => void;
 };
 
 const TripContext = createContext<TripContextValue | undefined>(undefined);
@@ -66,6 +67,9 @@ export function TripProvider({ children }: { children: ReactNode }) {
       return { ...current, transportLegs: prioritizeTransportLegs(legs) };
     });
   }, []);
+  const updateTransportDate = useCallback((id: string, travelDate: string) => {
+    setTrip(current => ({ ...current, transportLegs: (current.transportLegs ?? []).map(leg => leg.id === id ? { ...leg, travelDate } : leg) }));
+  }, []);
   const value = useMemo(() => ({
     plan,
     trip,
@@ -76,7 +80,8 @@ export function TripProvider({ children }: { children: ReactNode }) {
     addTransportOption,
     removeTransportOption,
     moveTransportOption,
-  }), [finishGeneration, forgeTrip, isGenerating, plan, trip, updateTrip, addTransportOption, removeTransportOption, moveTransportOption]);
+    updateTransportDate,
+  }), [finishGeneration, forgeTrip, isGenerating, plan, trip, updateTrip, addTransportOption, removeTransportOption, moveTransportOption, updateTransportDate]);
   return <TripContext.Provider value={value}>{children}</TripContext.Provider>;
 }
 

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { setPageSEO } from "@/lib/seo";
-import { AlertCircle, ArrowLeftRight, CalendarDays, Clock3, Luggage, Plane, Search, SlidersHorizontal, Users, ChevronDown, X, Plus, Check, ClipboardList } from "lucide-react";
-import { Calendar } from "@/components/ui/calendar";
+import { AlertCircle, ArrowLeftRight, Clock3, Luggage, Plane, Search, SlidersHorizontal, Users, Plus, Check, ClipboardList } from "lucide-react";
+import TransportDatePicker from "@/components/TransportDatePicker";
+import { DepartureTimeWindow, departureMatchesWindow, defaultDepartureWindow, type DepartureWindow } from "@/components/DepartureTimeWindow";
 import SiteHeader from "@/components/SiteHeader";
 import { useTrip } from "@/contexts/TripContext";
 import SiteFooter from "@/components/SiteFooter";
@@ -21,58 +22,6 @@ const dateFromISO = (value: string) => {
   return localDateString(date) === value ? date : undefined;
 };
 
-function FlightDatePicker({ value, min, onChange }: { value: string; min: string; onChange: (value: string) => void }) {
-  const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState(value);
-  const selected = dateFromISO(value);
-  const draftDate = dateFromISO(draft);
-  const minimum = dateFromISO(min);
-  const openPicker = () => { setDraft(value); setOpen(true); };
-  const closePicker = () => setOpen(false);
-
-  return <>
-    <div className="grid gap-2 text-sm font-bold">
-      <span className="flex items-center gap-2"><CalendarDays className="h-4 w-4 text-[#e6651b]" /> Departure</span>
-      <button type="button" onClick={openPicker} aria-label="Choose departure date" aria-expanded={open} className="group flex min-h-[62px] w-full items-center gap-3 rounded-2xl border border-[#123a35]/15 bg-white px-4 text-left transition hover:border-[#e6651b]/50 hover:shadow-[0_5px_20px_rgba(18,58,53,.07)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e6651b]">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#f5f1e8] text-[#d96b2b]"><CalendarDays className="h-5 w-5" /></span>
-        <span className="min-w-0 flex-1"><span className="block text-[10px] font-semibold uppercase tracking-[.14em] text-[#87958f]">Departure date</span><span className="mt-0.5 block text-base font-bold text-[#123a35]">{selected ? selected.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" }) : "Select a date"}</span></span>
-        <ChevronDown className="h-4 w-4 shrink-0 text-[#71857e]" />
-      </button>
-    </div>
-
-    {open && <div className="fixed inset-0 z-[1600] flex items-end justify-center bg-[#0c211d]/45 px-0 pt-8 backdrop-blur-[3px] sm:items-center sm:px-4" role="presentation" onClick={closePicker}>
-      <section role="dialog" aria-modal="true" aria-label="Choose departure date" className="w-full max-w-[420px] overflow-y-auto rounded-t-[28px] border border-[#123a35]/10 bg-[#fffdf8] px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4 shadow-[0_-12px_60px_rgba(12,33,29,.2)] sm:rounded-[28px] sm:pb-5" style={{ maxHeight: "min(84dvh, 680px)" }} onClick={event => event.stopPropagation()}>
-        <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-[#123a35]/15 sm:hidden" />
-        <div className="flex items-start justify-between gap-3">
-          <div><p className="text-[10px] font-bold uppercase tracking-[.16em] text-[#8a9790]">Your trip starts</p><h2 className="mt-1 text-xl font-bold tracking-tight text-[#123a35]">{draftDate ? draftDate.toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" }) : "Choose a date"}</h2><p className="mt-1 text-xs font-medium text-[#8a9790]">Select your departure day</p></div>
-          <button type="button" onClick={closePicker} aria-label="Close calendar" className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-[#123a35]/10 bg-white text-[#52675f] transition hover:bg-[#f3f5ef]"><X className="h-4 w-4" /></button>
-        </div>
-        <div className="mt-4 rounded-2xl border border-[#123a35]/8 bg-white px-2 py-3">
-          <Calendar mode="single" selected={draftDate} defaultMonth={draftDate ?? minimum} showOutsideDays={false} disabled={date => !!minimum && localDateString(date) < localDateString(minimum)} onSelect={date => { if (date) setDraft(localDateString(date)); }} className="mx-auto w-full [--cell-size:2.5rem] text-[#123a35]" classNames={{
-            month: "flex flex-col w-full gap-3",
-            month_caption: "flex items-center justify-center h-10 w-full px-10",
-            caption_label: "text-[15px] font-bold text-[#123a35]",
-            nav: "flex items-center gap-1 absolute top-0 inset-x-0 justify-between",
-            button_previous: "h-9 w-9 rounded-full border border-[#123a35]/10 bg-[#f8f7f1] p-0 text-[#123a35] hover:bg-[#f0eee5]",
-            button_next: "h-9 w-9 rounded-full border border-[#123a35]/10 bg-[#f8f7f1] p-0 text-[#123a35] hover:bg-[#f0eee5]",
-            weekdays: "flex w-full gap-1",
-            weekday: "flex-1 min-w-0 text-center text-[11px] font-semibold text-[#8a9790]",
-            week: "flex w-full gap-1 mt-1",
-            day: "relative flex-1 min-w-0 aspect-square p-0 text-center",
-            day_button: "h-full w-full min-w-0 rounded-xl text-sm font-medium transition hover:bg-[#fbe9db] hover:text-[#123a35] data-[selected-single=true]:!bg-[#123a35] data-[selected-single=true]:!text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e6651b]",
-            today: "!bg-[#fff0df] !text-[#a9571d] font-bold rounded-xl",
-            outside: "invisible",
-            disabled: "text-[#c8cec9] opacity-50",
-          }} />
-        </div>
-        <div className="mt-4 flex items-center justify-between gap-3 border-t border-[#123a35]/10 pt-4">
-          <button type="button" onClick={() => setDraft("")} className="px-2 py-2 text-sm font-semibold text-[#71857e] hover:text-[#123a35]">Clear</button>
-          <button type="button" disabled={!draftDate || (minimum && localDateString(draftDate) < localDateString(minimum))} onClick={() => { if (draftDate) { onChange(localDateString(draftDate)); setOpen(false); } }} className="rounded-xl bg-[#123a35] px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#1b4a42] disabled:cursor-not-allowed disabled:opacity-40">Confirm date</button>
-        </div>
-      </section>
-    </div>}
-  </>;
-}
 const currencies = ["INR", "USD", "EUR", "GBP", "AED", "SGD", "CAD", "AUD"];
 const initialSearch = new URLSearchParams(window.location.search);
 const formatPrice = (amount: string, currency: string) => new Intl.NumberFormat(undefined, { style: "currency", currency, maximumFractionDigits: 2 }).format(Number(amount));
@@ -116,9 +65,10 @@ export default function Flights() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [sort, setSort] = useState<FlightSort>("recommended");
+  const [timeWindow, setTimeWindow] = useState<DepartureWindow>(defaultDepartureWindow);
   const sortedOffers = useMemo(() => {
     if (!result?.offers) return [];
-    const offers = [...result.offers];
+    const offers = result.offers.filter(offer => departureMatchesWindow(offer.segments[0]?.departure, timeWindow));
     if (sort === "cheapest") return offers.sort((a, b) => numericPrice(a) - numericPrice(b));
     if (sort === "fastest") return offers.sort((a, b) => durationMinutes(a) - durationMinutes(b));
     const prices = offers.map(numericPrice), durations = offers.map(durationMinutes);
@@ -129,7 +79,7 @@ export default function Flights() {
       return priceScore * 0.45 + timeScore * 0.45 + Math.max(0, offer.segments.length - 1) * 0.1;
     };
     return offers.sort((a, b) => score(a) - score(b));
-  }, [result, sort]);
+  }, [result, sort, timeWindow]);
   const search = async (event: React.FormEvent) => {
     event.preventDefault(); setError(""); setResult(null);
     if (!dateFromISO(departureDate) || departureDate < today) { setError("Choose a valid departure date that is today or later."); return; }
@@ -158,7 +108,8 @@ export default function Flights() {
         <div className="grid gap-4 sm:grid-cols-2">
           <LocationSearch label="From" suggestionType="departure" required minLength={2} value={origin} onChange={setOrigin} onSelect={location => setOrigin(location.label)} placeholder="Search departure city or airport" />
           <LocationSearch label="To" suggestionType="destination" required minLength={2} value={destination} onChange={setDestination} onSelect={location => setDestination(location.label)} placeholder="Search destination city or airport" />
-          <FlightDatePicker value={departureDate} min={today} onChange={setDepartureDate} />
+          <TransportDatePicker value={departureDate} min={today} onChange={setDepartureDate} />
+          <DepartureTimeWindow value={timeWindow} onChange={setTimeWindow} />
           <div className="grid grid-cols-2 gap-3">
             <label className="grid gap-2 text-sm font-bold"><span className="flex items-center gap-2"><Users className="h-4 w-4 text-[#e6651b]" /> Adults</span><input type="number" inputMode="numeric" min="1" max="9" step="1" value={adults} onChange={e => { const value = e.target.value; if (value === "") { setAdults(""); return; } const parsed = Number(value); if (Number.isInteger(parsed)) setAdults(Math.max(1, Math.min(9, parsed))); }} onBlur={() => { if (adults === "") setAdults(1); }} aria-label="Number of adults" className="rounded-xl border border-[#123a35]/15 bg-white px-4 py-3.5 font-medium" /></label>
             <label className="grid gap-2 text-sm font-bold">Currency<select value={currency} onChange={e => setCurrency(e.target.value)} className="rounded-xl border border-[#123a35]/15 bg-white px-3 py-3.5 font-medium">{currencies.map(code => <option key={code}>{code}</option>)}</select></label>
@@ -187,10 +138,11 @@ export default function Flights() {
         </div>}
         {result.status === "offers_found" && <>
           <div className="flex flex-wrap items-end justify-between gap-3">
-            <div><p className="text-xs font-bold uppercase tracking-[.16em] text-[#e6651b]">Your flight shortlist</p><h2 className="mt-1 font-display text-3xl">Compare your options</h2><p className="mt-1 text-sm text-[#71857e]">{result.originCode} <ArrowLeftRight className="mx-1 inline h-3 w-3" /> {result.destinationCode} · {result.offers.length} options found</p>
+            <div><p className="text-xs font-bold uppercase tracking-[.16em] text-[#e6651b]">Your flight shortlist</p><h2 className="mt-1 font-display text-3xl">Compare your options</h2><p className="mt-1 text-sm text-[#71857e]">{result.originCode} <ArrowLeftRight className="mx-1 inline h-3 w-3" /> {result.destinationCode} · {sortedOffers.length} options in selected time window</p>
             {destination.toLowerCase().includes("meghalaya") && result.destinationCode === "GAU" && <p className="mt-2 text-xs leading-5 text-[#637e76]">Meghalaya searches use Guwahati (GAU) as the practical regional gateway. Airport and ground-transfer details are shown in the flight itinerary.</p>}</div>
             <span className="rounded-full bg-[#e9eee7] px-3 py-1.5 text-xs font-bold text-[#45645b]">View only · No booking</span>
           </div>
+          {sortedOffers.length === 0 && <div className="rounded-xl border border-[#ead9c8] bg-[#fffaf3] p-4 text-sm leading-6 text-[#85551f]">No returned flight offers depart within the selected time window. Choose All day or widen the time range and search again.</div>}
           <div className="grid grid-cols-3 gap-2 rounded-2xl border border-[#123a35]/10 bg-[#fffdf8] p-2 shadow-sm">
             {([{id:"recommended",label:"Best overall",hint:"Balanced"},{id:"cheapest",label:"Cheapest",hint:"Lowest price"},{id:"fastest",label:"Fastest",hint:"Shortest trip"}] as const).map(option => <button key={option.id} type="button" onClick={() => setSort(option.id)} aria-pressed={sort === option.id} className={`rounded-xl px-2 py-3 text-center transition ${sort === option.id ? "bg-[#123a35] text-white shadow-sm" : "text-[#637e76] hover:bg-[#f1f4ee]"}`}><span className="block text-xs font-bold sm:text-sm">{option.label}</span><span className={`mt-1 block text-[10px] sm:text-xs ${sort === option.id ? "text-white/70" : "text-[#87958f]"}`}>{option.hint}</span></button>)}
           </div>

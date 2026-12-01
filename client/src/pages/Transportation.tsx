@@ -2,6 +2,7 @@ import { useEffect, useMemo } from "react";
 import { useLocation } from "wouter";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Bus, CarFront, CheckCircle2, ClipboardList, Plane, Plus, TrainFront, Trash2, Route } from "lucide-react";
 import SiteHeader from "@/components/SiteHeader";
+import TransportDatePicker from "@/components/TransportDatePicker";
 import SiteFooter from "@/components/SiteFooter";
 import { setPageSEO } from "@/lib/seo";
 import { useTrip } from "@/contexts/TripContext";
@@ -21,12 +22,6 @@ function modeLabel(mode: TransportMode) {
   return modeMeta[mode]?.singular ?? "Transport";
 }
 
-function legDate(value: string) {
-  if (!value) return "Date not selected";
-  const parsed = new Date(value + "T12:00:00");
-  return Number.isNaN(parsed.getTime()) ? value : parsed.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
-}
-
 function fareLabel(leg: TransportLeg) {
   const option = leg.selectedOption;
   if (option?.priceLabel) return option.priceLabel;
@@ -38,12 +33,12 @@ function fareLabel(leg: TransportLeg) {
 
 export default function Transportation() {
   const [, navigate] = useLocation();
-  const { trip, removeTransportOption, moveTransportOption } = useTrip();
+  const { trip, removeTransportOption, moveTransportOption, updateTransportDate } = useTrip();
   const legs = useMemo(() => [...(trip.transportLegs ?? [])].sort((a, b) => (a.priority ?? 9999) - (b.priority ?? 9999)), [trip.transportLegs]);
   const groups = useMemo(() => {
     const modes = (Object.keys(modeMeta) as TransportMode[])
       .filter(mode => legs.some(leg => leg.mode === mode))
-      .sort((a, b) => modeMeta[a].order - modeMeta[b].order);
+      .sort((a, b) => Math.min(...legs.filter(leg => leg.mode === a).map(leg => leg.priority ?? 9999)) - Math.min(...legs.filter(leg => leg.mode === b).map(leg => leg.priority ?? 9999)));
     return modes.map(mode => ({
       mode,
       legs: legs
@@ -59,8 +54,9 @@ export default function Transportation() {
     legs.forEach((leg, index) => {
       if (index === 0) return;
       const previous = legs[index - 1];
-      const from = previous.destination.trim().toLocaleLowerCase();
-      const to = leg.origin.trim().toLocaleLowerCase();
+      const normalizePlace = (value: string) => value.split(",")[0].trim().toLocaleLowerCase().replace(/[.,]/g, "");
+      const from = normalizePlace(previous.destination);
+      const to = normalizePlace(leg.origin);
       if (from && to && from !== to) notes.set(leg.id, `Check the connection: the previous segment ends at ${previous.destination}, but this one starts at ${leg.origin}.`);
     });
     return notes;
@@ -104,7 +100,7 @@ export default function Transportation() {
                   return <article key={leg.id} className="overflow-hidden rounded-2xl border border-[#123a35]/10 bg-[#fffdf8] shadow-[0_6px_24px_rgba(18,58,53,.04)]">
                     <div className="p-4 sm:p-5">
                       <div className="flex flex-wrap items-start justify-between gap-3">
-                        <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><span className="rounded-full bg-[#123a35] px-3 py-1 text-[10px] font-bold uppercase tracking-wide text-white">Priority {priority}</span><span className="rounded-full bg-[#f3f5ef] px-2.5 py-1 text-[10px] font-bold text-[#637e76]">{leg.selectedOption?.provider ?? meta.singular}</span></div><h3 className="mt-3 text-lg font-extrabold">{leg.origin} <ArrowRight className="inline h-4 w-4 text-[#e6651b]" /> {leg.destination}</h3><p className="mt-1 text-xs text-[#71857e]">{leg.selectedOption?.label ?? modeLabel(leg.mode)} · {legDate(leg.travelDate)}</p></div>
+                        <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><span className="rounded-full bg-[#123a35] px-3 py-1 text-[10px] font-bold uppercase tracking-wide text-white">Priority {priority}</span></div><h3 className="mt-3 text-lg font-extrabold">{leg.origin} <ArrowRight className="inline h-4 w-4 text-[#e6651b]" /> {leg.destination}</h3><p className="mt-1 text-xs text-[#71857e]">{leg.selectedOption?.label ?? modeLabel(leg.mode)}</p><div className="mt-2"><TransportDatePicker value={leg.travelDate} min={undefined} label="Travel date" compact onChange={date => updateTransportDate(leg.id, date)} /></div></div>
                         <div className="text-right"><p className="text-base font-black">{fareLabel(leg)}</p><p className="mt-1 text-[10px] text-[#87958f]">Selected fare</p></div>
                       </div>
                       {(leg.selectedOption?.departureTime || leg.selectedOption?.arrivalTime) && <div className="mt-4 grid grid-cols-2 gap-3 rounded-xl bg-[#f3f5ef] p-3"><div><p className="text-[10px] font-bold uppercase text-[#87958f]">Departure</p><p className="mt-1 text-sm font-bold">{leg.selectedOption.departureTime ?? "Not supplied"}</p></div><div className="text-right"><p className="text-[10px] font-bold uppercase text-[#87958f]">Arrival</p><p className="mt-1 text-sm font-bold">{leg.selectedOption.arrivalTime ?? "Not supplied"}</p></div></div>}
