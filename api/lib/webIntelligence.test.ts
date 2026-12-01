@@ -10,6 +10,7 @@ describe("web intelligence search", () => {
   it("returns an honest unconfigured state when no provider key exists", async () => {
     const result = await searchWeb("Jammu to Delhi flights", 5);
     expect(result.status).toBe("provider_not_configured");
+    if (result.status !== "provider_not_configured") throw new Error("Expected provider_not_configured");
     expect(result.results).toEqual([]);
     expect(result.message).toContain("No results have been fabricated");
   });
@@ -20,7 +21,7 @@ describe("web intelligence search", () => {
 
   it("normalizes provider results and excludes unsafe URL schemes", async () => {
     process.env.TAVILY_API_KEY = "test-key";
-    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({
       answer: "Plan a stopover and check road conditions.",
       results: [
         { title: "Airline timetable", url: "https://www.example.com/flights", content: "Published timetable", raw_content: "# Timetable", score: 0.91, published_date: "2026-11-18" },
@@ -31,6 +32,7 @@ describe("web intelligence search", () => {
 
     const result = await searchWeb("Jammu to Delhi flights", 5);
     expect(result.status).toBe("results_found");
+    if (result.status !== "results_found") throw new Error("Expected results_found");
     expect(result.results).toHaveLength(1);
     expect(result.results[0].sourceDomain).toBe("example.com");
     expect(result.results[0].pageContent).toContain("Timetable");
