@@ -23,7 +23,7 @@ export function getTransportPlanReadiness(legs: TransportLeg[]): TransportPlanRe
     issues.push("No transport segments have been added.");
   } else {
     issues.push(...validateTransportLegs(legs));
-    const normalize = (value: string) => value.trim().toLocaleLowerCase().replace(/[\\s.,\\-()']/g, "");
+    const normalize = (value: string) => value.trim().toLocaleLowerCase().replace(/[\s.,\-()']/g, "");
     for (let index = 1; index < enabled.length; index += 1) {
       const previous = enabled[index - 1];
       const current = enabled[index];
