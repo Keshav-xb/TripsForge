@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { setPageSEO } from "@/lib/seo";
 import { CalendarDays, ChevronRight, Compass, Loader2, MapPin, Plus, RotateCw, Trash2, UsersRound, WalletCards } from "lucide-react";
 import { Link } from "wouter";
 import { toast } from "sonner";
@@ -12,6 +13,7 @@ import { formatDateRange, formatInr, type ForgedTrip } from "@/lib/tripData";
 function readTrip(value: ForgedTrip): ForgedTrip | null { return value ?? null; }
 
 export default function MyTrips() {
+  useEffect(() => setPageSEO({ title: "My Trips | TripsForge", description: "View your saved TripsForge journeys.", path: "/trips", indexable: false }), []);
   const { isAuthenticated, loading: authLoading } = useAuth(); const [trips, setTrips] = useState<SavedTrip[]>([]); const [loading, setLoading] = useState(false); const [error, setError] = useState<string | null>(null); const [removingId, setRemovingId] = useState<string | null>(null);
   const load = async () => { if (!isAuthenticated) return; setLoading(true); setError(null); try { setTrips(await listSavedTrips()); } catch (cause) { setError(getSupabaseErrorMessage(cause)); } finally { setLoading(false); } };
   useEffect(() => { void load(); }, [isAuthenticated]);
