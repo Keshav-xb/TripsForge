@@ -462,7 +462,7 @@ export default function JourneyStudio() {
     if (!Array.isArray(option?.legs) || option.legs.length === 0 || !service) return;
     const finalLeg = option.legs[option.legs.length - 1];
     const serviceDate = String(onwardAccessByOption[String(option.id ?? "")]?.serviceDate ?? "");
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(serviceDate)) return;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(serviceDate)) return;
     const serviceLabel = mode === "train"
       ? `Train ${String(service.trainNumber ?? "").trim()} · ${String(service.trainName ?? "Rail service")}`
       : `Public bus ${String(service.route ?? "").trim()} · ${String(service.headsign ?? "Scheduled service")}`;
