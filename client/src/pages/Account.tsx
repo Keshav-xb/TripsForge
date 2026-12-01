@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { setPageSEO } from "@/lib/seo";
 import { ArrowLeft, Compass, Eye, EyeOff, LockKeyhole, Mail, UserRound } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { toast } from "sonner";
@@ -34,6 +35,7 @@ function Field({ label, icon, children, note }: FieldProps) {
 }
 
 export default function Account() {
+  useEffect(() => setPageSEO({ title: "Account | TripsForge", description: "Manage your TripsForge account.", path: "/account", indexable: false }), []);
   const [, navigate] = useLocation();
   const auth = useAuth();
   const initial = useMemo(() => new URLSearchParams(window.location.search), []);
