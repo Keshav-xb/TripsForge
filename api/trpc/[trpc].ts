@@ -90,9 +90,6 @@ function send(req: IncomingMessage, res: ServerResponse, status: number, value: 
   // Keep route-specific cache policy; default to no-store only when none was set.
   const cacheControl = typeof res.getHeader === "function" ? res.getHeader("cache-control") : undefined;
   if (cacheControl === undefined) res.setHeader("cache-control", "no-store");
-  res.setHeader("access-control-allow-origin", "*");
-  res.setHeader("access-control-allow-methods", "GET, OPTIONS");
-  res.setHeader("access-control-allow-headers", "content-type");
   res.end(JSON.stringify(batched ? [value] : value));
 }
 function trpcData(value: unknown) { return { result: { data: { json: value } } }; }
@@ -176,10 +173,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   res.setHeader("x-tripsforge-request-id", requestId);
   if (req.method === "OPTIONS") {
     res.statusCode = 204;
-    res.setHeader("access-control-allow-origin", "*");
-    res.setHeader("access-control-allow-methods", "GET, OPTIONS");
-    res.setHeader("access-control-allow-headers", "content-type");
-    res.setHeader("cache-control", "no-store");
+          res.setHeader("cache-control", "no-store");
     return res.end();
   }
   if (req.method !== "GET") {
