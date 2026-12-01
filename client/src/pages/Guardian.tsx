@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { setPageSEO } from "@/lib/seo";
 import { AlertTriangle, BellRing, Check, ChevronRight, CloudRain, Compass, HeartPulse, LockKeyhole, MapPin, MessageCircle, Phone, Shield, ShieldAlert, Siren, UserRound, WifiOff } from "lucide-react";
 import { Link } from "wouter";
 import { toast } from "sonner";
@@ -14,6 +15,7 @@ const emergencyNumbers = [{ label: "India emergency", number: "112" }, { label: 
 const weatherLabel = (code: number | null) => code === null ? "Forecast unavailable" : code >= 95 ? "Thunderstorm risk" : code >= 71 ? "Snow risk" : code >= 51 ? "Rain possible" : code >= 45 ? "Reduced visibility" : "Generally stable";
 
 export default function Guardian() {
+  useEffect(() => setPageSEO({ title: "Travel Guardian | TripsForge", description: "Private travel safety tools for your TripsForge journey.", path: "/guardian", indexable: false }), []);
   const auth = useAuth();
   const { trip } = useTrip();
   const [location, setLocation] = useState<{ lat: number; lng: number } | null>(null);
