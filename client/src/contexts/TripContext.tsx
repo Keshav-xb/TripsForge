@@ -32,7 +32,12 @@ export function TripProvider({ children }: { children: ReactNode }) {
 
   const forgeTrip = useCallback((nextPlan: PlanInputs, transportLegs: TransportLeg[] = []) => {
     setPlan(nextPlan);
-    setTrip({ ...buildTrip(nextPlan), transportLegs });
+    setTrip(current => {
+      const selected = (current.transportLegs ?? []).filter(leg => leg.selectedOption);
+      const incomingKeys = new Set(transportLegs.map(leg => leg.selectedOption?.key).filter(Boolean));
+      const preserved = selected.filter(leg => !incomingKeys.has(leg.selectedOption?.key));
+      return { ...buildTrip(nextPlan), transportLegs: prioritizeTransportLegs([...transportLegs, ...preserved]) };
+    });
     setIsGenerating(true);
   }, []);
   const finishGeneration = useCallback(() => setIsGenerating(false), []);
