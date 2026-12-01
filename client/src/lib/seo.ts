@@ -72,24 +72,27 @@ function upsertPageStructuredData(title: string, description: string, path: stri
     document.head.appendChild(script);
   }
 
+  const breadcrumbItems = getBreadcrumbItems(path, title);
   const breadcrumbId = `${canonicalUrl}#breadcrumb`;
-  const graph: Record<string, unknown>[] = [
-    {
-      "@type": "WebPage",
-      "@id": `${canonicalUrl}#webpage`,
-      url: canonicalUrl,
-      name: title,
-      description,
-      isPartOf: { "@id": WEBSITE_ID },
-      publisher: { "@id": ORGANIZATION_ID },
-      breadcrumb: { "@id": breadcrumbId },
-    },
-    {
+  const webpage: Record<string, unknown> = {
+    "@type": "WebPage",
+    "@id": `${canonicalUrl}#webpage`,
+    url: canonicalUrl,
+    name: title,
+    description,
+    isPartOf: { "@id": WEBSITE_ID },
+    publisher: { "@id": ORGANIZATION_ID },
+  };
+  const graph: Record<string, unknown>[] = [webpage];
+
+  if (breadcrumbItems.length > 1) {
+    webpage.breadcrumb = { "@id": breadcrumbId };
+    graph.push({
       "@type": "BreadcrumbList",
       "@id": breadcrumbId,
-      itemListElement: getBreadcrumbItems(path, title),
-    },
-  ];
+      itemListElement: breadcrumbItems,
+    });
+  }
 
   if (path.startsWith("/routes/")) {
     const tripName = title
@@ -101,8 +104,6 @@ function upsertPageStructuredData(title: string, description: string, path: stri
       name: tripName,
       description,
       url: canonicalUrl,
-      isPartOf: { "@id": WEBSITE_ID },
-      provider: { "@id": ORGANIZATION_ID },
     });
   }
 
