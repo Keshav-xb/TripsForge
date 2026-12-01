@@ -3,7 +3,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { buildRouteResearch, type InfrastructureEvidence, type TransportResearchMode } from "../../server/lib/transport/routeResearch.js";
 import { buildTravelIntelligence } from "../../server/lib/transport/travelIntelligence.js";
 import { isTravelIntelligenceInput } from "../../server/lib/transport/travelIntelligenceValidation.js";
-import { searchSerpApiFlights } from "../../server/lib/transport/serpApiFlights.js";
+import { searchIgnavFlights } from "../../server/lib/transport/ignavFlights.js";
 import { convertFlightPrice } from "../../server/lib/transport/currencyConversion.js";
 import { searchIndianTrains } from "../../server/lib/transport/railAvailability.js";
 import { searchPublicBuses } from "../../server/lib/publicBus.js";
@@ -102,6 +102,12 @@ function label(p: PhotonFeature["properties"]) {
 const gatewayJourneyCache = new Map<string, { expiresAt: number; value: unknown }>();
 const gatewayJourneyInFlight = new Map<string, Promise<unknown>>();
 const GATEWAY_JOURNEY_CACHE_TTL_MS = 5 * 60_000;
+
+// Ignav reuses fare data for up to 30 minutes. Cache identical searches and
+// coalesce concurrent requests so a repeated user action does not spend credits.
+const flightSearchCache = new Map<string, { expiresAt: number; value: unknown }>();
+const flightSearchInFlight = new Map<string, Promise<unknown>>();
+const FLIGHT_SEARCH_CACHE_TTL_MS = 30 * 60_000;
 
 const photonSearchCache = new Map<string, { expiresAt: number; value: unknown }>();
 const photonSearchInFlight = new Map<string, Promise<unknown>>();
@@ -273,20 +279,45 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       const origin = String(input.origin ?? "").trim();
       const destination = String(input.destination ?? "").trim();
       const departureDate = String(input.departureDate ?? "");
-      const adults = Number(input.adults ?? 1);
-      const displayCurrency = String(input.currency ?? "USD").toUpperCase();
+      const adults = Math.min(9, Math.max(1, Math.floor(Number(input.adults ?? 1))));
+      const displayCurrency = String(input.currency ?? "INR").toUpperCase();
       if (!/^[A-Z]{3}$/.test(displayCurrency)) throw new Error("INVALID_DISPLAY_CURRENCY");
-      const result = await searchSerpApiFlights({ origin, destination, departureDate, adults, currency: displayCurrency, allowConnections: false, deepSearch: false });
-      if (result.status === "offers_found") {
-        const offers = await Promise.all(result.offers.map(async offer => ({
-          ...offer,
-          priceDisplay: await convertFlightPrice(offer.amount, offer.currency, displayCurrency),
-        })));
-        res.setHeader("cache-control", "no-store");
-        return send(req, res, 200, trpcData({ ...result, offers, displayCurrency }));
+      const cacheKey = JSON.stringify([origin.toLowerCase(), destination.toLowerCase(), departureDate, adults, displayCurrency]);
+      const cached = flightSearchCache.get(cacheKey);
+      if (cached && cached.expiresAt > Date.now()) {
+        res.setHeader("cache-control", "private, max-age=60, s-maxage=300");
+        return send(req, res, 200, trpcData(cached.value));
       }
-      res.setHeader("cache-control", "no-store");
-      return send(req, res, 200, trpcData({ ...result, displayCurrency }));
+      if (cached) flightSearchCache.delete(cacheKey);
+      const existing = flightSearchInFlight.get(cacheKey);
+      const searchPromise = existing ?? (async () => {
+        const result = await searchIgnavFlights({ origin, destination, departureDate, adults, currency: displayCurrency });
+        if (result.status === "offers_found") {
+          const offers = await Promise.all(result.offers.map(async offer => ({
+            ...offer,
+            priceDisplay: await convertFlightPrice(offer.amount, offer.currency, displayCurrency),
+          })));
+          const value = { ...result, offers, displayCurrency };
+          flightSearchCache.set(cacheKey, { value, expiresAt: Date.now() + FLIGHT_SEARCH_CACHE_TTL_MS });
+          if (flightSearchCache.size > 100) {
+            const oldest = flightSearchCache.keys().next().value;
+            if (oldest) flightSearchCache.delete(oldest);
+          }
+          return value;
+        }
+        const value = { ...result, displayCurrency };
+        if (result.status === "no_offers") {
+          flightSearchCache.set(cacheKey, { value, expiresAt: Date.now() + FLIGHT_SEARCH_CACHE_TTL_MS });
+        }
+        return value;
+      })();
+      if (!existing) {
+        flightSearchInFlight.set(cacheKey, searchPromise);
+        void searchPromise.finally(() => flightSearchInFlight.delete(cacheKey)).catch(() => undefined);
+      }
+      const result = await searchPromise;
+      res.setHeader("cache-control", "private, max-age=60, s-maxage=300");
+      return send(req, res, 200, trpcData(result));
     }
     if (path === "route.intelligence") {
       const research = input.research;
