@@ -282,10 +282,17 @@ export async function discoverGateways(input: {
       limitations: [...limitations, "Gateway lookup was skipped because its coordinates or search radius were invalid."],
     };
   }
-  const [originElements, destinationElements] = await Promise.all([
+  // Start the scheduled-airport registry fetch alongside both map queries.
+  // On a cold serverless instance the registry CSV can take several seconds;
+  // awaiting it only after Overpass completes makes the entire gateway phase
+  // serial and pushes otherwise valid searches past the route response budget.
+  const airportRegistryPromise = getAirportRegistry().catch(() => []);
+  const [originElements, destinationElements, liveRegistry] = await Promise.all([
     queryPoint(input.origin, radiusKm),
     queryPoint(input.destination, radiusKm),
+    airportRegistryPromise,
   ]);
+  // The registry is now cached before enrichment, so these calls do not fetch it again.
   const [originMapped, destinationMapped] = await Promise.all([
     enrichAirportGatewayCodes(normalizeGateways(originElements, input.origin, radiusKm)),
     enrichAirportGatewayCodes(normalizeGateways(destinationElements, input.destination, radiusKm)),
@@ -293,7 +300,6 @@ export async function discoverGateways(input: {
   // Airports come from a separate scheduled-airport registry as well as OSM.
   // This keeps flight gateway discovery working when Overpass is degraded and
   // includes scheduled regional airports (for example, small airports).
-  const liveRegistry = await getAirportRegistry().catch(() => []);
   const registryByCode = new Map<string, AirportRegistryEntry>();
   for (const airport of [...liveRegistry, ...BUILT_IN_AIRPORTS]) {
     // Prefer live registry coordinates, while retaining fallback-only regional airports.

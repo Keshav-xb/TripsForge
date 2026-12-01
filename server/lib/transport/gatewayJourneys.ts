@@ -548,7 +548,7 @@ export async function searchGatewayJourneys(input: {
             const result = await withTimeout(searchSerpApiFlights({
               origin: from.iataCode, destination: to.iataCode, departureDate: searchDate,
               adults: input.adults ?? 1, currency: input.currency ?? "INR", allowConnections: false, deepSearch: false,
-            }), 8000);
+            }), 7000);
             // Providers can return stale/cached offers for a different departure day.
             // Enforce the selected local departure date before exposing or graphing them.
             const dateScopedOffers = result.status === "offers_found"
