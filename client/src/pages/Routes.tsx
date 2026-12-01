@@ -103,6 +103,42 @@ export default function Routes() {
       <div className="mt-10 flex items-end justify-between gap-5"><div><p className="atlas-label text-[#e6651b]">{source === "supabase" ? "Live catalog" : "Starter catalog"}</p><h2 className="mt-3 font-display text-3xl tracking-[-.05em]">{filtered.length} routes to follow</h2></div><p className="hidden max-w-xs text-right text-sm leading-6 text-[#6b827c] sm:block">Every route is a starting point. Shape it around your dates, budget and pace in TripsForge.</p></div>
       {loading ? <div className="grid min-h-[300px] place-items-center"><Loader2 className="h-8 w-8 animate-spin text-[#e6651b]" /></div> : filtered.length ? <div className="mt-7 grid gap-5 md:grid-cols-2 xl:grid-cols-3">{filtered.map((route) => <RouteCard key={route.slug} route={route} />)}</div> : <div className="mt-7 rounded-[1.6rem] bg-[#f2eddf] p-10 text-center"><Compass className="mx-auto h-8 w-8 text-[#e6651b]" /><h3 className="mt-4 font-display text-3xl">That combination is still being mapped.</h3><button onClick={reset} className="mt-4 font-bold text-[#e6651b]">See every route</button></div>}
     </div></section>
+      <section className="border-t border-[#123a35]/10 bg-[#fffdf8] px-5 py-20 lg:px-10">
+        <div className="mx-auto grid max-w-[1100px] gap-12 lg:grid-cols-[.8fr_1.2fr]">
+          <div>
+            <p className="atlas-label text-[#e6651b]">Plan the whole journey</p>
+            <h2 className="mt-4 font-display text-4xl leading-[.98] tracking-[-.06em]">A good route is more than a list of places.</h2>
+          </div>
+          <div className="space-y-5 text-base leading-8 text-[#5d7771]">
+            <p>A multi-destination trip works when the order of the stops makes sense. Start with the places that matter most, group nearby destinations, and leave enough time for the journey between them. A route that looks short on a map can still take most of a day once transfers, check-in and local connections are included.</p>
+            <p>Use the route ideas above as starting points, not fixed packages. The Japan city and temple loop links Tokyo, Hakone, Kyoto, Nara and Osaka over ten days. The Portugal coast route connects Lisbon and Porto with stops such as Sintra, Nazaré and Coimbra. Patagonia and New Zealand offer longer-distance journeys where travel days and seasonal conditions deserve extra attention.</p>
+            <p>Before choosing, compare the total number of days, the places you would genuinely like to visit, the transport available between them and the amount of time left to explore each stop. TripsForge route budgets are planning estimates, not live fares or booking quotes. Check current transport, accommodation and entry costs before confirming a trip.</p>
+          </div>
+        </div>
+        <div className="mx-auto mt-14 grid max-w-[1100px] gap-5 md:grid-cols-3">
+          <article className="rounded-2xl bg-[#f2eddf] p-6">
+            <h3 className="font-display text-2xl tracking-[-.04em]">Choose a sensible pace</h3>
+            <p className="mt-3 text-sm leading-7 text-[#5d7771]">A short trip usually benefits from fewer bases. Longer journeys can include more stops, provided the transfer days do not consume the time you wanted to spend exploring.</p>
+          </article>
+          <article className="rounded-2xl bg-[#f2eddf] p-6">
+            <h3 className="font-display text-2xl tracking-[-.04em]">Plan the connections</h3>
+            <p className="mt-3 text-sm leading-7 text-[#5d7771]">Check how each leg works in practice. Consider airports, railway stations, road transfers, border crossings and the time needed to reach your next stay.</p>
+          </article>
+          <article className="rounded-2xl bg-[#f2eddf] p-6">
+            <h3 className="font-display text-2xl tracking-[-.04em]">Keep the budget honest</h3>
+            <p className="mt-3 text-sm leading-7 text-[#5d7771]">Compare costs across the full route, including movement between destinations. Treat sample ranges as early planning guidance and verify live prices separately.</p>
+          </article>
+        </div>
+        <div className="mx-auto mt-14 max-w-[1100px] border-t border-[#123a35]/10 pt-10">
+          <p className="atlas-label text-[#e6651b]">Route planning questions</p>
+          <div className="mt-6 grid gap-6 md:grid-cols-2">
+            <article><h3 className="font-display text-2xl tracking-[-.04em]">How do I plan a multi-destination trip?</h3><p className="mt-2 text-sm leading-7 text-[#5d7771]">Choose your must-see places first, map the order that reduces backtracking, estimate travel time between stops, then set the number of nights and budget for each part of the journey.</p></article>
+            <article><h3 className="font-display text-2xl tracking-[-.04em]">How many places should I include?</h3><p className="mt-2 text-sm leading-7 text-[#5d7771]">There is no universal number. Match the number of stops to the length of the trip and the time needed to move between them. Fewer well-planned stops often create a more comfortable itinerary.</p></article>
+            <article><h3 className="font-display text-2xl tracking-[-.04em]">Are route budgets live prices?</h3><p className="mt-2 text-sm leading-7 text-[#5d7771]">No. The ranges shown on sample routes are planning estimates. They are not booking prices or guarantees. Check current transport, accommodation and activity prices for your travel dates.</p></article>
+            <article><h3 className="font-display text-2xl tracking-[-.04em]">Can I change a sample route?</h3><p className="mt-2 text-sm leading-7 text-[#5d7771]">Yes. Treat a route as a starting structure. Open a route to review its stops, duration and highlights, then use TripsForge to shape a journey around your own priorities.</p></article>
+          </div>
+        </div>
+      </section>
   </main><SiteFooter /></div>;
 }
 
