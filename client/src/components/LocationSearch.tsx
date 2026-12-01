@@ -28,6 +28,9 @@ type Props = {
   placeholder: string;
   onChange: (value: string) => void;
   onSelect: (value: LocationValue) => void;
+  suggestionType?: "departure" | "destination";
+  required?: boolean;
+  minLength?: number;
 };
 
 export default function LocationSearch({
@@ -36,6 +39,9 @@ export default function LocationSearch({
   placeholder,
   onChange,
   onSelect,
+  suggestionType = "destination",
+  required = false,
+  minLength,
 }: Props) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -128,6 +134,8 @@ export default function LocationSearch({
             setOpen(true);
           }}
           placeholder={placeholder}
+          required={required}
+          minLength={minLength}
           autoComplete="off"
           className="w-full rounded-2xl border border-[#123a35]/15 bg-[#fffdf8] py-4 pl-11 pr-10 text-base font-medium outline-none focus:ring-2 focus:ring-[#e6651b]"
         />
@@ -155,8 +163,14 @@ export default function LocationSearch({
       {open && ((value.trim().length >= 2 && search.trim() === value.trim()) || value.trim().length === 0) ? (
         <div className="absolute inset-x-0 top-[4.8rem] z-[1100] max-h-80 overflow-y-auto rounded-2xl border border-[#123a35]/12 bg-[#fffdf8] shadow-[0_20px_40px_-24px_rgba(18,58,53,.6)]">
           {value.trim().length === 0 ? (
+            suggestionType === "departure" ? (
+              <div className="px-4 py-4">
+                <p className="text-[10px] font-black uppercase tracking-[.14em] text-[#e6651b]">Departure city or airport</p>
+                <p className="mt-1.5 text-xs font-medium leading-5 text-[#6d847d]">Start typing where your journey begins. Suggestions will match the place you enter.</p>
+              </div>
+            ) : (
             <>
-              <p className="px-4 pb-2 pt-3 text-[10px] font-black uppercase tracking-[.14em] text-[#e6651b]">Explore worldwide</p>
+              <p className="px-4 pb-2 pt-3 text-[10px] font-black uppercase tracking-[.14em] text-[#e6651b]">Explore destinations</p>
               {WORLDWIDE_SUGGESTIONS.map(item => (
                 <button
                   type="button"
@@ -172,6 +186,7 @@ export default function LocationSearch({
                 </button>
               ))}
             </>
+            )
           ) : query.isFetching ? (
             <p className="p-4 text-xs font-semibold text-[#71857e]">Searching places…</p>
           ) : query.isError && fallbackLoading ? (

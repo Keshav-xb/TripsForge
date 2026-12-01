@@ -3,6 +3,7 @@ import { setPageSEO } from "@/lib/seo";
 import { AlertCircle, ArrowLeftRight, CalendarDays, Clock3, Luggage, Plane, Search, SlidersHorizontal, Users } from "lucide-react";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
+import LocationSearch from "@/components/LocationSearch";
 
 type FlightOffer = {
   id: string; amount: string; currency: string; owner: string; totalDurationMinutes?: number; connectionNote?: string;
@@ -90,8 +91,8 @@ export default function Flights() {
       </div>
       <form onSubmit={search} className="mx-auto mt-9 max-w-4xl rounded-[2rem] border border-[#123a35]/10 bg-[#fffdf8] p-5 shadow-[0_18px_60px_rgba(18,58,53,.08)] sm:p-8">
         <div className="grid gap-4 sm:grid-cols-2">
-          <label className="grid gap-2 text-sm font-bold">From<input required minLength={2} maxLength={180} value={origin} onChange={e => setOrigin(e.target.value)} placeholder="e.g. Jammu" className="rounded-xl border border-[#123a35]/15 bg-white px-4 py-3.5 font-medium outline-none focus:border-[#e6651b]" /></label>
-          <label className="grid gap-2 text-sm font-bold">To<input required minLength={2} maxLength={180} value={destination} onChange={e => setDestination(e.target.value)} placeholder="e.g. Delhi" className="rounded-xl border border-[#123a35]/15 bg-white px-4 py-3.5 font-medium outline-none focus:border-[#e6651b]" /></label>
+          <LocationSearch label="From" suggestionType="departure" required minLength={2} value={origin} onChange={setOrigin} onSelect={location => setOrigin(location.label)} placeholder="Search departure city or airport" />
+          <LocationSearch label="To" suggestionType="destination" required minLength={2} value={destination} onChange={setDestination} onSelect={location => setDestination(location.label)} placeholder="Search destination city or airport" />
           <label className="grid gap-2 text-sm font-bold"><span className="flex items-center gap-2"><CalendarDays className="h-4 w-4 text-[#e6651b]" /> Departure</span><input required type="date" min={today} value={departureDate} onChange={e => setDepartureDate(e.target.value)} className="rounded-xl border border-[#123a35]/15 bg-white px-4 py-3.5 font-medium" /></label>
           <div className="grid grid-cols-2 gap-3">
             <label className="grid gap-2 text-sm font-bold"><span className="flex items-center gap-2"><Users className="h-4 w-4 text-[#e6651b]" /> Adults</span><input type="number" inputMode="numeric" min="1" max="9" step="1" value={adults} onChange={e => { const value = e.target.value; if (value === "") { setAdults(""); return; } const parsed = Number(value); if (Number.isInteger(parsed)) setAdults(Math.max(1, Math.min(9, parsed))); }} onBlur={() => { if (adults === "") setAdults(1); }} aria-label="Number of adults" className="rounded-xl border border-[#123a35]/15 bg-white px-4 py-3.5 font-medium" /></label>
