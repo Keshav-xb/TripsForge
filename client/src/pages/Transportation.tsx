@@ -41,8 +41,15 @@ export default function Transportation() {
   const { trip, removeTransportOption, moveTransportOption } = useTrip();
   const legs = useMemo(() => [...(trip.transportLegs ?? [])].sort((a, b) => (a.priority ?? 9999) - (b.priority ?? 9999)), [trip.transportLegs]);
   const groups = useMemo(() => {
-    const modes = [...new Set(legs.map(leg => leg.mode))].sort((a, b) => modeMeta[a].order - modeMeta[b].order);
-    return modes.map(mode => ({ mode, legs: legs.filter(leg => leg.mode === mode).sort((a, b) => (a.priority ?? 9999) - (b.priority ?? 9999)) }));
+    const modes = (Object.keys(modeMeta) as TransportMode[])
+      .filter(mode => legs.some(leg => leg.mode === mode))
+      .sort((a, b) => modeMeta[a].order - modeMeta[b].order);
+    return modes.map(mode => ({
+      mode,
+      legs: legs
+        .filter(leg => leg.mode === mode)
+        .sort((a, b) => (a.priority ?? 9999) - (b.priority ?? 9999)),
+    }));
   }, [legs]);
 
   useEffect(() => setPageSEO({ title: "My Journey | TripsForge", description: "Build and organize your selected transportation segments.", path: "/transportation", indexable: false }), []);
