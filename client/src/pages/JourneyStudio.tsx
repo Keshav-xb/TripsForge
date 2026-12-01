@@ -101,6 +101,7 @@ export default function JourneyStudio() {
     busAvailability: { status: string; provider: string; message: string };
   } | null>(null);
   const [researching, setResearching] = useState(false);
+  const [transportSearchOpen, setTransportSearchOpen] = useState(false);
   const [showingStaleResearch, setShowingStaleResearch] = useState(false);
   const researchRunId = useRef(0);
   const [modeComparison, setModeComparison] = useState<Array<{ mode: string; status: string; headline: string; detail: string }>>([]);
@@ -669,250 +670,60 @@ export default function JourneyStudio() {
               </div>
               <p className="mt-2 text-xs leading-5 text-[#71857e]">This is your spending limit for the whole group. It stays fixed when traveller numbers change; the trip estimate below recalculates from the unit prices you enter.</p><div className="mt-3 flex flex-wrap gap-2">{(["Budget", "Balanced", "Premium"] as const).map(level => <button type="button" key={level} onClick={() => patch({ budgetLevel: level })} className={`rounded-full border px-4 py-2 text-sm font-semibold ${draft.budgetLevel === level ? "border-[#123a35] bg-[#123a35] text-white" : "border-[#123a35]/15 bg-white"}`}>{level}</button>)}</div>
             </div>
-            <div id="transport-plan" className="scroll-mt-6 border-y border-[#123a35]/10 py-7">
-              <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-[10px] font-black uppercase tracking-[.16em] text-[#e6651b]">02 · Getting around</p><h2 className="mt-1 font-display text-2xl sm:text-3xl">Transport</h2><p className="mt-1 text-sm text-[#71857e]">Research transport options, then add a suitable mode directly to your journey segments.</p></div><span className="text-xs font-semibold text-[#71857e]">{transportLegs.length} {transportLegs.length===1?"segment":"segments"}</span></div>
-              <div className="mt-7 flex flex-wrap items-center justify-between gap-3"><div><h3 className="text-lg font-bold">Journey segments</h3><p className="mt-1 text-xs text-[#71857e]">Add a segment for each change of transport or stop.</p></div><button type="button" onClick={()=>setTransportLegs(legs=>[...legs,createEmptyTransportLeg()])} className="inline-flex items-center gap-2 rounded-lg border border-[#123a35]/15 px-3 py-2 text-xs font-bold text-[#123a35] hover:bg-[#f3f5ef]"><Plus className="h-4 w-4"/> Add segment</button></div>
-              <div className="relative mt-5 space-y-4 pl-5 before:absolute before:bottom-5 before:left-[7px] before:top-5 before:w-px before:bg-[#cbd8ce]">
-                {transportLegs.map((leg,index)=>{
-                  const ModeIcon = leg.mode === "flight" ? Plane : leg.mode === "train" ? TrainFront : leg.mode === "bus" ? BusFront : leg.mode === "car" ? CarFront : Compass;
-                  const modeLabel = leg.mode === "unverified" ? "Choose transport" : leg.mode === "car" ? "Car / taxi" : leg.mode.charAt(0).toUpperCase()+leg.mode.slice(1);
-                  const dateLabel = leg.travelDate ? new Date(leg.travelDate+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}) : "Date not set";
-                  return <article key={leg.id} className={`relative min-w-0 rounded-2xl border p-4 transition sm:p-5 ${leg.enabled ? "border-[#123a35]/10 bg-white shadow-[0_8px_28px_rgba(18,58,53,.045)]" : "border-dashed border-[#123a35]/20 bg-[#f7f8f4] opacity-70"}`}>
-                    <span className={`absolute -left-[25px] top-6 h-3.5 w-3.5 rounded-full border-[3px] border-[#f7f2e7] ${leg.enabled ? "bg-[#e6651b]" : "bg-[#aab8af]"}`}/>
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div className="flex min-w-0 items-center gap-2.5">
-                        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#eef3ed] text-[#31584e]"><ModeIcon className="h-[18px] w-[18px]"/></span>
-                        <div className="min-w-0"><p className="text-[10px] font-black uppercase tracking-[.15em] text-[#87958f]">Segment {index+1}</p><p className="mt-0.5 text-sm font-bold text-[#123a35]">{modeLabel}</p>{leg.providerService && <p className="mt-1 text-[10px] leading-4 text-[#71857e]">{leg.providerService.label} · {leg.providerService.provider} · {leg.providerService.departureTime??"Departure time unavailable"} → {leg.providerService.arrivalTime??"Arrival time unavailable"}</p>}{leg.providerService && <p className="mt-1 text-[10px] font-semibold leading-4 text-[#a85a22]">Station/stop transfer not verified. Confirm the first/last-mile connection before relying on this itinerary.</p>}</div>
-                      </div>
-                      <div className="flex items-center gap-3">
-                        <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#45645b]"><input type="checkbox" checked={leg.enabled} onChange={e=>updateTransportLeg(leg.id,{enabled:e.target.checked})} className="h-4 w-4 accent-[#123a35]"/> Include</label>
-                        {transportLegs.length>1&&<button type="button" onClick={()=>setTransportLegs(legs=>legs.filter(item=>item.id!==leg.id))} className="text-xs font-semibold text-[#b44b3e] hover:underline">Remove</button>}
-                      </div>
+            <div id="transport-plan" className="scroll-mt-6 py-7">
+              <section className="overflow-hidden rounded-[28px] border border-[#123a35]/10 bg-white shadow-[0_14px_42px_rgba(18,58,53,.06)]">
+                <div className="grid gap-6 p-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:p-7">
+                  <div className="min-w-0">
+                    <p className="text-[10px] font-black uppercase tracking-[.16em] text-[#e6651b]">02 · Transportation</p>
+                    <h2 className="mt-2 font-display text-2xl tracking-tight sm:text-3xl">Search transport</h2>
+                    <p className="mt-2 max-w-xl text-sm leading-6 text-[#71857e]">Search for flights, trains, taxis, buses and more to get from your starting point to your destination.</p>
+                    <div className="mt-5 flex flex-wrap gap-2">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#f3f5ef] px-3 py-1.5 text-[11px] font-semibold text-[#45645b]"><Plane className="h-3.5 w-3.5"/> Flights</span>
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#f3f5ef] px-3 py-1.5 text-[11px] font-semibold text-[#45645b]"><TrainFront className="h-3.5 w-3.5"/> Trains</span>
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#f3f5ef] px-3 py-1.5 text-[11px] font-semibold text-[#45645b]"><CarFront className="h-3.5 w-3.5"/> Taxis & cars</span>
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#f3f5ef] px-3 py-1.5 text-[11px] font-semibold text-[#45645b]"><BusFront className="h-3.5 w-3.5"/> Buses</span>
                     </div>
-                    <div className="mt-4 grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 rounded-xl bg-[#f6f8f4] px-3 py-3">
-                      <div className="min-w-0"><p className="text-[9px] font-bold uppercase tracking-wider text-[#87958f]">From</p><p className="mt-1 truncate text-sm font-bold text-[#123a35]">{leg.origin||"Add origin"}</p></div>
-                      <ArrowRight className="h-4 w-4 text-[#a0afa6]"/>
-                      <div className="min-w-0 text-right"><p className="text-[9px] font-bold uppercase tracking-wider text-[#87958f]">To</p><p className="mt-1 truncate text-sm font-bold text-[#123a35]">{leg.destination||"Add destination"}</p></div>
-                    </div>
-                    <details className="group mt-3">
-                      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-lg py-2 text-xs font-bold text-[#45645b] marker:content-none hover:text-[#d45d1b]"><span>Edit segment details</span><span className="text-base leading-none transition group-open:rotate-45">+</span></summary>
-                      <div className="grid gap-3 border-t border-[#123a35]/10 pt-4 sm:grid-cols-2">
-                        <label className="grid min-w-0 gap-1.5 text-xs font-semibold text-[#45645b]">From<input value={leg.origin} onChange={e=>updateTransportLeg(leg.id,{origin:e.target.value})} placeholder="Origin" className="min-w-0 rounded-lg border border-[#123a35]/15 bg-white px-3 py-2.5 text-sm font-medium text-[#123a35]"/></label>
-                        <label className="grid min-w-0 gap-1.5 text-xs font-semibold text-[#45645b]">To<input value={leg.destination} onChange={e=>updateTransportLeg(leg.id,{destination:e.target.value})} placeholder="Destination" className="min-w-0 rounded-lg border border-[#123a35]/15 bg-white px-3 py-2.5 text-sm font-medium text-[#123a35]"/></label>
-                        <div className="grid min-w-0 gap-1.5 text-xs font-semibold text-[#45645b]"><span>Transport mode</span><Select value={leg.mode} onValueChange={value=>updateTransportLeg(leg.id,{mode:value as TransportMode})}><SelectTrigger className="h-11 w-full rounded-xl border-[#123a35]/15 bg-white px-3 text-sm font-medium text-[#123a35] shadow-none"><SelectValue placeholder="Choose transport"/></SelectTrigger><SelectContent className="z-[1300] rounded-xl bg-white text-[#123a35] shadow-xl"><SelectItem value="unverified">Not decided</SelectItem><SelectItem value="flight">Flight</SelectItem><SelectItem value="train">Train</SelectItem><SelectItem value="bus">Bus</SelectItem><SelectItem value="car">Car / taxi</SelectItem><SelectItem value="ferry">Ferry</SelectItem><SelectItem value="other">Other</SelectItem></SelectContent></Select></div>
-                        <DateField label="Travel date" value={leg.travelDate} min={draft.startDate} onChange={value=>{setRouteResearch(null);updateTransportLeg(leg.id,{travelDate:value});}}/>
-                        <label className="grid min-w-0 gap-1.5 text-xs font-semibold text-[#45645b] sm:col-span-2">Estimated cost ({draft.currency})<input type="number" min="0" value={leg.unitCost||""} onChange={e=>updateTransportLeg(leg.id,{unitCost:Math.max(0,Number(e.target.value)||0)})} placeholder="Enter your estimate" className="rounded-lg border border-[#123a35]/15 bg-white px-3 py-2.5 text-sm font-medium text-[#123a35]"/></label>
-                      </div>
-                      <p className="mt-3 text-[11px] leading-5 text-[#87958f]">Traveller-entered estimate only. Not a live fare or availability result.</p>
-                    </details>
-                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#123a35]/8 pt-3 text-xs"><span className="inline-flex items-center gap-1.5 text-[#71857e]"><CalendarDays className="h-3.5 w-3.5"/>{dateLabel}</span><strong className="tabular-nums text-[#123a35]">{leg.unitCost>0?money(leg.unitCost,draft.currency):"Cost not added"}</strong></div>
-                  </article>;
-                })}
-              </div>
-              <section aria-live="polite" className={transportPlanReadiness.status === "ready_with_notes" ? "mt-4 rounded-xl border border-[#b8d6c3] bg-[#f0f7f1] px-3.5 py-3" : "mt-4 rounded-xl border border-[#e6a24b]/35 bg-[#fff7e8] px-3.5 py-3"}>
-                <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs font-extrabold text-[#123a35]">Journey readiness</p><span className="rounded-full bg-white/80 px-2.5 py-1 text-[10px] font-bold text-[#45645b]">{transportPlanReadiness.status === "not_started" ? "Not started" : transportPlanReadiness.status === "ready_with_notes" ? "No flagged gaps" : "Needs review"}</span></div>
-                <p className="mt-1.5 text-[11px] leading-5 text-[#71857e]">{transportPlanReadiness.enabledSegments} enabled · {transportPlanReadiness.providerSegments} provider service{transportPlanReadiness.providerSegments === 1 ? "" : "s"} · {transportPlanReadiness.manualSegments} manually entered</p>
-                {transportPlanReadiness.issues.length > 0 ? <ul className="mt-2 space-y-1.5">{transportPlanReadiness.issues.map((issue,index)=><li key={index} className="text-[11px] leading-5 text-[#8a5719]">• {issue}</li>)}</ul> : <p className="mt-2 text-[11px] leading-5 text-[#45645b]">Enabled segments connect in sequence and have a transport mode and entered cost. Manual segments are not provider-verified; this is a planning check, not confirmation of live service or bookability.</p>}
+                  </div>
+                  <button type="button" onClick={() => setTransportSearchOpen(true)} className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#123a35] px-6 py-3 text-sm font-extrabold text-white shadow-[0_8px_22px_rgba(18,58,53,.16)] transition hover:bg-[#1d514a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e6651b] focus-visible:ring-offset-2 sm:w-auto">
+                    Search Transport <ArrowRight className="h-4 w-4"/>
+                  </button>
+                </div>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-[#123a35]/8 bg-[#f7f9f5] px-5 py-3.5 text-xs sm:px-7">
+                  <span className="font-bold text-[#123a35]">{draft.startLocation || "Departure city"}</span>
+                  <ArrowRight className="h-3.5 w-3.5 text-[#e6651b]"/>
+                  <span className="font-bold text-[#123a35]">{draft.destination || "Destination"}</span>
+                  <span className="text-[#a0afa6]">·</span>
+                  <span className="text-[#71857e]">{draft.startDate ? new Date(draft.startDate + "T12:00:00").toLocaleDateString(undefined, {month:"short",day:"numeric",year:"numeric"}) : "Travel date not set"}</span>
+                </div>
               </section>
-              <div className="mt-4 flex items-center justify-between text-sm"><span className="font-semibold text-[#71857e]">Priced transport subtotal</span><strong className="text-[#123a35]">{money(transportTotal,draft.currency)}</strong></div>
-              {transportCostCoverage.unpricedSegments > 0 && <p role="status" className="mt-2 rounded-xl border border-[#e6a24b]/35 bg-[#fff7e8] px-3 py-2.5 text-xs leading-5 text-[#8a5719]">{transportCostCoverage.pricedSegments} of {transportCostCoverage.enabledSegments} enabled segments have a cost entered. {transportCostCoverage.unpricedSegments} {transportCostCoverage.unpricedSegments===1?"segment is":"segments are"} excluded from this subtotal and the transport budget. Add estimates in each segment to complete your budget.</p>}
-              {transportCostCoverage.enabledSegments > 0 && transportCostCoverage.unpricedSegments === 0 && <p className="mt-2 text-xs text-[#71857e]">All enabled segments have traveller-entered costs. This is still an estimate, not a live fare quote.</p>}
-              <div className="mt-7 border-t border-[#123a35]/10 pt-6">
-                <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-[10px] font-black uppercase tracking-[.15em] text-[#e6651b]">Route intelligence</p><h3 className="mt-1 font-display text-xl">Research this route</h3><p className="mt-1 text-xs leading-5 text-[#71857e]">Research available road estimates, published train and bus services, and flight options for your selected route and date. Add a suitable result to your journey segments.</p></div><button type="button" disabled={researching||!draft.startLocationPoint||!draft.destinationLocation} onClick={runRouteResearch} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#123a35] px-4 py-2.5 text-xs font-bold text-white disabled:cursor-not-allowed disabled:opacity-45">{researching?"Researching sources…":"Research route"} <ArrowRight className="h-4 w-4"/></button></div>
-                {(!draft.startLocationPoint||!draft.destinationLocation)&&<p className="mt-3 text-xs text-[#9a6a35]">Select both endpoints from the location suggestions to enable route research.</p>}
-                {researching&&routeResearch&&<p className="mt-3 text-xs text-[#71857e]">Showing your previous route research while providers refresh.</p>}
-                {showingStaleResearch&&routeResearch&&<div role="status" className="mt-3 rounded-xl border border-[#e6a24b]/35 bg-[#fff7e8] p-3"><p className="text-xs font-extrabold text-[#8a5719]">Previous research · not freshly verified</p><p className="mt-1 text-[11px] leading-5 text-[#9a6a35]">These results are from an earlier search and may have changed. We’ll replace this snapshot when the current route lookup completes. Check provider dates before relying on schedules or fares.</p></div>}
-                {researching&&<div role="status" aria-live="polite" className="mt-5 overflow-hidden rounded-2xl border border-[#123a35]/10 bg-white p-4 shadow-[0_12px_36px_rgba(18,58,53,0.06)]"><div className="flex items-center gap-3"><span className="relative grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#eef3ed]"><span className="absolute h-6 w-6 animate-ping rounded-full bg-[#e6651b]/15"/><Compass className="relative h-5 w-5 text-[#123a35]"/></span><div className="min-w-0 flex-1"><p className="text-sm font-extrabold text-[#123a35]">Building your route picture</p><p className="mt-0.5 text-xs leading-5 text-[#71857e]">Checking road, rail, flight and public transport sources independently. Results appear as each check completes.</p></div><span className="h-2 w-2 animate-pulse rounded-full bg-[#e6651b]"/></div><div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[#eef3ed]"><div className="h-full w-2/5 animate-pulse rounded-full bg-[#e6651b]"/></div></div>}{researchError&&<p role="alert" className="mt-3 rounded-lg bg-[#fff0e5] p-3 text-xs leading-5 text-[#a84b19]">{researchError}</p>}
-                {routeResearch&&<div className="mt-5 space-y-5">
-                  <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-bold">{routeResearch.origin} <span className="px-1 text-[#e6651b]">→</span> {routeResearch.destination}</p><span className="text-[10px] text-[#87958f]">Checked {new Date(routeResearch.retrievedAt).toLocaleString()}</span></div>
-                  <section className="rounded-2xl border border-[#123a35]/10 bg-white p-4 sm:p-5">
-                    <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-[10px] font-black uppercase tracking-[.15em] text-[#e6651b]">All ways to get there</p><h3 className="mt-1 font-display text-xl">Transport options for this journey</h3></div><span className="rounded-full bg-[#eef3ed] px-3 py-1.5 text-[10px] font-bold text-[#45645b]">Selected travel date</span></div>
-                    <div className="mt-5 space-y-5">
-                      {([{key:"Flights",title:"Air connections",description:"Airports and flight services for this route.",icon:Plane},{key:"Trains",title:"Rail connections",description:"Train services and reachable railway gateways.",icon:TrainFront},{key:"Buses",title:"Bus connections",description:"Published public timetable evidence.",icon:BusFront},{key:"Car",title:"Road connections",description:"Direct driving and verified ground transfers.",icon:CarFront}] as const).map(group=>{const item=modeComparison.find(result=>result.mode===group.key);const Icon=group.icon;if((group.key==="Trains"||group.key==="Buses") && isInternationalRoute(routeResearch.origin,routeResearch.destination)) return null;if(!item)return null;return <section key={group.key} className="overflow-hidden rounded-2xl border border-[#123a35]/10 bg-white shadow-[0_8px_28px_rgba(18,58,53,0.045)]">
-                        <div className="flex items-center gap-3 border-b border-[#123a35]/8 bg-[#f7f9f5] px-4 py-3"><span className="grid h-9 w-9 place-items-center rounded-xl bg-white text-[#45645b]"><Icon className="h-5 w-5"/></span><div className="min-w-0 flex-1"><h4 className="text-sm font-extrabold text-[#123a35]">{group.title}</h4><p className="text-[10px] text-[#87958f]">{group.description}</p></div><span className="rounded-full bg-white px-2.5 py-1 text-[9px] font-bold uppercase tracking-wide text-[#45645b]">{item.status.replaceAll("_"," ")}</span></div>
-                        <div className="p-4"><p className="text-lg font-black leading-snug text-[#123a35]">{item.headline}</p><p className="mt-1 text-xs leading-5 text-[#71857e]">{item.detail}</p>{item.status==="available"||item.status==="estimated"?<button type="button" onClick={()=>addResearchModeToJourney(item.mode)} className="mt-4 inline-flex min-h-10 items-center justify-center rounded-xl bg-[#123a35] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#1d514a]">Add {group.key.toLowerCase()} to journey <ArrowRight className="ml-2 h-3.5 w-3.5"/></button>:<p className="mt-3 text-[10px] text-[#87958f]">This provider did not return a selectable service. Check the indirect gateway results below before ruling out this mode.</p>}</div>
-                      </section>})}
+              {transportSearchOpen && <div className="fixed inset-0 z-[1500] flex items-center justify-center bg-[#0c2824]/55 p-4 backdrop-blur-[3px]">
+                <section role="dialog" aria-modal="true" aria-labelledby="transport-search-title" className="w-full max-w-xl overflow-hidden rounded-[28px] border border-white/60 bg-[#f7f2e7] shadow-2xl">
+                  <div className="flex items-start justify-between gap-4 border-b border-[#123a35]/10 px-5 py-5 sm:px-7">
+                    <div>
+                      <p className="text-[10px] font-black uppercase tracking-[.16em] text-[#e6651b]">TripsForge · Transport</p>
+                      <h3 id="transport-search-title" className="mt-1 font-display text-2xl text-[#123a35]">Your journey, one search</h3>
+                      <p className="mt-2 text-sm leading-6 text-[#71857e]">Search for flights, trains, taxis, buses and more.</p>
                     </div>
-                    {journeyOptions && journeyOptions.options.length > 0 && <section className="mt-6 rounded-2xl border border-[#e6651b]/20 bg-[#fffaf5] p-4 sm:p-5">
-                      <div className="flex flex-wrap items-start justify-between gap-3">
-                        <div><p className="text-[10px] font-black uppercase tracking-[.15em] text-[#e6651b]">TripsForge journey intelligence</p><h3 className="mt-1 text-lg font-black">Ranked journey options</h3><p className="mt-1 text-xs text-[#71857e]">Compared from provider results and road estimates for your selected route.</p></div>
-                        <span className="rounded-full bg-white px-3 py-1.5 text-[10px] font-bold text-[#45645b]">{journeyOptions.options.length} options</span>
-                      </div>
-                      <div className="mt-4 flex flex-wrap gap-2">{([{value:"balanced",label:"Best balance"},{value:"cheapest",label:"Cheapest"},{value:"fastest",label:"Fastest"},{value:"fewest_transfers",label:"Fewest changes"}] as const).map(item=><button key={item.value} type="button" onClick={()=>{setJourneyPriority(item.value);setJourneyOptions(createJourneyOptions({research:routeResearch!,flights:journeySources?.flights,buses:journeySources?.buses,priority:item.value}));}} className={`rounded-full border px-3 py-2 text-[11px] font-bold ${journeyPriority===item.value?"border-[#123a35] bg-[#123a35] text-white":"border-[#123a35]/15 bg-white text-[#45645b]"}`}>{item.label}</button>)}</div>
-                      {journeyOptions.options.length ? <div className="mt-4 space-y-3">{journeyOptions.options.slice(0,3).map((option,index)=><article key={option.id} className="rounded-xl border border-[#123a35]/10 bg-white p-4">
-                        <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-extrabold">Option {index+1} · {option.legs.map(leg=>leg.mode==="car"?"Car":leg.mode.charAt(0).toUpperCase()+leg.mode.slice(1)).join(" + ")}</p><span className="rounded-full bg-[#eef3ed] px-2.5 py-1 text-[9px] font-bold uppercase text-[#45645b]">{option.connectionStatus==="direct"?(option.legs.every(leg=>leg.evidence!=="route_estimate")?"Direct provider option":"Route estimate"):"Connection time checked"}</span></div>
-                        <p className="mt-2 text-sm font-bold">{option.legs.map(leg=>leg.fromLabel).at(0)} <span className="text-[#e6651b]">→</span> {option.legs.at(-1)?.toLabel}</p>
-                        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#71857e]"><span>{option.durationMinutes!==undefined?`${Math.floor(option.durationMinutes/60)}h ${option.durationMinutes%60}m`:"Duration not supplied"}</span><span>{option.price!==undefined&&option.currency?new Intl.NumberFormat(undefined,{style:"currency",currency:option.currency,maximumFractionDigits:0}).format(option.price):"Fare not supplied"}</span></div>
-                        <p className="mt-2 text-[10px] leading-5 text-[#87958f]">Evidence-backed result. This is a comparison, not a booking or availability guarantee.</p>
-                      </article>)}</div> : <p className="mt-4 rounded-lg bg-white p-3 text-xs text-[#71857e]">No complete options could be built from the returned provider evidence. This is not proof that no transport service exists.</p>}
-                      <p className="mt-3 text-[10px] leading-5 text-[#87958f]">Transfers between different services are not suggested unless exact shared station or terminal identifiers and reliable time-zone-aware schedules are available. Missing data is never guessed.</p>
-                    </section>}
-                    {gatewayResearchState === "searching" && <div role="status" aria-live="polite" className="mt-5 rounded-xl border border-[#123a35]/10 bg-white p-4"><p className="text-sm font-bold">Checking indirect gateways…</p><p className="mt-1 text-xs leading-5 text-[#71857e]">Searching nearby airports, rail stations and bus terminals, then checking provider services and road access separately.</p></div>}
-                    {gatewayResearchState === "unavailable" && <div role="alert" className="mt-5 rounded-xl border border-[#b44b3e]/20 bg-[#fff4f0] p-4"><p className="text-sm font-bold text-[#9d4338]">Indirect gateway research could not complete</p><p className="mt-1 text-xs leading-5 text-[#8d625b]">{gatewayResearchError || "The gateway provider request failed. Direct transport results above remain available."}</p></div>}
-                    {gatewayResearchState === "complete" && gatewayJourneyResearch && (() => {
-                      const candidates = Array.isArray(gatewayJourneyResearch.candidates) ? gatewayJourneyResearch.candidates : [];
-                      const networkOptions = Array.isArray(gatewayJourneyResearch.legNetwork?.connectionOptions) ? gatewayJourneyResearch.legNetwork.connectionOptions : [];
-                      const checkedPairs = Number(gatewayJourneyResearch.searchedGatewayPairs ?? 0);
-                      const providerChecks = Array.isArray(gatewayJourneyResearch.providerChecks) ? gatewayJourneyResearch.providerChecks : [];
-                      const flightChecks = providerChecks.filter((check:any)=>check.mode==="flight");
-                      const endpointAccess = gatewayJourneyResearch.endpointAccess;
-                      const formatRouteTime = (value:any) => {
-                        if (typeof value !== "string" || !value) return "Time not provided";
-                        const parsed = new Date(value);
-                        return Number.isFinite(parsed.getTime()) ? parsed.toLocaleString(undefined,{weekday:"short",month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"}) : value;
-                      };
-                      if (gatewayJourneyResearch.researchStatus === "deadline_exceeded") return <section className="mt-6 rounded-2xl border border-[#e6651b]/20 bg-[#fffaf5] p-5"><p className="text-[10px] font-black uppercase tracking-[.14em] text-[#e6651b]">Route research paused</p><h3 className="mt-1 text-lg font-extrabold text-[#123a35]">Connecting route search reached its time limit</h3><p className="mt-2 text-sm leading-6 text-[#71857e]">The map or timetable providers did not return a complete gateway picture within 15 seconds. No service is marked unavailable because of this timeout. Your direct results remain available; retry gateway research to continue.</p><button type="button" onClick={()=>void runRouteResearch()} className="mt-4 inline-flex min-h-10 items-center rounded-xl bg-[#123a35] px-4 py-2 text-xs font-bold text-white">Retry route research <ArrowRight className="ml-2 h-3.5 w-3.5"/></button></section>;
-                      return <section className="mt-6 rounded-2xl border border-[#123a35]/10 bg-[#f7f9f5] p-4 sm:p-5">
-                        <div className="flex flex-wrap items-start justify-between gap-3">
-                          <div><p className="text-[10px] font-black uppercase tracking-[.15em] text-[#e6651b]">Route intelligence</p><h3 className="mt-1 text-lg font-black text-[#123a35]">Airport services and verified connections</h3><p className="mt-1 max-w-xl text-xs leading-5 text-[#71857e]">Gateway-to-gateway legs are assembled into timed itineraries above. This section shows only provider-backed services for the selected endpoints.</p></div>
-                          <span className="rounded-full bg-white px-3 py-1.5 text-[10px] font-bold text-[#45645b]">{networkOptions.length} timed itineraries · {candidates.length} endpoint services</span>
-                        </div>
-                        {endpointAccess && <section className="mt-4 grid gap-3 sm:grid-cols-2">
-                          {[{label:"Start of journey",place:draft.startLocation,access:endpointAccess.origin},{label:"Arrival access",place:draft.destination,access:endpointAccess.destination}].map((item:any,index:number)=>{
-                            const road=item.access?.road;
-                            const gateway=item.access?.gateway;
-                            const found=road?.status==="route_found";
-                            return <article key={item.label} className="rounded-2xl border border-[#123a35]/10 bg-white p-4">
-                              <p className="text-[10px] font-black uppercase tracking-[.14em] text-[#e6651b]">{item.label}</p>
-                              <h4 className="mt-1 text-sm font-extrabold text-[#123a35]">{item.place} <span className="text-[#e6651b]">→</span> {gateway?.name ?? "Nearest scheduled airport not identified"}</h4>
-                              {found ? <p className="mt-2 text-xs leading-5 text-[#71857e]">{road.distanceKm} km by road · {Math.floor((road.durationMinutes??0)/60)}h {(road.durationMinutes??0)%60}m estimated. Road fare not provided.</p> : <p className="mt-2 text-xs leading-5 text-[#9a6a35]">Local road access to a suitable airport could not be verified. No distance or transfer is assumed.</p>}
-                              {gateway?.iataCode && <p className="mt-2 text-[10px] font-bold text-[#45645b]">Airport code: {gateway.iataCode} · {gateway.distanceKm} km straight-line from selected place</p>}
-                              {item.access?.transit?.coverage === "arrival_date_pending" && <p className="mt-3 rounded-lg border border-[#e9d9bf] bg-[#fff8ed] p-3 text-[11px] leading-5 text-[#85633a]">Onward rail and bus timetables are pending a selected flight's actual local arrival date. The departure date is not used as a substitute.</p>}
-                              {item.access?.transit?.coverage === "not_supported" && <p className="mt-3 rounded-lg border border-[#dce5dc] bg-[#f7f9f5] p-3 text-[11px] leading-5 text-[#71857e]">Connected local rail and public-bus timetable providers currently cover India only. This is a data coverage limitation, not evidence that services do not operate here.</p>}
-                              {item.access?.transit?.coverage === "india_provider" && <details className="mt-3 rounded-xl bg-[#f7f9f5] p-3">
-                                <summary className="cursor-pointer text-[11px] font-extrabold text-[#123a35]">Check local rail and bus to {item.access.transit.gatewayName??"gateway area"}</summary>
-                                <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                                  <div className="rounded-lg bg-white p-3"><p className="text-[10px] font-black uppercase tracking-[.1em] text-[#e6651b]">Rail</p>
-                                    {item.access.transit.rail?.status==="offers_found" ? <div className="mt-2 space-y-2">{item.access.transit.rail.trains.slice(0,2).map((train:any,index:number)=><div key={train.trainNumber??index}><p className="text-[11px] font-bold text-[#123a35]">{train.trainNumber} · {train.trainName}</p><p className="mt-1 text-[10px] text-[#71857e]">{train.departureTime??"Departure n/a"} → {train.arrivalTime??"Arrival n/a"}</p></div>)}</div> : <p className="mt-2 text-[10px] leading-4 text-[#71857e]">{item.access.transit.rail?.message??"No matching rail timetable returned. This does not prove trains do not operate."}</p>}
-                                  </div>
-                                  <div className="rounded-lg bg-white p-3"><p className="text-[10px] font-black uppercase tracking-[.1em] text-[#e6651b]">Public bus</p>
-                                    {item.access.transit.bus?.status==="offers_found" ? <div className="mt-2 space-y-2">{item.access.transit.bus.offers.slice(0,2).map((bus:any,index:number)=><div key={bus.route??index}><p className="text-[11px] font-bold text-[#123a35]">{bus.route} · {bus.headsign}</p><p className="mt-1 text-[10px] text-[#71857e]">{bus.departureTime??"Departure n/a"} → {bus.arrivalTime??"Arrival n/a"}</p><p className="mt-1 text-[10px] text-[#87958f]">{bus.fromStop??"Stop n/a"} → {bus.toStop??"Stop n/a"}</p></div>)}</div> : <p className="mt-2 text-[10px] leading-4 text-[#71857e]">{item.access.transit.bus?.message??"No matching published bus timetable returned."}</p>}
-                                  </div>
-                                </div>
-                                <p className="mt-3 text-[10px] leading-4 text-[#9a6a35]">{item.access.transit.note}</p>
-                              </details>}
-                              {item.access?.transit?.coverage === "arrival_date_pending" && <p className="mt-3 rounded-lg bg-[#fff7ef] p-3 text-[10px] leading-4 text-[#a85a22]">Onward rail and bus timetables need the selected flight's arrival date and airport. They are not searched against the departure date.</p>}
-                            </article>;
-                          })}
-                        </section>}
-                        {networkOptions.length > 0 && <section className="mt-5">
-                          <div className="mb-3"><p className="text-[10px] font-black uppercase tracking-[.14em] text-[#e6651b]">Flight itinerary builder</p><h3 className="mt-1 text-base font-extrabold text-[#123a35]">Timed flight connections</h3><p className="mt-1 text-xs leading-5 text-[#71857e]">Legs are joined only when airport identifiers and provider times support the connection.</p></div>
-                          <div className="space-y-3">{networkOptions.slice(0,4).map((option:any,optionIndex:number)=>{
-                            const legs=Array.isArray(option.legs)?option.legs:[];
-                            const originCode=String(legs[0]?.fromNode??"").split(":").at(-1);
-                            const destinationCode=String(legs[legs.length-1]?.toNode??"").split(":").at(-1);
-                            const originAccess=endpointAccess?.origin?.airports?.find((item:any)=>item.gateway?.iataCode===originCode);
-                            const destinationAccess=endpointAccess?.destination?.airports?.find((item:any)=>item.gateway?.iataCode===destinationCode);
-                            const priced=option.priceComparable&&Number.isFinite(Number(option.price))&&option.currency;
-                            const onwardAccess=onwardAccessByOption[String(option.id??"")];
-                            const onwardLoading=onwardAccessLoading===String(option.id??"");
-                            return <article key={option.id??optionIndex} className="overflow-hidden rounded-2xl border border-[#123a35]/10 bg-white">
-                              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#123a35]/8 px-4 py-3">
-                                <div><p className="text-[10px] font-black uppercase tracking-[.12em] text-[#e6651b]">{option.connectionStatus==="direct"?"Nonstop itinerary":"Connection times checked"}</p><h4 className="mt-1 text-sm font-extrabold text-[#123a35]">{legs[0]?.fromLabel??"Origin airport"} <span className="text-[#e6651b]">→</span> {legs[legs.length-1]?.toLabel??"Destination airport"}</h4></div>
-                                <span className="rounded-full bg-[#edf3ed] px-3 py-1.5 text-[10px] font-bold text-[#45645b]">{option.transferCount} transfer{option.transferCount===1?"":"s"}</span>
-                              </div>
-                              <div className="grid gap-2 bg-[#f7f9f5] px-4 py-3 sm:grid-cols-2">
-                                <div className="rounded-xl bg-white p-3"><p className="text-[9px] font-black uppercase tracking-[.12em] text-[#e6651b]">Departure access</p><p className="mt-1 text-[11px] font-bold text-[#123a35]">{draft.startLocation} → {originAccess?.gateway?.name??"Airport access not matched"}</p><p className="mt-1 text-[10px] leading-4 text-[#71857e]">{originAccess?.road?.status==="route_found"?originAccess.road.distanceKm+" km road · "+Math.floor((originAccess.road.durationMinutes??0)/60)+"h "+(originAccess.road.durationMinutes??0)%60+"m estimated":"Ground access not confirmed"}</p></div>
-                                <div className="rounded-xl bg-white p-3"><p className="text-[9px] font-black uppercase tracking-[.12em] text-[#e6651b]">Arrival access</p><p className="mt-1 text-[11px] font-bold text-[#123a35]">{destinationAccess?.gateway?.name??"Airport access not matched"} → {draft.destination}</p><p className="mt-1 text-[10px] leading-4 text-[#71857e]">{destinationAccess?.road?.status==="route_found"?destinationAccess.road.distanceKm+" km road · "+Math.floor((destinationAccess.road.durationMinutes??0)/60)+"h "+(destinationAccess.road.durationMinutes??0)%60+"m estimated":"Ground access not confirmed"}</p></div>
-                              </div>
-                              <div className="space-y-0 px-4 py-2">{legs.map((leg:any,legIndex:number)=>{
-                                const previous=legs[legIndex-1];
-                                const gap=previous?.arrivalAt&&leg.departureAt?Math.round((Date.parse(leg.departureAt)-Date.parse(previous.arrivalAt))/60000):NaN;
-                                return <div key={leg.id??legIndex} className="relative py-3">
-                                  {legIndex>0&&<div className="mb-2 rounded-lg bg-[#fff7ef] px-3 py-2 text-[10px] font-bold text-[#a85a22]">{Number.isFinite(gap)&&gap>=0?Math.floor(gap/60)+"h "+gap%60+"m connection at "+leg.fromLabel:"Connection time unavailable"}</div>}
-                                  <div className="flex items-start gap-3"><span className="mt-1 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#edf3ed] text-[#45645b]"><Plane className="h-4 w-4"/></span><div className="min-w-0 flex-1"><p className="text-xs font-extrabold text-[#123a35]">{leg.fromLabel} <span className="text-[#e6651b]">→</span> {leg.toLabel}</p><p className="mt-1 text-[11px] leading-5 text-[#71857e]">{formatRouteTime(leg.departureAt)} <span className="text-[#e6651b]">→</span> {formatRouteTime(leg.arrivalAt)}</p><p className="mt-1 text-[10px] text-[#87958f]">{leg.provider} · {leg.evidence==="provider_offer"?"Live offer":"Provider schedule"}</p></div></div>
-                                </div>;
-                              })}</div>
-                              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#123a35]/8 bg-[#f7f9f5] px-4 py-3">
-                                <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#45645b]"><span>{Number.isFinite(option.durationMinutes)?Math.floor(option.durationMinutes/60)+"h "+option.durationMinutes%60+"m total":"Total duration not provided"}</span><span>{priced?money(Number(option.price),String(option.currency)):"Combined fare not comparable"}</span></div>
-                                <div className="flex flex-wrap gap-2">
-                                  <button type="button" onClick={()=>addNetworkOptionToJourney(option)} className="inline-flex min-h-10 items-center rounded-xl bg-[#123a35] px-4 py-2 text-xs font-bold text-white">{originAccess?.road?.status==="route_found"&&destinationAccess?.road?.status==="route_found"?"Add full itinerary":"Add flight legs only"} <ArrowRight className="ml-2 h-3.5 w-3.5"/></button>
-                                  <button type="button" disabled={onwardLoading} onClick={()=>void checkOnwardAccess(option)} className="inline-flex min-h-10 items-center rounded-xl border border-[#123a35]/15 bg-white px-4 py-2 text-xs font-bold text-[#123a35] disabled:opacity-60">{onwardLoading?"Checking onward…":"Check onward rail / bus"}</button>
-                                </div>
-                              </div>
-                              {onwardAccess && <details className="border-t border-[#123a35]/8 px-4 py-3">
-                                <summary className="cursor-pointer text-xs font-extrabold text-[#123a35]">Onward transport · local arrival date {onwardAccess.serviceDate??"pending verification"}</summary>
-                                {onwardAccess.coverage==="arrival_date_pending" && <p className="mt-2 text-xs leading-5 text-[#9a6a35]">{onwardAccess.note}</p>}
-                                {onwardAccess.coverage==="not_supported" && <p className="mt-2 text-xs leading-5 text-[#71857e]">{onwardAccess.note}</p>}
-                                {onwardAccess.coverage==="lookup_unavailable" && <p className="mt-2 text-xs leading-5 text-[#9a6a35]">{onwardAccess.note}</p>}
-                                {onwardAccess.coverage==="india_provider" && <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                                  <div className="rounded-xl bg-[#f7f9f5] p-3"><p className="text-[10px] font-black uppercase tracking-[.1em] text-[#e6651b]">Rail to destination</p>
-                                    {onwardAccess.rail?.status==="offers_found"?onwardAccess.rail.trains.slice(0,2).map((train:any,index:number)=><div key={train.trainNumber??index} className="mt-2 rounded-lg bg-white p-2"><p className="text-xs font-bold text-[#123a35]">{train.trainNumber} · {train.trainName}</p><p className="mt-1 text-[10px] text-[#71857e]">{train.departureTime??"Departure n/a"} → {train.arrivalTime??"Arrival n/a"}</p><button type="button" disabled={transportLegs.some(leg=>leg.mode==="train"&&leg.providerService?.serviceDate===onwardAccess.serviceDate&&leg.providerService?.label===`Train ${String(train.trainNumber??"").trim()} · ${String(train.trainName??"Rail service")}`)} onClick={()=>addSelectedOnwardService(option,train,"train")} className="mt-2 rounded-lg bg-[#123a35] px-3 py-2 text-[10px] font-bold text-white disabled:opacity-50">{transportLegs.some(leg=>leg.mode==="train"&&leg.providerService?.serviceDate===onwardAccess.serviceDate&&leg.providerService?.label===`Train ${String(train.trainNumber??"").trim()} · ${String(train.trainName??"Rail service")}`)?"Already added":"Add train to itinerary"}</button></div>):<p className="mt-2 text-[10px] leading-4 text-[#71857e]">{onwardAccess.rail?.message??"No matching rail timetable returned."}</p>}
-                                  </div>
-                                  <div className="rounded-xl bg-[#f7f9f5] p-3"><p className="text-[10px] font-black uppercase tracking-[.1em] text-[#e6651b]">Public bus</p>
-                                    {onwardAccess.bus?.status==="offers_found"?onwardAccess.bus.offers.slice(0,2).map((bus:any,index:number)=><div key={bus.route??index} className="mt-2 rounded-lg bg-white p-2"><p className="text-xs font-bold text-[#123a35]">{bus.route} · {bus.headsign}</p><p className="mt-1 text-[10px] text-[#71857e]">{bus.departureTime??"Departure n/a"} → {bus.arrivalTime??"Arrival n/a"}</p><button type="button" disabled={transportLegs.some(leg=>leg.mode==="bus"&&leg.providerService?.serviceDate===onwardAccess.serviceDate&&leg.providerService?.label===`Public bus ${String(bus.route??"").trim()} · ${String(bus.headsign??"Scheduled service")}`)} onClick={()=>addSelectedOnwardService(option,bus,"bus")} className="mt-2 rounded-lg bg-[#123a35] px-3 py-2 text-[10px] font-bold text-white disabled:opacity-50">{transportLegs.some(leg=>leg.mode==="bus"&&leg.providerService?.serviceDate===onwardAccess.serviceDate&&leg.providerService?.label===`Public bus ${String(bus.route??"").trim()} · ${String(bus.headsign??"Scheduled service")}`)?"Already added":"Add bus to itinerary"}</button></div>):<p className="mt-2 text-[10px] leading-4 text-[#71857e]">{onwardAccess.bus?.message??"No matching published bus timetable returned."}</p>}
-                                  </div>
-                                  <p className="text-[10px] leading-4 text-[#9a6a35] sm:col-span-2">{onwardAccess.note}</p>
-                                </div>}
-                              </details>}
-                            </article>;
-                          })}</div>
-                        </section>}
-                        {candidates.length > 0 || networkOptions.length > 0 ? <div className="mt-4 space-y-3">{candidates.slice(0,6).map((candidate:any,index:number) => {
-                          const services = Array.isArray(candidate.services) ? candidate.services : [];
-                          const options = Array.isArray(candidate.serviceOptions) ? candidate.serviceOptions : [];
-                          const access = candidate.access ?? {};
-                          const accessComplete = access.origin?.status === "route_found" && access.destination?.status === "route_found";
-                          const modeLabel = candidate.mode === "flight" ? "Flight" : candidate.mode === "train" ? "Train" : "Public bus";
-                          const serviceTitle = (service:any) => candidate.mode === "flight"
-                            ? String(service.segments?.map((segment:any)=>[segment.carrier,segment.flightNumber].filter(Boolean).join(" ")).filter(Boolean).join(" · ") || "Flight service")
-                            : candidate.mode === "train" ? `Train ${service.trainNumber ?? ""} · ${service.trainName ?? "Service"}`
-                            : `Route ${service.route ?? ""} · ${service.headsign ?? "Bus service"}`;
-                          const serviceTime = (service:any) => candidate.mode === "flight"
-                            ? (service.segments ?? []).map((segment:any)=>`${segment.from ?? "Airport"} ${segment.departure ?? "Departure n/a"} → ${segment.to ?? "Airport"} ${segment.arrival ?? "Arrival n/a"}`).join(" · ")
-                            : `${service.departureTime ?? "Departure n/a"} → ${service.arrivalTime ?? "Arrival n/a"}`;
-                          return <article key={candidate.originGateway?.id + "-" + candidate.destinationGateway?.id + "-" + candidate.mode + "-" + index} className="overflow-hidden rounded-2xl border border-[#123a35]/10 bg-white">
-                            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#123a35]/8 px-4 py-3">
-                              <div className="min-w-0"><p className="text-[10px] font-bold uppercase tracking-wider text-[#87958f]">{modeLabel} · Published service data</p><h4 className="mt-1 text-sm font-extrabold leading-5 text-[#123a35]">{candidate.originGateway?.name} <span className="text-[#e6651b]">→</span> {candidate.destinationGateway?.name}</h4></div>
-                              <span className="rounded-full bg-[#e8eee7] px-2.5 py-1 text-[9px] font-bold uppercase text-[#31584e]">Service data found</span>
-                            </div>
-                            <div className="space-y-2 p-3 sm:p-4">{services.slice(0,3).map((service:any,serviceIndex:number) => {
-                              const amountKnown = service.amount !== undefined && service.amount !== null && service.amount !== "" && Number.isFinite(Number(service.amount)) && Boolean(service.currency);
-                              const fare = amountKnown ? new Intl.NumberFormat(undefined,{style:"currency",currency:String(service.currency),maximumFractionDigits:0}).format(Number(service.amount)) : "Fare not provided";
-                              const duration = Number(service.totalDurationMinutes ?? service.durationMinutes);
-                              return <div key={service.id ?? service.trainNumber ?? service.route ?? serviceIndex} className="rounded-xl bg-[#f7f9f5] p-3">
-                                <p className="text-xs font-bold text-[#123a35]">{serviceTitle(service)}</p>
-                                <p className="mt-1 text-xs tabular-nums text-[#45645b]">{serviceTime(service)}</p>
-                                <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-[#71857e]"><span>{Number.isFinite(duration) && duration > 0 ? `${Math.floor(duration/60)}h ${duration%60}m` : "Duration not provided"}</span><span>{fare}</span>{candidate.mode==="flight" && Array.isArray(service.segments) && <span>{service.segments.length} flight segment{service.segments.length===1?"":"s"}</span>}</div>
-                              </div>;
-                            })}</div>
-                            <div className="border-t border-[#123a35]/8 px-4 py-3">
-                              {accessComplete ? <p className="text-[10px] leading-5 text-[#71857e]">Verified local road access: {access.origin.distanceKm} km from your departure point and {access.destination.distanceKm} km to your destination. Times are estimates; road fares are not provided.</p> : <p className="text-[10px] leading-5 text-[#9a6a35]">Local road access is not confirmed. This provider result is shown as a service lead, not a complete door-to-door itinerary.</p>}
-                              {accessComplete && options.length > 0 && <button type="button" onClick={()=>addGatewayOptionToJourney(candidate,options[0])} className="mt-3 inline-flex min-h-10 items-center rounded-xl bg-[#123a35] px-4 py-2 text-xs font-bold text-white">Add flight and local access <ArrowRight className="ml-2 h-3.5 w-3.5"/></button>}
-                            </div>
-                          </article>;
-                        })}</div> : <div className="mt-4 rounded-xl border border-[#dce5dc] bg-white p-4">
-                          <p className="text-sm font-bold text-[#123a35]">No indirect service could be verified for this search</p>
-                          <p className="mt-1 text-xs leading-5 text-[#71857e]">We checked {checkedPairs} gateway combinations, but the providers did not return usable service details. These failed checks are not shown as transport options. Direct road and any verified train or flight results remain above.</p>
-                          {flightChecks.length > 0 && <div className="mt-3 rounded-lg border border-[#123a35]/10 bg-[#f7f9f5] p-3">
-                            <p className="text-[10px] font-bold uppercase tracking-wider text-[#45645b]">Flight provider checks</p>
-                            <div className="mt-2 space-y-1.5">{flightChecks.slice(0,10).map((check:any,index:number)=>{
-                              const outcome = check.providerOutcome==="empty" ? "No offers returned" : check.providerOutcome==="timeout" ? "Timed out" : check.providerOutcome==="provider_error" ? "Provider error" : check.providerOutcome==="not_configured" ? "Not configured" : check.providerOutcome==="unsupported" ? "Unsupported search" : check.providerOutcome==="malformed_response" ? "Invalid provider data" : check.providerOutcome==="results" ? "Offers returned" : check.providerOutcome;
-                              return <div key={check.from+"-"+check.to+"-"+check.searchedDate+"-"+index} className="flex flex-wrap items-center justify-between gap-2 text-[10px]">
-                                <span className="font-semibold text-[#123a35]">{check.from} → {check.to} <span className="font-normal text-[#87958f]">({check.searchedDate})</span></span>
-                                <span className="text-[#71857e]">{outcome}</span>
-                              </div>;
-                            })}</div>
-                          </div>}
-                        </div>}
-                        {networkOptions.length > 0 && <div className="mt-5 rounded-xl border border-[#123a35]/10 bg-white p-4">
-                          <div className="flex flex-wrap items-start justify-between gap-2"><div><p className="text-[10px] font-black uppercase tracking-wider text-[#e6651b]">Verified leg network</p><h4 className="mt-1 text-sm font-extrabold text-[#123a35]">Connected flight legs</h4></div><span className="rounded-full bg-[#eef3ed] px-2.5 py-1 text-[10px] font-bold text-[#45645b]">{Number(gatewayJourneyResearch.legNetwork?.legCount ?? 0)} provider legs</span></div>
-                          <div className="mt-3 space-y-2">{networkOptions.slice(0,4).map((option:any,index:number)=><article key={option.id ?? index} className="rounded-lg bg-[#f7f9f5] p-3">
-                            <p className="text-xs font-bold text-[#123a35]">{option.legs?.map((leg:any)=>leg.fromLabel).at(0)} <span className="text-[#e6651b]">→</span> {option.legs?.at(-1)?.toLabel}</p>
-                            <p className="mt-1 text-[10px] text-[#71857e]">{option.legs?.map((leg:any)=>String(leg.fromNode).replace("airport:iata:","") + " → " + String(leg.toNode).replace("airport:iata:","")).join(" · ")}</p>
-                            <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-[#71857e]"><span>{option.transferCount} transfer{option.transferCount===1?"":"s"} · time checked</span><span>{option.durationMinutes!==undefined?Math.floor(option.durationMinutes/60)+"h "+option.durationMinutes%60+"m":"Duration unknown"}</span><span>{option.price!==undefined&&option.currency?new Intl.NumberFormat(undefined,{style:"currency",currency:option.currency,maximumFractionDigits:0}).format(option.price):"Fare not comparable"}</span></div>
-                            <p className="mt-2 text-[10px] leading-5 text-[#87958f]">Provider legs joined by exact airport code and schedule. Separate fares may mean separate tickets; verify booking and transfer conditions.</p>
-                          </article>)}</div>
-                        </div>}
-                      </section>;
-                    })()}
-                  </section>
-                  {intelligenceReport&&<div className="rounded-xl border border-[#dce5dc] bg-white p-4"><p className="text-[10px] font-black uppercase tracking-wider text-[#e6651b]">TripsForge assessment · {intelligenceReport.confidence} confidence</p><p className="mt-2 text-sm font-semibold leading-6 text-[#123a35]">{intelligenceReport.summary}</p>{(intelligenceReport.recommendedNextSteps?.length ?? 0)>0&&<div className="mt-4"><p className="text-[10px] font-bold uppercase tracking-wider text-[#87958f]">Recommended next steps</p><ul className="mt-2 space-y-2">{intelligenceReport.recommendedNextSteps.map((step,index)=><li key={index} className="flex gap-2 text-xs leading-5 text-[#637e76]"><span className="font-bold text-[#e6651b]">{index+1}.</span>{step}</li>)}</ul></div>}</div>}
-                  {routeResearch.limitations.length>0&&<div><p className="text-[10px] font-bold uppercase tracking-wider text-[#87958f]">What this research cannot confirm</p><ul className="mt-2 space-y-1.5">{routeResearch.limitations.map((item,index)=><li key={index} className="text-[11px] leading-5 text-[#87958f]">• {item}</li>)}</ul></div>}
-                </div>}
-              </div>
+                    <button type="button" aria-label="Close transport search" onClick={() => setTransportSearchOpen(false)} className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-[#123a35]/15 bg-white text-lg text-[#45645b] transition hover:bg-[#eef3ed]">×</button>
+                  </div>
+                  <div className="space-y-4 p-5 sm:p-7">
+                    <div className="rounded-2xl border border-[#123a35]/10 bg-white p-4">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-[#87958f]">Selected route</p>
+                      <p className="mt-2 flex flex-wrap items-center gap-2 text-sm font-extrabold text-[#123a35]"><span>{draft.startLocation || "Choose departure above"}</span><ArrowRight className="h-3.5 w-3.5 text-[#e6651b]"/><span>{draft.destination || "Choose destination above"}</span></p>
+                      <p className="mt-2 text-xs text-[#71857e]">Travel date · {draft.startDate ? new Date(draft.startDate + "T12:00:00").toLocaleDateString(undefined, {weekday:"short",month:"short",day:"numeric",year:"numeric"}) : "Not selected"}</p>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                      <div className="rounded-xl bg-white px-3 py-3 text-center"><Plane className="mx-auto h-5 w-5 text-[#45645b]"/><p className="mt-2 text-xs font-bold text-[#123a35]">Flights</p></div>
+                      <div className="rounded-xl bg-white px-3 py-3 text-center"><TrainFront className="mx-auto h-5 w-5 text-[#45645b]"/><p className="mt-2 text-xs font-bold text-[#123a35]">Trains</p></div>
+                      <div className="rounded-xl bg-white px-3 py-3 text-center"><CarFront className="mx-auto h-5 w-5 text-[#45645b]"/><p className="mt-2 text-xs font-bold text-[#123a35]">Taxi / car</p></div>
+                      <div className="rounded-xl bg-white px-3 py-3 text-center"><BusFront className="mx-auto h-5 w-5 text-[#45645b]"/><p className="mt-2 text-xs font-bold text-[#123a35]">Buses</p></div>
+                    </div>
+                    <p className="rounded-xl border border-[#e6a24b]/30 bg-[#fff7e8] px-3.5 py-3 text-xs leading-5 text-[#8a5719">This is the new search entry point. Provider search and live results will be connected in the next build step. No search is sent yet.</p>
+                    <button type="button" onClick={() => setTransportSearchOpen(false)} className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[#123a35] px-4 py-3 text-sm font-bold text-white transition hover:bg-[#1d514a]">Close</button>
+                  </div>
+                </section>
+              </div>}
             </div>
-            <WebResearchPanel origin={draft.startLocation} destination={draft.destination} travelDate={getTransportResearchDate(transportLegs, draft.startDate)} />
             <div id="trip-budget" className="scroll-mt-6 rounded-2xl border border-[#123a35]/10 bg-[#f5f7f2] p-4 sm:p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div><h2 className="font-display text-2xl">Trip budget</h2><p className="mt-1 text-sm text-[#71857e]">Enter a cost per unit. Totals recalculate when prices, traveller counts, rooms or dates change.</p></div>
