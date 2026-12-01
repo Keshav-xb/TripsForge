@@ -1,4 +1,5 @@
 /** Monsoon Atlas itinerary: expandable daily route cards paired with a sticky, replaceable map visualization. */
+import { setPageSEO } from "@/lib/seo";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -98,6 +99,7 @@ function DaySkeleton() {
 }
 
 export default function Itinerary() {
+  useEffect(() => setPageSEO({ title: "Your Itinerary | TripsForge", description: "View and edit your TripsForge itinerary.", path: "/itinerary", indexable: false }), []);
   // Source contract: const dayRefs = useRef<Array<HTMLElement | null>>([]); dayRefs.current[index]?.scrollIntoView({ block: "start", behavior: "smooth" })
   const { trip, isGenerating, finishGeneration, updateTrip } = useTrip();
   const [, navigate] = useLocation();
