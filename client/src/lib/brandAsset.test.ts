@@ -26,7 +26,7 @@ describe("TripsForge brand asset", () => {
     expect(document).toContain(faviconAsset);
     expect(document).toContain(socialAsset);
     expect(document).toContain(`content="${socialAsset}"`);
-    expect(document).toContain('name="twitter:url" content="%VITE_APP_URL%"');
+    expect(document).toContain('name="twitter:url" content="https://www.tripsforge.com/"');
     expect(document).toContain(appleIcon180);
     expect(document).toContain(appleIcon152);
     expect(document).toContain(appleIcon120);
