@@ -100,7 +100,8 @@ export default function Flights() {
     return offers.sort((a, b) => score(a) - score(b));
   }, [result, sort]);
   const search = async (event: React.FormEvent) => {
-    event.preventDefault(); setError(""); setResult(null);\n    if (!dateFromISO(departureDate) || departureDate < today) { setError("Choose a valid departure date that is today or later."); return; }\n    setLoading(true);
+    event.preventDefault(); setError(""); setResult(null);
+    if (!dateFromISO(departureDate) || departureDate < today) { setError("Choose a valid departure date that is today or later."); return; }\n    setLoading(true);
     try {
       const input = { origin, destination, departureDate, adults: adults === "" ? 1 : adults, currency };
       const response = await fetch(`/api/trpc/flights.search?input=${encodeURIComponent(JSON.stringify({ json: input }))}`);
