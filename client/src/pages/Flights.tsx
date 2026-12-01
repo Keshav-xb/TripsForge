@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { setPageSEO } from "@/lib/seo";
 import { AlertCircle, ArrowLeftRight, CalendarDays, Clock3, Luggage, Plane, Search, SlidersHorizontal, Users } from "lucide-react";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
@@ -42,6 +43,7 @@ const formatDuration = (value?: string | number) => {
 };
 
 export default function Flights() {
+  useEffect(() => setPageSEO({ title: "Flight Search | TripsForge", description: "Search flight options for your TripsForge journey.", path: "/flights", indexable: false }), []);
   const [origin, setOrigin] = useState(initialSearch.get("origin") ?? "");
   const [destination, setDestination] = useState(initialSearch.get("destination") ?? "");
   const [departureDate, setDepartureDate] = useState(initialSearch.get("departureDate") ?? "");
