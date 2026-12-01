@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { setPageSEO } from "@/lib/seo";
-import { AlertCircle, ArrowLeftRight, CalendarDays, Clock3, Luggage, Plane, Search, SlidersHorizontal, Users, ChevronDown } from "lucide-react";
+import { AlertCircle, ArrowLeftRight, CalendarDays, Clock3, Luggage, Plane, Search, SlidersHorizontal, Users, ChevronDown, X } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import LocationSearch from "@/components/LocationSearch";
@@ -23,25 +22,55 @@ const dateFromISO = (value: string) => {
 
 function FlightDatePicker({ value, min, onChange }: { value: string; min: string; onChange: (value: string) => void }) {
   const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState(value);
   const selected = dateFromISO(value);
+  const draftDate = dateFromISO(draft);
   const minimum = dateFromISO(min);
-  return <div className="grid gap-2 text-sm font-bold">
-    <span className="flex items-center gap-2"><CalendarDays className="h-4 w-4 text-[#e6651b]" /> Departure</span>
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <button type="button" aria-label="Choose departure date" aria-expanded={open} className="group flex min-h-[58px] w-full items-center gap-3 rounded-xl border border-[#123a35]/15 bg-white px-4 text-left transition hover:border-[#e6651b]/60 hover:shadow-[0_4px_18px_rgba(18,58,53,.08)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e6651b]">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#f3f5ef] text-[#e6651b]"><CalendarDays className="h-5 w-5" /></span>
-          <span className="min-w-0 flex-1"><span className="block text-[10px] font-semibold uppercase tracking-[.14em] text-[#87958f]">Departure date</span><span className="mt-0.5 block text-base font-bold text-[#123a35]">{selected ? selected.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" }) : "Select a date"}</span></span>
-          <ChevronDown className={`h-4 w-4 shrink-0 text-[#71857e] transition-transform ${open ? "rotate-180" : ""}`} />
-        </button>
-      </PopoverTrigger>
-      <PopoverContent align="start" sideOffset={8} className="z-[1400] w-[min(22rem,calc(100vw-2rem))] rounded-2xl border border-[#123a35]/10 bg-[#fffdf8] p-3 shadow-[0_18px_50px_rgba(18,58,53,.18)]">
-        <div className="mb-2 flex items-center justify-between rounded-xl bg-[#f3f5ef] px-3 py-2"><div><p className="text-[10px] font-bold uppercase tracking-[.14em] text-[#87958f]">Choose departure</p><p className="text-sm font-bold text-[#123a35]">{selected ? selected.toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" }) : "Pick your travel date"}</p></div><CalendarDays className="h-5 w-5 text-[#e6651b]" /></div>
-        <Calendar mode="single" selected={selected} defaultMonth={selected ?? minimum} disabled={date => !!minimum && localDateString(date) < localDateString(minimum)} onSelect={date => { if (date) { onChange(localDateString(date)); setOpen(false); } }} initialFocus className="mx-auto [--cell-size:2.45rem] text-[#123a35]" classNames={{ day_button: "rounded-xl transition hover:bg-[#fbe9db] hover:text-[#123a35] data-[selected-single=true]:!bg-[#123a35] data-[selected-single=true]:!text-white", today: "!bg-[#fff0df] !text-[#a9571d] font-bold", caption_label: "font-bold text-[#123a35]", weekday: "text-[#87958f] font-semibold" }} />
-        <p className="mt-1 border-t border-[#123a35]/10 px-2 pt-2 text-center text-[10px] font-medium text-[#87958f]">Dates before today are unavailable</p>
-      </PopoverContent>
-    </Popover>
-  </div>;
+  const openPicker = () => { setDraft(value); setOpen(true); };
+  const closePicker = () => setOpen(false);
+
+  return <>
+    <div className="grid gap-2 text-sm font-bold">
+      <span className="flex items-center gap-2"><CalendarDays className="h-4 w-4 text-[#e6651b]" /> Departure</span>
+      <button type="button" onClick={openPicker} aria-label="Choose departure date" aria-expanded={open} className="group flex min-h-[62px] w-full items-center gap-3 rounded-2xl border border-[#123a35]/15 bg-white px-4 text-left transition hover:border-[#e6651b]/50 hover:shadow-[0_5px_20px_rgba(18,58,53,.07)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e6651b]">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#f5f1e8] text-[#d96b2b]"><CalendarDays className="h-5 w-5" /></span>
+        <span className="min-w-0 flex-1"><span className="block text-[10px] font-semibold uppercase tracking-[.14em] text-[#87958f]">Departure date</span><span className="mt-0.5 block text-base font-bold text-[#123a35]">{selected ? selected.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" }) : "Select a date"}</span>
+        <ChevronDown className="h-4 w-4 shrink-0 text-[#71857e]" />
+      </button>
+    </div>
+
+    {open && <div className="fixed inset-0 z-[1600] flex items-end justify-center bg-[#0c211d]/45 px-0 pt-8 backdrop-blur-[3px] sm:items-center sm:px-4" role="presentation" onClick={closePicker}>
+      <section role="dialog" aria-modal="true" aria-label="Choose departure date" className="w-full max-w-[420px] overflow-y-auto rounded-t-[28px] border border-[#123a35]/10 bg-[#fffdf8] px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4 shadow-[0_-12px_60px_rgba(12,33,29,.2)] sm:rounded-[28px] sm:pb-5" style={{ maxHeight: "min(84dvh, 680px)" }} onClick={event => event.stopPropagation()}>
+        <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-[#123a35]/15 sm:hidden" />
+        <div className="flex items-start justify-between gap-3">
+          <div><p className="text-[10px] font-bold uppercase tracking-[.16em] text-[#8a9790]">Your trip starts</p><h2 className="mt-1 text-xl font-bold tracking-tight text-[#123a35]">{draftDate ? draftDate.toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" }) : "Choose a date"}</h2><p className="mt-1 text-xs font-medium text-[#8a9790]">Select your departure day</p></div>
+          <button type="button" onClick={closePicker} aria-label="Close calendar" className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-[#123a35]/10 bg-white text-[#52675f] transition hover:bg-[#f3f5ef]"><X className="h-4 w-4" /></button>
+        </div>
+        <div className="mt-4 rounded-2xl border border-[#123a35]/8 bg-white px-2 py-3">
+          <Calendar mode="single" selected={draftDate} defaultMonth={draftDate ?? minimum} showOutsideDays={false} disabled={date => !!minimum && localDateString(date) < localDateString(minimum)} onSelect={date => { if (date) setDraft(localDateString(date)); }} className="mx-auto w-full [--cell-size:2.5rem] text-[#123a35]" classNames={{
+            month: "flex flex-col w-full gap-3",
+            month_caption: "flex items-center justify-center h-10 w-full px-10",
+            caption_label: "text-[15px] font-bold text-[#123a35]",
+            nav: "flex items-center gap-1 absolute top-0 inset-x-0 justify-between",
+            button_previous: "h-9 w-9 rounded-full border border-[#123a35]/10 bg-[#f8f7f1] p-0 text-[#123a35] hover:bg-[#f0eee5]",
+            button_next: "h-9 w-9 rounded-full border border-[#123a35]/10 bg-[#f8f7f1] p-0 text-[#123a35] hover:bg-[#f0eee5]",
+            weekdays: "flex w-full gap-1",
+            weekday: "flex-1 min-w-0 text-center text-[11px] font-semibold text-[#8a9790]",
+            week: "flex w-full gap-1 mt-1",
+            day: "relative flex-1 min-w-0 aspect-square p-0 text-center",
+            day_button: "h-full w-full min-w-0 rounded-xl text-sm font-medium transition hover:bg-[#fbe9db] hover:text-[#123a35] data-[selected-single=true]:!bg-[#123a35] data-[selected-single=true]:!text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e6651b]",
+            today: "!bg-[#fff0df] !text-[#a9571d] font-bold rounded-xl",
+            outside: "invisible",
+            disabled: "text-[#c8cec9] opacity-50",
+          }} />
+        </div>
+        <div className="mt-4 flex items-center justify-between gap-3 border-t border-[#123a35]/10 pt-4">
+          <button type="button" onClick={() => setDraft("")} className="px-2 py-2 text-sm font-semibold text-[#71857e] hover:text-[#123a35]">Clear</button>
+          <button type="button" disabled={!draftDate || (minimum && localDateString(draftDate) < localDateString(minimum))} onClick={() => { if (draftDate) { onChange(localDateString(draftDate)); setOpen(false); } }} className="rounded-xl bg-[#123a35] px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#1b4a42] disabled:cursor-not-allowed disabled:opacity-40">Confirm date</button>
+        </div>
+      </section>
+    </div>}
+  </>;
 }
 const currencies = ["INR", "USD", "EUR", "GBP", "AED", "SGD", "CAD", "AUD"];
 const initialSearch = new URLSearchParams(window.location.search);
