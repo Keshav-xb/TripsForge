@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { setPageSEO } from "@/lib/seo";
 import { useLocation } from "wouter";
 import { ArrowRight, CalendarDays, Compass, MapPin, Minus, Plus, Sparkles, Users, Wallet, Plane, TrainFront, BusFront, CarFront, ArrowUpRight } from "lucide-react";
 import SiteHeader from "@/components/SiteHeader";
@@ -50,6 +51,7 @@ function DateField({ label, value, min, onChange }: { label:string; value:string
 }
 
 export default function JourneyStudio() {
+  useEffect(() => setPageSEO({ title: "Trip Planner | TripsForge", description: "Build a personalized TripsForge itinerary.", path: "/planner", indexable: false }), []);
   const [, navigate] = useLocation();
   const { forgeTrip, plan } = useTrip();
   const params = new URLSearchParams(window.location.search);
