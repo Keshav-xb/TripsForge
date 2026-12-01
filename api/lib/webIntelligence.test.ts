@@ -65,7 +65,7 @@ describe("trip-first web intelligence", () => {
     expect(result.sections[1].results[0].title).toBe("Stops en route");
     expect(result.sections[2].results[0].title).toBe("Road update");
     expect(fetchMock).toHaveBeenCalledTimes(3);
-    const bodies = fetchMock.mock.calls.map(call => JSON.parse(String(call[1]?.body)));
+    const bodies = fetchMock.mock.calls.map((call: [RequestInfo | URL, RequestInit?]) => JSON.parse(String(call[1]?.body)));
     expect(bodies[1].query).toContain("Jammu");
     expect(bodies[1].query).toContain("Manali");
     expect(bodies[0].query).toContain("Manali");
@@ -97,7 +97,7 @@ describe("trip-first web intelligence", () => {
     expect(result.sections[1].title).toBe("Transit and arrival planning");
     expect(result.sections[1].results.map(item => item.title)).toEqual(["Tokyo airport transfer guide"]);
     expect(result.sections[2].results.map(item => item.title)).toEqual(["Tokyo transit notice"]);
-    const bodies = fetchMock.mock.calls.map(call => JSON.parse(String(call[1]?.body)));
+    const bodies = fetchMock.mock.calls.map((call: [RequestInfo | URL, RequestInit?]) => JSON.parse(String(call[1]?.body)));
     expect(bodies[1].query).toContain("Jammu");
     expect(bodies[1].query).toContain("Tokyo");
     expect(bodies[1].query).toContain("Do not recommend attractions or sightseeing in Jammu");
