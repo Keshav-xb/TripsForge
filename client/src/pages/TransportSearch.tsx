@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { ArrowLeft, Bus, CarFront, Clock3, TrainFront, CalendarDays, ArrowRight, Info, ShieldCheck } from "lucide-react";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
+import { setPageSEO } from "@/lib/seo";
 
 type BusResult = { status: string; provider?: string; retrievedAt?: string; feed?: string; state?: string; offers?: Array<{ route: string; headsign: string; departureTime: string; arrivalTime: string; intermediateStops: number; fromStop: string; toStop: string }>; message?: string; disclaimer?: string; sourceLicence?: string; };
 
@@ -18,6 +19,7 @@ const params = new URLSearchParams(window.location.search);
 const today = new Date().toISOString().slice(0, 10);
 
 export default function TransportSearch() {
+  useEffect(() => setPageSEO({ title: "Transport Search | TripsForge", description: "Search transport options for a TripsForge route.", path: window.location.pathname, indexable: false }), []);
   const [, navigate] = useLocation();
   const mode = window.location.pathname.split("/").pop() ?? "train";
   const [origin, setOrigin] = useState(params.get("origin") ?? "");
