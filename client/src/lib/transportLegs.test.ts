@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createEmptyTransportLeg, getTransportLegTotal, getTransportResearchDate, validateTransportLegs } from "./transportLegs";
+import { createEmptyTransportLeg, getTransportLegTotal, getTransportCostCoverage, getTransportResearchDate, validateTransportLegs } from "./transportLegs";
 
 describe("transport leg helpers", () => {
   it("creates a leg with the supplied endpoints", () => {
@@ -14,6 +14,20 @@ describe("transport leg helpers", () => {
       { ...createEmptyTransportLeg("Rome", "Delhi"), unitCost: 9000, enabled: false },
     ];
     expect(getTransportLegTotal(legs)).toBe(42200);
+  });
+
+
+  it("reports priced and unpriced enabled transport segments without counting disabled legs", () => {
+    const legs = [
+      { ...createEmptyTransportLeg("A", "B"), unitCost: 1200 },
+      { ...createEmptyTransportLeg("B", "C"), unitCost: 0 },
+      { ...createEmptyTransportLeg("C", "D"), unitCost: 800, enabled: false },
+    ];
+    expect(getTransportCostCoverage(legs)).toEqual({
+      enabledSegments: 2,
+      pricedSegments: 1,
+      unpricedSegments: 1,
+    });
   });
 
   it("reports incomplete or identical enabled leg endpoints", () => {

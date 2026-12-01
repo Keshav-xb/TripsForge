@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { calculateAllBudgetScenarios, type BudgetCategory, type BudgetCostItem, type BudgetQuantityRule } from "@/lib/tripBudget";
-import { createEmptyTransportLeg, getTransportLegTotal, getTransportResearchDate, validateTransportLegs, type TransportLeg, type TransportMode } from "@/lib/transportLegs";
+import { createEmptyTransportLeg, getTransportLegTotal, getTransportCostCoverage, getTransportResearchDate, validateTransportLegs, type TransportLeg, type TransportMode } from "@/lib/transportLegs";
 import { useTrip } from "@/contexts/TripContext";
 import { defaultPlan, type Interest, type PlanInputs } from "@/lib/tripData";
 import { assessTripReadiness } from "@/lib/tripReadiness";
@@ -21,7 +21,7 @@ import { isIndiaRoute, isInternationalRoute } from "@/lib/routeCountry";
 
 const interests: Interest[] = ["Nature", "Food", "History", "Adventure", "Shopping", "Nightlife", "Photography", "Culture", "Beaches", "Architecture", "Family"];
 const budgetDefaults: Array<{ category: BudgetCategory; label: string; rule: BudgetQuantityRule }> = [
-  { category: "transport", label: "Transport (all journey legs)", rule: "per_trip" },
+  { category: "transport", label: "Transport (entered prices only)", rule: "per_trip" },
   { category: "accommodation", label: "Accommodation", rule: "per_room_per_night" },
   { category: "food", label: "Meals and drinks", rule: "per_person_per_night" },
   { category: "activities", label: "Attractions and experiences", rule: "per_person" },
@@ -76,6 +76,7 @@ export default function JourneyStudio() {
   const [budgetInput, setBudgetInput] = useState(String(plan.budget > 0 ? plan.budget : defaultPlan.budget));
   const [transportLegs, setTransportLegs] = useState<TransportLeg[]>([]);
   const transportTotal = getTransportLegTotal(transportLegs);
+  const transportCostCoverage = getTransportCostCoverage(transportLegs);
   const transportQuery = new URLSearchParams({ origin: draft.startLocation, destination: draft.destination, travelDate: draft.startDate, ...(draft.startLocationPoint ? { originLat: String(draft.startLocationPoint.lat), originLng: String(draft.startLocationPoint.lng) } : {}), ...(draft.destinationLocation ? { destinationLat: String(draft.destinationLocation.lat), destinationLng: String(draft.destinationLocation.lng) } : {}) }).toString();
   const [routeResearch, setRouteResearch] = useState<{
     origin: string;
@@ -704,7 +705,9 @@ export default function JourneyStudio() {
                   </article>;
                 })}
               </div>
-              <div className="mt-4 flex items-center justify-between text-sm"><span className="font-semibold text-[#71857e]">Estimated transport total</span><strong className="text-[#123a35]">{money(transportTotal,draft.currency)}</strong></div>
+              <div className="mt-4 flex items-center justify-between text-sm"><span className="font-semibold text-[#71857e]">Priced transport subtotal</span><strong className="text-[#123a35]">{money(transportTotal,draft.currency)}</strong></div>
+              {transportCostCoverage.unpricedSegments > 0 && <p role="status" className="mt-2 rounded-xl border border-[#e6a24b]/35 bg-[#fff7e8] px-3 py-2.5 text-xs leading-5 text-[#8a5719]">{transportCostCoverage.pricedSegments} of {transportCostCoverage.enabledSegments} enabled segments have a cost entered. {transportCostCoverage.unpricedSegments} {transportCostCoverage.unpricedSegments===1?"segment is":"segments are"} excluded from this subtotal and the transport budget. Add estimates in each segment to complete your budget.</p>}
+              {transportCostCoverage.enabledSegments > 0 && transportCostCoverage.unpricedSegments === 0 && <p className="mt-2 text-xs text-[#71857e]">All enabled segments have traveller-entered costs. This is still an estimate, not a live fare quote.</p>}
               <div className="mt-7 border-t border-[#123a35]/10 pt-6">
                 <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-[10px] font-black uppercase tracking-[.15em] text-[#e6651b]">Route intelligence</p><h3 className="mt-1 font-display text-xl">Research this route</h3><p className="mt-1 text-xs leading-5 text-[#71857e]">Research available road estimates, published train and bus services, and flight options for your selected route and date. Add a suitable result to your journey segments.</p></div><button type="button" disabled={researching||!draft.startLocationPoint||!draft.destinationLocation} onClick={runRouteResearch} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#123a35] px-4 py-2.5 text-xs font-bold text-white disabled:cursor-not-allowed disabled:opacity-45">{researching?"Researching sources…":"Research route"} <ArrowRight className="h-4 w-4"/></button></div>
                 {(!draft.startLocationPoint||!draft.destinationLocation)&&<p className="mt-3 text-xs text-[#9a6a35]">Select both endpoints from the location suggestions to enable route research.</p>}
