@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { setPageSEO } from "@/lib/seo";
-import { AlertCircle, ArrowLeftRight, CalendarDays, Clock3, Luggage, Plane, Search, SlidersHorizontal, Users } from "lucide-react";
+import { AlertCircle, ArrowLeftRight, CalendarDays, Clock3, Luggage, Plane, Search, SlidersHorizontal, Users, ChevronDown } from "lucide-react";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import LocationSearch from "@/components/LocationSearch";
@@ -11,7 +13,36 @@ type FlightOffer = {
   segments: Array<{ from: string; to: string; departure: string; arrival: string; carrier: string; marketingCarrier?: string; flightNumber?: string; duration?: string; baggage?: string[] }>;
 };
 type SearchResult = { status: string; provider?: string; environment?: "test" | "live" | "unknown"; originCode?: string; destinationCode?: string; totalOffersReturned?: number; hasMoreOffers?: boolean; offers: FlightOffer[]; message?: string; displayCurrency?: string };
-const today = new Date().toISOString().slice(0, 10);
+const localDateString = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+const today = localDateString(new Date());
+const dateFromISO = (value: string) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined;
+  const date = new Date(`${value}T12:00:00`);
+  return localDateString(date) === value ? date : undefined;
+};
+
+function FlightDatePicker({ value, min, onChange }: { value: string; min: string; onChange: (value: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const selected = dateFromISO(value);
+  const minimum = dateFromISO(min);
+  return <div className="grid gap-2 text-sm font-bold">
+    <span className="flex items-center gap-2"><CalendarDays className="h-4 w-4 text-[#e6651b]" /> Departure</span>
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button type="button" aria-label="Choose departure date" aria-expanded={open} className="group flex min-h-[58px] w-full items-center gap-3 rounded-xl border border-[#123a35]/15 bg-white px-4 text-left transition hover:border-[#e6651b]/60 hover:shadow-[0_4px_18px_rgba(18,58,53,.08)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e6651b]">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#f3f5ef] text-[#e6651b]"><CalendarDays className="h-5 w-5" /></span>
+          <span className="min-w-0 flex-1"><span className="block text-[10px] font-semibold uppercase tracking-[.14em] text-[#87958f]">Departure date</span><span className="mt-0.5 block text-base font-bold text-[#123a35]">{selected ? selected.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" }) : "Select a date"}</span></span>
+          <ChevronDown className={`h-4 w-4 shrink-0 text-[#71857e] transition-transform ${open ? "rotate-180" : ""}`} />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="start" sideOffset={8} className="z-[1400] w-[min(22rem,calc(100vw-2rem))] rounded-2xl border border-[#123a35]/10 bg-[#fffdf8] p-3 shadow-[0_18px_50px_rgba(18,58,53,.18)]">
+        <div className="mb-2 flex items-center justify-between rounded-xl bg-[#f3f5ef] px-3 py-2"><div><p className="text-[10px] font-bold uppercase tracking-[.14em] text-[#87958f]">Choose departure</p><p className="text-sm font-bold text-[#123a35]">{selected ? selected.toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" }) : "Pick your travel date"}</p></div><CalendarDays className="h-5 w-5 text-[#e6651b]" /></div>
+        <Calendar mode="single" selected={selected} defaultMonth={selected ?? minimum} disabled={date => !!minimum && localDateString(date) < localDateString(minimum)} onSelect={date => { if (date) { onChange(localDateString(date)); setOpen(false); } }} initialFocus className="mx-auto [--cell-size:2.45rem] text-[#123a35]" classNames={{ day_button: "rounded-xl transition hover:bg-[#fbe9db] hover:text-[#123a35] data-[selected-single=true]:!bg-[#123a35] data-[selected-single=true]:!text-white", today: "!bg-[#fff0df] !text-[#a9571d] font-bold", caption_label: "font-bold text-[#123a35]", weekday: "text-[#87958f] font-semibold" }} />
+        <p className="mt-1 border-t border-[#123a35]/10 px-2 pt-2 text-center text-[10px] font-medium text-[#87958f]">Dates before today are unavailable</p>
+      </PopoverContent>
+    </Popover>
+  </div>;
+}
 const currencies = ["INR", "USD", "EUR", "GBP", "AED", "SGD", "CAD", "AUD"];
 const initialSearch = new URLSearchParams(window.location.search);
 const formatPrice = (amount: string, currency: string) => new Intl.NumberFormat(undefined, { style: "currency", currency, maximumFractionDigits: 2 }).format(Number(amount));
@@ -69,7 +100,9 @@ export default function Flights() {
     return offers.sort((a, b) => score(a) - score(b));
   }, [result, sort]);
   const search = async (event: React.FormEvent) => {
-    event.preventDefault(); setError(""); setResult(null); setLoading(true);
+    event.preventDefault(); setError(""); setResult(null);
+    if (!dateFromISO(departureDate) || departureDate < today) { setError("Choose a valid departure date that is today or later."); return; }
+    setLoading(true);
     try {
       const input = { origin, destination, departureDate, adults: adults === "" ? 1 : adults, currency };
       const response = await fetch(`/api/trpc/flights.search?input=${encodeURIComponent(JSON.stringify({ json: input }))}`);
@@ -93,7 +126,7 @@ export default function Flights() {
         <div className="grid gap-4 sm:grid-cols-2">
           <LocationSearch label="From" suggestionType="departure" required minLength={2} value={origin} onChange={setOrigin} onSelect={location => setOrigin(location.label)} placeholder="Search departure city or airport" />
           <LocationSearch label="To" suggestionType="destination" required minLength={2} value={destination} onChange={setDestination} onSelect={location => setDestination(location.label)} placeholder="Search destination city or airport" />
-          <label className="grid gap-2 text-sm font-bold"><span className="flex items-center gap-2"><CalendarDays className="h-4 w-4 text-[#e6651b]" /> Departure</span><input required type="date" min={today} value={departureDate} onChange={e => setDepartureDate(e.target.value)} className="rounded-xl border border-[#123a35]/15 bg-white px-4 py-3.5 font-medium" /></label>
+          <FlightDatePicker value={departureDate} min={today} onChange={setDepartureDate} />
           <div className="grid grid-cols-2 gap-3">
             <label className="grid gap-2 text-sm font-bold"><span className="flex items-center gap-2"><Users className="h-4 w-4 text-[#e6651b]" /> Adults</span><input type="number" inputMode="numeric" min="1" max="9" step="1" value={adults} onChange={e => { const value = e.target.value; if (value === "") { setAdults(""); return; } const parsed = Number(value); if (Number.isInteger(parsed)) setAdults(Math.max(1, Math.min(9, parsed))); }} onBlur={() => { if (adults === "") setAdults(1); }} aria-label="Number of adults" className="rounded-xl border border-[#123a35]/15 bg-white px-4 py-3.5 font-medium" /></label>
             <label className="grid gap-2 text-sm font-bold">Currency<select value={currency} onChange={e => setCurrency(e.target.value)} className="rounded-xl border border-[#123a35]/15 bg-white px-3 py-3.5 font-medium">{currencies.map(code => <option key={code}>{code}</option>)}</select></label>

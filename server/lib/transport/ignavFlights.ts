@@ -60,7 +60,7 @@ export async function searchIgnavFlights(input: {
   };
   if (input.origin.trim().length < 2 || input.destination.trim().length < 2) throw new Error("INVALID_FLIGHT_LOCATIONS");
   const date = new Date(input.departureDate + "T00:00:00Z");
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(input.departureDate) || Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== input.departureDate) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.departureDate) || Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== input.departureDate) {
     throw new Error("INVALID_FLIGHT_DATE");
   }
   const originCode = resolveAirportCode(input.origin);
