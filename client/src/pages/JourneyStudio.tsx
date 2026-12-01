@@ -11,6 +11,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { calculateAllBudgetScenarios, type BudgetCategory, type BudgetCostItem, type BudgetQuantityRule } from "@/lib/tripBudget";
 import { createEmptyTransportLeg, getTransportLegTotal, getTransportCostCoverage, getTransportResearchDate, validateTransportLegs, type TransportLeg, type TransportMode } from "@/lib/transportLegs";
+import { getTransportPlanReadiness } from "@/lib/transportPlanReadiness";
 import { useTrip } from "@/contexts/TripContext";
 import { defaultPlan, type Interest, type PlanInputs } from "@/lib/tripData";
 import { assessTripReadiness } from "@/lib/tripReadiness";
@@ -77,6 +78,7 @@ export default function JourneyStudio() {
   const [transportLegs, setTransportLegs] = useState<TransportLeg[]>([]);
   const transportTotal = getTransportLegTotal(transportLegs);
   const transportCostCoverage = getTransportCostCoverage(transportLegs);
+  const transportPlanReadiness = getTransportPlanReadiness(transportLegs);
   const transportQuery = new URLSearchParams({ origin: draft.startLocation, destination: draft.destination, travelDate: draft.startDate, ...(draft.startLocationPoint ? { originLat: String(draft.startLocationPoint.lat), originLng: String(draft.startLocationPoint.lng) } : {}), ...(draft.destinationLocation ? { destinationLat: String(draft.destinationLocation.lat), destinationLng: String(draft.destinationLocation.lng) } : {}) }).toString();
   const [routeResearch, setRouteResearch] = useState<{
     origin: string;
@@ -705,6 +707,11 @@ export default function JourneyStudio() {
                   </article>;
                 })}
               </div>
+              <section aria-live="polite" className={transportPlanReadiness.status === "ready_with_notes" ? "mt-4 rounded-xl border border-[#b8d6c3] bg-[#f0f7f1] px-3.5 py-3" : "mt-4 rounded-xl border border-[#e6a24b]/35 bg-[#fff7e8] px-3.5 py-3"}>
+                <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs font-extrabold text-[#123a35]">Journey readiness</p><span className="rounded-full bg-white/80 px-2.5 py-1 text-[10px] font-bold text-[#45645b]">{transportPlanReadiness.status === "not_started" ? "Not started" : transportPlanReadiness.status === "ready_with_notes" ? "No flagged gaps" : "Needs review"}</span></div>
+                <p className="mt-1.5 text-[11px] leading-5 text-[#71857e]">{transportPlanReadiness.enabledSegments} enabled · {transportPlanReadiness.providerSegments} provider service{transportPlanReadiness.providerSegments === 1 ? "" : "s"} · {transportPlanReadiness.manualSegments} manually entered</p>
+                {transportPlanReadiness.issues.length > 0 ? <ul className="mt-2 space-y-1.5">{transportPlanReadiness.issues.map((issue,index)=><li key={index} className="text-[11px] leading-5 text-[#8a5719]">• {issue}</li>)}</ul> : <p className="mt-2 text-[11px] leading-5 text-[#45645b]">Enabled segments connect in sequence and have a transport mode and entered cost. Manual segments are not provider-verified; this is a planning check, not confirmation of live service or bookability.</p>}
+              </section>
               <div className="mt-4 flex items-center justify-between text-sm"><span className="font-semibold text-[#71857e]">Priced transport subtotal</span><strong className="text-[#123a35]">{money(transportTotal,draft.currency)}</strong></div>
               {transportCostCoverage.unpricedSegments > 0 && <p role="status" className="mt-2 rounded-xl border border-[#e6a24b]/35 bg-[#fff7e8] px-3 py-2.5 text-xs leading-5 text-[#8a5719]">{transportCostCoverage.pricedSegments} of {transportCostCoverage.enabledSegments} enabled segments have a cost entered. {transportCostCoverage.unpricedSegments} {transportCostCoverage.unpricedSegments===1?"segment is":"segments are"} excluded from this subtotal and the transport budget. Add estimates in each segment to complete your budget.</p>}
               {transportCostCoverage.enabledSegments > 0 && transportCostCoverage.unpricedSegments === 0 && <p className="mt-2 text-xs text-[#71857e]">All enabled segments have traveller-entered costs. This is still an estimate, not a live fare quote.</p>}
