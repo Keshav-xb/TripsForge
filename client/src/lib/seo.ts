@@ -29,7 +29,7 @@ export function setPageSEO({ title, description, path, indexable = true }: PageS
   upsertMeta("name", "twitter:title", title);
   upsertMeta("name", "twitter:description", description);
   upsertMeta("name", "twitter:url", canonicalUrl);
-  upsertMeta("name", "robots", indexable ? "index, follow" : "noindex, nofollow");
+  upsertMeta("name", "robots", indexable ? "index, follow" : "noindex, follow");
 
   let canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
   if (!canonical) {
