@@ -2,9 +2,10 @@ type PageSEO = {
   title: string;
   description: string;
   path: string;
+  indexable?: boolean;
 };
 
-const SITE_ORIGIN = "https://tripsforge.com";
+const SITE_ORIGIN = "https://www.tripsforge.com";
 
 function upsertMeta(attribute: "name" | "property", key: string, content: string) {
   let element = document.querySelector<HTMLMetaElement>(`meta[${attribute}="${key}"]`);
@@ -16,7 +17,7 @@ function upsertMeta(attribute: "name" | "property", key: string, content: string
   element.content = content;
 }
 
-export function setPageSEO({ title, description, path }: PageSEO) {
+export function setPageSEO({ title, description, path, indexable = true }: PageSEO) {
   const canonicalUrl = new URL(path, SITE_ORIGIN).toString();
 
   document.title = title;
@@ -28,6 +29,7 @@ export function setPageSEO({ title, description, path }: PageSEO) {
   upsertMeta("name", "twitter:title", title);
   upsertMeta("name", "twitter:description", description);
   upsertMeta("name", "twitter:url", canonicalUrl);
+  upsertMeta("name", "robots", indexable ? "index, follow" : "noindex, nofollow");
 
   let canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
   if (!canonical) {
