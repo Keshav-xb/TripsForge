@@ -34,7 +34,7 @@ function FlightDatePicker({ value, min, onChange }: { value: string; min: string
       <span className="flex items-center gap-2"><CalendarDays className="h-4 w-4 text-[#e6651b]" /> Departure</span>
       <button type="button" onClick={openPicker} aria-label="Choose departure date" aria-expanded={open} className="group flex min-h-[62px] w-full items-center gap-3 rounded-2xl border border-[#123a35]/15 bg-white px-4 text-left transition hover:border-[#e6651b]/50 hover:shadow-[0_5px_20px_rgba(18,58,53,.07)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e6651b]">
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#f5f1e8] text-[#d96b2b]"><CalendarDays className="h-5 w-5" /></span>
-        <span className="min-w-0 flex-1"><span className="block text-[10px] font-semibold uppercase tracking-[.14em] text-[#87958f]">Departure date</span><span className="mt-0.5 block text-base font-bold text-[#123a35]">{selected ? selected.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" }) : "Select a date"}</span>
+        <span className="min-w-0 flex-1"><span className="block text-[10px] font-semibold uppercase tracking-[.14em] text-[#87958f]">Departure date</span><span className="mt-0.5 block text-base font-bold text-[#123a35]">{selected ? selected.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" }) : "Select a date"}</span></span>
         <ChevronDown className="h-4 w-4 shrink-0 text-[#71857e]" />
       </button>
     </div>
