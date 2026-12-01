@@ -51,7 +51,7 @@ describe("web intelligence search", () => {
 describe("trip-first web intelligence", () => {
   it("returns three concise, route-specific research sections", async () => {
     process.env.TAVILY_API_KEY = "test-key";
-    const fetchMock = vi.fn()
+    const fetchMock = vi.fn<typeof fetch>()
       .mockResolvedValueOnce(new Response(JSON.stringify({ answer: "Manali has mountain viewpoints and local attractions.", results: [{ title: "Manali attractions", url: "https://tourism.example/manali", content: "Visit the local attractions and viewpoints.", raw_content: "This must not be requested or surfaced.", published_date: "2026-11-20" }] }), { status: 200 }))
       .mockResolvedValueOnce(new Response(JSON.stringify({ results: [{ title: "Stops en route", url: "https://route.example/stops", content: "Manali journey logistics and useful transfer points from Jammu." }] }), { status: 200 }))
       .mockResolvedValueOnce(new Response(JSON.stringify({ results: [{ title: "Road update", url: "https://news.example/road", content: "Recent Manali road advisory for travellers.", published_date: "2026-11-28" }] }), { status: 200 }));
@@ -76,7 +76,7 @@ describe("trip-first web intelligence", () => {
   });
   it("keeps web sources destination-focused on an international trip", async () => {
     process.env.TAVILY_API_KEY = "test-key";
-    const fetchMock = vi.fn()
+    const fetchMock = vi.fn<typeof fetch>()
       .mockResolvedValueOnce(new Response(JSON.stringify({ answer: "Tokyo arrival tips.", results: [{ title: "Tokyo visitor guide", url: "https://tokyo.example/guide", content: "Tokyo neighbourhoods and local transport." }] }), { status: 200 }))
       .mockResolvedValueOnce(new Response(JSON.stringify({ results: [
         { title: "Top places to visit in Jammu", url: "https://jammu.example/places", content: "Jammu attractions and sightseeing." },
