@@ -36,25 +36,25 @@ const transportOptions = [
     id: "flights", title: "Flights", detail: "Air travel",
     image: "https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=900&q=85",
     alt: "Airplane wing above the clouds",
-    href: (date: string) => `/flights?${routeQuery({ departureDate: date, travelDate: date })}`,
+    href: (date: string) => `/flights?${routeQuery({ departureDate: date, travelDate: date, journeyOrigin: origin, journeyDestination: destination, journeyDate: date })}`,
   },
   {
     id: "trains", title: "Trains", detail: "Rail journeys",
     image: "https://images.unsplash.com/photo-1474487548417-781cb71495f3?auto=format&fit=crop&w=900&q=85",
     alt: "Passenger train travelling through the countryside",
-    href: (date: string) => `/transport/train?${routeQuery({ travelDate: date })}`,
+    href: (date: string) => `/transport/train?${routeQuery({ travelDate: date, journeyOrigin: origin, journeyDestination: destination, journeyDate: date })}`,
   },
   {
     id: "road", title: "Taxis & cars", detail: "Driving and road transfers",
     image: "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=900&q=85",
     alt: "Car on a scenic road",
-    href: (date: string) => `/transport/car?${routeQuery({ travelDate: date })}`,
+    href: (date: string) => `/transport/car?${routeQuery({ travelDate: date, journeyOrigin: origin, journeyDestination: destination, journeyDate: date })}`,
   },
   {
     id: "buses", title: "Buses", detail: "Public and scheduled bus routes",
     image: "https://images.unsplash.com/photo-1570125909232-eb263c188f7e?auto=format&fit=crop&w=900&q=85",
     alt: "Intercity bus at a station",
-    href: (date: string) => `/transport/bus?${routeQuery({ travelDate: date })}`,
+    href: (date: string) => `/transport/bus?${routeQuery({ travelDate: date, journeyOrigin: origin, journeyDestination: destination, journeyDate: date })}`,
   },
 ];
 
