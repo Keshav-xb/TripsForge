@@ -6,7 +6,7 @@ import { supabase } from "@/lib/supabase";
 import { setPageSEO } from "@/lib/seo";
 import {
   Activity, ArrowUpRight, Check, ChevronRight, CircleAlert, Compass,
-  Flag, LayoutDashboard, LoaderCircle, LockKeyhole, LogOut, MapPinned,
+  Flag, LayoutDashboard, LoaderCircle, LogOut, MapPinned,
   RefreshCw, Save, Search, Settings2, ShieldCheck, Trash2, Users, X,
 } from "lucide-react";
 
@@ -73,6 +73,10 @@ export default function Admin() {
     });
     return () => { active = false; };
   }, [auth.loading, auth.user?.id]);
+
+  useEffect(() => {
+    if (!auth.loading && access === "denied") navigate("/404");
+  }, [auth.loading, access, navigate]);
 
   const load = useCallback(async () => {
     setLoading(true); setError(""); setNotice("");
@@ -170,8 +174,7 @@ export default function Admin() {
     if (deleteError) setError(deleteError.message); else { setNotice("Route deleted."); await load(); }
   };
 
-  if (auth.loading || access === "checking") return <div className="grid min-h-screen place-items-center bg-[#f5f2e8] text-[#123a35]"><LoaderCircle className="h-7 w-7 animate-spin" /></div>;
-  if (access !== "allowed") return <main className="grid min-h-screen place-items-center bg-[#f5f2e8] px-5 text-[#123a35]"><section className="w-full max-w-md rounded-3xl border border-[#d8ded6] bg-white p-8 shadow-sm"><div className="grid h-12 w-12 place-items-center rounded-2xl bg-[#eef2eb]"><LockKeyhole className="h-6 w-6" /></div><h1 className="mt-5 font-display text-3xl">Private platform access</h1><p className="mt-3 text-sm leading-6 text-[#687d73]">{auth.user ? "This account is not assigned a TripsForge administrator role." : "Sign in with your administrator account to continue."}</p>{error && <p className="mt-3 text-xs text-[#a44735]">{error}</p>}<button onClick={() => navigate(auth.user ? "/" : "/account?next=%2Fadmin")} className="mt-6 rounded-full bg-[#123a35] px-5 py-3 text-sm font-bold text-white">{auth.user ? "Back to TripsForge" : "Sign in"}</button></section></main>;
+  if (auth.loading || access !== "allowed") return <div className="grid min-h-screen place-items-center bg-[#f5f2e8] text-[#123a35]"><LoaderCircle className="h-7 w-7 animate-spin" /></div>;
 
   const activeNav = nav.find(item => item.id === section)!;
   const heading = activeNav.label;
