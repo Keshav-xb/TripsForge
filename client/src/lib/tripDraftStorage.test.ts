@@ -28,7 +28,8 @@ describe("local trip draft persistence", () => {
   it("removes the old automatic Jaipur draft from existing browser profiles", () => {
     const storage = memoryStorage();
     vi.stubGlobal("window", { localStorage: storage });
-    writeTripDraft(defaultPlan, buildTrip(defaultPlan));
+    const legacyPlan = { ...defaultPlan, destination: "Jaipur", startLocation: "Delhi", startDate: "2026-10-16", endDate: "2026-10-19", adults: 2, budget: 20000, interests: ["History", "Food", "Architecture"] };
+    storage.setItem("tripsforge:trip-draft:v1", JSON.stringify({ version: 1, plan: legacyPlan, trip: buildTrip(legacyPlan) }));
     expect(readTripDraft()).toBeNull();
     expect(storage.getItem("tripsforge:trip-draft:v1")).toBeNull();
   });
@@ -36,10 +37,15 @@ describe("local trip draft persistence", () => {
   it("ignores malformed or incompatible stored drafts", () => {
     const storage = memoryStorage();
     vi.stubGlobal("window", { localStorage: storage });
-    storage.setItem("tripsforge:trip-draft:v1", "{broken");
+    storage.setItem("tripsforge:trip-draft:v2", "{broken");
     expect(readTripDraft()).toBeNull();
-    storage.setItem("tripsforge:trip-draft:v1", JSON.stringify({ version: 2 }));
+    storage.setItem("tripsforge:trip-draft:v2", JSON.stringify({ version: 2 }));
     expect(readTripDraft()).toBeNull();
+  });
+
+  it("starts with no destination instead of an automatic Jaipur trip", () => {
+    expect(defaultPlan.destination).toBe("");
+    expect(defaultPlan.startLocation).toBe("");
   });
 
   it("clears the local draft", () => {
