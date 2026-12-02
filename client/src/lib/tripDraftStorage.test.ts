@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { clearTripDraft, readTripDraft, writeTripDraft } from "./tripDraftStorage";
-import { buildTrip, defaultPlan } from "./tripData";
+import { buildTrip, defaultPlan, getDestination } from "./tripData";
 
 function memoryStorage(): Storage {
   const values = new Map<string, string>();
@@ -46,6 +46,11 @@ describe("local trip draft persistence", () => {
   it("starts with no destination instead of an automatic Jaipur trip", () => {
     expect(defaultPlan.destination).toBe("");
     expect(defaultPlan.startLocation).toBe("");
+    const emptyTrip = buildTrip(defaultPlan);
+    expect(emptyTrip.destination.name).toBe("");
+    expect(emptyTrip.days).toHaveLength(0);
+    expect(getDestination("Tokyo").name).toBe("Tokyo");
+    expect(getDestination("Tokyo").activities).toHaveLength(0);
   });
 
   it("clears the local draft", () => {
