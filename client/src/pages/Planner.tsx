@@ -100,14 +100,22 @@ export default function Planner() {
     [step]
   );
   const selectedDestination = (() => {
-    const base =
-      INDIAN_DESTINATIONS.find(
-        destination => destination.name === draft.destination
-      ) ?? INDIAN_DESTINATIONS[0];
+    const base = INDIAN_DESTINATIONS.find(
+      destination => destination.name.toLocaleLowerCase() === draft.destination.trim().toLocaleLowerCase()
+    );
+    if (base) return { ...base, name: draft.destination, location: draft.destinationLocation ?? base.location };
     return {
-      ...base,
-      name: draft.destination || base.name,
-      location: draft.destinationLocation ?? base.location,
+      name: draft.destination,
+      region: "",
+      image: "",
+      price: 0,
+      bestTime: "",
+      description: "",
+      category: "",
+      mapLabel: "",
+      themes: [],
+      location: draft.destinationLocation ?? { lat: 0, lng: 0 },
+      activities: [],
     };
   })();
   const next = () => {
@@ -178,10 +186,13 @@ export default function Planner() {
         <Compass className="mr-2 inline h-4 w-4 text-[#e6651b]" /> Your resolved
         departure and destination coordinates will power the real route preview.
       </div>
-      <SelectedLocationMap
-        key={selectedDestination.name}
-        destination={selectedDestination}
-      />
+      {draft.destination.trim() && (draft.destinationLocation || INDIAN_DESTINATIONS.some(destination => destination.name.toLocaleLowerCase() === draft.destination.trim().toLocaleLowerCase())) ? (
+        <SelectedLocationMap key={selectedDestination.name} destination={selectedDestination} />
+      ) : (
+        <p className="rounded-2xl border border-[#123a35]/10 bg-[#fffdf8] p-4 text-sm leading-6 text-[#6b827c]">
+          {draft.destination.trim() ? "Choose a matching place from the search results to preview its location." : "Your itinerary starts empty. Choose a destination to begin."}
+        </p>
+      )}
     </div>,
     <div key="dates" className="space-y-6">
       <div>
