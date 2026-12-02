@@ -19,17 +19,21 @@ type TrainResult = {
 };
 
 const params = new URLSearchParams(window.location.search);
+const journeyOrigin = params.get("journeyOrigin") ?? "";
+const journeyDestination = params.get("journeyDestination") ?? "";
+const journeyDate = params.get("journeyDate") ?? "";
 const today = new Date().toISOString().slice(0, 10);
 
 export default function TransportSearch() {
   useEffect(() => setPageSEO({ title: "Transport Search | TripsForge", description: "Search transport options for a TripsForge route.", path: window.location.pathname, indexable: false }), []);
   const [, navigate] = useLocation();
-  const { trip, addTransportOption } = useTrip();
-  const isAdded = (key: string) => (trip.transportLegs ?? []).some(leg => leg.selectedOption?.key === key);
+  const { transportJourney, selectTransportJourney, addTransportOption } = useTrip();
+  const isAdded = (key: string) => (transportJourney?.transportLegs ?? []).some(leg => leg.selectedOption?.key === key);
   const mode = window.location.pathname.split("/").pop() ?? "train";
   const [origin, setOrigin] = useState(params.get("origin") ?? "");
   const [destination, setDestination] = useState(params.get("destination") ?? "");
   const [travelDate, setTravelDate] = useState(params.get("travelDate") ?? "");
+  useEffect(() => { if (journeyOrigin && journeyDestination) selectTransportJourney(journeyOrigin, journeyDestination, journeyDate || travelDate, true); }, [journeyOrigin, journeyDestination, journeyDate, travelDate, selectTransportJourney]);
   const [timeWindow, setTimeWindow] = useState<DepartureWindow>(defaultDepartureWindow);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<TrainResult | null>(null);
@@ -79,11 +83,12 @@ export default function TransportSearch() {
   return <div className="min-h-screen bg-[#f7f2e7] text-[#123a35]">
     <SiteHeader />
     <main className="mx-auto max-w-3xl px-5 py-10 sm:py-14">
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-3"><button type="button" onClick={() => navigate("/transport")} className="inline-flex items-center gap-2 text-sm font-semibold text-[#637e76]"><ArrowLeft className="h-4 w-4" /> Transport search</button><button type="button" onClick={() => navigate("/transportation")} className="inline-flex items-center gap-2 rounded-full border border-[#123a35]/15 bg-white px-4 py-2.5 text-sm font-bold text-[#123a35]"><ClipboardList className="h-4 w-4" /> My Journey <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#e9eee7] px-1 text-[10px]">{trip.transportLegs?.length ?? 0}</span></button></div>
+      <div className="mb-8 flex flex-wrap items-center justify-between gap-3"><button type="button" onClick={() => navigate("/transport")} className="inline-flex items-center gap-2 text-sm font-semibold text-[#637e76]"><ArrowLeft className="h-4 w-4" /> Transport search</button><button type="button" onClick={() => navigate("/transportation")} className="inline-flex items-center gap-2 rounded-full border border-[#123a35]/15 bg-white px-4 py-2.5 text-sm font-bold text-[#123a35]"><ClipboardList className="h-4 w-4" /> My Journey <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#e9eee7] px-1 text-[10px]">{transportJourney?.transportLegs.length ?? 0}</span></button></div>
       <div className="mb-8">
         <span className="inline-flex items-center gap-2 rounded-full bg-[#e9eee7] px-3 py-2 text-xs font-bold uppercase tracking-wider text-[#45645b]"><Icon className="h-4 w-4" /> TripsForge {title}</span>
         <h1 className="mt-5 font-display text-4xl tracking-tight sm:text-5xl">{title}</h1>
         <p className="mt-3 text-sm leading-6 text-[#637e76]">{mode === "train" ? "Search timetable options for your selected route and date." : mode === "bus" ? "Search published local public-transport timetables. Private intercity bus services are not included yet." : "Check the mapped road route and estimated driving time."}</p>
+        {transportJourney && <p className="mt-3 inline-flex rounded-full bg-[#e9eee7] px-3 py-2 text-xs font-semibold text-[#45645b]">Planning for: {transportJourney.origin} → {transportJourney.destination}{transportJourney.travelDate ? " · " + transportJourney.travelDate : ""}</p>}
       </div>
       <form onSubmit={search} className="grid gap-4 rounded-3xl border border-[#123a35]/10 bg-[#fffdf8] p-5 shadow-sm sm:grid-cols-2 sm:p-7">
         <label className="grid gap-2 text-sm font-bold">From<input required value={origin} onChange={e => setOrigin(e.target.value)} className="rounded-xl border border-[#123a35]/15 bg-white px-4 py-3 font-medium" /></label>

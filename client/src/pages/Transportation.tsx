@@ -6,7 +6,7 @@ import TransportDatePicker from "@/components/TransportDatePicker";
 import SiteFooter from "@/components/SiteFooter";
 import { setPageSEO } from "@/lib/seo";
 import { useTrip } from "@/contexts/TripContext";
-import type { TransportLeg, TransportMode } from "@/lib/transportLegs";
+import { prioritizeTransportLegs, type TransportLeg, type TransportMode } from "@/lib/transportLegs";
 
 const modeMeta: Record<TransportMode, { title: string; singular: string; icon: typeof Plane; order: number }> = {
   flight: { title: "Flights", singular: "Flight", icon: Plane, order: 1 },
@@ -60,8 +60,8 @@ function timeLabel(value?: string, travelDate?: string) {
 
 export default function Transportation() {
   const [, navigate] = useLocation();
-  const { trip, removeTransportOption, moveTransportOption, updateTransportDate } = useTrip();
-  const legs = useMemo(() => [...(trip.transportLegs ?? [])].sort((a, b) => (a.priority ?? 9999) - (b.priority ?? 9999)), [trip.transportLegs]);
+  const { trip, transportJourney, updateTrip, removeTransportOption, moveTransportOption, updateTransportDate } = useTrip();
+  const legs = useMemo(() => [...(transportJourney?.transportLegs ?? [])].sort((a, b) => (a.priority ?? 9999) - (b.priority ?? 9999)), [transportJourney?.transportLegs]);
   useEffect(() => setPageSEO({ title: "My Journey | TripsForge", description: "Build and organize your selected transportation segments.", path: "/transportation", indexable: false }), []);
 
   const connectionNotes = useMemo(() => {
@@ -79,6 +79,25 @@ export default function Transportation() {
 
   const pricedCount = legs.filter(leg => typeof leg.selectedOption?.fareAmount === "number" && leg.selectedOption.fareAmount > 0).length;
 
+  const attachToItinerary = () => {
+    if (!transportJourney || legs.length === 0) return;
+    const normalize = (value: string) => value.trim().toLocaleLowerCase().replace(/[.,]/g, "");
+    const mismatch = normalize(trip.plan.startLocation) !== normalize(transportJourney.origin)
+      || normalize(trip.plan.destination) !== normalize(transportJourney.destination)
+      || Boolean(trip.plan.startDate && transportJourney.travelDate && trip.plan.startDate !== transportJourney.travelDate);
+    const currentRoute = (trip.plan.startLocation || "Origin not set") + " → " + (trip.plan.destination || "Destination not set");
+    const transportRoute = transportJourney.origin + " → " + transportJourney.destination;
+    const prompt = mismatch
+      ? "This transport journey (" + transportRoute + ", " + (transportJourney.travelDate || "date not set") + ") does not match the currently open itinerary (" + currentRoute + ", " + (trip.plan.startDate || "date not set") + "). Attach these segments to the open itinerary anyway? The saved trip will not sync until you save it."
+      : "Attach " + legs.length + " transport segment(s) to the currently open itinerary? The saved trip will not sync until you save it.";
+    if (!window.confirm(prompt)) return;
+    const existing = trip.transportLegs ?? [];
+    const keys = new Set(existing.map(leg => leg.selectedOption?.key).filter(Boolean));
+    const additions = legs.filter(leg => leg.selectedOption && !keys.has(leg.selectedOption.key));
+    updateTrip({ ...trip, transportLegs: prioritizeTransportLegs([...existing, ...additions]) });
+    window.alert(additions.length + " transport segment(s) attached to the current itinerary. Save the itinerary to persist the change.");
+  };
+
   return <div className="min-h-screen bg-[#f7f2e7] text-[#123a35]">
     <SiteHeader />
     <main className="mx-auto max-w-4xl px-5 py-8 sm:py-12">
@@ -93,6 +112,11 @@ export default function Transportation() {
           {legs.length > 0 && <div className="text-sm font-semibold text-[#526a61]"><span className="text-[#123a35]">{legs.length}</span> {legs.length === 1 ? "segment" : "segments"} <span className="mx-1 text-[#a3aea6]">·</span> <span className="text-[#123a35]">{pricedCount}/{legs.length}</span> fares provided</div>}
         </div>
       </header>
+      {transportJourney && <section className="mt-5 rounded-2xl border border-[#123a35]/10 bg-white px-5 py-4">
+        <p className="text-[10px] font-bold uppercase tracking-[.14em] text-[#687d73]">Separate transport workspace</p>
+        <p className="mt-2 text-base font-extrabold">{transportJourney.origin} <ArrowRight className="inline h-4 w-4 text-[#d96b2b]" /> {transportJourney.destination}</p>
+        <p className="mt-1 text-xs text-[#526a61]">{transportJourney.travelDate || "Date not selected"} · This workspace is separate from your open saved itinerary.</p>
+      </section>}
       {legs.length === 0 ? <section className="border-b border-[#123a35]/15 px-6 py-14 text-center sm:px-10">
         <Route className="mx-auto h-8 w-8 text-[#45645b]" strokeWidth={1.7} />
         <h2 className="mt-5 font-display text-2xl">Your journey starts here</h2>
@@ -137,7 +161,12 @@ export default function Transportation() {
             </article>;
           })}
         </section>
-        <div className="mt-6 border-t border-[#123a35]/15 py-4 text-sm leading-6 text-[#526a61]"><CheckCircle2 className="mr-2 inline h-4 w-4 text-[#45645b]" /> Saved to this browser's trip draft. These selections do not book or reserve transport. Confirm schedules, fares and connections with the provider.</div>
+        <div className="mt-6 rounded-2xl border border-[#123a35]/12 bg-white p-5">
+          <p className="text-sm leading-6 text-[#526a61]">Your transport selections are saved separately in this browser. They have not been added to your current itinerary.</p>
+          <button type="button" onClick={attachToItinerary} className="mt-4 w-full rounded-xl bg-[#123a35] px-5 py-3.5 text-sm font-bold text-white transition hover:bg-[#1b4a42]">Attach to current itinerary</button>
+          <p className="mt-2 text-xs leading-5 text-[#71857e]">If the route or date differs, TripsForge will ask you to confirm before merging. Then save the itinerary to persist it.</p>
+        </div>
+        <div className="mt-4 border-t border-[#123a35]/15 py-4 text-sm leading-6 text-[#526a61]"><CheckCircle2 className="mr-2 inline h-4 w-4 text-[#45645b]" /> These selections do not book or reserve transport. Confirm schedules, fares and connections with the provider.</div>
       </>}
     </main>
     <SiteFooter />
