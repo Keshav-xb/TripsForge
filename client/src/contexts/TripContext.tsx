@@ -58,26 +58,24 @@ export function TripProvider({ children }: { children: ReactNode }) {
     const cleanDestination = destination.trim();
     if (!cleanOrigin || !cleanDestination) return;
     const routeKey = journeyRouteKey(cleanOrigin, cleanDestination, travelDate);
-    setTransportJourneys(current => {
-      const existing = current.find(journey => journeyRouteKey(journey.origin, journey.destination, journey.travelDate) === routeKey);
-      if (existing) {
-        setActiveTransportJourneyId(existing.id);
-        return current;
-      }
-      const now = new Date().toISOString();
-      const journey: TransportJourney = {
-        id: `transport-journey-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-        origin: cleanOrigin,
-        destination: cleanDestination,
-        travelDate,
-        transportLegs: [],
-        createdAt: now,
-        updatedAt: now,
-      };
-      setActiveTransportJourneyId(journey.id);
-      return [...current, journey].slice(-50);
-    });
-  }, []);
+    const existing = transportJourneys.find(journey => journeyRouteKey(journey.origin, journey.destination, journey.travelDate) === routeKey);
+    if (existing) {
+      setActiveTransportJourneyId(existing.id);
+      return;
+    }
+    const now = new Date().toISOString();
+    const journey: TransportJourney = {
+      id: `transport-journey-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      origin: cleanOrigin,
+      destination: cleanDestination,
+      travelDate,
+      transportLegs: [],
+      createdAt: now,
+      updatedAt: now,
+    };
+    setActiveTransportJourneyId(journey.id);
+    setTransportJourneys(current => [...current, journey].slice(-50));
+  }, [transportJourneys]);
 
   const updateActiveJourney = useCallback((updater: (journey: TransportJourney) => TransportJourney) => {
     setTransportJourneys(current => {
