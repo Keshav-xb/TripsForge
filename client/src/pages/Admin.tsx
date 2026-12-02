@@ -90,8 +90,19 @@ export default function Admin() {
         supabase.from("platform_settings").select("*").order("key"),
         supabase.rpc("platform_admin_list_audit", { row_limit: 100 }),
       ]);
-      const firstError = [dashboard.error, userRows.error, tripRows.error, routeRows.error, flagRows.error, settingRows.error, auditRows.error].find(Boolean);
-      if (firstError) throw firstError;
+      const failures = [
+        ["dashboard RPC", dashboard.error],
+        ["users RPC", userRows.error],
+        ["saved trips RPC", tripRows.error],
+        ["route catalogue query", routeRows.error],
+        ["feature flags query", flagRows.error],
+        ["platform settings query", settingRows.error],
+        ["audit log RPC", auditRows.error],
+      ].filter((entry): entry is [string, NonNullable<typeof entry[1]>] => Boolean(entry[1]));
+      if (failures.length) {
+        const [source, failure] = failures[0];
+        throw new Error(`${source} failed: ${failure.message ?? "Unknown Supabase error"}`);
+      }
       setStats(dashboard.data ?? {});
       setUsers(userRows.data ?? []);
       setTrips(tripRows.data ?? []);
@@ -99,7 +110,10 @@ export default function Admin() {
       setFlags(flagRows.data ?? []);
       setSettings(settingRows.data ?? []);
       setAudit(auditRows.data ?? []);
-    } catch (e) { setError(e instanceof Error ? e.message : "Unable to load admin data."); }
+    } catch (e) {
+      const message = e && typeof e === "object" && "message" in e ? String(e.message) : "Unknown error";
+      setError(`Unable to load admin data: ${message}`);
+    }
     finally { setLoading(false); }
   }, []);
 
