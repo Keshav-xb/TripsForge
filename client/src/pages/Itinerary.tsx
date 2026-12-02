@@ -547,7 +547,7 @@ export default function Itinerary() {
         </main>
       </div>
     );
-  if (!trip.destination.name.trim()) {
+  if (!savedTripId && !trip.destination.name.trim()) {
     return (
       <div className="min-h-screen bg-[#f7f2e7] text-[#123a35]">
         <SiteHeader />
