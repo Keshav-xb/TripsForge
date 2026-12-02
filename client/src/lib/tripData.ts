@@ -571,17 +571,20 @@ const fallbackActivities: Omit<Activity, "id" | "marker">[] = [
   },
 ];
 
+const defaultStartDate = (() => { const date = new Date(); date.setDate(date.getDate() + 30); return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`; })();
+const defaultEndDate = (() => { const date = new Date(); date.setDate(date.getDate() + 33); return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`; })();
+
 export const defaultPlan: PlanInputs = {
-  destination: "Jaipur",
-  startLocation: "Delhi",
-  startDate: "2026-10-16",
-  endDate: "2026-10-19",
-  adults: 2,
+  destination: "",
+  startLocation: "",
+  startDate: defaultStartDate,
+  endDate: defaultEndDate,
+  adults: 1,
   children: 0,
   budget: 20000,
   currency: "INR",
   budgetLevel: "Balanced",
-  interests: ["History", "Food", "Architecture"],
+  interests: [],
   travelStyle: "Balanced",
 };
 
@@ -616,10 +619,21 @@ export function formatDateRange(startDate: string, endDate: string) {
 }
 
 export function getDestination(name: string) {
-  return (
-    INDIAN_DESTINATIONS.find(destination => destination.name === name) ??
-    INDIAN_DESTINATIONS[0]
-  );
+  const known = INDIAN_DESTINATIONS.find(destination => destination.name.toLocaleLowerCase() === name.trim().toLocaleLowerCase());
+  if (known) return known;
+  return {
+    name: name.trim(),
+    region: "",
+    image: "",
+    price: 0,
+    bestTime: "",
+    description: "",
+    category: "",
+    mapLabel: "",
+    themes: [],
+    location: { lat: 0, lng: 0 },
+    activities: [],
+  } satisfies Destination;
 }
 
 export function getTripDays(startDate: string, endDate: string) {
