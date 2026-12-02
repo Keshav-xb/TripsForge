@@ -24,6 +24,9 @@ const dateFromISO = (value: string) => {
 
 const currencies = ["INR", "USD", "EUR", "GBP", "AED", "SGD", "CAD", "AUD"];
 const initialSearch = new URLSearchParams(window.location.search);
+const journeyOrigin = initialSearch.get("journeyOrigin") ?? "";
+const journeyDestination = initialSearch.get("journeyDestination") ?? "";
+const journeyDate = initialSearch.get("journeyDate") ?? "";
 const formatPrice = (amount: string, currency: string) => new Intl.NumberFormat(undefined, { style: "currency", currency, maximumFractionDigits: 2 }).format(Number(amount));
 type FlightSort = "recommended" | "cheapest" | "fastest";
 const durationMinutes = (offer: FlightOffer) => offer.totalDurationMinutes ?? offer.segments.reduce((sum, segment) => {
@@ -59,7 +62,7 @@ export default function Flights() {
   const [origin, setOrigin] = useState(initialSearch.get("origin") ?? "");
   const [destination, setDestination] = useState(initialSearch.get("destination") ?? "");
   const [departureDate, setDepartureDate] = useState(initialSearch.get("departureDate") ?? "");
-  useEffect(() => { selectTransportJourney(origin, destination, departureDate); }, [origin, destination, departureDate, selectTransportJourney]);
+  useEffect(() => { selectTransportJourney(journeyOrigin || origin, journeyDestination || destination, journeyDate || departureDate); }, [journeyOrigin, journeyDestination, journeyDate, origin, destination, departureDate, selectTransportJourney]);
   const [adults, setAdults] = useState<number | "">(Math.max(1, Math.min(9, Number(initialSearch.get("adults")) || 1)));
   const [currency, setCurrency] = useState(currencies.includes(initialSearch.get("currency") ?? "") ? initialSearch.get("currency")! : "INR");
   const [result, setResult] = useState<SearchResult | null>(null);
