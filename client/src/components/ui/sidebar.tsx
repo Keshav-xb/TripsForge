@@ -21,14 +21,12 @@ import { useIsMobile } from "@/hooks/useMobile";
 import { cn } from "@/lib/utils";
 import { Slot } from "@radix-ui/react-slot";
 import { cva, VariantProps } from "class-variance-authority";
-import { PanelLeftIcon } from "lucide-react";
 import * as React from "react";
-
 const SIDEBAR_COOKIE_NAME = "sidebar_state";
 const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7;
 const SIDEBAR_WIDTH = "16rem";
 const SIDEBAR_WIDTH_MOBILE = "18rem";
-const SIDEBAR_WIDTH_ICON = "3rem";
+const SIDEBAR_WIDTH_ICON = "3.25rem";
 const SIDEBAR_KEYBOARD_SHORTCUT = "b";
 
 type SidebarContextProps = {
@@ -265,7 +263,8 @@ function SidebarTrigger({
   onClick,
   ...props
 }: React.ComponentProps<typeof Button>) {
-  const { toggleSidebar } = useSidebar();
+  const { toggleSidebar, state, openMobile, isMobile } = useSidebar();
+  const expanded = isMobile ? openMobile : state === "expanded";
 
   return (
     <Button
@@ -273,14 +272,20 @@ function SidebarTrigger({
       data-slot="sidebar-trigger"
       variant="ghost"
       size="icon"
-      className={cn("size-7", className)}
+      aria-label={expanded ? "Close navigation" : "Open navigation"}
+      aria-expanded={expanded}
+      className={cn("size-9", className)}
       onClick={event => {
         onClick?.(event);
         toggleSidebar();
       }}
       {...props}
     >
-      <PanelLeftIcon />
+      <span aria-hidden="true" className="relative flex h-4 w-4 items-center justify-center">
+        <span className={cn("absolute h-[1.5px] w-4 bg-current transition-[transform,top] duration-200 ease-out", expanded ? "top-1/2 rotate-45" : "top-[3px]")} />
+        <span className={cn("absolute h-[1.5px] w-4 bg-current transition-[opacity,transform] duration-150 ease-out", expanded ? "scale-x-0 opacity-0" : "scale-x-100 opacity-100")} />
+        <span className={cn("absolute h-[1.5px] w-4 bg-current transition-[transform,top] duration-200 ease-out", expanded ? "top-1/2 -rotate-45" : "top-[13px]")} />
+      </span>
       <span className="sr-only">Toggle Sidebar</span>
     </Button>
   );

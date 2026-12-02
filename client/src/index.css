@@ -13,3 +13,5 @@
 
 @media (prefers-reduced-motion: no-preference) { .route-thread { animation: route-sway 6s ease-in-out infinite; } }
 @keyframes route-sway { 0%, 100% { transform: rotate(-28deg) translateY(0); } 50% { transform: rotate(-24deg) translateY(-4px); } }
+
+
