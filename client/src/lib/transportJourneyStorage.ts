@@ -49,9 +49,11 @@ export function readTransportJourneys(): TransportJourney[] {
 
 export function writeTransportJourneys(journeys: TransportJourney[]): boolean {
   try {
+    const target = storage();
+    if (!target) return false;
     const serialized = JSON.stringify(journeys.slice(-50));
     if (serialized.length > MAX_STORAGE_CHARS) return false;
-    storage()?.setItem(STORAGE_KEY, serialized);
+    target.setItem(STORAGE_KEY, serialized);
     return true;
   } catch {
     return false;
