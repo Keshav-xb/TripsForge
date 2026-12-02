@@ -585,6 +585,17 @@ export const defaultPlan: PlanInputs = {
   travelStyle: "Balanced",
 };
 
+export const blankPlan: PlanInputs = {
+  ...defaultPlan,
+  destination: "",
+  startLocation: "",
+  startDate: (() => { const date = new Date(); date.setDate(date.getDate() + 30); return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`; })(),
+  endDate: (() => { const date = new Date(); date.setDate(date.getDate() + 33); return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`; })(),
+  adults: 1,
+  children: 0,
+  interests: [],
+};
+
 export function formatInr(value: number) {
   return new Intl.NumberFormat("en-IN", {
     style: "currency",
@@ -619,6 +630,30 @@ export function getTripDays(startDate: string, endDate: string) {
 }
 
 export function buildTrip(plan: PlanInputs): ForgedTrip {
+  if (!plan.destination.trim()) {
+    const destination: Destination = {
+      name: "",
+      region: "",
+      image: "",
+      price: 0,
+      bestTime: "",
+      description: "Choose a destination to begin your itinerary.",
+      category: "",
+      mapLabel: "",
+      themes: [],
+      location: plan.destinationLocation ?? { lat: 0, lng: 0 },
+      activities: [],
+    };
+    return {
+      destination,
+      plan,
+      days: [],
+      budget: { transportation: 0, hotels: 0, food: 0, activities: 0, miscellaneous: 0, total: 0 },
+      totalDistance: 0,
+      travelTime: "0h",
+      score: 0,
+    };
+  }
   const knownDestination = INDIAN_DESTINATIONS.find(
     destination =>
       destination.name.trim().toLocaleLowerCase() ===
