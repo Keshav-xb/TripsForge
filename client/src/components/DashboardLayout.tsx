@@ -20,7 +20,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { useIsMobile } from "@/hooks/useMobile";
-import { LayoutDashboard, LogOut, PanelLeft, Users } from "lucide-react";
+import { LayoutDashboard, LogOut, Users } from "lucide-react";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { DashboardLayoutSkeleton } from './DashboardLayoutSkeleton';
@@ -31,10 +31,10 @@ const menuItems = [
   { icon: Users, label: "Page 2", path: "/some-path" },
 ];
 
-const SIDEBAR_WIDTH_KEY = "sidebar-width";
-const DEFAULT_WIDTH = 280;
-const MIN_WIDTH = 200;
-const MAX_WIDTH = 480;
+const SIDEBAR_WIDTH_KEY = "sidebar-width-v2";
+const DEFAULT_WIDTH = 248;
+const MIN_WIDTH = 192;
+const MAX_WIDTH = 360;
 
 export default function DashboardLayout({
   children,
@@ -156,22 +156,23 @@ function DashboardLayoutContent({
           className="border-r-0"
           disableTransition={isResizing}
         >
-          <SidebarHeader className="h-16 justify-center">
+          <SidebarHeader className="h-14 justify-center">
             <div className="flex items-center gap-3 px-2 transition-all w-full">
               <button
                 onClick={toggleSidebar}
-                className="h-8 w-8 flex items-center justify-center hover:bg-accent rounded-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring shrink-0"
-                aria-label="Toggle navigation"
+                className="relative h-9 w-9 flex items-center justify-center hover:bg-accent transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring shrink-0"
+                aria-label={isCollapsed ? "Open navigation" : "Close navigation"}
+                aria-expanded={!isCollapsed}
               >
-                <PanelLeft className="h-4 w-4 text-muted-foreground" />
+                <span aria-hidden="true" className="relative flex h-4 w-4 items-center justify-center">
+                  <span className={`absolute h-[1.5px] w-4 bg-current transition-[transform,top] duration-200 ease-out ${isCollapsed ? "top-[3px]" : "top-1/2 rotate-45"}`} />
+                  <span className={`absolute h-[1.5px] w-4 bg-current transition-[opacity,transform] duration-150 ease-out ${isCollapsed ? "scale-x-100 opacity-100" : "scale-x-0 opacity-0"}`} />
+                  <span className={`absolute h-[1.5px] w-4 bg-current transition-[transform,top] duration-200 ease-out ${isCollapsed ? "top-[13px]" : "top-1/2 -rotate-45"}`} />
+                </span>
               </button>
-              {!isCollapsed ? (
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className="font-semibold tracking-tight truncate">
-                    Navigation
-                  </span>
-                </div>
-              ) : null}
+              <span className={`min-w-0 overflow-hidden whitespace-nowrap font-semibold tracking-tight transition-[max-width,opacity,transform] duration-200 ease-out ${isCollapsed ? "max-w-0 translate-x-[-4px] opacity-0" : "max-w-40 translate-x-0 opacity-100"}`}>
+                Navigation
+              </span>
             </div>
           </SidebarHeader>
 
@@ -185,12 +186,12 @@ function DashboardLayoutContent({
                       isActive={isActive}
                       onClick={() => setLocation(item.path)}
                       tooltip={item.label}
-                      className={`h-10 transition-all font-normal`}
+                      className="h-10 font-normal transition-colors duration-150"
                     >
                       <item.icon
                         className={`h-4 w-4 ${isActive ? "text-primary" : ""}`}
                       />
-                      <span>{item.label}</span>
+                      <span className="transition-[opacity,transform] duration-150 ease-out group-data-[collapsible=icon]:translate-x-[-4px] group-data-[collapsible=icon]:opacity-0">{item.label}</span>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                 );
@@ -241,9 +242,9 @@ function DashboardLayoutContent({
 
       <SidebarInset>
         {isMobile && (
-          <div className="flex border-b h-14 items-center justify-between bg-background/95 px-2 backdrop-blur supports-[backdrop-filter]:backdrop-blur sticky top-0 z-40">
+          <div className="flex border-b h-14 items-center justify-between bg-background/95 px-3 backdrop-blur supports-[backdrop-filter]:backdrop-blur sticky top-0 z-40">
             <div className="flex items-center gap-2">
-              <SidebarTrigger className="h-9 w-9 rounded-lg bg-background" />
+              <SidebarTrigger className="h-9 w-9 bg-background" />
               <div className="flex items-center gap-3">
                 <div className="flex flex-col gap-1">
                   <span className="tracking-tight text-foreground">
