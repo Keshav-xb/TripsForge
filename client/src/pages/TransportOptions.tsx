@@ -60,11 +60,12 @@ const transportOptions = [
 
 export default function TransportOptions() {
   const [, navigate] = useLocation();
-  const { trip } = useTrip();
-  const selectedCount = trip.transportLegs?.length ?? 0;
+  const { trip, transportJourney, selectTransportJourney } = useTrip();
+  const selectedCount = transportJourney?.transportLegs.length ?? 0;
   const [departureDate, setDepartureDate] = useState(() => validFutureDate(initialDate) ? initialDate : validFutureDate(trip.plan.startDate) ? trip.plan.startDate : "");
 
   useEffect(() => setPageSEO({ title: "Choose Transport | TripsForge", description: "Choose a transport mode and set your real departure date.", path: "/transport", indexable: false }), []);
+  useEffect(() => { selectTransportJourney(origin, destination, departureDate); }, [origin, destination, departureDate, selectTransportJourney]);
 
   const dateText = departureDate
     ? new Date(`${departureDate}T12:00:00`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" })
