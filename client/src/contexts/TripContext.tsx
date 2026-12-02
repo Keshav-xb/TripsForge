@@ -1,16 +1,19 @@
-/** Client trip state with browser-local draft restore; cloud sync remains a separate saved-trip feature. */
+/** Browser-local itinerary draft and a separate transport journey workspace. */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { buildTrip, defaultPlan, type ForgedTrip, type PlanInputs } from "@/lib/tripData";
 import { readTripDraft, writeTripDraft } from "@/lib/tripDraftStorage";
 import { createSelectedTransportLeg, prioritizeTransportLegs, type SelectedTransportInput, type TransportLeg } from "@/lib/transportLegs";
+import { journeyRouteKey, readTransportJourneys, writeTransportJourneys, type TransportJourney } from "@/lib/transportJourneyStorage";
 
 type TripContextValue = {
   plan: PlanInputs;
   trip: ForgedTrip;
   isGenerating: boolean;
+  transportJourney: TransportJourney | null;
   forgeTrip: (nextPlan: PlanInputs, transportLegs?: TransportLeg[]) => void;
   finishGeneration: () => void;
   updateTrip: (nextTrip: ForgedTrip) => void;
+  selectTransportJourney: (origin: string, destination: string, travelDate: string) => void;
   addTransportOption: (input: SelectedTransportInput) => void;
   removeTransportOption: (id: string) => void;
   moveTransportOption: (id: string, direction: -1 | 1) => void;
@@ -20,16 +23,19 @@ type TripContextValue = {
 const TripContext = createContext<TripContextValue | undefined>(undefined);
 
 export function TripProvider({ children }: { children: ReactNode }) {
-  // Read once per provider mount so a refresh restores the last browser-local draft.
   const [initialDraft] = useState(() => readTripDraft());
   const [plan, setPlan] = useState(() => initialDraft?.plan ?? defaultPlan);
   const [trip, setTrip] = useState(() => initialDraft?.trip ?? buildTrip(defaultPlan));
   const [isGenerating, setIsGenerating] = useState(false);
+  const [transportJourneys, setTransportJourneys] = useState(() => readTransportJourneys());
+  const [activeTransportJourneyId, setActiveTransportJourneyId] = useState<string | null>(() => {
+    const saved = readTransportJourneys();
+    return saved.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0]?.id ?? null;
+  });
+  const transportJourney = transportJourneys.find(journey => journey.id === activeTransportJourneyId) ?? null;
 
-  useEffect(() => {
-    // This is local recovery only. It does not sync across devices or imply a booking.
-    writeTripDraft(plan, trip);
-  }, [plan, trip]);
+  useEffect(() => writeTripDraft(plan, trip), [plan, trip]);
+  useEffect(() => { writeTransportJourneys(transportJourneys); }, [transportJourneys]);
 
   const forgeTrip = useCallback((nextPlan: PlanInputs, transportLegs: TransportLeg[] = []) => {
     setPlan(nextPlan);
@@ -46,42 +52,94 @@ export function TripProvider({ children }: { children: ReactNode }) {
     setTrip(nextTrip);
     setPlan(nextTrip.plan);
   }, []);
-  const addTransportOption = useCallback((input: SelectedTransportInput) => {
-    setTrip(current => {
-      const legs = current.transportLegs ?? [];
-      if (legs.some(leg => leg.selectedOption?.key === input.key)) return current;
-      const next = createSelectedTransportLeg(input, legs.length + 1);
-      return { ...current, transportLegs: [...legs, next] };
+
+  const selectTransportJourney = useCallback((origin: string, destination: string, travelDate: string) => {
+    const cleanOrigin = origin.trim();
+    const cleanDestination = destination.trim();
+    if (!cleanOrigin || !cleanDestination) return;
+    const routeKey = journeyRouteKey(cleanOrigin, cleanDestination, travelDate);
+    setTransportJourneys(current => {
+      const existing = current.find(journey => journeyRouteKey(journey.origin, journey.destination, journey.travelDate) === routeKey);
+      if (existing) {
+        setActiveTransportJourneyId(existing.id);
+        return current;
+      }
+      const now = new Date().toISOString();
+      const journey: TransportJourney = {
+        id: `transport-journey-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        origin: cleanOrigin,
+        destination: cleanDestination,
+        travelDate,
+        transportLegs: [],
+        createdAt: now,
+        updatedAt: now,
+      };
+      setActiveTransportJourneyId(journey.id);
+      return [...current, journey].slice(-50);
     });
   }, []);
+
+  const updateActiveJourney = useCallback((updater: (journey: TransportJourney) => TransportJourney) => {
+    setTransportJourneys(current => {
+      let activeId = activeTransportJourneyId;
+      if (!activeId) return current;
+      return current.map(journey => journey.id === activeId ? { ...updater(journey), updatedAt: new Date().toISOString() } : journey);
+    });
+  }, [activeTransportJourneyId]);
+
+  const addTransportOption = useCallback((input: SelectedTransportInput) => {
+    let activeId = activeTransportJourneyId;
+    if (!activeId) {
+      const now = new Date().toISOString();
+      const journey: TransportJourney = {
+        id: `transport-journey-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        origin: input.origin,
+        destination: input.destination,
+        travelDate: input.travelDate,
+        transportLegs: [],
+        createdAt: now,
+        updatedAt: now,
+      };
+      activeId = journey.id;
+      setActiveTransportJourneyId(activeId);
+      setTransportJourneys(current => [...current, journey].slice(-50));
+    }
+    setTransportJourneys(current => current.map(journey => {
+      if (journey.id !== activeId) return journey;
+      const legs = journey.transportLegs ?? [];
+      if (legs.some(leg => leg.selectedOption?.key === input.key)) return journey;
+      return {
+        ...journey,
+        origin: journey.origin || input.origin,
+        destination: journey.destination || input.destination,
+        travelDate: journey.travelDate || input.travelDate,
+        transportLegs: [...legs, createSelectedTransportLeg(input, legs.length + 1)],
+        updatedAt: new Date().toISOString(),
+      };
+    }));
+  }, [activeTransportJourneyId]);
+
   const removeTransportOption = useCallback((id: string) => {
-    setTrip(current => ({ ...current, transportLegs: prioritizeTransportLegs((current.transportLegs ?? []).filter(leg => leg.id !== id)) }));
-  }, []);
+    updateActiveJourney(journey => ({ ...journey, transportLegs: prioritizeTransportLegs(journey.transportLegs.filter(leg => leg.id !== id)) }));
+  }, [updateActiveJourney]);
   const moveTransportOption = useCallback((id: string, direction: -1 | 1) => {
-    setTrip(current => {
-      const legs = prioritizeTransportLegs(current.transportLegs ?? []);
+    updateActiveJourney(journey => {
+      const legs = prioritizeTransportLegs(journey.transportLegs);
       const index = legs.findIndex(leg => leg.id === id);
       const target = index + direction;
-      if (index < 0 || target < 0 || target >= legs.length) return current;
+      if (index < 0 || target < 0 || target >= legs.length) return journey;
       [legs[index], legs[target]] = [legs[target], legs[index]];
-      return { ...current, transportLegs: prioritizeTransportLegs(legs) };
+      return { ...journey, transportLegs: prioritizeTransportLegs(legs) };
     });
-  }, []);
+  }, [updateActiveJourney]);
   const updateTransportDate = useCallback((id: string, travelDate: string) => {
-    setTrip(current => ({ ...current, transportLegs: (current.transportLegs ?? []).map(leg => leg.id === id ? { ...leg, travelDate } : leg) }));
-  }, []);
+    updateActiveJourney(journey => ({ ...journey, transportLegs: journey.transportLegs.map(leg => leg.id === id ? { ...leg, travelDate } : leg) }));
+  }, [updateActiveJourney]);
+
   const value = useMemo(() => ({
-    plan,
-    trip,
-    isGenerating,
-    forgeTrip,
-    finishGeneration,
-    updateTrip,
-    addTransportOption,
-    removeTransportOption,
-    moveTransportOption,
-    updateTransportDate,
-  }), [finishGeneration, forgeTrip, isGenerating, plan, trip, updateTrip, addTransportOption, removeTransportOption, moveTransportOption, updateTransportDate]);
+    plan, trip, isGenerating, transportJourney, forgeTrip, finishGeneration, updateTrip,
+    selectTransportJourney, addTransportOption, removeTransportOption, moveTransportOption, updateTransportDate,
+  }), [plan, trip, isGenerating, transportJourney, forgeTrip, finishGeneration, updateTrip, selectTransportJourney, addTransportOption, removeTransportOption, moveTransportOption, updateTransportDate]);
   return <TripContext.Provider value={value}>{children}</TripContext.Provider>;
 }
 
