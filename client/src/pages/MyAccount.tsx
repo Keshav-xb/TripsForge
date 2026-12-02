@@ -15,7 +15,7 @@ function SigningOutOverlay() {
       <div className="mt-6 h-1.5 overflow-hidden rounded-full bg-[#e7e2d7]"><div className="h-full w-1/3 rounded-full bg-[#e6651b] animate-[signout-progress_520ms_ease-in-out_forwards]" /></div>
     </div>
     <style>{`@keyframes signout-fade-in{from{opacity:0}to{opacity:1}}@keyframes signout-progress{from{transform:translateX(-110%)}to{transform:translateX(310%)}}`}</style>
-  </div></>;
+  </div>;
 }
 
 const destinations = [
@@ -84,5 +84,5 @@ export default function MyAccount() {
         <a href="mailto:contact@tripsforge.com" className="hover:text-[#123a35]">Contact</a>
       </footer>
     </main>
-  </div>;
+  </div></>;
 }
