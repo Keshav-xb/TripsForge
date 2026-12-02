@@ -33,7 +33,7 @@ function fareLabel(leg: TransportLeg) {
 
 function dateLabel(value: string) {
   if (!value) return "Date not selected";
-  const match = value.match(/^(\\d{4})-(\\d{2})-(\\d{2})/);
+  const match = value.match(/^(\d{4})-(\d{2})-(\d{2})/);
   if (!match) return value;
   const [, year, month, day] = match;
   return new Date(Number(year), Number(month) - 1, Number(day), 12).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
@@ -41,7 +41,7 @@ function dateLabel(value: string) {
 
 function timeLabel(value?: string, travelDate?: string) {
   if (!value) return "Not provided";
-  const iso = value.match(/^(\\d{4})-(\\d{2})-(\\d{2})[T ](\\d{2}):(\\d{2})/);
+  const iso = value.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/);
   if (iso) {
     const [, year, month, day, hourText, minute] = iso;
     const hour = Number(hourText);
@@ -50,7 +50,7 @@ function timeLabel(value?: string, travelDate?: string) {
     const date = new Date(Number(year), Number(month) - 1, Number(day), 12).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
     return `${date} · ${clock}`;
   }
-  const clock = value.match(/^(\\d{1,2}):(\\d{2})(?::\\d{2})?$/);
+  const clock = value.match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
   if (clock) {
     const hour = Number(clock[1]);
     return `${hour % 12 || 12}:${clock[2]} ${hour >= 12 ? "PM" : "AM"}`;
@@ -120,6 +120,7 @@ export default function Transportation() {
                       <div className="flex flex-wrap items-center gap-2"><span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[.14em] text-[#526a61]"><Icon className="h-4 w-4" strokeWidth={1.8} /> {meta.singular}</span><span className="text-[10px] text-[#9aaca2]">·</span><span className="text-[10px] font-semibold text-[#526a61]">{dateLabel(leg.travelDate)}</span></div>
                       <h2 className="mt-2 text-xl font-extrabold leading-snug tracking-[-.02em] sm:text-2xl">{leg.origin || "Origin"} <ArrowRight className="inline h-4 w-4 text-[#d96b2b]" /> {leg.destination || "Destination"}</h2>
                       <p className="mt-1.5 text-sm font-medium text-[#526a61]">{leg.selectedOption?.label ?? modeLabel(leg.mode)}</p>
+                      <div className="mt-3"><TransportDatePicker value={leg.travelDate} min={undefined} label="Travel date" compact onChange={date => updateTransportDate(leg.id, date)} /></div>
                     </div>
                     <div className="shrink-0 text-left sm:text-right"><p className="text-lg font-extrabold tabular-nums text-[#123a35]">{fareLabel(leg)}</p><p className="mt-1 text-[11px] font-medium text-[#687d73]">{leg.selectedOption?.fareAmount ? "Selected fare" : "Price not confirmed"}</p></div>
                   </div>
