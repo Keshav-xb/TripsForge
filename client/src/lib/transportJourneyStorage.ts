@@ -61,5 +61,5 @@ export function writeTransportJourneys(journeys: TransportJourney[]): boolean {
 }
 
 export function journeyRouteKey(origin: string, destination: string, travelDate: string): string {
-  return [origin, destination, travelDate].map(value => value.trim().toLocaleLowerCase().replace(/\\s+/g, " ")).join("|");
+  return [origin, destination, travelDate].map(value => value.trim().toLocaleLowerCase().replace(/\s+/g, " ")).join("|");
 }
