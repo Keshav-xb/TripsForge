@@ -19,6 +19,9 @@ type TrainResult = {
 };
 
 const params = new URLSearchParams(window.location.search);
+const journeyOrigin = params.get("journeyOrigin") ?? "";
+const journeyDestination = params.get("journeyDestination") ?? "";
+const journeyDate = params.get("journeyDate") ?? "";
 const today = new Date().toISOString().slice(0, 10);
 
 export default function TransportSearch() {
@@ -30,7 +33,7 @@ export default function TransportSearch() {
   const [origin, setOrigin] = useState(params.get("origin") ?? "");
   const [destination, setDestination] = useState(params.get("destination") ?? "");
   const [travelDate, setTravelDate] = useState(params.get("travelDate") ?? "");
-  useEffect(() => { selectTransportJourney(origin, destination, travelDate); }, [origin, destination, travelDate, selectTransportJourney]);
+  useEffect(() => { selectTransportJourney(journeyOrigin || origin, journeyDestination || destination, journeyDate || travelDate); }, [journeyOrigin, journeyDestination, journeyDate, origin, destination, travelDate, selectTransportJourney]);
   const [timeWindow, setTimeWindow] = useState<DepartureWindow>(defaultDepartureWindow);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<TrainResult | null>(null);
