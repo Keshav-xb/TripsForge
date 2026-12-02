@@ -72,9 +72,11 @@ function isTrip(value: unknown): value is ForgedTrip {
 }
 
 function isLegacyAutoJaipurDraft(parsed: unknown): boolean {
-  if (!isRecord(parsed) || !isRecord(parsed.plan) || !isRecord(parsed.trip) || !isRecord(parsed.trip.destination)) return false;
+  if (!isRecord(parsed) || !isRecord(parsed.plan) || !isRecord(parsed.trip)) return false;
   const plan = parsed.plan;
   const trip = parsed.trip;
+  const destination = trip.destination;
+  if (!isRecord(destination)) return false;
   return plan.destination === "Jaipur"
     && plan.startLocation === "Delhi"
     && plan.startDate === "2026-10-16"
@@ -82,7 +84,7 @@ function isLegacyAutoJaipurDraft(parsed: unknown): boolean {
     && plan.adults === 2
     && plan.children === 0
     && plan.budget === 20000
-    && trip.destination.name === "Jaipur"
+    && destination.name === "Jaipur"
     && Array.isArray(trip.days)
     && trip.days.length > 0;
 }
