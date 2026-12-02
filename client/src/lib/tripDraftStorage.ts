@@ -71,6 +71,22 @@ function isTrip(value: unknown): value is ForgedTrip {
     && (value.transportLegs === undefined || Array.isArray(value.transportLegs));
 }
 
+function isLegacyAutoJaipurDraft(parsed: unknown): boolean {
+  if (!isRecord(parsed) || !isRecord(parsed.plan) || !isRecord(parsed.trip) || !isRecord(parsed.trip.destination)) return false;
+  const plan = parsed.plan;
+  const trip = parsed.trip;
+  return plan.destination === "Jaipur"
+    && plan.startLocation === "Delhi"
+    && plan.startDate === "2026-10-16"
+    && plan.endDate === "2026-10-19"
+    && plan.adults === 2
+    && plan.children === 0
+    && plan.budget === 20000
+    && trip.destination.name === "Jaipur"
+    && Array.isArray(trip.days)
+    && trip.days.length > 0;
+}
+
 /** Restore a locally saved draft. Malformed or inaccessible browser storage is ignored safely. */
 export function readTripDraft(): Pick<TripDraft, "plan" | "trip"> | null {
   const storage = browserStorage();
@@ -79,6 +95,11 @@ export function readTripDraft(): Pick<TripDraft, "plan" | "trip"> | null {
     const raw = storage.getItem(STORAGE_KEY);
     if (!raw || raw.length > MAX_STORAGE_CHARS) return null;
     const parsed: unknown = JSON.parse(raw);
+    if (isLegacyAutoJaipurDraft(parsed)) {
+      // Remove the old prefilled demo itinerary from existing browser profiles.
+      storage.removeItem(STORAGE_KEY);
+      return null;
+    }
     if (!isRecord(parsed) || parsed.version !== 1 || !isPlan(parsed.plan) || !isTrip(parsed.trip)) return null;
     return { plan: parsed.plan, trip: parsed.trip };
   } catch {
