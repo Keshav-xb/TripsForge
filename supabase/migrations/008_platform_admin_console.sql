@@ -4,7 +4,7 @@
 
 create table if not exists public.platform_admins (
   user_id uuid primary key references auth.users(id) on delete cascade,
-  role text not null default 'owner' check (role in ('owner','admin','content_manager','support','analyst')),
+  role text not null default 'owner' check (role in ('owner','admin')),
   is_active boolean not null default true,
   created_at timestamptz not null default now(),
   created_by uuid references auth.users(id) on delete set null
