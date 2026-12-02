@@ -98,9 +98,14 @@ export function TripProvider({ children }: { children: ReactNode }) {
     const connectsForward = Boolean(last && normalizePlace(input.origin) === normalizePlace(last.destination));
     const connectsBackward = Boolean(first && normalizePlace(input.destination) === normalizePlace(first.origin));
     const isSameSegment = existingLegs.some(leg => normalizePlace(leg.origin) === normalizePlace(input.origin) && normalizePlace(leg.destination) === normalizePlace(input.destination));
-    if (existingLegs.length > 0 && !connectsForward && !connectsBackward && !isSameSegment) {
+    const parentEndpoints = activeJourney ? [normalizePlace(activeJourney.origin), normalizePlace(activeJourney.destination)] : [];
+    const inputTouchesParentRoute = [normalizePlace(input.origin), normalizePlace(input.destination)].some(place => parentEndpoints.includes(place));
+    const routeMismatch = existingLegs.length > 0
+      ? !connectsForward && !connectsBackward && !isSameSegment
+      : Boolean(activeJourney && !inputTouchesParentRoute);
+    if (routeMismatch) {
       const route = activeJourney ? activeJourney.origin + " → " + activeJourney.destination : "your current transport journey";
-      const startSeparate = typeof window !== "undefined" && window.confirm("This segment (" + input.origin + " → " + input.destination + ") does not connect to " + route + ". Start a separate transport journey for this segment?");
+      const startSeparate = typeof window !== "undefined" && window.confirm("This segment (" + input.origin + " → " + input.destination + ") does not match or connect to " + route + ". Start a separate transport journey for this segment?");
       if (!startSeparate) return;
       activeId = null;
       activeJourney = undefined;
