@@ -7,7 +7,7 @@ begin;
 
 -- Create transaction-scoped sentinel rows as the database owner.
 -- They are verified unchanged after impersonating a non-admin and rolled back.
-do $
+do $$
 declare
   test_flag_key text := 'security_test_' || replace(gen_random_uuid()::text, '-', '');
   test_setting_key text := 'security_test_' || replace(gen_random_uuid()::text, '-', '');
@@ -19,7 +19,7 @@ begin
   perform set_config('tripsforge.test_flag_key', test_flag_key, true);
   perform set_config('tripsforge.test_setting_key', test_setting_key, true);
 end;
-$;
+$$;
 
 
 -- Verify the admin RPCs are executable by authenticated users, but not anon.
@@ -111,7 +111,7 @@ end;
 $$;
 
 -- Verify direct table access is also blocked by RLS/grants for a non-admin.
-do $
+do $$
 declare
   test_flag_key text := current_setting('tripsforge.test_flag_key');
   test_setting_key text := current_setting('tripsforge.test_setting_key');
@@ -191,11 +191,11 @@ begin
 
   raise notice 'PASS: protected admin tables deny non-admin access';
 end;
-$;
+$$;
 
 -- Confirm attempted mutations did not alter the owner-created sentinels.
 reset role;
-do $
+do $$
 declare
   test_flag_key text := current_setting('tripsforge.test_flag_key');
   test_setting_key text := current_setting('tripsforge.test_setting_key');
@@ -214,6 +214,6 @@ begin
   end if;
   raise notice 'PASS: protected table rows remained unchanged';
 end;
-$;
+$$;
 rollback;
 
