@@ -76,7 +76,7 @@ export function TripProvider({ children }: { children: ReactNode }) {
     };
     setActiveTransportJourneyId(journey.id);
     setTransportJourneys(current => [...current, journey].slice(-50));
-  }, [activeTransportJourneyId, explicitJourney, transportJourneys]);
+  }, [activeTransportJourneyId, transportJourneys]);
 
   const updateActiveJourney = useCallback((updater: (journey: TransportJourney) => TransportJourney) => {
     setTransportJourneys(current => {
