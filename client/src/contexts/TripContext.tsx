@@ -34,7 +34,7 @@ export function TripProvider({ children }: { children: ReactNode }) {
   });
   const transportJourney = transportJourneys.find(journey => journey.id === activeTransportJourneyId) ?? null;
 
-  useEffect(() => writeTripDraft(plan, trip), [plan, trip]);
+  useEffect(() => { writeTripDraft(plan, trip); }, [plan, trip]);
   useEffect(() => { writeTransportJourneys(transportJourneys); }, [transportJourneys]);
 
   const forgeTrip = useCallback((nextPlan: PlanInputs, transportLegs: TransportLeg[] = []) => {
