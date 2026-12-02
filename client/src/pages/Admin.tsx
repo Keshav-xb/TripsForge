@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import type { ReactNode } from "react";
 import { useLocation } from "wouter";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { supabase } from "@/lib/supabase";
@@ -32,7 +33,7 @@ const number = (value: unknown) => Number(value ?? 0).toLocaleString("en-IN");
 const date = (value: string | null | undefined) => value ? new Date(value).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "Never";
 const money = (value: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(value || 0);
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function Field({ label, children }: { label: string; children: ReactNode }) {
   return <label className="grid gap-1.5 text-xs font-semibold text-[#657a73]"><span>{label}</span>{children}</label>;
 }
 const inputClass = "w-full rounded-xl border border-[#d8ded6] bg-white px-3 py-2.5 text-sm text-[#163d35] outline-none transition focus:border-[#d96b2b] focus:ring-2 focus:ring-[#d96b2b]/10";
