@@ -13,7 +13,7 @@ type TripContextValue = {
   forgeTrip: (nextPlan: PlanInputs, transportLegs?: TransportLeg[]) => void;
   finishGeneration: () => void;
   updateTrip: (nextTrip: ForgedTrip) => void;
-  selectTransportJourney: (origin: string, destination: string, travelDate: string) => void;
+  selectTransportJourney: (origin: string, destination: string, travelDate: string, explicitJourney?: boolean) => void;
   addTransportOption: (input: SelectedTransportInput) => void;
   removeTransportOption: (id: string) => void;
   moveTransportOption: (id: string, direction: -1 | 1) => void;
@@ -53,10 +53,11 @@ export function TripProvider({ children }: { children: ReactNode }) {
     setPlan(nextTrip.plan);
   }, []);
 
-  const selectTransportJourney = useCallback((origin: string, destination: string, travelDate: string) => {
+  const selectTransportJourney = useCallback((origin: string, destination: string, travelDate: string, explicitJourney = false) => {
     const cleanOrigin = origin.trim();
     const cleanDestination = destination.trim();
     if (!cleanOrigin || !cleanDestination) return;
+    if (!explicitJourney && activeTransportJourneyId && transportJourneys.some(journey => journey.id === activeTransportJourneyId)) return;
     const routeKey = journeyRouteKey(cleanOrigin, cleanDestination, travelDate);
     const existing = transportJourneys.find(journey => journeyRouteKey(journey.origin, journey.destination, journey.travelDate) === routeKey);
     if (existing) {
@@ -75,7 +76,7 @@ export function TripProvider({ children }: { children: ReactNode }) {
     };
     setActiveTransportJourneyId(journey.id);
     setTransportJourneys(current => [...current, journey].slice(-50));
-  }, [transportJourneys]);
+  }, [activeTransportJourneyId, explicitJourney, transportJourneys]);
 
   const updateActiveJourney = useCallback((updater: (journey: TransportJourney) => TransportJourney) => {
     setTransportJourneys(current => {
@@ -87,35 +88,56 @@ export function TripProvider({ children }: { children: ReactNode }) {
 
   const addTransportOption = useCallback((input: SelectedTransportInput) => {
     let activeId = activeTransportJourneyId;
-    if (!activeId) {
+    let activeJourney = transportJourneys.find(journey => journey.id === activeId);
+    if (activeJourney?.transportLegs.some(leg => leg.selectedOption?.key === input.key)) return;
+
+    const normalizePlace = (value: string) => value.split(",")[0].trim().toLocaleLowerCase().replace(/[.,]/g, "");
+    const existingLegs = activeJourney?.transportLegs ?? [];
+    const first = existingLegs[0];
+    const last = existingLegs[existingLegs.length - 1];
+    const connectsForward = Boolean(last && normalizePlace(input.origin) === normalizePlace(last.destination));
+    const connectsBackward = Boolean(first && normalizePlace(input.destination) === normalizePlace(first.origin));
+    const isSameSegment = existingLegs.some(leg => normalizePlace(leg.origin) === normalizePlace(input.origin) && normalizePlace(leg.destination) === normalizePlace(input.destination));
+    if (existingLegs.length > 0 && !connectsForward && !connectsBackward && !isSameSegment) {
+      const route = activeJourney ? activeJourney.origin + " → " + activeJourney.destination : "your current transport journey";
+      const startSeparate = typeof window !== "undefined" && window.confirm("This segment (" + input.origin + " → " + input.destination + ") does not connect to " + route + ". Start a separate transport journey for this segment?");
+      if (!startSeparate) return;
+      activeId = null;
+      activeJourney = undefined;
+    }
+
+    if (!activeId || !activeJourney) {
       const now = new Date().toISOString();
       const journey: TransportJourney = {
         id: `transport-journey-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
         origin: input.origin,
         destination: input.destination,
         travelDate: input.travelDate,
-        transportLegs: [],
+        transportLegs: [createSelectedTransportLeg(input, 1)],
         createdAt: now,
         updatedAt: now,
       };
-      activeId = journey.id;
-      setActiveTransportJourneyId(activeId);
+      setActiveTransportJourneyId(journey.id);
       setTransportJourneys(current => [...current, journey].slice(-50));
+      return;
     }
+
     setTransportJourneys(current => current.map(journey => {
       if (journey.id !== activeId) return journey;
       const legs = journey.transportLegs ?? [];
       if (legs.some(leg => leg.selectedOption?.key === input.key)) return journey;
+      const shouldExtendForward = connectsForward && last && normalizePlace(journey.destination) === normalizePlace(last.destination);
+      const shouldExtendBackward = connectsBackward && first && normalizePlace(journey.origin) === normalizePlace(first.origin);
       return {
         ...journey,
-        origin: journey.origin || input.origin,
-        destination: journey.destination || input.destination,
+        origin: shouldExtendBackward ? input.origin : journey.origin || input.origin,
+        destination: shouldExtendForward ? input.destination : journey.destination || input.destination,
         travelDate: journey.travelDate || input.travelDate,
         transportLegs: [...legs, createSelectedTransportLeg(input, legs.length + 1)],
         updatedAt: new Date().toISOString(),
       };
     }));
-  }, [activeTransportJourneyId]);
+  }, [activeTransportJourneyId, transportJourneys]);
 
   const removeTransportOption = useCallback((id: string) => {
     updateActiveJourney(journey => ({ ...journey, transportLegs: prioritizeTransportLegs(journey.transportLegs.filter(leg => leg.id !== id)) }));
