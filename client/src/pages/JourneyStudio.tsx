@@ -13,7 +13,7 @@ import { calculateAllBudgetScenarios, type BudgetCategory, type BudgetCostItem, 
 import { createEmptyTransportLeg, getTransportLegTotal, getTransportCostCoverage, getTransportResearchDate, validateTransportLegs, type TransportLeg, type TransportMode } from "@/lib/transportLegs";
 import { getTransportPlanReadiness } from "@/lib/transportPlanReadiness";
 import { useTrip } from "@/contexts/TripContext";
-import { defaultPlan, type Interest, type PlanInputs } from "@/lib/tripData";
+import { blankPlan, type Interest, type PlanInputs } from "@/lib/tripData";
 import { assessTripReadiness } from "@/lib/tripReadiness";
 import { createJourneyOptions } from "@/lib/journeyOptionBuilder";
 import { getRouteResearchCache, getStaleRouteResearchCache, setRouteResearchCache } from "@/lib/routeResearchCache";
@@ -60,13 +60,13 @@ export default function JourneyStudio() {
   const routeOrigin = isCuratedRoute ? (params.get("origin") ?? "") : "";
   const routeDestination = isCuratedRoute ? (params.get("destination") ?? "") : "";
   const [draft, setDraft] = useState<PlanInputs>(() => ({
-    ...defaultPlan,
+    ...blankPlan,
     ...plan,
     adults: 1,
     children: 0,
     infants: 0,
     rooms: 1,
-    budget: plan.budget > 0 ? plan.budget : defaultPlan.budget,
+    budget: plan.budget > 0 ? plan.budget : blankPlan.budget,
     destination: routeDestination,
     startLocation: routeOrigin,
     destinationLocation: undefined,
@@ -75,7 +75,7 @@ export default function JourneyStudio() {
     endDate: dateOffset(33),
   }));
   const [error, setError] = useState("");
-  const [budgetInput, setBudgetInput] = useState(String(plan.budget > 0 ? plan.budget : defaultPlan.budget));
+  const [budgetInput, setBudgetInput] = useState(String(plan.budget > 0 ? plan.budget : blankPlan.budget));
   const [transportLegs, setTransportLegs] = useState<TransportLeg[]>([]);
   const transportTotal = getTransportLegTotal(transportLegs);
   const transportCostCoverage = getTransportCostCoverage(transportLegs);
@@ -553,7 +553,7 @@ export default function JourneyStudio() {
     quantityRule: item.rule,
     sourceType: "traveller_input",
     sourceLabel: "Traveller-entered estimate",
-    currency: defaultPlan.currency,
+    currency: blankPlan.currency,
   })));
   const [activeScenario, setActiveScenario] = useState<"economy" | "expected" | "comfort">("expected");
   const budgetScenarios = useMemo(() => calculateAllBudgetScenarios({
@@ -651,7 +651,7 @@ export default function JourneyStudio() {
             <div>
               <h2 className="mb-3 flex items-center gap-2 font-display text-2xl"><Wallet className="h-5 w-5 text-[#e6651b]" /> Budget</h2>
               <div className="grid gap-3 sm:grid-cols-[1fr_1fr]">
-                <label className="grid gap-2 text-sm font-semibold">Budget limit for everyone ({draft.currency})<input type="text" inputMode="decimal" value={budgetInput} onChange={e => { const value = e.target.value; if (value === "" || /^\d*(\.\d*)?$/.test(value)) { setBudgetInput(value); if (value.trim() !== "" && Number.isFinite(Number(value))) patch({ budget: Math.max(0, Number(value)) }); } }} onBlur={() => { if (budgetInput.trim() === "") setBudgetInput(String(draft.budget > 0 ? draft.budget : defaultPlan.budget)); }} className="rounded-xl border border-[#123a35]/15 bg-white px-3 py-3" /></label>
+                <label className="grid gap-2 text-sm font-semibold">Budget limit for everyone ({draft.currency})<input type="text" inputMode="decimal" value={budgetInput} onChange={e => { const value = e.target.value; if (value === "" || /^\d*(\.\d*)?$/.test(value)) { setBudgetInput(value); if (value.trim() !== "" && Number.isFinite(Number(value))) patch({ budget: Math.max(0, Number(value)) }); } }} onBlur={() => { if (budgetInput.trim() === "") setBudgetInput(String(draft.budget > 0 ? draft.budget : blankPlan.budget)); }} className="rounded-xl border border-[#123a35]/15 bg-white px-3 py-3" /></label>
                 <div className="grid gap-2 text-sm font-semibold">
                   <span>Travel style</span>
                   <Select value={draft.travelStyle} onValueChange={value => patch({ travelStyle: value as PlanInputs["travelStyle"] })}>
