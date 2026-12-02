@@ -1,8 +1,22 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { Link, useLocation } from "wouter";
 import { setPageSEO } from "@/lib/seo";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { BrandMark } from "@/components/SiteHeader";
+
+const wait = (ms: number) => new Promise(resolve => window.setTimeout(resolve, ms));
+
+function SigningOutOverlay() {
+  return <div role="status" aria-live="polite" className="fixed inset-0 z-[100] grid place-items-center bg-[#0d2c28]/35 px-5 backdrop-blur-sm animate-[signout-fade-in_180ms_ease-out]">
+    <div className="w-full max-w-xs rounded-2xl border border-[#123a35]/10 bg-[#fffdf8] px-7 py-8 text-center shadow-[0_24px_80px_rgba(13,44,40,.22)]">
+      <p className="font-display text-2xl text-[#123a35]">Signing out</p>
+      <p className="mt-2 text-sm text-[#71877f]">Closing your TripsForge session</p>
+      <div className="mt-6 h-1.5 overflow-hidden rounded-full bg-[#e7e2d7]"><div className="h-full w-1/3 rounded-full bg-[#e6651b] animate-[signout-progress_520ms_ease-in-out_forwards]" /></div>
+    </div>
+    <style>{`@keyframes signout-fade-in{from{opacity:0}to{opacity:1}}@keyframes signout-progress{from{transform:translateX(-110%)}to{transform:translateX(310%)}}`}</style>
+  </div>;
+}
 
 const destinations = [
   { title: "My trips", description: "Open your saved travel archive.", href: "/trips" },
@@ -15,6 +29,19 @@ export default function MyAccount() {
   useEffect(() => setPageSEO({ title: "My account | TripsForge", description: "Manage your TripsForge account and travel plans.", path: "/my-account", indexable: false }), []);
   const [, navigate] = useLocation();
   const auth = useAuth();
+  const [signingOut, setSigningOut] = useState(false);
+  const signOut = async () => {
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      await wait(520);
+      await auth.logout();
+      navigate("/");
+    } catch (error) {
+      setSigningOut(false);
+      toast.error(error instanceof Error ? error.message : "Could not sign out. Please try again.");
+    }
+  };
 
   useEffect(() => {
     if (!auth.loading && !auth.isAuthenticated) navigate("/account?next=/my-account");
@@ -22,7 +49,7 @@ export default function MyAccount() {
 
   if (auth.loading || !auth.isAuthenticated) return <main className="grid min-h-screen place-items-center bg-[#f7f2e7] px-5 text-sm text-[#617b74]">Loading account…</main>;
 
-  return <div className="min-h-screen bg-[#f7f2e7] px-4 py-6 text-[#123a35] sm:px-6">
+  return <>{signingOut && <SigningOutOverlay />}<div className="min-h-screen bg-[#f7f2e7] px-4 py-6 text-[#123a35] sm:px-6">
     <header className="mx-auto flex max-w-5xl items-center justify-between gap-4">
       <Link href="/" aria-label="TripsForge home" className="flex items-center gap-2.5"><BrandMark /><span className="brand-wordmark">TripsForge</span></Link>
       <Link href="/" className="text-sm font-semibold text-[#55716a] hover:text-[#e6651b]">Back to TripsForge</Link>
@@ -47,7 +74,7 @@ export default function MyAccount() {
           </Link>)}
         </div>
         <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-[#123a35]/10 pt-5">
-          <button type="button" onClick={() => void auth.logout().then(() => navigate("/"))} className="text-sm font-semibold text-[#71877f] hover:text-[#e6651b]">Sign out</button>
+          <button type="button" onClick={() => void signOut()} disabled={signingOut} className="text-sm font-semibold text-[#71877f] hover:text-[#e6651b]">Sign out</button>
           <Link href="/planner" className="rounded-full bg-[#123a35] px-5 py-3 text-sm font-bold text-white hover:bg-[#1d514a]">Plan a trip</Link>
         </div>
       </section>
@@ -57,5 +84,5 @@ export default function MyAccount() {
         <a href="mailto:contact@tripsforge.com" className="hover:text-[#123a35]">Contact</a>
       </footer>
     </main>
-  </div>;
+  </div></>;
 }
