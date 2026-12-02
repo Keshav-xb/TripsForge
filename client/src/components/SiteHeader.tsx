@@ -38,7 +38,7 @@ export function BrandMark() {
 }
 
 export default function SiteHeader() {
-  const [location] = useLocation();
+  const [location, navigate] = useLocation();
   const [open, setOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
@@ -63,12 +63,19 @@ export default function SiteHeader() {
     if (signingOut) return;
     closeMenus();
     setSigningOut(true);
+
     try {
-      await wait(520);
-      await logout();
+      // Keep the visual transition short while the local session is cleared.
+      await Promise.all([
+        wait(480),
+        Promise.race([logout(), wait(1200)]),
+      ]);
     } catch (error) {
+      // Always leave the account screen; sign-out errors must not strand the user.
+      toast.error(error instanceof Error ? error.message : "Session closed locally. Please sign in again if needed.");
+    } finally {
       setSigningOut(false);
-      toast.error(error instanceof Error ? error.message : "Could not sign out. Please try again.");
+      navigate("/");
     }
   };
 
