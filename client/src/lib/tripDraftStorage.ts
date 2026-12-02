@@ -1,6 +1,7 @@
 import type { ForgedTrip, PlanInputs } from "./tripData";
 
-const STORAGE_KEY = "tripsforge:trip-draft:v1";
+const STORAGE_KEY = "tripsforge:trip-draft:v2";
+const LEGACY_STORAGE_KEY = "tripsforge:trip-draft:v1";
 const MAX_STORAGE_CHARS = 1_000_000;
 
 type TripDraft = {
@@ -94,6 +95,9 @@ export function readTripDraft(): Pick<TripDraft, "plan" | "trip"> | null {
   const storage = browserStorage();
   if (!storage) return null;
   try {
+    // Discard v1 drafts: that version could auto-create a Jaipur starter trip.
+    // Never migrate it into a user's new workspace.
+    storage.removeItem(LEGACY_STORAGE_KEY);
     const raw = storage.getItem(STORAGE_KEY);
     if (!raw || raw.length > MAX_STORAGE_CHARS) return null;
     const parsed: unknown = JSON.parse(raw);
@@ -128,6 +132,7 @@ export function clearTripDraft(): void {
   const storage = browserStorage();
   try {
     storage?.removeItem(STORAGE_KEY);
+    storage?.removeItem(LEGACY_STORAGE_KEY);
   } catch {
     // A blocked storage API should never prevent trip planning.
   }
