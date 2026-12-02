@@ -98,10 +98,12 @@ export default function Admin() {
         ["feature flags query", flagRows.error],
         ["platform settings query", settingRows.error],
         ["audit log RPC", auditRows.error],
-      ].filter((entry): entry is [string, NonNullable<typeof entry[1]>] => Boolean(entry[1]));
-      if (failures.length) {
-        const [source, failure] = failures[0];
-        throw new Error(`${source} failed: ${failure.message ?? "Unknown Supabase error"}`);
+      ];
+      const failed = failures.find(([, failure]) => Boolean(failure));
+      if (failed) {
+        const [source, failure] = failed;
+        const details = typeof failure === "string" ? failure : failure?.message ?? "Unknown Supabase error";
+        throw new Error(`${source} failed: ${details}`);
       }
       setStats(dashboard.data ?? {});
       setUsers(userRows.data ?? []);
