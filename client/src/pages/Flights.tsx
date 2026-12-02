@@ -56,10 +56,10 @@ const formatDuration = (value?: string | number) => {
 export default function Flights() {
   const { transportJourney, selectTransportJourney, addTransportOption } = useTrip();
   useEffect(() => setPageSEO({ title: "Flight Search | TripsForge", description: "Search flight options for your TripsForge journey.", path: "/flights", indexable: false }), []);
-  useEffect(() => { selectTransportJourney(origin, destination, departureDate); }, [origin, destination, departureDate, selectTransportJourney]);
   const [origin, setOrigin] = useState(initialSearch.get("origin") ?? "");
   const [destination, setDestination] = useState(initialSearch.get("destination") ?? "");
   const [departureDate, setDepartureDate] = useState(initialSearch.get("departureDate") ?? "");
+  useEffect(() => { selectTransportJourney(origin, destination, departureDate); }, [origin, destination, departureDate, selectTransportJourney]);
   const [adults, setAdults] = useState<number | "">(Math.max(1, Math.min(9, Number(initialSearch.get("adults")) || 1)));
   const [currency, setCurrency] = useState(currencies.includes(initialSearch.get("currency") ?? "") ? initialSearch.get("currency")! : "INR");
   const [result, setResult] = useState<SearchResult | null>(null);
