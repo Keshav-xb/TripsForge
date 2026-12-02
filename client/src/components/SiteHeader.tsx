@@ -1,6 +1,5 @@
-import { Menu, X } from "lucide-react";
 import { Link, useLocation } from "wouter";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useAuth } from "@/_core/hooks/useAuth";
 
@@ -45,6 +44,21 @@ export default function SiteHeader() {
   const [signingOut, setSigningOut] = useState(false);
   const { user, isAuthenticated, loading, logout } = useAuth();
   const closeMenus = () => { setOpen(false); setAccountOpen(false); };
+
+  useEffect(() => {
+    if (!open) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [open]);
+
   const signOut = async () => {
     if (signingOut) return;
     closeMenus();
@@ -58,7 +72,7 @@ export default function SiteHeader() {
     }
   };
 
-  return <>{signingOut && <SigningOutOverlay />}<header className="sticky top-0 z-40 border-b border-[#173e3a]/10 bg-[#fffdf8]/95 backdrop-blur-xl">
+  return <>{signingOut && <SigningOutOverlay />}<header className="sticky top-0 z-[60] border-b border-[#173e3a]/10 bg-[#fffdf8]/95 backdrop-blur-xl">
     <div className="mx-auto flex w-full max-w-[1440px] min-w-0 items-center gap-3 px-4 py-3 sm:px-6 lg:gap-4 lg:px-7 xl:px-8">
       <Link href="/" aria-label="TripsForge home" onClick={closeMenus} className="flex shrink-0 items-center gap-2">
         <BrandMark /><span className="brand-wordmark whitespace-nowrap text-[#123a35]">TripsForge</span>
@@ -82,22 +96,26 @@ export default function SiteHeader() {
 
       <div className="ml-auto flex shrink-0 items-center gap-2 lg:hidden">
         {!loading && <Link href={isAuthenticated ? "/my-account" : "/account"} onClick={closeMenus} className="hidden rounded-full border border-[#173e3a]/15 px-3 py-2.5 text-xs font-bold text-[#355752] hover:border-[#e6651b] sm:inline-flex">{isAuthenticated ? "My account" : "Sign in"}</Link>}
-        <button type="button" onClick={() => { setOpen(v => !v); setAccountOpen(false); }} className="inline-flex h-10 items-center gap-2 rounded-full border border-[#173e3a]/15 px-3 text-xs font-semibold text-[#123a35]" aria-label={open ? "Close navigation" : "Open navigation"} aria-expanded={open}>
-          {open ? <><X className="h-4 w-4" /> Close</> : <><Menu className="h-4 w-4" /> Menu</>}
+        <button type="button" onClick={() => { setOpen(v => !v); setAccountOpen(false); }} className="inline-flex h-10 items-center rounded-full border border-[#173e3a]/15 px-4 text-sm font-semibold text-[#123a35]" aria-label={open ? "Close navigation" : "Open navigation"} aria-expanded={open}>
+          {open ? "Close" : "Menu"}
         </button>
       </div>
     </div>
-
-    {open && <div className="border-t border-[#173e3a]/10 bg-[#fffdf8] px-4 py-4 sm:px-6 lg:hidden">
+  </header>
+  {open && <>
+    <button type="button" aria-label="Close navigation" onClick={closeMenus} className="fixed inset-x-0 top-[64px] bottom-0 z-[50] bg-[#123a35]/25 lg:hidden" />
+    <div className="fixed inset-x-0 top-[64px] bottom-0 z-[55] overflow-y-auto overscroll-contain border-t border-[#173e3a]/10 bg-[#fffdf8] px-4 pb-[env(safe-area-inset-bottom)] pt-4 sm:px-6 lg:hidden">
       <nav aria-label="Mobile navigation" className="mx-auto grid max-w-5xl gap-1">
-        {links.map(link => <Link onClick={closeMenus} key={link.label} href={link.href} className="rounded-xl px-3 py-3 text-sm font-bold text-[#123a35] hover:bg-[#f3eee3]">{link.label}</Link>)}
+        {links.map(link => <Link onClick={closeMenus} key={link.label} href={link.href} className="rounded-xl px-3 py-3 text-sm font-semibold text-[#123a35] hover:bg-[#f3eee3]">{link.label}</Link>)}
         <div className="my-2 border-t border-[#173e3a]/10" />
         {isAuthenticated ? <>
-          {accountLinks.map(item => <Link onClick={closeMenus} key={item.href} href={item.href} className="rounded-xl px-3 py-3 text-sm font-bold text-[#123a35] hover:bg-[#f3eee3]">{item.label}</Link>)}
-          <button type="button" onClick={() => void signOut()} disabled={signingOut} className="rounded-xl px-3 py-3 text-left text-sm font-bold text-[#71877f] hover:bg-[#f3eee3]">Sign out</button>
-        </> : <Link onClick={closeMenus} href="/account" className="rounded-xl px-3 py-3 text-sm font-bold text-[#123a35] hover:bg-[#f3eee3]">Sign in or create account</Link>}
-        <Link onClick={closeMenus} href="/planner" className="mt-2 rounded-full bg-[#123a35] px-4 py-3 text-center text-sm font-bold text-white">Plan a trip</Link>
+          <p className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-[.16em] text-[#8b9b91]">Your account</p>
+          {accountLinks.map(item => <Link onClick={closeMenus} key={item.href} href={item.href} className="rounded-xl px-3 py-3 text-sm font-semibold text-[#123a35] hover:bg-[#f3eee3]">{item.label}</Link>)}
+          <button type="button" onClick={() => void signOut()} disabled={signingOut} className="rounded-xl px-3 py-3 text-left text-sm font-semibold text-[#71877f] hover:bg-[#f3eee3]">Sign out</button>
+        </> : <Link onClick={closeMenus} href="/account" className="rounded-xl px-3 py-3 text-sm font-semibold text-[#123a35] hover:bg-[#f3eee3]">Sign in or create account</Link>}
+        <Link onClick={closeMenus} href="/planner" className="mt-3 rounded-full bg-[#123a35] px-4 py-3.5 text-center text-sm font-semibold text-white">Plan a trip</Link>
       </nav>
-    </div>}
-  </header></>;
+    </div>
+  </>}
+  </>;
 }
