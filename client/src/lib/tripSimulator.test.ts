@@ -3,7 +3,7 @@ import { buildTrip, defaultPlan } from "@/lib/tripData";
 import { parseScenarioInstruction, simulateTrip } from "@/lib/tripSimulator";
 
 describe("TripForge Simulator", () => {
-  const trip = buildTrip(defaultPlan);
+  const trip = buildTrip({ ...defaultPlan, destination: "Jaipur", startLocation: "Delhi", interests: ["History", "Food", "Architecture"] });
 
   it("recalculates duration, transport and budget without mutating the original trip", () => {
     const result = simulateTrip(trip, { budgetDelta: 5000, dayDelta: 2, destination: "Goa", transportation: "flight", travelStyle: "Comfortable" });
