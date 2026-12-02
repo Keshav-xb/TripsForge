@@ -71,14 +71,14 @@ export default function Transportation() {
         <button type="button" onClick={() => navigate("/transport")} className="inline-flex items-center gap-2 rounded-full bg-[#123a35] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#1b4a42]"><Plus className="h-4 w-4" /> Add another segment</button>
       </header>
 
-      {legs.length === 0 ? <section className="mt-8 rounded-[28px] border border-[#123a35]/10 bg-[#fffdf8] px-6 py-12 text-center sm:px-10">
-        <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-[#edf2ec] text-[#45645b]"><Route className="h-7 w-7" /></span>
+      {legs.length === 0 ? <section className="mt-8 border-y border-[#123a35]/12 px-6 py-12 text-center sm:px-10">
+        <Route className="mx-auto h-7 w-7 text-[#45645b]" strokeWidth={1.7} />
         <h2 className="mt-5 font-display text-2xl">Your journey starts here</h2>
         <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[#71857e]">Search flights, trains, buses or road transfers. When you find an option you want, choose “Add to My Journey” on its result card.</p>
         <button type="button" onClick={() => navigate("/transport")} className="mt-6 rounded-xl bg-[#123a35] px-6 py-3 font-bold text-white">Find transport</button>
       </section> : <>
-        <section className="mt-7 rounded-2xl border border-[#123a35]/10 bg-white p-4 sm:p-5">
-          <div className="flex items-center justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[.14em] text-[#87958f]">Journey sequence</p><p className="mt-1 text-sm font-extrabold">{legs.length} {legs.length === 1 ? "segment" : "segments"} · order set by you</p></div><span className="rounded-full bg-[#e8eee7] px-3 py-1.5 text-xs font-bold text-[#31584e]">Priority order</span></div>
+        <section className="mt-7 border-y border-[#123a35]/12 py-4 sm:py-5">
+          <div className="flex items-center justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[.14em] text-[#87958f]">Journey sequence</p><p className="mt-1 text-sm font-extrabold">{legs.length} {legs.length === 1 ? "segment" : "segments"} · order set by you</p></div><span className="text-xs font-semibold text-[#637e76]">Set your order</span></div>
           <div className="mt-4 flex flex-wrap items-center gap-2">
             {legs.map((leg, index) => <div key={leg.id} className="flex items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-xl bg-[#f3f5ef] px-3 py-2 text-xs font-bold text-[#31584e]"><span className="grid h-5 w-5 place-items-center rounded-full bg-[#123a35] text-[10px] text-white">{index + 1}</span><span className="max-w-[120px] truncate">{leg.origin || "Origin"} → {leg.destination || "Destination"}</span></span>
@@ -91,23 +91,23 @@ export default function Transportation() {
           {groups.map(group => {
             const meta = modeMeta[group.mode];
             const Icon = meta.icon;
-            return <section key={group.mode} aria-label={meta.title}>
-              <div className="mb-3 flex items-center justify-between gap-3"><div className="flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl bg-[#e9eee7] text-[#31584e]"><Icon className="h-5 w-5" /></span><div><h2 className="font-display text-2xl">{meta.title}</h2><p className="text-xs text-[#71857e]">{group.legs.length} selected {group.legs.length === 1 ? "option" : "options"}</p></div></div></div>
+            return <section key={group.mode} aria-label={meta.title} className="border-b border-[#123a35]/10 pb-6">
+              <div className="mb-3 flex items-center justify-between gap-3"><div className="flex items-center gap-3"><Icon className="h-5 w-5 text-[#45645b]" strokeWidth={1.7} /><div><h2 className="font-display text-2xl">{meta.title}</h2><p className="text-xs text-[#71857e]">{group.legs.length} selected {group.legs.length === 1 ? "option" : "options"}</p></div></div></div>
               <div className="space-y-3">
                 {group.legs.map(leg => {
                   const priority = legs.findIndex(item => item.id === leg.id) + 1;
                   const note = connectionNotes.get(leg.id);
-                  return <article key={leg.id} className="overflow-hidden rounded-2xl border border-[#123a35]/10 bg-[#fffdf8] shadow-[0_6px_24px_rgba(18,58,53,.04)]">
-                    <div className="p-4 sm:p-5">
+                  return <article key={leg.id} className="border-t border-[#123a35]/10 py-5">
+                    <div className="py-1">
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><span className="rounded-full bg-[#123a35] px-3 py-1 text-[10px] font-bold uppercase tracking-wide text-white">Priority {priority}</span></div><h3 className="mt-3 text-lg font-extrabold">{leg.origin} <ArrowRight className="inline h-4 w-4 text-[#e6651b]" /> {leg.destination}</h3><p className="mt-1 text-xs text-[#71857e]">{leg.selectedOption?.label ?? modeLabel(leg.mode)}</p><div className="mt-2"><TransportDatePicker value={leg.travelDate} min={undefined} label="Travel date" compact onChange={date => updateTransportDate(leg.id, date)} /></div></div>
                         <div className="text-right"><p className="text-base font-black">{fareLabel(leg)}</p><p className="mt-1 text-[10px] text-[#87958f]">Selected fare</p></div>
                       </div>
-                      {(leg.selectedOption?.departureTime || leg.selectedOption?.arrivalTime) && <div className="mt-4 grid grid-cols-2 gap-3 rounded-xl bg-[#f3f5ef] p-3"><div><p className="text-[10px] font-bold uppercase text-[#87958f]">Departure</p><p className="mt-1 text-sm font-bold">{leg.selectedOption.departureTime ?? "Not supplied"}</p></div><div className="text-right"><p className="text-[10px] font-bold uppercase text-[#87958f]">Arrival</p><p className="mt-1 text-sm font-bold">{leg.selectedOption.arrivalTime ?? "Not supplied"}</p></div></div>}
+                      {(leg.selectedOption?.departureTime || leg.selectedOption?.arrivalTime) && <div className="mt-4 grid grid-cols-2 gap-3 border-y border-[#dce3dc] py-3"><div><p className="text-[10px] font-bold uppercase text-[#87958f]">Departure</p><p className="mt-1 text-sm font-bold">{leg.selectedOption.departureTime ?? "Not supplied"}</p></div><div className="text-right"><p className="text-[10px] font-bold uppercase text-[#87958f]">Arrival</p><p className="mt-1 text-sm font-bold">{leg.selectedOption.arrivalTime ?? "Not supplied"}</p></div></div>}
                       {leg.selectedOption?.details?.length ? <ul className="mt-3 space-y-1 text-xs leading-5 text-[#71857e]">{leg.selectedOption.details.map((detail, index) => <li key={index}>{detail}</li>)}</ul> : null}
                       {note && <p className="mt-3 rounded-xl border border-[#e9cda9] bg-[#fff6e9] p-3 text-xs leading-5 text-[#85551f]">{note}</p>}
                     </div>
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#123a35]/10 bg-[#f8f8f2] px-4 py-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#123a35]/10 pt-3">
                       <div className="flex items-center gap-1"><button type="button" onClick={() => moveTransportOption(leg.id, -1)} disabled={priority === 1} aria-label={`Move priority ${priority} up`} className="grid h-9 w-9 place-items-center rounded-lg border border-[#123a35]/10 bg-white text-[#45645b] disabled:opacity-30"><ArrowUp className="h-4 w-4" /></button><button type="button" onClick={() => moveTransportOption(leg.id, 1)} disabled={priority === legs.length} aria-label={`Move priority ${priority} down`} className="grid h-9 w-9 place-items-center rounded-lg border border-[#123a35]/10 bg-white text-[#45645b] disabled:opacity-30"><ArrowDown className="h-4 w-4" /></button><span className="ml-2 text-[11px] font-semibold text-[#71857e]">Reorder journey</span></div>
                       <button type="button" onClick={() => removeTransportOption(leg.id)} className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold text-[#9a4e3b] hover:bg-[#fbe9e3]"><Trash2 className="h-3.5 w-3.5" /> Remove</button>
                     </div>
@@ -117,7 +117,7 @@ export default function Transportation() {
             </section>;
           })}
         </div>
-        <div className="mt-8 rounded-2xl border border-[#123a35]/10 bg-white p-4 text-xs leading-5 text-[#71857e]"><CheckCircle2 className="mr-2 inline h-4 w-4 text-[#45645b]" /> Your selections are saved in this browser's TripsForge trip draft. Adding an option does not book or reserve it. Confirm schedules, prices and connections with the provider before travel.</div>
+        <div className="mt-8 border-t border-[#123a35]/12 py-4 text-xs leading-5 text-[#71857e]"><CheckCircle2 className="mr-2 inline h-4 w-4 text-[#45645b]" /> Your selections are saved in this browser's TripsForge trip draft. Adding an option does not book or reserve it. Confirm schedules, prices and connections with the provider before travel.</div>
       </>}
     </main>
     <SiteFooter />
