@@ -547,6 +547,21 @@ export default function Itinerary() {
         </main>
       </div>
     );
+  if (!savedTripId && !trip.destination.name.trim()) {
+    return (
+      <div className="min-h-screen bg-[#f7f2e7] text-[#123a35]">
+        <SiteHeader />
+        <main className="mx-auto grid min-h-[70vh] max-w-3xl place-items-center px-5 py-12 text-center">
+          <section className="w-full rounded-[2rem] border border-[#123a35]/10 bg-[#fffdf8] p-8 sm:p-12">
+            <p className="atlas-label text-[#e6651b]">Your itinerary</p>
+            <h1 className="mt-4 font-display text-4xl tracking-[-.06em] sm:text-5xl">Start with your own route.</h1>
+            <p className="mx-auto mt-4 max-w-md leading-7 text-[#5d7771]">No trip has been created yet. Choose your destination and dates to build an itinerary. Nothing is saved to your account until you choose to save it.</p>
+            <Link href="/planner" className="mt-7 inline-flex rounded-full bg-[#123a35] px-6 py-3 text-sm font-bold text-white">Create an itinerary</Link>
+          </section>
+        </main>
+      </div>
+    );
+  }
   return (
     <div className="min-h-screen bg-[#f7f2e7] text-[#123a35]">
       <SiteHeader />

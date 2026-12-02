@@ -19,9 +19,18 @@ afterEach(() => vi.unstubAllGlobals());
 describe("local trip draft persistence", () => {
   it("restores a saved draft after provider remount", () => {
     vi.stubGlobal("window", { localStorage: memoryStorage() });
-    const trip = buildTrip(defaultPlan);
-    expect(writeTripDraft(defaultPlan, trip)).toBe(true);
-    expect(readTripDraft()).toEqual({ plan: defaultPlan, trip });
+    const plan = { ...defaultPlan, destination: "Goa", startLocation: "Mumbai", startDate: "2026-12-10", endDate: "2026-12-13", budget: 25000 };
+    const trip = buildTrip(plan);
+    expect(writeTripDraft(plan, trip)).toBe(true);
+    expect(readTripDraft()).toEqual({ plan, trip });
+  });
+
+  it("removes the old automatic Jaipur draft from existing browser profiles", () => {
+    const storage = memoryStorage();
+    vi.stubGlobal("window", { localStorage: storage });
+    writeTripDraft(defaultPlan, buildTrip(defaultPlan));
+    expect(readTripDraft()).toBeNull();
+    expect(storage.getItem("tripsforge:trip-draft:v1")).toBeNull();
   });
 
   it("ignores malformed or incompatible stored drafts", () => {
@@ -36,7 +45,8 @@ describe("local trip draft persistence", () => {
   it("clears the local draft", () => {
     const storage = memoryStorage();
     vi.stubGlobal("window", { localStorage: storage });
-    writeTripDraft(defaultPlan, buildTrip(defaultPlan));
+    const plan = { ...defaultPlan, destination: "Goa", startLocation: "Mumbai", startDate: "2026-12-10", endDate: "2026-12-13", budget: 25000 };
+    writeTripDraft(plan, buildTrip(plan));
     clearTripDraft();
     expect(readTripDraft()).toBeNull();
   });
