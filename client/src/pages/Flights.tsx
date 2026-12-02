@@ -62,7 +62,7 @@ export default function Flights() {
   const [origin, setOrigin] = useState(initialSearch.get("origin") ?? "");
   const [destination, setDestination] = useState(initialSearch.get("destination") ?? "");
   const [departureDate, setDepartureDate] = useState(initialSearch.get("departureDate") ?? "");
-  useEffect(() => { selectTransportJourney(journeyOrigin || origin, journeyDestination || destination, journeyDate || departureDate); }, [journeyOrigin, journeyDestination, journeyDate, origin, destination, departureDate, selectTransportJourney]);
+  useEffect(() => { selectTransportJourney(journeyOrigin || origin, journeyDestination || destination, journeyDate || departureDate, Boolean(journeyOrigin && journeyDestination)); }, [journeyOrigin, journeyDestination, journeyDate, origin, destination, departureDate, selectTransportJourney]);
   const [adults, setAdults] = useState<number | "">(Math.max(1, Math.min(9, Number(initialSearch.get("adults")) || 1)));
   const [currency, setCurrency] = useState(currencies.includes(initialSearch.get("currency") ?? "") ? initialSearch.get("currency")! : "INR");
   const [result, setResult] = useState<SearchResult | null>(null);
