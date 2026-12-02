@@ -208,20 +208,45 @@ export default function Account() {
         <section className="p-8 sm:p-12">
           {profile ? (
             <div>
-              <p className="atlas-label text-[#e6651b]">Account details</p>
-              <h2 className="mt-3 font-display text-4xl tracking-[-.06em]">You’re signed in.</h2>
-              <div className="mt-8 rounded-2xl border border-[#123a35]/10 bg-[#f7f2e7] p-5">
-                <div className="flex items-center gap-3">
-                  <div className="grid h-11 w-11 place-items-center rounded-full bg-[#123a35] text-white"><UserRound className="h-5 w-5" /></div>
-                  <div><p className="font-bold">{auth.user?.name}</p><p className="text-sm text-[#617b74]">{auth.user?.email}</p></div>
+              <p className="atlas-label text-[#e6651b]">Your account</p>
+              <h2 className="mt-3 font-display text-4xl tracking-[-.06em]">Your journey, in one place.</h2>
+              <p className="mt-3 max-w-lg text-sm leading-6 text-[#617b74]">Manage your profile, return to saved routes, and keep your travel plans organised.</p>
+
+              <div className="mt-7 rounded-2xl border border-[#123a35]/10 bg-[#f7f2e7] p-5">
+                <div className="flex min-w-0 items-center gap-3">
+                  <div className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#123a35] text-white"><UserRound className="h-5 w-5" /></div>
+                  <div className="min-w-0"><p className="truncate font-bold">{auth.user?.name}</p><p className="truncate text-sm text-[#617b74]">{auth.user?.email}</p></div>
                 </div>
               </div>
-              <div className="mt-7 flex flex-wrap gap-3">
-                <Link href="/trips" className="rounded-full bg-[#123a35] px-5 py-3 text-sm font-bold text-white">View my trips</Link>
-                <button onClick={signOut} className="rounded-full border border-[#123a35]/15 px-5 py-3 text-sm font-bold text-[#123a35]">Sign out</button>
+
+              <div className="mt-6 grid gap-3 sm:grid-cols-2">
+                <Link href="/trips" className="group rounded-2xl border border-[#123a35]/10 bg-[#fffdf8] p-4 transition hover:border-[#e6651b]/50 hover:bg-[#fffaf2]">
+                  <Compass className="h-5 w-5 text-[#e6651b]" />
+                  <p className="mt-3 font-bold">My trips</p>
+                  <p className="mt-1 text-xs leading-5 text-[#71877f]">Open your saved travel archive.</p>
+                </Link>
+                <Link href="/itinerary" className="group rounded-2xl border border-[#123a35]/10 bg-[#fffdf8] p-4 transition hover:border-[#e6651b]/50 hover:bg-[#fffaf2]">
+                  <Compass className="h-5 w-5 text-[#e6651b]" />
+                  <p className="mt-3 font-bold">My itinerary</p>
+                  <p className="mt-1 text-xs leading-5 text-[#71877f]">Continue shaping your day-by-day plan.</p>
+                </Link>
+                <Link href="/transportation" className="group rounded-2xl border border-[#123a35]/10 bg-[#fffdf8] p-4 transition hover:border-[#e6651b]/50 hover:bg-[#fffaf2]">
+                  <Compass className="h-5 w-5 text-[#e6651b]" />
+                  <p className="mt-3 font-bold">Transportation</p>
+                  <p className="mt-1 text-xs leading-5 text-[#71877f]">Review transport options saved to your journey.</p>
+                </Link>
+                <Link href="/account?mode=reset" className="group rounded-2xl border border-[#123a35]/10 bg-[#fffdf8] p-4 transition hover:border-[#e6651b]/50 hover:bg-[#fffaf2]">
+                  <LockKeyhole className="h-5 w-5 text-[#e6651b]" />
+                  <p className="mt-3 font-bold">Account security</p>
+                  <p className="mt-1 text-xs leading-5 text-[#71877f]">Update your password.</p>
+                </Link>
               </div>
-            </div>
-          ) : (
+
+              <div className="mt-6 flex flex-wrap items-center gap-3">
+                <Link href="/planner" className="inline-flex items-center gap-2 rounded-full bg-[#123a35] px-5 py-3 text-sm font-bold text-white">Plan a new trip</Link>
+                <button onClick={signOut} className="rounded-full border border-[#123a35]/15 px-5 py-3 text-sm font-bold text-[#123a35] transition hover:border-[#e6651b] hover:text-[#e6651b]">Sign out</button>
+              </div>
+            </div>          ) : (
             <>
               <div className="flex rounded-full bg-[#f3eee3] p-1">
                 <button onClick={() => { cancelPendingAuth(); setView("signUp"); setNotice(null); }} className={`flex-1 rounded-full px-4 py-2 text-sm font-bold transition-colors ${view === "signUp" ? "bg-[#fffdf8] text-[#123a35] shadow-sm" : "text-[#668078]"}`}>Create account</button>
