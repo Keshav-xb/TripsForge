@@ -74,7 +74,7 @@ export default function Transportation() {
       {legs.length === 0 ? <section className="mt-8 border-y border-[#123a35]/12 px-6 py-12 text-center sm:px-10">
         <Route className="mx-auto h-7 w-7 text-[#45645b]" strokeWidth={1.7} />
         <h2 className="mt-5 font-display text-2xl">Your journey starts here</h2>
-        <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[#71857e]">Search flights, trains, buses or road transfers. When you find an option you want, choose “Add to My Journey” on its result card.</p>
+        <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[#71857e]">Search flights, trains, buses or road transfers. When you find an option you want, choose “Add to My Journey” on a result.</p>
         <button type="button" onClick={() => navigate("/transport")} className="mt-6 rounded-xl bg-[#123a35] px-6 py-3 font-bold text-white">Find transport</button>
       </section> : <>
         <section className="mt-7 border-y border-[#123a35]/12 py-4 sm:py-5">
