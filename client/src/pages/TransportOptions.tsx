@@ -22,7 +22,7 @@ const todayLocal = () => {
   const today = new Date();
   return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
 };
-const validFutureDate = (value: string) => /^\\d{4}-\\d{2}-\\d{2}$/.test(value) && value >= todayLocal();
+const validFutureDate = (value: string) => value.length === 10 && value[4] === "-" && value[7] === "-" && new Date(value + "T12:00:00").toISOString().slice(0, 10) === value && value >= todayLocal();
 const initialDate = initialParams.get("travelDate") ?? "";
 
 const transportOptions = [
