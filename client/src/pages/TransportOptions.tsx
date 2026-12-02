@@ -17,9 +17,11 @@ const routeQuery = (extra: Record<string, string> = {}) => {
     else query.delete(key);
   }
   return query.toString();
+};
 const todayLocal = () => {
   const today = new Date();
   return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+};
 const validFutureDate = (value: string) => {
   if (value.length !== 10 || value[4] !== "-" || value[7] !== "-") return false;
   const date = new Date(value + "T12:00:00");
