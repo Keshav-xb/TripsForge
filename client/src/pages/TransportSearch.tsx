@@ -33,7 +33,7 @@ export default function TransportSearch() {
   const [origin, setOrigin] = useState(params.get("origin") ?? "");
   const [destination, setDestination] = useState(params.get("destination") ?? "");
   const [travelDate, setTravelDate] = useState(params.get("travelDate") ?? "");
-  useEffect(() => { selectTransportJourney(journeyOrigin || origin, journeyDestination || destination, journeyDate || travelDate, Boolean(journeyOrigin && journeyDestination)); }, [journeyOrigin, journeyDestination, journeyDate, origin, destination, travelDate, selectTransportJourney]);
+  useEffect(() => { if (journeyOrigin && journeyDestination) selectTransportJourney(journeyOrigin, journeyDestination, journeyDate || travelDate, true); }, [journeyOrigin, journeyDestination, journeyDate, travelDate, selectTransportJourney]);
   const [timeWindow, setTimeWindow] = useState<DepartureWindow>(defaultDepartureWindow);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<TrainResult | null>(null);
