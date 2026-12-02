@@ -116,7 +116,7 @@ export default function Transportation() {
         <p className="text-[10px] font-bold uppercase tracking-[.14em] text-[#687d73]">Separate transport workspace</p>
         <p className="mt-2 text-base font-extrabold">{transportJourney.origin} <ArrowRight className="inline h-4 w-4 text-[#d96b2b]" /> {transportJourney.destination}</p>
         <p className="mt-1 text-xs text-[#526a61]">{transportJourney.travelDate || "Date not selected"} · This workspace is separate from your open saved itinerary.</p>
-      </section>
+      </section>}
       {legs.length === 0 ? <section className="border-b border-[#123a35]/15 px-6 py-14 text-center sm:px-10">
         <Route className="mx-auto h-8 w-8 text-[#45645b]" strokeWidth={1.7} />
         <h2 className="mt-5 font-display text-2xl">Your journey starts here</h2>
