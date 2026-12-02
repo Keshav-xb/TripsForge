@@ -1,6 +1,6 @@
 /** Browser-local itinerary draft and a separate transport journey workspace. */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { buildTrip, defaultPlan, type ForgedTrip, type PlanInputs } from "@/lib/tripData";
+import { buildTrip, blankPlan, type ForgedTrip, type PlanInputs } from "@/lib/tripData";
 import { readTripDraft, writeTripDraft } from "@/lib/tripDraftStorage";
 import { createSelectedTransportLeg, prioritizeTransportLegs, type SelectedTransportInput, type TransportLeg } from "@/lib/transportLegs";
 import { journeyRouteKey, readTransportJourneys, writeTransportJourneys, type TransportJourney } from "@/lib/transportJourneyStorage";
@@ -24,8 +24,8 @@ const TripContext = createContext<TripContextValue | undefined>(undefined);
 
 export function TripProvider({ children }: { children: ReactNode }) {
   const [initialDraft] = useState(() => readTripDraft());
-  const [plan, setPlan] = useState(() => initialDraft?.plan ?? defaultPlan);
-  const [trip, setTrip] = useState(() => initialDraft?.trip ?? buildTrip(defaultPlan));
+  const [plan, setPlan] = useState(() => initialDraft?.plan ?? blankPlan);
+  const [trip, setTrip] = useState(() => initialDraft?.trip ?? buildTrip(blankPlan));
   const [isGenerating, setIsGenerating] = useState(false);
   const [transportJourneys, setTransportJourneys] = useState(() => readTransportJourneys());
   const [activeTransportJourneyId, setActiveTransportJourneyId] = useState<string | null>(() => {
