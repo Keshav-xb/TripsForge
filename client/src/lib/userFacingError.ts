@@ -5,6 +5,7 @@
 export function userFacingError(error: unknown, fallback: string): string {
   const message = error instanceof Error ? error.message : String(error ?? "");
   const normalized = message.toLowerCase();
+  if (error instanceof Error && /^(TypeError|ReferenceError|SyntaxError|RangeError)$/.test(error.name)) return fallback;
 
   if (/timeout|timed out|aborterror/.test(normalized)) {
     return "This is taking longer than expected. Please try again in a moment.";
