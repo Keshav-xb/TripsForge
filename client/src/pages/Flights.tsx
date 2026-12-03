@@ -7,6 +7,7 @@ import SiteHeader from "@/components/SiteHeader";
 import { useTrip } from "@/contexts/TripContext";
 import SiteFooter from "@/components/SiteFooter";
 import LocationSearch from "@/components/LocationSearch";
+import { userFacingError } from "@/lib/userFacingError";
 
 type FlightOffer = {
   id: string; amount: string; currency: string; owner: string; totalDurationMinutes?: number; connectionNote?: string;
@@ -95,7 +96,7 @@ export default function Flights() {
       const data = body.result?.data?.json as SearchResult | undefined;
       if (!response.ok || !data) throw new Error(body.error?.json?.message || "Flight search failed. Please try again.");
       setResult(data);
-    } catch (err) { setError(err instanceof Error ? err.message : "Flight search could not be completed."); }
+    } catch (err) { setError(userFacingError(err, "Flight search could not be completed. Please check your details and try again.")); }
     finally { setLoading(false); }
   };
   return <div className="min-h-screen bg-[#f7f2e7] text-[#123a35]">

@@ -7,6 +7,7 @@ import { DepartureTimeWindow, departureMatchesWindow, defaultDepartureWindow, ty
 import { useTrip } from "@/contexts/TripContext";
 import SiteFooter from "@/components/SiteFooter";
 import { setPageSEO } from "@/lib/seo";
+import { userFacingError } from "@/lib/userFacingError";
 
 type BusResult = { status: string; provider?: string; retrievedAt?: string; feed?: string; state?: string; offers?: Array<{ route: string; headsign: string; departureTime: string; arrivalTime: string; intermediateStops: number; fromStop: string; toStop: string }>; message?: string; disclaimer?: string; sourceLicence?: string; };
 
@@ -74,7 +75,7 @@ export default function TransportSearch() {
         setRoad({ distanceKm: Math.round(body.routes[0].distance / 100) / 10, durationMinutes: Math.round(body.routes[0].duration / 60) });
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Search could not be completed.");
+      setError(userFacingError(err, "Transport search could not be completed. Please try again."));
     } finally {
       setLoading(false);
     }

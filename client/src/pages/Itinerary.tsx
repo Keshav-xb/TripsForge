@@ -104,9 +104,20 @@ export default function Itinerary() {
   const { trip, isGenerating, finishGeneration, updateTrip } = useTrip();
   const [, navigate] = useLocation();
   const { user, isAuthenticated, loading: authLoading } = useAuth();
+  // Saved itinerary JSON can predate the current schema or contain incomplete day records.
+  // Normalize nested activity arrays before any render, map, or editor reads them.
+  const itineraryDays = Array.isArray(trip.days)
+    ? trip.days.map((item, index) => ({
+        ...item,
+        day: Number.isFinite(item?.day) ? item.day : index + 1,
+        title: typeof item?.title === "string" ? item.title : `Day ${index + 1}`,
+        subtitle: typeof item?.subtitle === "string" ? item.subtitle : "Your route moments",
+        activities: Array.isArray(item?.activities) ? item.activities : [],
+      }))
+    : [];
   const [stage, setStage] = useState(0);
   const [activeDay, setActiveDay] = useState(0);
-  const [selectedId, setSelectedId] = useState(trip.days[0]?.activities[0]?.id);
+  const [selectedId, setSelectedId] = useState(trip.days?.[0]?.activities?.[0]?.id);
   const [routeMode, setRouteMode] = useState<
     "driving" | "walking" | "bicycling"
   >("driving");
@@ -213,7 +224,12 @@ export default function Itinerary() {
     );
     return () => window.clearInterval(timer);
   }, [isGenerating, finishGeneration]);
-  const day = trip.days[activeDay] ?? trip.days[0];
+  const day = itineraryDays[activeDay] ?? itineraryDays[0] ?? {
+    day: 1,
+    title: "Your day plan",
+    subtitle: "No activities have been added yet.",
+    activities: [],
+  };
   const routeStops = useMemo(
     () => [
       {
@@ -248,15 +264,15 @@ export default function Itinerary() {
   );
   const travellers = trip.plan.adults + trip.plan.children;
   const activityCount = useMemo(
-    () => trip.days.reduce((sum, item) => sum + item.activities.length, 0),
-    [trip.days]
+    () => itineraryDays.reduce((sum, item) => sum + item.activities.length, 0),
+    [itineraryDays]
   );
   const applyDiscoveredPlaces = (places: DiscoveredPlace[]) => {
-    const nextTrip = diversifyTripWithPlaces(trip, places);
+    const nextTrip = diversifyTripWithPlaces({ ...trip, days: itineraryDays }, places);
     const changed = nextTrip.days.some((item, index) =>
       item.activities.some(
         (activity, activityIndex) =>
-          activity.id !== trip.days[index]?.activities[activityIndex]?.id
+          activity.id !== itineraryDays[index]?.activities[activityIndex]?.id
       )
     );
     if (!changed) return;
@@ -285,7 +301,7 @@ export default function Itinerary() {
     );
   };
   const adjustDay = (kind: "cheaper" | "relaxed" | "regenerate") => {
-    const updatedDays = trip.days.map((item, index) => {
+    const updatedDays = itineraryDays.map((item, index) => {
       if (index !== activeDay) return item;
       if (kind === "cheaper")
         return {
@@ -322,7 +338,7 @@ export default function Itinerary() {
   };
   const replaceActivity = () => {
     if (!replaceTarget) return;
-    const updatedDays = trip.days.map(item => ({
+    const updatedDays = itineraryDays.map(item => ({
       ...item,
       activities: item.activities.map(activity =>
         activity.id === replaceTarget.id
@@ -416,7 +432,7 @@ export default function Itinerary() {
           })[character] ?? character
       );
     const transport = (trip.transportLegs ?? []).filter(leg => leg.enabled).map((leg, index) => `<li><strong>Leg ${index + 1}: ${escape(leg.origin)} → ${escape(leg.destination)}</strong><br>${escape(leg.mode)} · ${escape(leg.travelDate || "Date not set")} · ${escape(formatInr(leg.unitCost))} traveller estimate</li>`).join("");
-    const days = trip.days
+    const days = itineraryDays
       .map(
         item =>
           `<section><h2>Day ${item.day}: ${escape(item.title)}</h2><p>${escape(item.subtitle)}</p><ol>${item.activities.map(activity => `<li><strong>${escape(activity.time)} — ${escape(activity.title)}</strong><br>${escape(activity.description)}<br><small>${escape(activity.duration)} · ${escape(activity.distance)} · ${activity.cost ? formatInr(activity.cost) : "Free"}</small></li>`).join("")}</ol></section>`
@@ -731,12 +747,23 @@ export default function Itinerary() {
                 </h2>
               </div>
               <p className="text-sm font-semibold text-[#647d76]">
-                {activityCount} moments across {trip.days.length} day
-                {trip.days.length === 1 ? "" : "s"}
+                {activityCount} moments across {itineraryDays.length} day
+                {itineraryDays.length === 1 ? "" : "s"}
               </p>
             </div>
+            {itineraryDays.length === 0 ? (
+              <div className="mt-6 rounded-2xl border border-dashed border-[#123a35]/20 bg-[#fffdf8] p-6">
+                <h3 className="font-display text-2xl">Your day plans are missing.</h3>
+                <p className="mt-2 text-sm leading-6 text-[#667e76]">
+                  This saved route has no usable day records yet. Your account and saved route are still available; create or regenerate the day plan to continue.
+                </p>
+                <Link href="/planner" className="mt-4 inline-flex rounded-full bg-[#123a35] px-5 py-3 text-sm font-bold text-white">
+                  Rebuild day plans
+                </Link>
+              </div>
+            ) : (
             <div className="mt-6 grid gap-3">
-              {trip.days.map((item, index) => {
+              {itineraryDays.map((item, index) => {
                 const open = index === activeDay;
                 return (
                   <article
@@ -837,6 +864,7 @@ export default function Itinerary() {
                 );
               })}
             </div>
+            )}
           </div>
           <aside className="xl:sticky xl:top-24 xl:h-fit">
             <LiveRouteMap
@@ -1148,7 +1176,7 @@ function TripSummary({
         <div>
           <p className="text-white/65">Activities</p>
           <p className="mt-1 font-display text-2xl">
-            {trip.days.reduce((sum, day) => sum + day.activities.length, 0)}
+            {(Array.isArray(trip.days) ? trip.days : []).reduce((sum, day) => sum + (Array.isArray(day?.activities) ? day.activities.length : 0), 0)}
           </p>
         </div>
         <div>

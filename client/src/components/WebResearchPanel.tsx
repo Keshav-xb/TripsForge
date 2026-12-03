@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ExternalLink, Globe2, MapPin, Newspaper, Route, Search, ChevronDown } from "lucide-react";
+import { userFacingError } from "@/lib/userFacingError";
 
 type ResearchSource = {
   title: string;
@@ -63,7 +64,7 @@ export default function WebResearchPanel({ origin, destination, travelDate }: { 
         if (firstUseful) setActiveSectionId(firstUseful.id);
       }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Trip research could not complete. Please try again.");
+      setError(userFacingError(cause, "Trip research could not complete. Please try again."));
     } finally {
       setLoading(false);
     }

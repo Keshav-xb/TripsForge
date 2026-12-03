@@ -19,6 +19,7 @@ import { createJourneyOptions } from "@/lib/journeyOptionBuilder";
 import { getRouteResearchCache, getStaleRouteResearchCache, setRouteResearchCache } from "@/lib/routeResearchCache";
 import type { JourneyPriority } from "../../../server/lib/transport/journeyGraph";
 import { isIndiaRoute, isInternationalRoute } from "@/lib/routeCountry";
+import { userFacingError } from "@/lib/userFacingError";
 
 const interests: Interest[] = ["Nature", "Food", "History", "Adventure", "Shopping", "Nightlife", "Photography", "Culture", "Beaches", "Architecture", "Family"];
 const budgetDefaults: Array<{ category: BudgetCategory; label: string; rule: BudgetQuantityRule }> = [
@@ -265,9 +266,9 @@ export default function JourneyStudio() {
         .catch(error => {
           if (activeRunId !== researchRunId.current) return;
           const timedOut = error instanceof Error && (error.name === "TimeoutError" || /timeout/i.test(error.message));
-          setGatewayResearchError(timedOut
-            ? "Gateway research timed out before a complete itinerary was assembled. This is not proof that transport is unavailable. Repeating immediately may reuse the in-progress or cached result."
-            : error instanceof Error ? error.message : "Gateway research could not be completed.");
+          setGatewayResearchError(userFacingError(error, timedOut
+            ? "Gateway research is taking longer than expected. This does not mean transport is unavailable. Please try again shortly."
+            : "Gateway research could not be completed. Please try again."));
           setGatewayResearchState("unavailable");
         });
       // Query independent mode providers together. A failure in one mode must not hide the others.
@@ -374,7 +375,7 @@ export default function JourneyStudio() {
       }
     } catch (error) {
       if (activeRunId === researchRunId.current) {
-        const message = error instanceof Error ? error.message : "Route research failed. Please try again.";
+        const message = userFacingError(error, "Route research could not be completed. Please try again.");
         setResearchError(message);
         // If the primary route request fails, gateway lookup was never started.
         // Clear the loading state instead of leaving the transport panel spinning forever.
@@ -456,7 +457,7 @@ export default function JourneyStudio() {
       if (!response.ok || !payload?.result?.data?.json) throw new Error(payload?.error?.json?.message || "Onward transport lookup failed.");
       setOnwardAccessByOption(current => ({ ...current, [optionId]: payload.result.data.json }));
     } catch (error) {
-      setOnwardAccessByOption(current => ({ ...current, [optionId]: { coverage: "lookup_unavailable", note: error instanceof Error ? error.message : "Onward transport lookup failed." } }));
+      setOnwardAccessByOption(current => ({ ...current, [optionId]: { coverage: "lookup_unavailable", note: userFacingError(error, "Onward transport details are temporarily unavailable. Please try again.") } }));
     } finally {
       setOnwardAccessLoading(current => current === optionId ? null : current);
     }
