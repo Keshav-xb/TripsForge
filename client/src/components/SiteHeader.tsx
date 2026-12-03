@@ -2,6 +2,7 @@ import { Link, useLocation } from "wouter";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useAuth } from "@/_core/hooks/useAuth";
+import { userFacingError } from "@/lib/userFacingError";
 
 const links = [
   { label: "How it works", href: "/#how-it-works" },
@@ -72,7 +73,7 @@ export default function SiteHeader() {
       ]);
     } catch (error) {
       // Always leave the account screen; sign-out errors must not strand the user.
-      toast.error(error instanceof Error ? error.message : "Session closed locally. Please sign in again if needed.");
+      toast.error(userFacingError(error, "We closed this session locally. Sign in again if needed."));
     } finally {
       setSigningOut(false);
       navigate("/");
