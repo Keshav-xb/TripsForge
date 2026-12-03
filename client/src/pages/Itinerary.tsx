@@ -751,6 +751,17 @@ export default function Itinerary() {
                 {itineraryDays.length === 1 ? "" : "s"}
               </p>
             </div>
+            {itineraryDays.length === 0 ? (
+              <div className="mt-6 rounded-2xl border border-dashed border-[#123a35]/20 bg-[#fffdf8] p-6">
+                <h3 className="font-display text-2xl">Your day plans are missing.</h3>
+                <p className="mt-2 text-sm leading-6 text-[#667e76]">
+                  This saved route has no usable day records yet. Your account and saved route are still available; create or regenerate the day plan to continue.
+                </p>
+                <Link href="/planner" className="mt-4 inline-flex rounded-full bg-[#123a35] px-5 py-3 text-sm font-bold text-white">
+                  Rebuild day plans
+                </Link>
+              </div>
+            ) : (
             <div className="mt-6 grid gap-3">
               {itineraryDays.map((item, index) => {
                 const open = index === activeDay;
@@ -853,6 +864,7 @@ export default function Itinerary() {
                 );
               })}
             </div>
+            )}
           </div>
           <aside className="xl:sticky xl:top-24 xl:h-fit">
             <LiveRouteMap
