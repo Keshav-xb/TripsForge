@@ -4,6 +4,7 @@ import { Link, useLocation } from "wouter";
 import { setPageSEO } from "@/lib/seo";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { BrandMark } from "@/components/SiteHeader";
+import { userFacingError } from "@/lib/userFacingError";
 
 const wait = (ms: number) => new Promise(resolve => window.setTimeout(resolve, ms));
 
@@ -39,7 +40,7 @@ export default function MyAccount() {
       navigate("/");
     } catch (error) {
       setSigningOut(false);
-      toast.error(error instanceof Error ? error.message : "Could not sign out. Please try again.");
+      toast.error(userFacingError(error, "Could not sign out. Please try again."));
     }
   };
 
