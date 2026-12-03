@@ -51,14 +51,15 @@ describe("unique itinerary planning", () => {
     const activities = diversified.days.flatMap(day => day.activities);
     const titles = activities.map(activity => activity.title);
     const originalUniqueCount = new Set(originalActivities.map(activity => activity.title)).size;
+    const originalDuplicateSlots = originalActivities.length - originalUniqueCount;
+    const insertedPlaceTitles = titles.filter(title => places.some(place => place.name === title));
+    const expectedInsertedPlaces = Math.min(originalDuplicateSlots, places.length);
 
-    // A 3-day packed itinerary has 18 activity slots, so a 20-title
-    // threshold is impossible. Assert the actual product invariants instead.
+    // Live places replace duplicate slots only. Do not require unused places
+    // when the generated itinerary has fewer duplicates than discoveries.
     expect(activities).toHaveLength(originalActivities.length);
-    expect(new Set(titles).size).toBeGreaterThan(originalUniqueCount);
+    expect(insertedPlaceTitles).toHaveLength(expectedInsertedPlaces);
     expect(new Set(titles).size).toBe(titles.length);
-    for (const place of places) {
-      expect(titles).toContain(place.name);
-    }
+    expect(new Set(titles).size).toBe(originalUniqueCount + expectedInsertedPlaces);
   });
 });
