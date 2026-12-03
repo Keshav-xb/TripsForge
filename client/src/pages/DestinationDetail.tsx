@@ -7,6 +7,7 @@ import { MapView, type MapMarker } from "@/components/Map";
 import { useTrip } from "@/contexts/TripContext";
 import { defaultPlan } from "@/lib/tripData";
 import { setPageSEO } from "@/lib/seo";
+import { userFacingError } from "@/lib/userFacingError";
 
 type Place = {
   id: string;
@@ -49,7 +50,7 @@ export default function DestinationDetail() {
       setPlaces(data?.places ?? []);
       setRetrievedAt(data?.retrievedAt ?? "");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Nearby places are temporarily unavailable.");
+      setError(userFacingError(err, "Nearby places are temporarily unavailable. Please try again."));
     } finally {
       setLoading(false);
     }
