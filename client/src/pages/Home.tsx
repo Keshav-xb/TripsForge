@@ -28,11 +28,10 @@ export default function Home() {
               <div className="max-w-[590px]">
                 <p className="atlas-label text-[#a84c1b]">TripsForge · Make room for the journey</p>
                 <h1 className="mt-5 font-display text-[3.25rem] leading-[.98] tracking-[-.065em] sm:text-[4.5rem] lg:text-[5.4rem]">
-                  Start with the places. We’ll help you connect them.
+                  Your trip, forged around you.
                 </h1>
                 <p className="mt-6 max-w-[470px] text-base leading-7 text-[#5d7771] sm:text-lg sm:leading-8">
-                  Bring your places together, shape the days and find a way between every stop.
-                  Start with a route or build your own.
+                  TripsForge builds custom day-by-day trip itineraries around your budget, pace and interests, with routes and costs included. Pick a destination, tell us what you love, and shape a plan you can edit.
                 </p>
                 <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
                   <Link href="/planner" className={primaryLink}>
@@ -45,7 +44,7 @@ export default function Home() {
                 <div className="mt-9 flex max-w-[440px] items-center gap-4 border-t border-[#123a35]/15 pt-5">
                   <span className="font-display text-3xl tracking-[-.05em] text-[#a84c1b]">01</span>
                   <p className="text-sm leading-6 text-[#5d7771]">
-                    A few ideas to get you started. Make the route your own.
+                    A starting point for a journey shaped around you.
                   </p>
                 </div>
               </div>
