@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Crosshair, Hospital, Loader2, MapPin, ShieldAlert, Sparkles } from "lucide-react";
 import { MapView, type MapMarker } from "@/components/Map";
 import type { Destination } from "@/lib/tripData";
+import { userFacingError } from "@/lib/userFacingError";
 
 type Props = { destination: Destination; userLocation?: { lat: number; lng: number } | null };
 type FacilityType = "hospital" | "police" | "pharmacy" | "attraction";
@@ -46,7 +47,7 @@ export default function GuardianFacilitiesMap({ destination, userLocation }: Pro
       } catch (cause) {
         if (!controller.signal.aborted) {
           setPlaces([]);
-          setError(cause instanceof Error ? cause.message : "PLACE_SEARCH_FAILED");
+          setError(userFacingError(cause, "Nearby places could not be loaded. Please try again."));
         }
       } finally {
         if (!controller.signal.aborted) setLoading(false);
