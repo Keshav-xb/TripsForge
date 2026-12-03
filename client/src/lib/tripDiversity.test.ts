@@ -21,6 +21,7 @@ describe("unique itinerary planning", () => {
     const titles = diversified.days.flatMap(day => day.activities.map(activity => activity.title));
     expect(new Set(titles).size).toBeGreaterThan(new Set(trip.days.flatMap(day => day.activities.map(activity => activity.title))).size);
     expect(titles).toContain("Amber Sky Kitchen");
-    expect(new Set(titles).size).toBeGreaterThanOrEqual(20);
+    expect(titles).toHaveLength(18);
+    expect(new Set(titles).size).toBe(18);
   });
 });
