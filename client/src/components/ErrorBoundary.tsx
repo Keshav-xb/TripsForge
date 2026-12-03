@@ -1,5 +1,5 @@
 import { AlertTriangle, Home, RotateCcw } from "lucide-react";
-import { Component, ReactNode } from "react";
+import { Component, type ErrorInfo, type ReactNode } from "react";
 
 interface Props { children: ReactNode }
 interface State { hasError: boolean }
@@ -14,7 +14,7 @@ class ErrorBoundary extends Component<Props, State> {
     return { hasError: true };
   }
 
-  componentDidCatch(error: Error, info: React.ErrorInfo) {
+  componentDidCatch(error: Error, info: ErrorInfo) {
     // Keep diagnostics in developer tooling. Never render stack traces to travellers.
     console.error("[TripsForge] A page failed to render.", error, info.componentStack);
   }
