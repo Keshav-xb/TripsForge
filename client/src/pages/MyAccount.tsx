@@ -12,7 +12,6 @@ import {
   Plus,
   Route,
   ShieldCheck,
-  UserRound,
 } from "lucide-react";
 import { setPageSEO } from "@/lib/seo";
 import { useAuth } from "@/_core/hooks/useAuth";
