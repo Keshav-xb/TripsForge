@@ -1,8 +1,10 @@
 import { ArrowRight, MapPin } from "lucide-react";
+import { useEffect } from "react";
 import { Link } from "wouter";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
 import { SAMPLE_ROUTES, formatRouteBudget } from "@/lib/routeData";
+import { setPageSEO } from "@/lib/seo";
 
 const INTERNATIONAL_ROUTES = SAMPLE_ROUTES.filter((route) => route.country !== "India");
 const FEATURED_ROUTE =
@@ -18,6 +20,14 @@ const textLink =
   "inline-flex min-h-12 items-center justify-center gap-2 text-sm font-semibold text-[#123a35] transition-colors hover:text-[#a84c1b] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#e6651b]";
 
 export default function Home() {
+  useEffect(() => {
+    setPageSEO({
+      title: "TripsForge - Custom Trip Itineraries Built Around You",
+      description: "Tell us where you want to go, what you love and what you’ll spend. Get a day-by-day itinerary with routes and costs in minutes.",
+      path: "/",
+    });
+  }, []);
+
   return (
     <div className="min-h-screen bg-[#fffdf8] text-[#123a35]">
       <SiteHeader />
