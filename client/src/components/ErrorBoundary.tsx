@@ -30,7 +30,7 @@ class ErrorBoundary extends Component<Props, State> {
             <p className="mt-6 text-center text-xs font-bold uppercase tracking-[.18em] text-[#b65b2d]">TripsForge</p>
             <h1 className="mt-3 text-center font-display text-3xl leading-tight sm:text-4xl">This page didn't load properly.</h1>
             <p className="mx-auto mt-3 max-w-md text-center text-sm leading-6 text-[#657b73]">
-              Something went wrong while opening this page. Your saved trips are not intentionally changed. Try again, or return to TripsForge.
+              This screen couldn't finish loading. You can retry or return to TripsForge. Any changes that were not saved may need to be entered again.
             </p>
             <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
               <button
