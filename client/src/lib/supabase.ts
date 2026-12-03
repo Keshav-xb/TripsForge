@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { userFacingError } from "@/lib/userFacingError";
 
 type SupabaseConfigurationInput = {
   url?: string;
@@ -50,5 +51,5 @@ export function getSupabaseErrorMessage(error: unknown) {
   if (/password should be at least/i.test(message)) return "Choose a password with at least 8 characters.";
   if (/rate limit/i.test(message)) return "Too many attempts. Please wait a moment and try again.";
   if (message === "AUTH_REQUEST_TIMEOUT") return "Supabase is taking too long to respond. Check your connection and try again.";
-  return message;
+  return userFacingError(error, "We couldn't complete that account request. Please try again.");
 }
