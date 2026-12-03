@@ -2,7 +2,9 @@
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { isSupabaseConfigured } from "@/lib/supabase";
-import { Route, Switch } from "wouter";
+import { Route, Switch, useLocation } from "wouter";
+import { useEffect } from "react";
+import { setPageNoIndex } from "@/lib/seo";
 import ErrorBoundary from "./components/ErrorBoundary";
 import RouteScrollRestoration from "./components/RouteScrollRestoration";
 import { ThemeProvider } from "./contexts/ThemeContext";
@@ -30,8 +32,23 @@ import Simulator from "./pages/Simulator";
 import Blog from "./pages/Blog";
 import Admin from "./pages/Admin";
 
+function PrivatePageIndexingGuard() {
+  const [location] = useLocation();
+  useEffect(() => {
+    const privatePrefixes = [
+      "/admin", "/account", "/my-account", "/planner", "/journey",
+      "/itinerary", "/trips", "/trip/", "/simulator", "/guardian",
+      "/flights", "/transport", "/transportation", "/destination",
+    ];
+    if (privatePrefixes.some((prefix) => location === prefix || location.startsWith(prefix))) {
+      setPageNoIndex(location);
+    }
+  }, [location]);
+  return null;
+}
+
 function Router() {
-  return <><RouteScrollRestoration /><Switch>
+  return <><PrivatePageIndexingGuard /><RouteScrollRestoration /><Switch>
     <Route path="/" component={Home} />
     <Route path="/admin" component={Admin} />
     <Route path="/blog" component={Blog} />

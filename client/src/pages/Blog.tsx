@@ -2,6 +2,8 @@ import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import { Link } from "wouter";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
+import { useEffect } from "react";
+import { setPageSEO } from "@/lib/seo";
 
 const posts = [
   {
@@ -41,6 +43,14 @@ const posts = [
 ];
 
 export default function Blog() {
+  useEffect(() => {
+    setPageSEO({
+      title: "Travel Planning Guides & Itinerary Ideas | TripsForge",
+      description: "Practical travel planning guides for building better multi-stop itineraries, choosing routes and making room for the journey.",
+      path: "/blog",
+    });
+  }, []);
+
   return (
     <div className="min-h-screen bg-[#fffdf8] text-[#123a35]">
       <SiteHeader />

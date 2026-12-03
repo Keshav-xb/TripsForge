@@ -134,3 +134,14 @@ export function setPageSEO({ title, description, path, indexable = true }: PageS
 
   upsertPageStructuredData(title, description, path, canonicalUrl, indexable);
 }
+
+/**
+ * Prevent personal, account, planning and operational screens from being indexed.
+ * Keep these pages crawlable so search engines can see the noindex directive.
+ */
+export function setPageNoIndex(path: string) {
+  upsertMeta("name", "robots", "noindex, nofollow");
+  const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+  if (canonical) canonical.href = new URL(path, SITE_ORIGIN).toString();
+  document.getElementById(PAGE_SCHEMA_ID)?.remove();
+}

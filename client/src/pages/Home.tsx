@@ -1,8 +1,10 @@
 import { ArrowRight, MapPin } from "lucide-react";
+import { useEffect } from "react";
 import { Link } from "wouter";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
 import { SAMPLE_ROUTES, formatRouteBudget } from "@/lib/routeData";
+import { setPageSEO } from "@/lib/seo";
 
 const INTERNATIONAL_ROUTES = SAMPLE_ROUTES.filter((route) => route.country !== "India");
 const FEATURED_ROUTE =
@@ -18,6 +20,14 @@ const textLink =
   "inline-flex min-h-12 items-center justify-center gap-2 text-sm font-semibold text-[#123a35] transition-colors hover:text-[#a84c1b] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#e6651b]";
 
 export default function Home() {
+  useEffect(() => {
+    setPageSEO({
+      title: "TripsForge - Custom Trip Itineraries Built Around You",
+      description: "Tell us where you want to go, what you love and what you’ll spend. Get a day-by-day itinerary with routes and costs in minutes.",
+      path: "/",
+    });
+  }, []);
+
   return (
     <div className="min-h-screen bg-[#fffdf8] text-[#123a35]">
       <SiteHeader />
@@ -28,11 +38,10 @@ export default function Home() {
               <div className="max-w-[590px]">
                 <p className="atlas-label text-[#a84c1b]">TripsForge · Make room for the journey</p>
                 <h1 className="mt-5 font-display text-[3.25rem] leading-[.98] tracking-[-.065em] sm:text-[4.5rem] lg:text-[5.4rem]">
-                  Start with the places. We’ll help you connect them.
+                  Your trip, forged around you.
                 </h1>
                 <p className="mt-6 max-w-[470px] text-base leading-7 text-[#5d7771] sm:text-lg sm:leading-8">
-                  Bring your places together, shape the days and find a way between every stop.
-                  Start with a route or build your own.
+                  TripsForge builds custom day-by-day trip itineraries around your budget, pace and interests, with routes and costs included. Pick a destination, tell us what you love, and shape a plan you can edit.
                 </p>
                 <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
                   <Link href="/planner" className={primaryLink}>
@@ -42,10 +51,13 @@ export default function Home() {
                     Browse routes
                   </Link>
                 </div>
-                <div className="mt-9 flex max-w-[440px] items-center gap-4 border-t border-[#123a35]/15 pt-5">
+                <p className="mt-5 max-w-[500px] text-sm leading-7 text-[#5d7771]">
+                  TripsForge is a trip planner that builds custom day-by-day itineraries around your budget, pace and interests, with routes and costs included. Pick a destination, tell us what you love, and get a plan you can edit and share.
+                </p>
+                <div className="mt-8 flex max-w-[500px] items-center gap-4 border-t border-[#123a35]/15 pt-5">
                   <span className="font-display text-3xl tracking-[-.05em] text-[#a84c1b]">01</span>
                   <p className="text-sm leading-6 text-[#5d7771]">
-                    A few ideas to get you started. Make the route your own.
+                    A starting point for a journey shaped around you.
                   </p>
                 </div>
               </div>
@@ -77,6 +89,33 @@ export default function Home() {
                   <span>Japan · Evening light</span>
                 </p>
               </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="px-5 py-14 sm:px-8 lg:px-10 lg:py-20">
+          <div className="mx-auto max-w-[1320px]">
+            <p className="atlas-label text-[#a84c1b]">How TripsForge works</p>
+            <h2 className="mt-3 max-w-2xl font-display text-3xl tracking-[-.05em] sm:text-4xl">
+              From a list of places to a journey that makes sense.
+            </h2>
+            <div className="mt-8 grid gap-0 sm:grid-cols-3">
+              {[
+                { number: "01", title: "Choose your places", copy: "Start with the destinations you want to experience and the time you have." },
+                { number: "02", title: "Shape your itinerary", copy: "Set your interests, budget and pace. Bring the stops into a day-by-day plan." },
+                { number: "03", title: "Make it yours", copy: "Review the route, adjust the days and refine the journey around what matters to you." },
+              ].map((step) => (
+                <article key={step.number} className="border-t border-[#123a35]/15 py-5 sm:mr-6 sm:last:mr-0">
+                  <p className="font-mono text-xs text-[#a84c1b]">{step.number}</p>
+                  <h3 className="mt-3 font-display text-xl tracking-[-.03em]">{step.title}</h3>
+                  <p className="mt-2 max-w-sm text-sm leading-6 text-[#5d7771]">{step.copy}</p>
+                </article>
+              ))}
+            </div>
+            <div className="mt-8 border-t border-[#123a35]/15 pt-6">
+              <Link href="/planner" className={primaryLink}>
+                Plan my trip <ArrowRight className="h-4 w-4 text-[#ffb34b]" />
+              </Link>
             </div>
           </div>
         </section>
