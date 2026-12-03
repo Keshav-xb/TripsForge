@@ -268,7 +268,7 @@ export default function Itinerary() {
     [itineraryDays]
   );
   const applyDiscoveredPlaces = (places: DiscoveredPlace[]) => {
-    const nextTrip = diversifyTripWithPlaces(trip, places);
+    const nextTrip = diversifyTripWithPlaces({ ...trip, days: itineraryDays }, places);
     const changed = nextTrip.days.some((item, index) =>
       item.activities.some(
         (activity, activityIndex) =>
@@ -1176,7 +1176,7 @@ function TripSummary({
         <div>
           <p className="text-white/65">Activities</p>
           <p className="mt-1 font-display text-2xl">
-            {trip.days.reduce((sum, day) => sum + day.activities.length, 0)}
+            {(Array.isArray(trip.days) ? trip.days : []).reduce((sum, day) => sum + (Array.isArray(day?.activities) ? day.activities.length : 0), 0)}
           </p>
         </div>
         <div>
