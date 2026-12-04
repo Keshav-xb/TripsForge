@@ -33,7 +33,12 @@ const profiles: Record<string, Profile> = {
   turkey: { currency: "TRY", accommodation: 2200, food: 850, activities: 650, localTravel: 350, extras: 350 },
 };
 
-export function getDestinationBudgetCurrency(destination: string): string | undefined {\n  const country = countryFromLabel(destination);\n  return country ? profiles[country]?.currency : undefined;\n}\n\nconst scenarioFactor: Record<BudgetScenario, number> = { economy: 0.72, expected: 1, comfort: 1.55 };
+export function getDestinationBudgetCurrency(destination: string): string | undefined {
+  const country = countryFromLabel(destination);
+  return country ? profiles[country]?.currency : undefined;
+}
+
+const scenarioFactor: Record<BudgetScenario, number> = { economy: 0.72, expected: 1, comfort: 1.55 };
 
 export function estimateDestinationBudget(input: {
   destination: string;
