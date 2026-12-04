@@ -47,22 +47,19 @@ export function estimateDestinationBudget(input: {
   adults: number;
   children: number;
   rooms: number;
-  scenario: BudgetScenario;
 }): { items: BudgetCostItem[]; currency: string; profileFound: boolean; excludes: string[] } {
   const country = countryFromLabel(input.destination);
   const profile = country ? profiles[country] : undefined;
   if (!profile || profile.currency !== input.currency || input.nights < 1) {
     return { items: [], currency: input.currency, profileFound: false, excludes: ["Flights and intercity transport", "Visa and insurance", "Live supplier prices"] };
   }
-  const factor = scenarioFactor[input.scenario];
-  const people = Math.max(1, input.adults + input.children);
-  const scale = (amount: number) => Math.round(amount * factor);
   const make = (id: string, label: string, category: BudgetCostItem["category"], unitCost: number, quantityRule: BudgetCostItem["quantityRule"]): BudgetCostItem => ({
     id: `model-${id}`,
     label,
     category,
     enabled: true,
-    unitCost: scale(unitCost),
+    unitCost,
+    scenarioUnitCosts: { economy: Math.round(unitCost * scenarioFactor.economy), expected: unitCost, comfort: Math.round(unitCost * scenarioFactor.comfort) },
     quantityRule,
     sourceType: "modeled_estimate",
     sourceLabel: "TripsForge destination planning model",
