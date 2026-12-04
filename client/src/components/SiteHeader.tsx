@@ -16,7 +16,7 @@ const accountLinks = [
   { label: "My trips", href: "/trips" },
   { label: "My itinerary", href: "/itinerary" },
   { label: "Transportation", href: "/transportation" },
-  { label: "Change password", href: "/account?mode=reset" },
+  { label: "Change password", href: "/account?mode=change" },
 ];
 
 const wait = (ms: number) => new Promise(resolve => window.setTimeout(resolve, ms));
@@ -118,7 +118,7 @@ export default function SiteHeader() {
     </div>
   </header>
   {open && <>
-    <button type="button" aria-label="Close navigation" onClick={closeMenus} className="fixed inset-x-0 top-[72px] bottom-0 z-[50] bg-[#123a35]/25 lg:hidden" />
+    <button type="button" aria-label="Close navigation" onClick={closeMenus} className="fixed inset-x-0 top-[64px] bottom-0 z-[50] bg-[#123a35]/25 lg:hidden" />
     <div className="fixed inset-x-0 top-[64px] bottom-0 z-[55] overflow-y-auto overscroll-contain border-t border-[#173e3a]/10 bg-[#fffdf8] px-4 pb-[env(safe-area-inset-bottom)] pt-4 sm:px-6 lg:hidden">
       <nav aria-label="Mobile navigation" className="mx-auto grid max-w-5xl gap-1">
         {links.map(link => <Link onClick={closeMenus} key={link.label} href={link.href} className="rounded-xl px-3 py-3 text-sm font-semibold text-[#123a35] hover:bg-[#f3eee3]">{link.label}</Link>)}
