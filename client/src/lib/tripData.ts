@@ -491,6 +491,9 @@ export const INDIAN_DESTINATIONS: Destination[] = [
       "A gentle lakeside route through gardens, mountain views and old-city flavour.",
     activities: [],
   },
+];
+
+const INTERNATIONAL_DESTINATIONS: Destination[] = [
   {
     name: "Kyoto",
     region: "Japan",
@@ -649,6 +652,11 @@ export const INDIAN_DESTINATIONS: Destination[] = [
   },
 ];
 
+export const EXPLORE_DESTINATIONS: Destination[] = [
+  ...INDIAN_DESTINATIONS,
+  ...INTERNATIONAL_DESTINATIONS,
+];
+
 const fallbackActivities: Omit<Activity, "id" | "marker">[] = [
   {
     time: "08:30",
@@ -775,7 +783,7 @@ export function formatDateRange(startDate: string, endDate: string) {
 }
 
 export function getDestination(name: string) {
-  const known = INDIAN_DESTINATIONS.find(destination => destination.name.toLocaleLowerCase() === name.trim().toLocaleLowerCase());
+  const known = EXPLORE_DESTINATIONS.find(destination => destination.name.toLocaleLowerCase() === name.trim().toLocaleLowerCase());
   if (known) return known;
   return {
     name: name.trim(),
@@ -824,7 +832,7 @@ export function buildTrip(plan: PlanInputs): ForgedTrip {
       score: 0,
     };
   }
-  const knownDestination = INDIAN_DESTINATIONS.find(
+  const knownDestination = EXPLORE_DESTINATIONS.find(
     destination =>
       destination.name.trim().toLocaleLowerCase() ===
       plan.destination.trim().toLocaleLowerCase()
