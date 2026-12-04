@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link } from "wouter";
 import { ArrowRight, MapPin, BookOpen, Route, Sun } from "lucide-react";
-import { INDIAN_DESTINATIONS } from "@/lib/tripData";
+import { EXPLORE_DESTINATIONS } from "@/lib/tripData";
 
 
 const filters = [
@@ -47,13 +47,13 @@ const regionGuides = [
   { title: "Japan, city to temple", copy: "Tokyo, Hakone, Kyoto, Nara and Osaka connected into one rail-focused journey.", href: "/routes/japan-city-and-temple-loop", image: "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1000&q=85", label: "10-day route idea" },
 ];
 
-function destinationHref(destination: typeof INDIAN_DESTINATIONS[number]) {
+function destinationHref(destination: typeof EXPLORE_DESTINATIONS[number]) {
   return `/destination?name=${encodeURIComponent(destination.name)}&lat=${destination.location.lat}&lng=${destination.location.lng}`;
 }
 
 export default function ExploreHomeSection() {
   const [activeFilter, setActiveFilter] = useState("all");
-  const destinations = useMemo(() => INDIAN_DESTINATIONS.filter(destination => activeFilter === "all" || destination.themes.includes(activeFilter)), [activeFilter]);
+  const destinations = useMemo(() => EXPLORE_DESTINATIONS.filter(destination => activeFilter === "all" || destination.themes.includes(activeFilter)), [activeFilter]);
 
   return (
     <>
