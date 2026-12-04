@@ -72,8 +72,8 @@ export default function MyAccount() {
         <div className="my-6 border-t border-white/10" />
         <p className="mb-3 px-3 text-[10px] font-extrabold uppercase tracking-[.2em] text-white/35">Account</p>
         <nav className="grid gap-1">
-          <Link href="/account?mode=reset" className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-white/75 transition hover:bg-white/10 hover:text-white"><ShieldCheck className="h-4 w-4" /> Security</Link>
-          <Link href="/account?mode=reset" className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-white/75 transition hover:bg-white/10 hover:text-white"><SlidersHorizontal className="h-4 w-4" /> Preferences</Link>
+          <Link href="/account?mode=change" className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-white/75 transition hover:bg-white/10 hover:text-white"><ShieldCheck className="h-4 w-4" /> Security</Link>
+          <Link href="/my-account" className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-white/75 transition hover:bg-white/10 hover:text-white"><SlidersHorizontal className="h-4 w-4" /> Preferences</Link>
           <a href="mailto:contact@tripsforge.com" className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-white/75 transition hover:bg-white/10 hover:text-white"><CircleHelp className="h-4 w-4" /> Help & support</a>
         </nav>
         <div className="mt-auto rounded-2xl border border-white/10 bg-white/[.04] p-4">
@@ -113,7 +113,7 @@ export default function MyAccount() {
               <div className="min-w-0"><p className="truncate font-display text-xl leading-tight">{displayName}</p><p className="mt-1 break-all text-xs text-[#718092]">{auth.user?.email}</p><span className="mt-2 inline-flex items-center gap-2 text-[11px] font-semibold text-[#4e855c]"><span className="h-2 w-2 rounded-full bg-[#5a9c68]" /> Active account</span></div>
             </div>
             <div className="flex items-center justify-between gap-3 border-t border-[#142b40]/10 pt-3 sm:border-0 sm:pt-0">
-              <Link href="/account?mode=reset" className="inline-flex items-center gap-2 rounded-full border border-[#d77a40] px-4 py-2.5 text-xs font-bold text-[#a9572b] transition hover:bg-[#fff2e8]"><LockKeyhole className="h-3.5 w-3.5" /> Account security</Link>
+              <Link href="/account?mode=change" className="inline-flex items-center gap-2 rounded-full border border-[#d77a40] px-4 py-2.5 text-xs font-bold text-[#a9572b] transition hover:bg-[#fff2e8]"><LockKeyhole className="h-3.5 w-3.5" /> Account security</Link>
               <button type="button" onClick={() => void signOut()} disabled={signingOut} className="inline-flex items-center gap-2 rounded-full px-3 py-2.5 text-xs font-bold text-[#718092] transition hover:bg-[#f8eee6] hover:text-[#b9542c] disabled:opacity-50"><LogOut className="h-3.5 w-3.5" /> Sign out</button>
             </div>
           </section>
