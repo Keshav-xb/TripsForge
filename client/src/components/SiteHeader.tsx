@@ -46,6 +46,13 @@ export default function SiteHeader() {
   const { user, isAuthenticated, loading, logout } = useAuth();
   const closeMenus = () => { setOpen(false); setAccountOpen(false); };
 
+  // The header persists across client-side navigation. Always dismiss the
+  // mobile drawer when the route changes so it cannot cover the next page.
+  useEffect(() => {
+    setOpen(false);
+    setAccountOpen(false);
+  }, [location]);
+
   useEffect(() => {
     if (!open) return;
     const previousOverflow = document.body.style.overflow;
@@ -111,7 +118,7 @@ export default function SiteHeader() {
     </div>
   </header>
   {open && <>
-    <button type="button" aria-label="Close navigation" onClick={closeMenus} className="fixed inset-x-0 top-[64px] bottom-0 z-[50] bg-[#123a35]/25 lg:hidden" />
+    <button type="button" aria-label="Close navigation" onClick={closeMenus} className="fixed inset-x-0 top-[72px] bottom-0 z-[50] bg-[#123a35]/25 lg:hidden" />
     <div className="fixed inset-x-0 top-[64px] bottom-0 z-[55] overflow-y-auto overscroll-contain border-t border-[#173e3a]/10 bg-[#fffdf8] px-4 pb-[env(safe-area-inset-bottom)] pt-4 sm:px-6 lg:hidden">
       <nav aria-label="Mobile navigation" className="mx-auto grid max-w-5xl gap-1">
         {links.map(link => <Link onClick={closeMenus} key={link.label} href={link.href} className="rounded-xl px-3 py-3 text-sm font-semibold text-[#123a35] hover:bg-[#f3eee3]">{link.label}</Link>)}
