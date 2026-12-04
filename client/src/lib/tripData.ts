@@ -652,9 +652,10 @@ const INTERNATIONAL_DESTINATIONS: Destination[] = [
   },
 ];
 
+// Lead with international destinations so the homepage presents TripsForge as a global product.
 export const EXPLORE_DESTINATIONS: Destination[] = [
-  ...INDIAN_DESTINATIONS,
   ...INTERNATIONAL_DESTINATIONS,
+  ...INDIAN_DESTINATIONS,
 ];
 
 const fallbackActivities: Omit<Activity, "id" | "marker">[] = [
