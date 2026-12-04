@@ -635,7 +635,7 @@ export default function JourneyStudio() {
     </div>
   );
   return (
-    <div className="min-h-screen bg-[#f7f2e7] text-[#123a35]">
+    <div className="min-h-screen bg-[#fffdf8] text-[#123a35]">
       <SiteHeader />
       <main className="mx-auto max-w-[1120px] px-5 py-5 sm:py-7 lg:px-10 lg:py-9">
         <div className="mb-5">
@@ -705,7 +705,12 @@ export default function JourneyStudio() {
                     <p className="text-[10px] font-black uppercase tracking-[.16em] text-[#e6651b]">02 · Transportation</p>
                     <h2 className="mt-2 font-display text-2xl tracking-tight sm:text-3xl">Search transport</h2>
                     <p className="mt-2 max-w-xl text-sm leading-6 text-[#71857e]">Search for flights, trains, taxis, buses and more to get from your starting point to your destination.</p>
-                    <p className="mt-3 text-xs font-semibold text-[#71857e]">Flights · Trains · Road · Buses</p>
+                    <nav aria-label="Choose transport type" className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-xs font-semibold">
+                      <a className="border-b border-[#a84c1b]/40 pb-1 text-[#a84c1b] hover:border-[#a84c1b]" href={"/flights?" + transportQuery}>Flights</a>
+                      <a className="border-b border-[#123a35]/15 pb-1 text-[#45645b] hover:border-[#a84c1b] hover:text-[#a84c1b]" href={"/transport/train?" + transportQuery}>Trains</a>
+                      <a className="border-b border-[#123a35]/15 pb-1 text-[#45645b] hover:border-[#a84c1b] hover:text-[#a84c1b]" href={"/transport/car?" + transportQuery}>Road</a>
+                      <a className="border-b border-[#123a35]/15 pb-1 text-[#45645b] hover:border-[#a84c1b] hover:text-[#a84c1b]" href={"/transport/bus?" + transportQuery}>Buses</a>
+                    </nav>
                   </div>
                   <button type="button" onClick={() => {
                     const query = new URLSearchParams();
