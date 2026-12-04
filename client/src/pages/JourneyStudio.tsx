@@ -1,20 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { setPageSEO } from "@/lib/seo";
 import { useLocation } from "wouter";
-import { ArrowRight, CalendarDays, Compass, MapPin, Minus, Plus, Sparkles, Users, Wallet, Plane, TrainFront, BusFront, CarFront, ArrowUpRight, FileUp, Trash2 } from "lucide-react";
+import { ArrowRight, CalendarDays, Compass, MapPin, Minus, Plus, Sparkles, Users, Wallet, ArrowUpRight, FileUp } from "lucide-react";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
-import { MapView, type MapMarker } from "@/components/Map";
 import LocationSearch from "@/components/LocationSearch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { calculateAllBudgetScenarios, type BudgetCategory, type BudgetCostItem, type BudgetQuantityRule } from "@/lib/tripBudget";
 import { createEmptyTransportLeg, getTransportLegTotal, getTransportCostCoverage, getTransportResearchDate, validateTransportLegs, type TransportLeg, type TransportMode } from "@/lib/transportLegs";
-import { getTransportPlanReadiness } from "@/lib/transportPlanReadiness";
 import { useTrip } from "@/contexts/TripContext";
 import { blankPlan, type Interest, type PlanInputs } from "@/lib/tripData";
-import { assessTripReadiness } from "@/lib/tripReadiness";
 import { createJourneyOptions } from "@/lib/journeyOptionBuilder";
 import { getRouteResearchCache, getStaleRouteResearchCache, setRouteResearchCache } from "@/lib/routeResearchCache";
 import type { JourneyPriority } from "../../../server/lib/transport/journeyGraph";
@@ -81,7 +78,6 @@ export default function JourneyStudio() {
   const [transportLegs, setTransportLegs] = useState<TransportLeg[]>([]);
   const transportTotal = getTransportLegTotal(transportLegs);
   const transportCostCoverage = getTransportCostCoverage(transportLegs);
-  const transportPlanReadiness = getTransportPlanReadiness(transportLegs);
   const transportQuery = new URLSearchParams({ origin: draft.startLocation, destination: draft.destination, travelDate: draft.startDate, ...(draft.startLocationPoint ? { originLat: String(draft.startLocationPoint.lat), originLng: String(draft.startLocationPoint.lng) } : {}), ...(draft.destinationLocation ? { destinationLat: String(draft.destinationLocation.lat), destinationLng: String(draft.destinationLocation.lng) } : {}) }).toString();
   const [routeResearch, setRouteResearch] = useState<{
     origin: string;
@@ -576,15 +572,6 @@ export default function JourneyStudio() {
     children: draft.children, infants, rooms, currency: draft.currency, items: effectiveBudgetItems,
   }), [draft.startDate, draft.endDate, draft.adults, draft.children, draft.currency, infants, rooms, effectiveBudgetItems]);
   const currentBudget = budgetScenarios[activeScenario];
-  const readiness = useMemo(() => assessTripReadiness({
-    origin: draft.startLocation, destination: draft.destination,
-    originConfirmed: !!draft.startLocationPoint, destinationConfirmed: !!draft.destinationLocation,
-    startDate: draft.startDate, endDate: draft.endDate,
-    travellers: draft.adults + draft.children + infants, budgetLimit: draft.budget,
-    estimatedTotal: currentBudget.total, pricedCategoryCoverage: currentBudget.pricedCategoryCoverage,
-    enabledLegs: transportLegs.filter(leg => leg.enabled), interests: draft.interests,
-    routeResearchCompleted: !!routeResearch,
-  }), [draft, infants, currentBudget.total, currentBudget.pricedCategoryCoverage, transportLegs, routeResearch]);
   const updateBudgetItem = (id: string, updates: Partial<BudgetCostItem>) =>
     setBudgetItems(items => items.map(item => item.id === id ? { ...item, ...updates } : item));
   const importBudgetFile = async (file?: File) => {
@@ -624,9 +611,6 @@ export default function JourneyStudio() {
       if (budgetImportRef.current) budgetImportRef.current.value = "";
     }
   };
-  const destinationPoint = draft.destinationLocation;
-  const hasDestinationPoint = !!destinationPoint && Number.isFinite(destinationPoint.lat) && Number.isFinite(destinationPoint.lng);
-  const markers = useMemo<MapMarker[]>(() => hasDestinationPoint ? [{ id: "destination", label: draft.destination, position: destinationPoint!, description: "Your selected destination" }] : [], [draft.destination, hasDestinationPoint, destinationPoint]);
   const patch = (values: Partial<PlanInputs>) => setDraft(current => ({ ...current, ...values }));
   const toggleInterest = (interest: Interest) => patch({ interests: draft.interests.includes(interest) ? draft.interests.filter(item => item !== interest) : [...draft.interests, interest] });
   const submit = () => {
@@ -641,7 +625,7 @@ export default function JourneyStudio() {
     navigate("/itinerary");
   };
   const counter = (label: string, value: number, onChange: (value: number) => void, minimum: number) => (
-    <div className="flex items-center justify-between rounded-2xl border border-[#123a35]/10 bg-white p-4">
+    <div className="flex items-center justify-between border-b border-[#123a35]/12 py-3">
       <span className="font-semibold">{label}</span>
       <div className="flex items-center gap-4">
         <button type="button" aria-label={`Decrease ${label}`} onClick={() => onChange(Math.max(minimum, value - 1))} className="grid h-9 w-9 place-items-center rounded-full border border-[#123a35]/15"><Minus className="h-4 w-4" /></button>
