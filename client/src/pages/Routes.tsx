@@ -1,4 +1,4 @@
-import { ArrowRight, CalendarDays, Compass, Globe2, Loader2, MapPin, Route as RouteIcon, SlidersHorizontal, WalletCards } from "lucide-react";
+import { ArrowRight, ChevronDown } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
 import SiteFooter from "@/components/SiteFooter";
@@ -8,7 +8,7 @@ import { listExploreRoutes } from "@/lib/supabaseRoutes";
 import { setPageSEO } from "@/lib/seo";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
-const selectTriggerClass = "h-11 w-full rounded-xl border-[#123a35]/15 bg-white px-3 text-sm font-semibold text-[#355752] shadow-none transition hover:border-[#e6651b]/50 focus:ring-2 focus:ring-[#e6651b]/15";
+const selectTriggerClass = "h-11 w-full rounded-none border-0 border-b border-[#123a35]/25 bg-transparent px-0 text-sm font-medium text-[#355752] shadow-none focus:ring-0 focus-visible:ring-0";
 
 function values(routes: RouteRecord[], key: "continent" | "country" | "region") {
   return Array.from(new Set(routes.map((route) => route[key]))).sort();
@@ -18,6 +18,7 @@ export default function Routes() {
   const [routes, setRoutes] = useState<RouteRecord[]>([]);
   const [source, setSource] = useState<"supabase" | "sample">("sample");
   const [loading, setLoading] = useState(true);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [continent, setContinent] = useState("All continents");
   const [country, setCountry] = useState("All countries");
   const [region, setRegion] = useState("All regions");
@@ -27,7 +28,9 @@ export default function Routes() {
 
   useEffect(() => {
     let active = true;
-    void listExploreRoutes().then((result) => { if (active) { setRoutes(result.routes); setSource(result.source); } }).finally(() => active && setLoading(false));
+    void listExploreRoutes().then((result) => {
+      if (active) { setRoutes(result.routes); setSource(result.source); }
+    }).finally(() => active && setLoading(false));
     return () => { active = false; };
   }, []);
 
@@ -43,105 +46,133 @@ export default function Routes() {
     const budgetMatch = budget === "Any budget" || (budget === "Under ₹50k" ? route.budgetMin < 50000 : budget === "₹50k–₹1.5L" ? route.budgetMin < 150000 && route.budgetMax >= 50000 : route.budgetMin >= 150000);
     const durationMatch = duration === "Any duration" || (duration === "1 week or less" ? route.durationDays <= 7 : duration === "8–10 days" ? route.durationDays >= 8 && route.durationDays <= 10 : route.durationDays > 10);
     const styleMatch = style === "All styles" || route.travelStyles.includes(style);
-    return (continent === "All continents" || route.continent === continent) && (country === "All countries" || route.country === country) && (region === "All regions" || route.region === region) && budgetMatch && durationMatch && styleMatch;
+    return (continent === "All continents" || route.continent === continent) &&
+      (country === "All countries" || route.country === country) &&
+      (region === "All regions" || route.region === region) && budgetMatch && durationMatch && styleMatch;
   }), [routes, continent, country, region, budget, duration, style]);
 
-  const reset = () => { setContinent("All continents"); setCountry("All countries"); setRegion("All regions"); setBudget("Any budget"); setDuration("Any duration"); setStyle("All styles"); };
+  const reset = () => {
+    setContinent("All continents"); setCountry("All countries"); setRegion("All regions");
+    setBudget("Any budget"); setDuration("Any duration"); setStyle("All styles");
+  };
+  const activeFilters = [continent !== "All continents", country !== "All countries", region !== "All regions", budget !== "Any budget", duration !== "Any duration", style !== "All styles"].filter(Boolean).length;
 
-  return <div className="min-h-screen bg-[#fffdf8] text-[#123a35]"><SiteHeader /><main>
-    <section className="relative overflow-hidden border-b border-[#123a35]/10 bg-[#f2eddf] px-5 py-14 lg:px-10 lg:py-20"><div className="absolute -right-24 -top-28 h-80 w-80 rounded-full border-[34px] border-[#e6651b]/10" /><div className="relative mx-auto max-w-[1440px]"><div className="flex items-center gap-2 text-xs font-black uppercase tracking-[.18em] text-[#e6651b]"><Globe2 className="h-4 w-4" /> Global route discovery</div><h1 className="mt-5 max-w-4xl font-display text-5xl leading-[.92] tracking-[-.07em] sm:text-7xl">Find the route <em>between</em> the places.</h1><p className="mt-6 max-w-2xl text-lg leading-8 text-[#5d7771]">Curated multi-stop journeys for travellers who want more than a pin on the map. Start with a continent, follow a region, and let the route take shape.</p><div className="mt-8 flex flex-wrap gap-3 text-sm font-bold"><span className="rounded-full bg-[#123a35] px-4 py-2 text-white">{routes.length || 6} route ideas</span><span className="rounded-full border border-[#123a35]/15 bg-white/60 px-4 py-2 text-[#56716a]">Sample catalog · ready to expand</span></div></div></section>
-    <section className="px-5 py-8 lg:px-10 lg:py-12"><div className="mx-auto max-w-[1440px]"><div className="rounded-[1.6rem] border border-[#123a35]/10 bg-white p-4 shadow-[0_18px_50px_-38px_rgba(18,58,53,.6)] sm:p-5"><div className="flex items-center justify-between gap-4"><div className="flex items-center gap-2"><SlidersHorizontal className="h-4 w-4 text-[#e6651b]" /><p className="text-sm font-black uppercase tracking-[.12em] text-[#123a35]">Shape your search</p></div><button onClick={reset} className="text-xs font-bold text-[#e6651b] hover:underline">Reset filters</button></div><div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-        <label className="grid gap-2 text-xs font-bold text-[#6a817a]">Continent
-          <Select value={continent} onValueChange={(value) => { setContinent(value); setCountry("All countries"); setRegion("All regions"); }}>
-            <SelectTrigger className={selectTriggerClass}><SelectValue /></SelectTrigger>
-            <SelectContent className="z-[1300] rounded-xl border-[#123a35]/10 bg-white text-[#123a35] shadow-xl">
-              <SelectItem value="All continents">All continents</SelectItem>{values(routes, "continent").map(item => <SelectItem key={item} value={item}>{item}</SelectItem>)}
-            </SelectContent>
-          </Select>
-        </label>
-        <label className="grid gap-2 text-xs font-bold text-[#6a817a]">Country
-          <Select value={country} onValueChange={setCountry}>
-            <SelectTrigger className={selectTriggerClass}><SelectValue /></SelectTrigger>
-            <SelectContent className="z-[1300] rounded-xl bg-white text-[#123a35] shadow-xl">
-              <SelectItem value="All countries">All countries</SelectItem>{values(routes.filter(route => continent === "All continents" || route.continent === continent), "country").map(item => <SelectItem key={item} value={item}>{item}</SelectItem>)}
-            </SelectContent>
-          </Select>
-        </label>
-        <label className="grid gap-2 text-xs font-bold text-[#6a817a]">State / region
-          <Select value={region} onValueChange={setRegion}>
-            <SelectTrigger className={selectTriggerClass}><SelectValue /></SelectTrigger>
-            <SelectContent className="z-[1300] rounded-xl bg-white text-[#123a35] shadow-xl">
-              <SelectItem value="All regions">All regions</SelectItem>{values(routes.filter(route => (continent === "All continents" || route.continent === continent) && (country === "All countries" || route.country === country)), "region").map(item => <SelectItem key={item} value={item}>{item}</SelectItem>)}
-            </SelectContent>
-          </Select>
-        </label>
-        <label className="grid gap-2 text-xs font-bold text-[#6a817a]">Budget
-          <Select value={budget} onValueChange={setBudget}>
-            <SelectTrigger className={selectTriggerClass}><SelectValue /></SelectTrigger>
-            <SelectContent className="z-[1300] rounded-xl bg-white text-[#123a35] shadow-xl">
-              {["Any budget","Under ₹50k","₹50k–₹1.5L","₹1.5L+"].map(item => <SelectItem key={item} value={item}>{item}</SelectItem>)}
-            </SelectContent>
-          </Select>
-        </label>
-        <label className="grid gap-2 text-xs font-bold text-[#6a817a]">Duration
-          <Select value={duration} onValueChange={setDuration}>
-            <SelectTrigger className={selectTriggerClass}><SelectValue /></SelectTrigger>
-            <SelectContent className="z-[1300] rounded-xl bg-white text-[#123a35] shadow-xl">
-              {["Any duration","1 week or less","8–10 days","11+ days"].map(item => <SelectItem key={item} value={item}>{item}</SelectItem>)}
-            </SelectContent>
-          </Select>
-        </label>
-        <label className="grid gap-2 text-xs font-bold text-[#6a817a]">Travel style
-          <Select value={style} onValueChange={setStyle}>
-            <SelectTrigger className={selectTriggerClass}><SelectValue /></SelectTrigger>
-            <SelectContent className="z-[1300] rounded-xl bg-white text-[#123a35] shadow-xl">
-              {["All styles","Cultural","Food","Nature","Romantic","Adventure","Road trip"].map(item => <SelectItem key={item} value={item}>{item}</SelectItem>)}
-            </SelectContent>
-          </Select>
-        </label>
-      </div></div>
-      <div className="mt-10 flex items-end justify-between gap-5"><div><p className="atlas-label text-[#e6651b]">{source === "supabase" ? "Live catalog" : "Starter catalog"}</p><h2 className="mt-3 font-display text-3xl tracking-[-.05em]">{filtered.length} routes to follow</h2></div><p className="hidden max-w-xs text-right text-sm leading-6 text-[#6b827c] sm:block">Every route is a starting point. Shape it around your dates, budget and pace in TripsForge.</p></div>
-      {loading ? <div className="grid min-h-[300px] place-items-center"><Loader2 className="h-8 w-8 animate-spin text-[#e6651b]" /></div> : filtered.length ? <div className="mt-7 grid gap-5 md:grid-cols-2 xl:grid-cols-3">{filtered.map((route) => <RouteCard key={route.slug} route={route} />)}</div> : <div className="mt-7 rounded-[1.6rem] bg-[#f2eddf] p-10 text-center"><Compass className="mx-auto h-8 w-8 text-[#e6651b]" /><h3 className="mt-4 font-display text-3xl">That combination is still being mapped.</h3><button onClick={reset} className="mt-4 font-bold text-[#e6651b]">See every route</button></div>}
-    </div></section>
-      <section className="border-t border-[#123a35]/10 bg-[#fffdf8] px-5 py-20 lg:px-10">
-        <div className="mx-auto grid max-w-[1100px] gap-12 lg:grid-cols-[.8fr_1.2fr]">
-          <div>
-            <p className="atlas-label text-[#e6651b]">Plan the whole journey</p>
-            <h2 className="mt-4 font-display text-4xl leading-[.98] tracking-[-.06em]">A good route is more than a list of places.</h2>
+  return (
+    <div className="min-h-screen bg-[#fffdf8] text-[#123a35]">
+      <SiteHeader />
+      <main>
+        <section className="border-b border-[#123a35]/15 bg-[#f4f0e6] px-5 pb-10 pt-12 sm:px-8 sm:pb-14 lg:px-10 lg:pt-16">
+          <div className="mx-auto max-w-[1240px]">
+            <p className="atlas-label text-[#a84c1b]">TripsForge / Route library</p>
+            <div className="mt-5 grid gap-6 md:grid-cols-[1.2fr_.8fr] md:items-end">
+              <h1 className="max-w-3xl font-display text-5xl leading-[.96] tracking-[-.065em] sm:text-6xl lg:text-7xl">The long way can be the <em>right</em> way.</h1>
+              <div className="md:pb-1">
+                <p className="max-w-md text-sm leading-7 text-[#5d7771] sm:text-base">Thoughtful multi-stop journeys across the world. Find a route that fits your time, then make it your own.</p>
+                <p className="mt-4 text-xs font-semibold uppercase tracking-[.13em] text-[#a84c1b]">{routes.length} route ideas <span className="mx-2 text-[#123a35]/30">/</span> {source === "supabase" ? "Live catalogue" : "Curated starter collection"}</p>
+              </div>
+            </div>
           </div>
-          <div className="space-y-5 text-base leading-8 text-[#5d7771]">
-            <p>A multi-destination trip works when the order of the stops makes sense. Start with the places that matter most, group nearby destinations, and leave enough time for the journey between them. A route that looks short on a map can still take most of a day once transfers, check-in and local connections are included.</p>
-            <p>Use the route ideas above as starting points, not fixed packages. The Japan city and temple loop links Tokyo, Hakone, Kyoto, Nara and Osaka over ten days. The Portugal coast route connects Lisbon and Porto with stops such as Sintra, Nazaré and Coimbra. Patagonia and New Zealand offer longer-distance journeys where travel days and seasonal conditions deserve extra attention.</p>
-            <p>Before choosing, compare the total number of days, the places you would genuinely like to visit, the transport available between them and the amount of time left to explore each stop. TripsForge route budgets are planning estimates, not live fares or booking quotes. Check current transport, accommodation and entry costs before confirming a trip.</p>
+        </section>
+
+        <section className="px-5 py-8 sm:px-8 lg:px-10">
+          <div className="mx-auto max-w-[1240px]">
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#123a35]/20 pb-4">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[.15em] text-[#a84c1b]">Discover</p>
+                <h2 className="mt-1 font-display text-2xl tracking-[-.04em]">{loading ? "Finding routes" : `${filtered.length} journeys to explore`}</h2>
+              </div>
+              <button type="button" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((open) => !open)} className="inline-flex min-h-10 items-center gap-3 border-b border-[#123a35] px-1 text-sm font-semibold text-[#123a35] transition hover:text-[#a84c1b]">
+                {filtersOpen ? "Close filters" : "Refine routes"}{activeFilters > 0 && <span className="text-[#a84c1b]">({activeFilters})</span>}
+                <ChevronDown className={`h-4 w-4 transition-transform ${filtersOpen ? "rotate-180" : ""}`} />
+              </button>
+            </div>
+
+            {filtersOpen && <div className="grid gap-x-8 gap-y-5 border-b border-[#123a35]/15 bg-[#f8f5ed] px-1 py-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+              <label className="grid gap-2 text-xs font-semibold text-[#6a817a]">Continent
+                <Select value={continent} onValueChange={(value) => { setContinent(value); setCountry("All countries"); setRegion("All regions"); }}>
+                  <SelectTrigger className={selectTriggerClass}><SelectValue /></SelectTrigger>
+                  <SelectContent className="z-[1300] bg-white text-[#123a35]"><SelectItem value="All continents">All continents</SelectItem>{values(routes, "continent").map(item => <SelectItem key={item} value={item}>{item}</SelectItem>)}</SelectContent>
+                </Select>
+              </label>
+              <label className="grid gap-2 text-xs font-semibold text-[#6a817a]">Country
+                <Select value={country} onValueChange={setCountry}>
+                  <SelectTrigger className={selectTriggerClass}><SelectValue /></SelectTrigger>
+                  <SelectContent className="z-[1300] bg-white text-[#123a35]"><SelectItem value="All countries">All countries</SelectItem>{values(routes.filter(route => continent === "All continents" || route.continent === continent), "country").map(item => <SelectItem key={item} value={item}>{item}</SelectItem>)}</SelectContent>
+                </Select>
+              </label>
+              <label className="grid gap-2 text-xs font-semibold text-[#6a817a]">State / region
+                <Select value={region} onValueChange={setRegion}>
+                  <SelectTrigger className={selectTriggerClass}><SelectValue /></SelectTrigger>
+                  <SelectContent className="z-[1300] bg-white text-[#123a35]"><SelectItem value="All regions">All regions</SelectItem>{values(routes.filter(route => (continent === "All continents" || route.continent === continent) && (country === "All countries" || route.country === country)), "region").map(item => <SelectItem key={item} value={item}>{item}</SelectItem>)}</SelectContent>
+                </Select>
+              </label>
+              <label className="grid gap-2 text-xs font-semibold text-[#6a817a]">Budget
+                <Select value={budget} onValueChange={setBudget}>
+                  <SelectTrigger className={selectTriggerClass}><SelectValue /></SelectTrigger>
+                  <SelectContent className="z-[1300] bg-white text-[#123a35]">{["Any budget","Under ₹50k","₹50k–₹1.5L","₹1.5L+"].map(item => <SelectItem key={item} value={item}>{item}</SelectItem>)}</SelectContent>
+                </Select>
+              </label>
+              <label className="grid gap-2 text-xs font-semibold text-[#6a817a]">Duration
+                <Select value={duration} onValueChange={setDuration}>
+                  <SelectTrigger className={selectTriggerClass}><SelectValue /></SelectTrigger>
+                  <SelectContent className="z-[1300] bg-white text-[#123a35]">{["Any duration","1 week or less","8–10 days","11+ days"].map(item => <SelectItem key={item} value={item}>{item}</SelectItem>)}</SelectContent>
+                </Select>
+              </label>
+              <label className="grid gap-2 text-xs font-semibold text-[#6a817a]">Travel style
+                <Select value={style} onValueChange={setStyle}>
+                  <SelectTrigger className={selectTriggerClass}><SelectValue /></SelectTrigger>
+                  <SelectContent className="z-[1300] bg-white text-[#123a35]">{["All styles","Cultural","Food","Nature","Romantic","Adventure","Road trip"].map(item => <SelectItem key={item} value={item}>{item}</SelectItem>)}</SelectContent>
+                </Select>
+              </label>
+              {activeFilters > 0 && <button onClick={reset} className="justify-self-start text-xs font-bold text-[#a84c1b] underline underline-offset-4">Clear all filters</button>}
+            </div>}
+
+            {loading ? <div className="py-20 text-sm text-[#6a817a]">Loading route collection…</div> : filtered.length ? (
+              <div className="divide-y divide-[#123a35]/15">
+                {filtered.map((route, index) => <RouteRow key={route.slug} route={route} index={index} />)}
+              </div>
+            ) : (
+              <div className="border-b border-[#123a35]/15 py-16">
+                <p className="atlas-label text-[#a84c1b]">No matching routes</p>
+                <h3 className="mt-3 font-display text-3xl">Try a wider search.</h3>
+                <button onClick={reset} className="mt-4 text-sm font-bold text-[#a84c1b] underline underline-offset-4">Clear filters</button>
+              </div>
+            )}
           </div>
-        </div>
-        <div className="mx-auto mt-14 grid max-w-[1100px] gap-5 md:grid-cols-3">
-          <article className="rounded-2xl bg-[#f2eddf] p-6">
-            <h3 className="font-display text-2xl tracking-[-.04em]">Choose a sensible pace</h3>
-            <p className="mt-3 text-sm leading-7 text-[#5d7771]">A short trip usually benefits from fewer bases. Longer journeys can include more stops, provided the transfer days do not consume the time you wanted to spend exploring.</p>
-          </article>
-          <article className="rounded-2xl bg-[#f2eddf] p-6">
-            <h3 className="font-display text-2xl tracking-[-.04em]">Plan the connections</h3>
-            <p className="mt-3 text-sm leading-7 text-[#5d7771]">Check how each leg works in practice. Consider airports, railway stations, road transfers, border crossings and the time needed to reach your next stay.</p>
-          </article>
-          <article className="rounded-2xl bg-[#f2eddf] p-6">
-            <h3 className="font-display text-2xl tracking-[-.04em]">Keep the budget honest</h3>
-            <p className="mt-3 text-sm leading-7 text-[#5d7771]">Compare costs across the full route, including movement between destinations. Treat sample ranges as early planning guidance and verify live prices separately.</p>
-          </article>
-        </div>
-        <div className="mx-auto mt-14 max-w-[1100px] border-t border-[#123a35]/10 pt-10">
-          <p className="atlas-label text-[#e6651b]">Route planning questions</p>
-          <div className="mt-6 grid gap-6 md:grid-cols-2">
-            <article><h3 className="font-display text-2xl tracking-[-.04em]">How do I plan a multi-destination trip?</h3><p className="mt-2 text-sm leading-7 text-[#5d7771]">Choose your must-see places first, map the order that reduces backtracking, estimate travel time between stops, then set the number of nights and budget for each part of the journey.</p></article>
-            <article><h3 className="font-display text-2xl tracking-[-.04em]">How many places should I include?</h3><p className="mt-2 text-sm leading-7 text-[#5d7771]">There is no universal number. Match the number of stops to the length of the trip and the time needed to move between them. Fewer well-planned stops often create a more comfortable itinerary.</p></article>
-            <article><h3 className="font-display text-2xl tracking-[-.04em]">Are route budgets live prices?</h3><p className="mt-2 text-sm leading-7 text-[#5d7771]">No. The ranges shown on sample routes are planning estimates. They are not booking prices or guarantees. Check current transport, accommodation and activity prices for your travel dates.</p></article>
-            <article><h3 className="font-display text-2xl tracking-[-.04em]">Can I change a sample route?</h3><p className="mt-2 text-sm leading-7 text-[#5d7771]">Yes. Treat a route as a starting structure. Open a route to review its stops, duration and highlights, then use TripsForge to shape a journey around your own priorities.</p></article>
+        </section>
+
+        <section className="border-t border-[#123a35]/15 bg-[#f4f0e6] px-5 py-12 sm:px-8 lg:px-10 lg:py-16">
+          <div className="mx-auto grid max-w-[1240px] gap-6 md:grid-cols-[.7fr_1.3fr]">
+            <div><p className="atlas-label text-[#a84c1b]">A better way to travel</p><h2 className="mt-3 max-w-sm font-display text-3xl leading-tight tracking-[-.05em] sm:text-4xl">Make the journey part of the story.</h2></div>
+            <p className="max-w-2xl text-sm leading-7 text-[#5d7771] sm:text-base">A good multi-stop trip is about more than collecting destinations. Choose a sensible order, allow time for connections and leave room to experience each place. These routes are starting points, not fixed packages. Adjust the stops, pace and travel dates to suit the journey you want to take.</p>
           </div>
-        </div>
-      </section>
-  </main><SiteFooter /></div>;
+        </section>
+      </main>
+      <SiteFooter />
+    </div>
+  );
 }
 
-function RouteCard({ route }: { route: RouteRecord }) {
-  return <article className="group overflow-hidden rounded-[1.7rem] border border-[#123a35]/10 bg-white shadow-[0_16px_40px_-32px_rgba(18,58,53,.7)]"><Link href={`/routes/${route.slug}`} className="block"><div className="relative h-64 overflow-hidden"><img src={route.photoUrl} alt={`${route.name} route`} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" /><div className="absolute inset-0 bg-gradient-to-t from-[#08221f]/75 via-[#08221f]/10 to-transparent" /><span className="absolute left-4 top-4 rounded-full bg-[#fffdf8]/90 px-3 py-1.5 text-[10px] font-black uppercase tracking-[.14em] text-[#123a35]">{route.isSample ? "Sample route" : route.travelCategory}</span><div className="absolute bottom-4 left-4 right-4 text-white"><p className="atlas-label text-[#ffcb75]">{route.country} · {route.region}</p><h3 className="mt-1 font-display text-3xl tracking-[-.05em]">{route.name}</h3></div></div></Link><div className="p-5"><div className="flex items-center gap-2 text-sm font-bold text-[#355b53]"><MapPin className="h-4 w-4 text-[#e6651b]" /> {route.startDestination} <span className="text-[#e6651b]">→</span> {route.endDestination}</div><p className="mt-3 text-sm leading-6 text-[#637e76]">{route.overview}</p><div className="mt-4 flex flex-wrap gap-2">{route.intermediateStops.map((stop) => <span key={stop} className="rounded-full bg-[#f2eddf] px-2.5 py-1 text-xs font-bold text-[#55736b]">{stop}</span>)}</div><div className="mt-5 grid grid-cols-2 gap-3 border-t border-[#123a35]/10 pt-4 text-xs font-bold text-[#55736b]"><span className="flex items-center gap-1.5"><CalendarDays className="h-3.5 w-3.5 text-[#e6651b]" /> {route.durationDays} days</span><span className="flex items-center gap-1.5"><WalletCards className="h-3.5 w-3.5 text-[#e6651b]" /> {formatRouteBudget(route.budgetMin, route.budgetMax)}</span></div><div className="mt-5 flex items-center justify-between"><span className="text-xs font-black uppercase tracking-[.12em] text-[#e6651b]">{route.travelCategory}</span><span className="inline-flex items-center gap-1 text-sm font-black text-[#123a35]">View route <ArrowRight className="h-4 w-4 text-[#e6651b]" /></span></div></div></article>;
+function RouteRow({ route, index }: { route: RouteRecord; index: number }) {
+  return (
+    <article className="group grid gap-4 py-5 sm:grid-cols-[minmax(150px,250px)_1fr_auto] sm:items-center sm:gap-6 sm:py-6 lg:grid-cols-[280px_1fr_190px] lg:gap-9">
+      <Link href={`/routes/${route.slug}`} className="block overflow-hidden bg-[#e8e1d4] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#e6651b]">
+        <div className="aspect-[16/10] overflow-hidden">
+          <img src={route.photoUrl} alt={`${route.name} route`} loading="lazy" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]" />
+        </div>
+      </Link>
+      <div className="min-w-0">
+        <p className="text-[10px] font-bold uppercase tracking-[.16em] text-[#a84c1b]">{String(index + 1).padStart(2, "0")} <span className="mx-2 text-[#123a35]/30">/</span> {route.country} · {route.region}</p>
+        <Link href={`/routes/${route.slug}`} className="focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e6651b]">
+          <h3 className="mt-2 font-display text-2xl leading-tight tracking-[-.045em] transition-colors group-hover:text-[#a84c1b] sm:text-3xl">{route.name}</h3>
+        </Link>
+        <p className="mt-2 line-clamp-2 max-w-2xl text-sm leading-6 text-[#6a817a]">{route.overview}</p>
+        <p className="mt-3 text-xs font-medium text-[#5d7771]">{[route.startDestination, ...route.intermediateStops, route.endDestination].join("  ·  ")}</p>
+      </div>
+      <div className="flex items-center justify-between gap-4 border-t border-[#123a35]/10 pt-3 sm:block sm:border-0 sm:pt-0 sm:text-right">
+        <div><p className="text-xs text-[#718780]">{route.durationDays} days</p><p className="mt-1 text-sm font-semibold text-[#123a35]">{formatRouteBudget(route.budgetMin, route.budgetMax)}</p></div>
+        <Link href={`/routes/${route.slug}`} className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[.1em] text-[#a84c1b] transition-colors hover:text-[#123a35]">View route <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" /></Link>
+      </div>
+    </article>
+  );
 }
