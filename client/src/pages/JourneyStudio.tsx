@@ -558,13 +558,15 @@ export default function JourneyStudio() {
   })));
   const [activeScenario, setActiveScenario] = useState<"economy" | "expected" | "comfort">("expected");
   const [budgetFx, setBudgetFx] = useState<{ base: string; target: string; rate: number; updatedAt: string } | null>(null);
+  const [budgetFxLoading, setBudgetFxLoading] = useState(false);
   useEffect(() => {
     const base = getDestinationBudgetCurrency(draft.destination);
     const target = draft.currency;
-    if (!base || !target) { setBudgetFx(null); return; }
-    if (base === target) { setBudgetFx({ base, target, rate: 1, updatedAt: "same currency" }); return; }
+    if (!base || !target) { setBudgetFx(null); setBudgetFxLoading(false); return; }
+    if (base === target) { setBudgetFx({ base, target, rate: 1, updatedAt: "same currency" }); setBudgetFxLoading(false); return; }
     let active = true;
     setBudgetFx(null);
+    setBudgetFxLoading(true);
     const controller = new AbortController();
     fetch(`https://open.er-api.com/v6/latest/${encodeURIComponent(base)}`, {
       headers: { accept: "application/json" }, signal: controller.signal,
@@ -573,8 +575,8 @@ export default function JourneyStudio() {
       const data = await response.json() as { result?: string; rates?: Record<string, number>; time_last_update_utc?: string };
       const rate = data.rates?.[target];
       if (data.result !== "success" || !Number.isFinite(rate) || !rate || rate <= 0) throw new Error("Exchange rate unavailable");
-      if (active) setBudgetFx({ base, target, rate, updatedAt: data.time_last_update_utc ?? "" });
-    }).catch(() => { if (active) setBudgetFx(null); });
+      if (active) { setBudgetFx({ base, target, rate, updatedAt: data.time_last_update_utc ?? "" }); setBudgetFxLoading(false); }
+    }).catch(() => { if (active) { setBudgetFx(null); setBudgetFxLoading(false); } });
     return () => { active = false; controller.abort(); };
   }, [draft.destination, draft.currency]);
   const tripNights = Math.max(0, Math.round((new Date(draft.endDate + "T12:00:00").getTime() - new Date(draft.startDate + "T12:00:00").getTime()) / 86400000));
@@ -806,7 +808,7 @@ export default function JourneyStudio() {
                 {currentBudget.total > 0 && <p className="mt-3 text-xs text-[#58736b]">{money(currentBudget.perPerson, draft.currency)} per traveller · {draft.adults + draft.children} paying travellers · {tripNights} nights</p>}
                 {modeledBudget.profileFound && <p className="mt-2 text-[11px] leading-5 text-[#71857e]">Includes estimated accommodation, food, activities, local travel, essentials and contingency. Excludes flights, intercity transport, visas and live supplier prices.</p>}
                 {modeledBudget.profileFound && budgetFx && budgetFx.base !== budgetFx.target && <p className="mt-1 text-[10px] text-[#87958f]">Converted from {budgetFx.base} at {budgetFx.rate.toFixed(4)} {budgetFx.target} per {budgetFx.base} · rate updated {budgetFx.updatedAt}</p>}
-                {!modeledBudget.profileFound && getDestinationBudgetCurrency(draft.destination) && <p className="mt-2 text-xs text-[#a84c1b]">{budgetFx ? "Preparing the destination estimate…" : "Exchange rate or destination estimate is unavailable. You can still add your own costs below."}</p>}
+                {!modeledBudget.profileFound && getDestinationBudgetCurrency(draft.destination) && <p className="mt-2 text-xs text-[#a84c1b]">{budgetFxLoading ? "Converting destination costs into your selected currency…" : "A modeled cost profile is not available for this destination yet. You can still add your own costs below."}</p>}
                 {!getDestinationBudgetCurrency(draft.destination) && <p className="mt-2 text-xs text-[#71857e]">Choose a destination with a supported local currency, or enter your own expense amounts.</p>}
               </div>
               <details className="mt-5 overflow-hidden rounded-2xl border border-[#123a35]/15 bg-white" open>
