@@ -161,7 +161,7 @@ export default function LocationSearch({
         )}
       </div>
       {open && ((value.trim().length >= 2 && search.trim() === value.trim()) || value.trim().length === 0) ? (
-        <div className="absolute inset-x-0 top-[4.8rem] z-[1100] max-h-80 overflow-y-auto rounded-2xl border border-[#123a35]/12 bg-[#fffdf8] shadow-[0_20px_40px_-24px_rgba(18,58,53,.6)]">
+        <div className="absolute inset-x-0 top-[4.8rem] z-[45] max-h-80 overflow-y-auto rounded-2xl border border-[#123a35]/12 bg-[#fffdf8] shadow-[0_20px_40px_-24px_rgba(18,58,53,.6)]">
           {value.trim().length === 0 ? (
             suggestionType === "departure" ? (
               <div className="px-4 py-4">
