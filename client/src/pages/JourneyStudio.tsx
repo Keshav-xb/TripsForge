@@ -564,7 +564,9 @@ export default function JourneyStudio() {
   const effectiveBudgetItems = useMemo(() => {
     const manual = budgetItems.filter(item => !item.id.startsWith("model-"));
     const manuallyPriced = new Set(manual.filter(item => item.enabled && item.unitCost > 0).map(item => item.category));
-    return [...manual, ...modeledBudget.items.filter(item => !manuallyPriced.has(item.category))]
+    const modeledCategories = new Set(modeledBudget.items.map(item => item.category));
+    const visibleManual = manual.filter(item => item.unitCost > 0 || (!manuallyPriced.has(item.category) && !modeledCategories.has(item.category)));
+    return [...visibleManual, ...modeledBudget.items.filter(item => !manuallyPriced.has(item.category))]
       .map(item => item.category === "transport" ? { ...item, unitCost: transportTotal, enabled: transportTotal > 0 } : item);
   }, [budgetItems, modeledBudget.items, transportTotal]);
   const budgetScenarios = useMemo(() => calculateAllBudgetScenarios({
