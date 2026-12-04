@@ -34,7 +34,7 @@ const profiles: Record<string, Profile> = {
 };
 
 export function getDestinationBudgetCurrency(destination: string): string | undefined {
-  const country = countryFromLabel(destination);
+  const country = countryFromLabel(destination) ?? destination.trim().toLowerCase();
   return country ? profiles[country]?.currency : undefined;
 }
 
@@ -48,7 +48,7 @@ export function estimateDestinationBudget(input: {
   children: number;
   rooms: number;
 }): { items: BudgetCostItem[]; currency: string; profileFound: boolean; excludes: string[] } {
-  const country = countryFromLabel(input.destination);
+  const country = countryFromLabel(input.destination) ?? input.destination.trim().toLowerCase();
   const profile = country ? profiles[country] : undefined;
   if (!profile || profile.currency !== input.currency || input.nights < 1) {
     return { items: [], currency: input.currency, profileFound: false, excludes: ["Flights and intercity transport", "Visa and insurance", "Live supplier prices"] };
