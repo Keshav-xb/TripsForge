@@ -651,22 +651,22 @@ export default function JourneyStudio() {
   return (
     <div className="min-h-screen bg-[#f7f2e7] text-[#123a35]">
       <SiteHeader />
-      <main className="mx-auto max-w-[1440px] px-5 py-8 lg:px-10 lg:py-12">
-        <div className="mb-8">
+      <main className="mx-auto max-w-[1120px] px-5 py-5 sm:py-7 lg:px-10 lg:py-9">
+        <div className="mb-5">
           <p className="flex items-center gap-2 text-xs font-black uppercase tracking-[.18em] text-[#e6651b]"><Compass className="h-4 w-4" /> TripsForge Journey Studio</p>
-          <h1 className="mt-4 max-w-3xl font-display text-5xl leading-[.98] tracking-[-.06em] sm:text-6xl">Shape a journey around <em>your way of travelling.</em></h1>
-          <p className="mt-4 max-w-2xl text-base leading-7 text-[#637e76]">Set the essentials in one workspace. Your destination stays attached as you plan.</p>
-          <nav aria-label="Trip planning steps" className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <a href="#trip-details" className="rounded-xl border border-[#123a35]/10 bg-white px-3 py-3 text-sm font-bold hover:border-[#e6651b]"><span className="mr-2 text-[#e6651b]">01</span>Trip details</a>
-            <a href="#transport-plan" className="rounded-xl border border-[#123a35]/10 bg-white px-3 py-3 text-sm font-bold hover:border-[#e6651b]"><span className="mr-2 text-[#e6651b]">02</span>Transport</a>
-            <a href="#trip-budget" className="rounded-xl border border-[#123a35]/10 bg-white px-3 py-3 text-sm font-bold hover:border-[#e6651b]"><span className="mr-2 text-[#e6651b]">03</span>Budget</a>
-            <a href="#trip-interests" className="rounded-xl border border-[#123a35]/10 bg-white px-3 py-3 text-sm font-bold hover:border-[#e6651b]"><span className="mr-2 text-[#e6651b]">04</span>Experiences</a>
+          <h1 className="mt-3 max-w-3xl font-display text-4xl leading-[.98] tracking-[-.06em] sm:text-5xl">Shape a journey around <em>your way of travelling.</em></h1>
+          <p className="mt-4 max-w-2xl text-base leading-7 text-[#637e76]">Set the essentials, compare transport and keep your trip costs together.</p>
+          <nav aria-label="Trip planning sections" className="mt-5 flex flex-wrap gap-x-6 gap-y-2 border-y border-[#123a35]/12 py-3 text-xs font-semibold text-[#58736b]">
+            <a href="#trip-details" className="hover:text-[#a84c1b]"><span className="mr-2 text-[#e6651b]">01</span>Trip details</a>
+            <a href="#transport-plan" className="hover:text-[#a84c1b]"><span className="mr-2 text-[#e6651b]">02</span>Transport</a>
+            <a href="#trip-budget" className="hover:text-[#a84c1b]"><span className="mr-2 text-[#e6651b]">03</span>Budget</a>
+            <a href="#trip-interests" className="hover:text-[#a84c1b]"><span className="mr-2 text-[#e6651b]">04</span>Experiences</a>
           </nav>
         </div>
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
-          <section className="min-w-0 space-y-8">
+        <div className="grid items-start gap-5">
+          <section className="min-w-0 space-y-6">
             <div>
-              <h2 className="mb-3 flex items-center gap-2 font-display text-2xl"><MapPin className="h-5 w-5 text-[#e6651b]" /> Starting point</h2>
+              <h2 className="mb-2 flex items-center gap-2 font-display text-xl sm:text-2xl"><MapPin className="h-5 w-5 text-[#e6651b]" /> Starting point</h2>
               <LocationSearch
                 label="Departure city"
                 value={draft.startLocation}
@@ -690,7 +690,7 @@ export default function JourneyStudio() {
             <div><h2 className="mb-3 flex items-center gap-2 font-display text-2xl"><CalendarDays className="h-5 w-5 text-[#e6651b]"/> Travel dates</h2><div className="grid gap-3 sm:grid-cols-2"><DateField label="Departure" value={draft.startDate} min={dateOffset(0)} onChange={value=>{setRouteResearch(null);patch({startDate:value,...(draft.endDate<value?{endDate:value}:{})});}}/><DateField label="Return" value={draft.endDate} min={draft.startDate||dateOffset(0)} onChange={value=>patch({endDate:value})}/></div></div>
             <div>
               <h2 className="mb-3 flex items-center gap-2 font-display text-2xl"><Users className="h-5 w-5 text-[#e6651b]" /> Travellers</h2>
-              <div className="grid gap-3 sm:grid-cols-2">{counter("Adults", draft.adults, adults => patch({ adults }), 1)}{counter("Children", draft.children, children => patch({ children }), 0)}{counter("Infants", infants, setInfants, 0)}{counter("Rooms", rooms, setRooms, 1)}</div>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{counter("Adults", draft.adults, adults => patch({ adults }), 1)}{counter("Children", draft.children, children => patch({ children }), 0)}{counter("Infants", infants, setInfants, 0)}{counter("Rooms", rooms, setRooms, 1)}</div>
             </div>
             <div>
               <h2 className="mb-3 flex items-center gap-2 font-display text-2xl"><Wallet className="h-5 w-5 text-[#e6651b]" /> Budget</h2>
@@ -712,19 +712,14 @@ export default function JourneyStudio() {
               </div>
               <p className="mt-2 text-xs leading-5 text-[#71857e]">This is your spending limit for the whole group. It stays fixed when traveller numbers change; the trip estimate below recalculates from the unit prices you enter.</p><div className="mt-3 flex flex-wrap gap-2">{(["Budget", "Balanced", "Premium"] as const).map(level => <button type="button" key={level} onClick={() => patch({ budgetLevel: level })} className={`rounded-full border px-4 py-2 text-sm font-semibold ${draft.budgetLevel === level ? "border-[#123a35] bg-[#123a35] text-white" : "border-[#123a35]/15 bg-white"}`}>{level}</button>)}</div>
             </div>
-            <div id="transport-plan" className="scroll-mt-6 py-7">
-              <section className="overflow-hidden rounded-[28px] border border-[#123a35]/10 bg-white shadow-[0_14px_42px_rgba(18,58,53,.06)]">
-                <div className="grid gap-6 p-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:p-7">
+            <div id="transport-plan" className="scroll-mt-6 border-y border-[#123a35]/15 py-5">
+              <section className="overflow-hidden">
+                <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
                   <div className="min-w-0">
                     <p className="text-[10px] font-black uppercase tracking-[.16em] text-[#e6651b]">02 · Transportation</p>
                     <h2 className="mt-2 font-display text-2xl tracking-tight sm:text-3xl">Search transport</h2>
                     <p className="mt-2 max-w-xl text-sm leading-6 text-[#71857e]">Search for flights, trains, taxis, buses and more to get from your starting point to your destination.</p>
-                    <div className="mt-5 flex flex-wrap gap-2">
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#f3f5ef] px-3 py-1.5 text-[11px] font-semibold text-[#45645b]"><Plane className="h-3.5 w-3.5"/> Flights</span>
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#f3f5ef] px-3 py-1.5 text-[11px] font-semibold text-[#45645b]"><TrainFront className="h-3.5 w-3.5"/> Trains</span>
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#f3f5ef] px-3 py-1.5 text-[11px] font-semibold text-[#45645b]"><CarFront className="h-3.5 w-3.5"/> Taxis & cars</span>
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#f3f5ef] px-3 py-1.5 text-[11px] font-semibold text-[#45645b]"><BusFront className="h-3.5 w-3.5"/> Buses</span>
-                    </div>
+                    <p className="mt-3 text-xs font-semibold text-[#71857e]">Flights · Trains · Road · Buses</p>
                   </div>
                   <button type="button" onClick={() => {
                     const query = new URLSearchParams();
@@ -739,7 +734,7 @@ export default function JourneyStudio() {
                     Search Transport <ArrowRight className="h-4 w-4"/>
                   </button>
                 </div>
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-[#123a35]/8 bg-[#f7f9f5] px-5 py-3.5 text-xs sm:px-7">
+                <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-[#123a35]/10 pt-3 text-xs">
                   <span className="font-bold text-[#123a35]">{draft.startLocation || "Departure city"}</span>
                   <ArrowRight className="h-3.5 w-3.5 text-[#e6651b]"/>
                   <span className="font-bold text-[#123a35]">{draft.destination || "Destination"}</span>
@@ -748,7 +743,7 @@ export default function JourneyStudio() {
                 </div>
               </section>
             </div>
-            <div id="trip-budget" className="scroll-mt-6 rounded-2xl border border-[#123a35]/10 bg-[#f5f7f2] p-4 sm:p-5">
+            <div id="trip-budget" className="scroll-mt-6 border-b border-[#123a35]/15 pb-6">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div><h2 className="font-display text-2xl">Trip budget</h2><p className="mt-1 text-sm text-[#71857e]">Enter a cost per unit. Totals recalculate when prices, traveller counts, rooms or dates change.</p></div>
                 <Select value={draft.currency} onValueChange={currency => { patch({ currency }); setBudgetItems(items => items.map(item => ({ ...item, currency }))); }}>
