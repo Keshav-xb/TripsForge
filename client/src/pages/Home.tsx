@@ -3,6 +3,7 @@ import { Link } from "wouter";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
 import { SAMPLE_ROUTES, formatRouteBudget } from "@/lib/routeData";
+import ExploreHomeSection from "@/components/ExploreHomeSection";
 
 const INTERNATIONAL_ROUTES = SAMPLE_ROUTES.filter((route) => route.country !== "India");
 const FEATURED_ROUTE =
@@ -104,6 +105,8 @@ export default function Home() {
             </div>
           </div>
         </section>
+
+        <ExploreHomeSection />
 
         {FEATURED_ROUTE && (
           <section className="px-5 py-14 sm:px-8 lg:px-10 lg:py-20">
