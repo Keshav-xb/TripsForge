@@ -753,9 +753,28 @@ export default function JourneyStudio() {
                 </div>
                 <div className="min-w-[150px] rounded-2xl border border-[#123a35]/12 bg-white px-4 py-3">
                   <span className="block text-[10px] font-bold uppercase tracking-[.12em] text-[#71857e]">Display currency</span>
-                  <Select value={draft.currency} onValueChange={currency => {
-                    if (budgetItems.some(item => item.unitCost > 0)) {
-                      setBudgetImportMessage("Your custom amounts are in the previous currency. Clear or re-enter them before switching currency.");
+                  <Select value={draft.currency} onValueChange={async currency => {
+                    const previousCurrency = draft.currency;
+                    if (currency === previousCurrency) return;
+                    const pricedItems = budgetItems.filter(item => item.unitCost > 0);
+                    const hasCustomLimit = draft.budget > 0;
+                    if (pricedItems.length || hasCustomLimit) {
+                      try {
+                        const response = await fetch(`https://open.er-api.com/v6/latest/${encodeURIComponent(previousCurrency)}`, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(5000) });
+                        if (!response.ok) throw new Error("Exchange rate unavailable");
+                        const data = await response.json() as { result?: string; rates?: Record<string, number> };
+                        const rate = data.rates?.[currency];
+                        if (data.result !== "success" || !Number.isFinite(rate) || !rate || rate <= 0) throw new Error("Exchange rate unavailable");
+                        setBudgetItems(items => items.map(item => ({ ...item, unitCost: Math.round(item.unitCost * rate * 100) / 100, currency })));
+                        if (hasCustomLimit) {
+                          const convertedLimit = Math.round(draft.budget * rate * 100) / 100;
+                          setBudgetInput(String(convertedLimit));
+                          patch({ currency, budget: convertedLimit });
+                        } else patch({ currency });
+                        setBudgetImportMessage(`Custom amounts converted from ${previousCurrency} to ${currency}.`);
+                      } catch {
+                        setBudgetImportMessage(`Could not convert your custom amounts. They remain in ${previousCurrency}; currency was not changed.`);
+                      }
                       return;
                     }
                     patch({ currency });
