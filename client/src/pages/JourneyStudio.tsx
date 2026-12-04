@@ -45,7 +45,7 @@ function DateField({ label, value, min, onChange }: { label:string; value:string
  const [open,setOpen]=useState(false);
  const selected=value?new Date(`${value}T12:00:00`):undefined;
  const minimum=min?new Date(`${min}T12:00:00`):undefined;
- return <div className="grid min-w-0 gap-2"><span className="text-xs font-bold uppercase tracking-[.12em] text-[#71857e]">{label}</span><Popover open={open} onOpenChange={setOpen}><PopoverTrigger asChild><button type="button" className="flex min-h-[58px] w-full items-center gap-3 rounded-xl border border-[#123a35]/12 bg-white px-3 text-left transition hover:border-[#e6651b]/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e6651b]"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[#f3f5ef] text-[#45645b]"><CalendarDays className="h-5 w-5"/></span><span className="min-w-0 flex-1"><span className="block text-[10px] font-semibold uppercase tracking-wider text-[#87958f]">{label}</span><span className="block truncate text-sm font-bold text-[#123a35]">{selected?selected.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric",year:"numeric"}):"Choose date"}</span></span><ArrowUpRight className="h-4 w-4 text-[#9aaba4]"/></button></PopoverTrigger><PopoverContent align="start" className="z-[1400] w-[min(21rem,calc(100vw-2rem))] rounded-2xl border-[#123a35]/10 bg-white p-2 shadow-xl"><Calendar mode="single" selected={selected} onSelect={date=>{if(date){onChange(new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,10));setOpen(false);}}} disabled={date=>!!minimum&&date<minimum} initialFocus className="mx-auto [--cell-size:2.35rem]"/></PopoverContent></Popover></div>;
+ return <div className="grid min-w-0 gap-2"><span className="text-xs font-bold uppercase tracking-[.12em] text-[#71857e]">{label}</span><Popover open={open} onOpenChange={setOpen}><PopoverTrigger asChild><button type="button" className="flex min-h-[48px] w-full items-center gap-2 border-b border-[#123a35]/20 bg-transparent py-2 text-left transition hover:border-[#e6651b] focus-visible:outline-none"><span className="grid h-7 w-7 shrink-0 place-items-center text-[#a84c1b]"><CalendarDays className="h-5 w-5"/></span><span className="min-w-0 flex-1"><span className="block text-[10px] font-semibold uppercase tracking-wider text-[#87958f]">{label}</span><span className="block truncate text-sm font-bold text-[#123a35]">{selected?selected.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric",year:"numeric"}):"Choose date"}</span></span><ArrowUpRight className="h-4 w-4 text-[#9aaba4]"/></button></PopoverTrigger><PopoverContent align="start" className="z-[1400] w-[min(21rem,calc(100vw-2rem))] rounded-2xl border-[#123a35]/10 bg-white p-2 shadow-xl"><Calendar mode="single" selected={selected} onSelect={date=>{if(date){onChange(new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,10));setOpen(false);}}} disabled={date=>!!minimum&&date<minimum} initialFocus className="mx-auto [--cell-size:2.35rem]"/></PopoverContent></Popover></div>;
 }
 
 export default function JourneyStudio() {
@@ -627,12 +627,12 @@ export default function JourneyStudio() {
     navigate("/itinerary");
   };
   const counter = (label: string, value: number, onChange: (value: number) => void, minimum: number) => (
-    <div className="flex items-center justify-between border-b border-[#123a35]/12 py-3">
+    <div className="flex min-w-0 items-center justify-between gap-2 py-2">
       <span className="font-semibold">{label}</span>
-      <div className="flex items-center gap-4">
-        <button type="button" aria-label={`Decrease ${label}`} onClick={() => onChange(Math.max(minimum, value - 1))} className="grid h-9 w-9 place-items-center rounded-full border border-[#123a35]/15"><Minus className="h-4 w-4" /></button>
+      <div className="flex shrink-0 items-center gap-2">
+        <button type="button" aria-label={`Decrease ${label}`} onClick={() => onChange(Math.max(minimum, value - 1))} className="grid h-7 w-7 place-items-center rounded-full border border-[#123a35]/15"><Minus className="h-4 w-4" /></button>
         <span className="w-5 text-center font-bold tabular-nums">{value}</span>
-        <button type="button" aria-label={`Increase ${label}`} onClick={() => onChange(value + 1)} className="grid h-9 w-9 place-items-center rounded-full bg-[#123a35] text-white"><Plus className="h-4 w-4" /></button>
+        <button type="button" aria-label={`Increase ${label}`} onClick={() => onChange(value + 1)} className="grid h-7 w-7 place-items-center rounded-full bg-[#123a35] text-white"><Plus className="h-4 w-4" /></button>
       </div>
     </div>
   );
@@ -652,9 +652,9 @@ export default function JourneyStudio() {
           </nav>
         </div>
         <div className="grid items-start gap-5">
-          <section className="min-w-0 space-y-6">
+          <section className="min-w-0 space-y-4">
             <div>
-              <h2 className="mb-2 flex items-center gap-2 font-display text-xl sm:text-2xl"><MapPin className="h-5 w-5 text-[#e6651b]" /> Starting point</h2>
+              <h2 className="mb-2 flex items-center gap-2 font-display text-xl sm:text-2xl"><MapPin className="h-5 w-5 text-[#e6651b]" /> Your route</h2>
               <LocationSearch
                 label="Departure city"
                 value={draft.startLocation}
@@ -678,7 +678,7 @@ export default function JourneyStudio() {
             <div><h2 className="mb-3 flex items-center gap-2 font-display text-2xl"><CalendarDays className="h-5 w-5 text-[#e6651b]"/> Travel dates</h2><div className="grid gap-3 sm:grid-cols-2"><DateField label="Departure" value={draft.startDate} min={dateOffset(0)} onChange={value=>{setRouteResearch(null);patch({startDate:value,...(draft.endDate<value?{endDate:value}:{})});}}/><DateField label="Return" value={draft.endDate} min={draft.startDate||dateOffset(0)} onChange={value=>patch({endDate:value})}/></div></div>
             <div>
               <h2 className="mb-3 flex items-center gap-2 font-display text-2xl"><Users className="h-5 w-5 text-[#e6651b]" /> Travellers</h2>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{counter("Adults", draft.adults, adults => patch({ adults }), 1)}{counter("Children", draft.children, children => patch({ children }), 0)}{counter("Infants", infants, setInfants, 0)}{counter("Rooms", rooms, setRooms, 1)}</div>
+              <div className="grid grid-cols-2 gap-x-5 gap-y-1 sm:grid-cols-4">{counter("Adults", draft.adults, adults => patch({ adults }), 1)}{counter("Children", draft.children, children => patch({ children }), 0)}{counter("Infants", infants, setInfants, 0)}{counter("Rooms", rooms, setRooms, 1)}</div>
             </div>
             <div>
               <h2 className="mb-3 flex items-center gap-2 font-display text-2xl"><Wallet className="h-5 w-5 text-[#e6651b]" /> Budget</h2>
@@ -759,9 +759,9 @@ export default function JourneyStudio() {
                 </div>
               </div>
               <p className="mt-2 text-xs text-[#71857e]">{money(currentBudget.perPerson, draft.currency)} per traveller · {draft.adults + draft.children + infants} travellers · {tripNights} nights</p>
-              {modeledBudget.profileFound ? <p className="mt-3 border-l-2 border-[#e6651b] pl-3 text-xs leading-5 text-[#637e76]">Destination-based planning estimate for accommodation, meals, activities, local travel and essentials. Flights, intercity transport, visas and live supplier prices are excluded.</p> : <p className="mt-3 border-l-2 border-[#d6c8b4] pl-3 text-xs leading-5 text-[#637e76]">Choose a destination with a supported local-cost profile and matching currency to generate a starting estimate. You can still enter your own expenses below.</p>}
-              <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-                <p className="text-sm font-semibold">Expense breakdown</p>
+              {modeledBudget.profileFound ? <p className="mt-2 text-[11px] leading-4 text-[#71857e]">Destination-based planning estimate for accommodation, meals, activities, local travel and essentials. Flights, intercity transport, visas and live supplier prices are excluded.</p> : <p className="mt-2 text-[11px] leading-4 text-[#71857e]">Choose a destination with a supported local-cost profile and matching currency to generate a starting estimate. You can still enter your own expenses below.</p>}
+              <details className="mt-4 border-t border-[#123a35]/12 pt-3">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-2 text-sm font-semibold"><span>Manage expense details</span><span className="text-xs font-semibold text-[#a84c1b]">Edit / import</span></summary>
                 <div>
                   <input ref={budgetImportRef} type="file" accept=".csv,.json,application/json,text/csv" className="hidden" onChange={event => void importBudgetFile(event.target.files?.[0])} />
                   <button type="button" onClick={() => budgetImportRef.current?.click()} className="inline-flex items-center gap-2 border-b border-[#a84c1b]/40 py-1 text-xs font-bold text-[#a84c1b] hover:border-[#a84c1b]"><FileUp className="h-4 w-4" /> Import expenses</button>
@@ -769,9 +769,9 @@ export default function JourneyStudio() {
               </div>
               {budgetImportMessage && <p role="status" className="mt-2 text-xs text-[#58736b]">{budgetImportMessage}</p>}
               <p className="mt-1 text-[11px] leading-5 text-[#87958f]">CSV or JSON · include an expense name and amount · values must be in {draft.currency}</p>
-              <div className="mt-3 divide-y divide-[#123a35]/10 border-y border-[#123a35]/10">
+              <div className="mt-2 divide-y divide-[#123a35]/10 border-y border-[#123a35]/10">
                 {effectiveBudgetItems.filter(item => item.category !== "transport").map(item => <div key={item.id} className="grid grid-cols-[auto_minmax(0,1fr)_minmax(88px,120px)] items-center gap-3 py-3">
-                  <input type="checkbox" checked={item.enabled} onChange={e => updateBudgetItem(item.id, { enabled: e.target.checked })} aria-label={`Include ${item.label}`} className="h-4 w-4 accent-[#123a35]" />
+                  
                   <div className="min-w-0"><p className="truncate text-sm font-semibold">{item.label}</p><p className="text-[10px] text-[#87958f]">{item.sourceType === "modeled_estimate" ? "TripsForge estimate" : item.sourceLabel}</p></div>
                   <label className="grid gap-1 text-[9px] font-bold uppercase tracking-wide text-[#71857e]">Amount / unit
                     <input type="number" min="0" step="1" value={item.unitCost || ""} placeholder="Enter" onChange={e => updateBudgetItem(item.id, { unitCost: Math.max(0, Number(e.target.value) || 0) })} className="w-full rounded-lg border border-[#123a35]/15 bg-white px-2 py-2 text-sm font-semibold normal-case text-[#123a35]" />
@@ -782,7 +782,8 @@ export default function JourneyStudio() {
                 <span>Cost coverage: {currentBudget.pricedCategoryCoverage}%</span>
                 <span>{currentBudget.unpricedCategories.length} categories without a price</span>
               </div>
-              <p className="mt-2 text-[10px] leading-5 text-[#87958f]">Modelled values are rough planning assumptions, not quotes. Entering your own amount for a category replaces its modelled value. Transport is counted when a selected leg has a price.</p>
+              <p className="mt-2 text-[10px] leading-5 text-[#87958f]">Estimates are planning assumptions, not quotes. Your entered amount replaces the estimate for that category.</p>
+              </details>
             </div>
             <div id="trip-interests" className="scroll-mt-6">
               <h2 className="mb-3 font-display text-2xl">Experiences you care about</h2>
