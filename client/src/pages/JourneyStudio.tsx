@@ -594,8 +594,8 @@ export default function JourneyStudio() {
   }, [budgetItems, modeledBudget.items, transportTotal]);
   const budgetScenarios = useMemo(() => calculateAllBudgetScenarios({
     startDate: draft.startDate, endDate: draft.endDate, adults: draft.adults,
-    children: draft.children, infants, rooms, currency: draft.currency, items: effectiveBudgetItems,
-  }), [draft.startDate, draft.endDate, draft.adults, draft.children, draft.currency, infants, rooms, effectiveBudgetItems]);
+    children: 0, infants: 0, rooms, currency: draft.currency, items: effectiveBudgetItems,
+  }), [draft.startDate, draft.endDate, draft.adults, draft.children, draft.currency, rooms, effectiveBudgetItems]);
   const currentBudget = budgetScenarios[activeScenario];
   const updateBudgetItem = (id: string, updates: Partial<BudgetCostItem>) =>
     setBudgetItems(items => items.map(item => item.id === id ? { ...item, ...updates } : item));
