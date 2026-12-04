@@ -5,12 +5,29 @@ import { EXPLORE_DESTINATIONS } from "@/lib/tripData";
 
 
 const filters = [
-  { label: "All places", value: "all" },
-  { label: "Culture", value: "Culture" },
-  { label: "Nature", value: "Nature" },
-  { label: "Adventure", value: "Adventure" },
-  { label: "Coast & slow travel", value: "Beaches" },
+  { label: "Worldwide", value: "all" },
+  { label: "Asia Pacific", value: "asia" },
+  { label: "Europe", value: "europe" },
+  { label: "Americas", value: "americas" },
+  { label: "Africa", value: "africa" },
+  { label: "Middle East", value: "middle-east" },
+  { label: "India", value: "india" },
 ];
+
+const destinationRegions: Record<string, string> = {
+  Japan: "asia", Indonesia: "asia", Singapore: "asia",
+  France: "europe", Italy: "europe", Switzerland: "europe", Spain: "europe",
+  "United States": "americas", Peru: "americas",
+  "South Africa": "africa", "United Arab Emirates": "middle-east",
+  Türkiye: "middle-east",
+  Rajasthan: "india", Goa: "india", "Himachal Pradesh": "india",
+  Kerala: "india", Uttarakhand: "india", Kashmir: "india",
+};
+
+function matchesRegion(destination: typeof EXPLORE_DESTINATIONS[number], region: string) {
+  if (region === "all") return true;
+  return destinationRegions[destination.region] === region;
+}
 
 const editorialGuides = [
   {
@@ -53,7 +70,7 @@ function destinationHref(destination: typeof EXPLORE_DESTINATIONS[number]) {
 
 export default function ExploreHomeSection() {
   const [activeFilter, setActiveFilter] = useState("all");
-  const destinations = useMemo(() => EXPLORE_DESTINATIONS.filter(destination => activeFilter === "all" || destination.themes.includes(activeFilter)), [activeFilter]);
+  const destinations = useMemo(() => EXPLORE_DESTINATIONS.filter(destination => matchesRegion(destination, activeFilter)), [activeFilter]);
 
   return (
     <>
@@ -61,14 +78,14 @@ export default function ExploreHomeSection() {
         <div className="mx-auto max-w-[1320px]">
           <div className="flex flex-col gap-5 border-b border-[#123a35]/15 pb-7 md:flex-row md:items-end md:justify-between">
             <div className="max-w-2xl">
-              <p className="atlas-label text-[#a84c1b]">Explore TripsForge · Find your somewhere</p>
-              <h2 className="mt-4 font-display text-4xl leading-[1.02] tracking-[-.055em] sm:text-5xl">A world of places.<br className="hidden sm:block" /> A better way to see them.</h2>
-              <p className="mt-4 max-w-xl text-sm leading-7 text-[#5d7771] sm:text-base">Start with a landscape, a city or a feeling. Explore destination notes, route ideas and practical planning guides before building a trip of your own.</p>
+              <p className="atlas-label text-[#a84c1b]">Explore the world · Find your somewhere</p>
+              <h2 className="mt-4 font-display text-4xl leading-[1.02] tracking-[-.055em] sm:text-5xl">The world is open.<br className="hidden sm:block" /> Where will you go?</h2>
+              <p className="mt-4 max-w-xl text-sm leading-7 text-[#5d7771] sm:text-base">From iconic cities to faraway coastlines, discover destinations across continents. Find the right journey, then shape every stop with TripsForge.</p>
             </div>
             <Link href="/routes" className="inline-flex min-h-11 items-center gap-2 self-start text-sm font-bold text-[#123a35] transition hover:text-[#a84c1b] md:self-auto">Explore all route ideas <ArrowRight className="h-4 w-4" /></Link>
           </div>
 
-          <div className="mt-7 flex flex-wrap gap-2" aria-label="Filter destinations">
+          <div className="mt-7 flex flex-wrap gap-2" aria-label="Explore destinations by region">
             {filters.map(filter => (
               <button key={filter.value} type="button" aria-pressed={activeFilter === filter.value} onClick={() => setActiveFilter(filter.value)} className={`min-h-10 rounded-full border px-4 text-xs font-bold transition ${activeFilter === filter.value ? "border-[#123a35] bg-[#123a35] text-white" : "border-[#123a35]/15 bg-[#fffdf8] text-[#526e66] hover:border-[#a84c1b]/50 hover:text-[#a84c1b]"}`}>
                 {filter.label}
@@ -92,13 +109,13 @@ export default function ExploreHomeSection() {
                   </div>
                 </Link>
                 <div className="flex items-center justify-between gap-3 px-1 pt-3">
-                  <span className="text-xs text-[#718780]">Best season: {destination.bestTime}</span>
+                  <span className="text-xs text-[#718780]">Best time to visit: {destination.bestTime}</span>
                   <Link href={destinationHref(destination)} className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-[#a84c1b] hover:underline">Explore <ArrowRight className="h-3 w-3" /></Link>
                 </div>
               </article>
             ))}
           </div>
-          <p className="mt-6 text-[11px] leading-5 text-[#87958c]">Destination descriptions and season suggestions are editorial starting points, not live weather or access guarantees. Check local conditions before travel.</p>
+          <p className="mt-6 text-[11px] leading-5 text-[#87958c]">Explore destinations worldwide. Seasonal guidance is a starting point, not a live weather or access guarantee. Check local conditions before travel.</p>
         </div>
       </section>
 
