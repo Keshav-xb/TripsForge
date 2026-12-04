@@ -586,6 +586,42 @@ export default function JourneyStudio() {
   }), [draft, infants, currentBudget.total, currentBudget.pricedCategoryCoverage, transportLegs, routeResearch]);
   const updateBudgetItem = (id: string, updates: Partial<BudgetCostItem>) =>
     setBudgetItems(items => items.map(item => item.id === id ? { ...item, ...updates } : item));
+  const importBudgetFile = async (file?: File) => {
+    if (!file) return;
+    try {
+      const raw = await file.text();
+      let rows: Array<Record<string, unknown>>;
+      if (file.name.toLowerCase().endsWith(".json")) {
+        const parsed = JSON.parse(raw);
+        rows = Array.isArray(parsed) ? parsed : Array.isArray(parsed.expenses) ? parsed.expenses : [];
+      } else {
+        const lines = raw.split(/\r?\n/).filter(line => line.trim());
+        const split = (line: string) => line.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(value => value.trim().replace(/^"|"$/g, "").replace(/""/g, '"'));
+        const headers = (lines.shift() ?? "").replace(/^\uFEFF/, "").split(",").map(value => value.trim().toLowerCase());
+        rows = lines.map(line => Object.fromEntries(split(line).map((value, index) => [headers[index], value])));
+      }
+      const allowed = new Set<BudgetCategory>(["transport", "accommodation", "food", "activities", "visa", "insurance", "connectivity", "shopping", "tips", "miscellaneous", "contingency"]);
+      const imported = rows.flatMap((row, index) => {
+        const label = String(row.label ?? row.name ?? row.expense ?? "").trim();
+        const amount = Number(row.amount ?? row.cost ?? row.price);
+        const rawCategory = String(row.category ?? "miscellaneous").toLowerCase() as BudgetCategory;
+        if (!label || !Number.isFinite(amount) || amount < 0) return [];
+        const category = allowed.has(rawCategory) ? rawCategory : "miscellaneous";
+        return [{
+          id: `import-${Date.now()}-${index}`, label, category, enabled: true, unitCost: amount,
+          quantityRule: "per_trip" as const, sourceType: "traveller_input" as const,
+          sourceLabel: `Imported from ${file.name}`, currency: String(row.currency ?? draft.currency).toUpperCase(),
+        }];
+      });
+      if (!imported.length) throw new Error("No valid expenses found. Include a name and amount for each row.");
+      setBudgetItems(current => [...current, ...imported]);
+      setBudgetImportMessage(`${imported.length} expense${imported.length === 1 ? "" : "s"} imported from ${file.name}.`);
+    } catch (cause) {
+      setBudgetImportMessage(cause instanceof Error ? cause.message : "Could not read this expense file.");
+    } finally {
+      if (budgetImportRef.current) budgetImportRef.current.value = "";
+    }
+  };
   const destinationPoint = draft.destinationLocation;
   const hasDestinationPoint = !!destinationPoint && Number.isFinite(destinationPoint.lat) && Number.isFinite(destinationPoint.lng);
   const markers = useMemo<MapMarker[]>(() => hasDestinationPoint ? [{ id: "destination", label: draft.destination, position: destinationPoint!, description: "Your selected destination" }] : [], [draft.destination, hasDestinationPoint, destinationPoint]);
