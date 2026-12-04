@@ -681,6 +681,7 @@ export default function JourneyStudio() {
           <section className="min-w-0 space-y-8">
             <section id="trip-details" className="scroll-mt-6 rounded-2xl border border-[#123a35]/12 bg-white p-4 sm:p-6">
               <div className="mb-5"><p className="text-[10px] font-black uppercase tracking-[.16em] text-[#e6651b]">01 · Journey essentials</p><h2 className="mt-2 font-display text-2xl sm:text-3xl">Your route</h2><p className="mt-1 text-sm text-[#71857e]">Choose where the journey begins and where it takes you.</p></div>
+              <div>
               <LocationSearch
                 label="Departure city"
                 value={draft.startLocation}
