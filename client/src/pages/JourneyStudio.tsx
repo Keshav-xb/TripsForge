@@ -766,7 +766,6 @@ export default function JourneyStudio() {
                   <input ref={budgetImportRef} type="file" accept=".csv,.json,application/json,text/csv" className="hidden" onChange={event => void importBudgetFile(event.target.files?.[0])} />
                   <button type="button" onClick={() => budgetImportRef.current?.click()} className="inline-flex items-center gap-2 border-b border-[#a84c1b]/40 py-1 text-xs font-bold text-[#a84c1b] hover:border-[#a84c1b]"><FileUp className="h-4 w-4" /> Import expenses</button>
                 </div>
-              </div>
               {budgetImportMessage && <p role="status" className="mt-2 text-xs text-[#58736b]">{budgetImportMessage}</p>}
               <p className="mt-1 text-[11px] leading-5 text-[#87958f]">CSV or JSON · include an expense name and amount · values must be in {draft.currency}</p>
               <div className="mt-2 divide-y divide-[#123a35]/10 border-y border-[#123a35]/10">
