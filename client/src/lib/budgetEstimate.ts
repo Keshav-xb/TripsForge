@@ -31,35 +31,23 @@ const profiles: Record<string, Profile> = {
   australia: { currency: "AUD", accommodation: 165, food: 60, activities: 45, localTravel: 25, extras: 28 },
   "south africa": { currency: "ZAR", accommodation: 1300, food: 450, activities: 400, localTravel: 280, extras: 250 },
   turkey: { currency: "TRY", accommodation: 2200, food: 850, activities: 650, localTravel: 350, extras: 350 },
-  "south korea": { currency: "KRW", accommodation: 95000, food: 18000, activities: 18000, localTravel: 9000, extras: 12000 },
-  malaysia: { currency: "MYR", accommodation: 220, food: 55, activities: 55, localTravel: 25, extras: 25 },
-  "new zealand": { currency: "NZD", accommodation: 190, food: 65, activities: 55, localTravel: 35, extras: 30 },
-  greece: { currency: "EUR", accommodation: 105, food: 40, activities: 35, localTravel: 18, extras: 20 },
-  netherlands: { currency: "EUR", accommodation: 125, food: 48, activities: 35, localTravel: 20, extras: 22 },
-  germany: { currency: "EUR", accommodation: 105, food: 42, activities: 30, localTravel: 18, extras: 20 },
-  austria: { currency: "EUR", accommodation: 115, food: 45, activities: 35, localTravel: 20, extras: 22 },
-  ireland: { currency: "EUR", accommodation: 125, food: 48, activities: 35, localTravel: 22, extras: 25 },
-  sweden: { currency: "SEK", accommodation: 1250, food: 170, activities: 300, localTravel: 100, extras: 100 },
-  norway: { currency: "NOK", accommodation: 1500, food: 220, activities: 350, localTravel: 120, extras: 120 },
-  denmark: { currency: "DKK", accommodation: 1050, food: 180, activities: 280, localTravel: 100, extras: 100 },
-  finland: { currency: "EUR", accommodation: 115, food: 42, activities: 32, localTravel: 20, extras: 20 },
-  iceland: { currency: "ISK", accommodation: 22000, food: 5000, activities: 7000, localTravel: 3500, extras: 3000 },
-  malaysia: { currency: "MYR", accommodation: 220, food: 55, activities: 55, localTravel: 25, extras: 25 },
-  qatar: { currency: "QAR", accommodation: 500, food: 120, activities: 100, localTravel: 50, extras: 50 },
-  "saudi arabia": { currency: "SAR", accommodation: 420, food: 100, activities: 90, localTravel: 45, extras: 45 },
-  china: { currency: "CNY", accommodation: 650, food: 160, activities: 150, localTravel: 60, extras: 60 },
-  taiwan: { currency: "TWD", accommodation: 2800, food: 700, activities: 600, localTravel: 250, extras: 250 },
-  "hong kong": { currency: "HKD", accommodation: 1100, food: 250, activities: 220, localTravel: 100, extras: 100 },
-  "sri lanka": { currency: "LKR", accommodation: 14000, food: 4500, activities: 5000, localTravel: 2500, extras: 2000 },
-  bhutan: { currency: "BTN", accommodation: 3500, food: 1200, activities: 1000, localTravel: 900, extras: 600 },
-  bangladesh: { currency: "BDT", accommodation: 3500, food: 1000, activities: 900, localTravel: 500, extras: 500 },
-  pakistan: { currency: "PKR", accommodation: 12000, food: 3500, activities: 2500, localTravel: 1500, extras: 1500 },
-  "united arab emirates": { currency: "AED", accommodation: 330, food: 100, activities: 90, localTravel: 45, extras: 45 },
+
+};
+
+const localCurrencyByCountry: Record<string, string> = {
+  "south korea": "KRW", malaysia: "MYR", "new zealand": "NZD", greece: "EUR", netherlands: "EUR",
+  austria: "EUR", ireland: "EUR", sweden: "SEK", norway: "NOK", denmark: "DKK", finland: "EUR",
+  iceland: "ISK", qatar: "QAR", "saudi arabia": "SAR", china: "CNY", taiwan: "TWD",
+  "hong kong": "HKD", "sri lanka": "LKR", bhutan: "BTN", bangladesh: "BDT", pakistan: "PKR",
+  japan: "JPY", india: "INR", indonesia: "IDR", thailand: "THB", vietnam: "VND", singapore: "SGD",
+  france: "EUR", italy: "EUR", spain: "EUR", portugal: "EUR", germany: "EUR", switzerland: "CHF",
+  "united states": "USD", canada: "CAD", australia: "AUD", "south africa": "ZAR", turkey: "TRY",
+  nepal: "NPR", "united arab emirates": "AED", "united kingdom": "GBP",
 };
 
 export function getDestinationBudgetCurrency(destination: string): string | undefined {
   const country = countryFromLabel(destination) ?? destination.trim().toLowerCase();
-  return country ? profiles[country]?.currency : undefined;
+  return country ? localCurrencyByCountry[country] ?? profiles[country]?.currency : undefined;
 }
 
 const scenarioFactor: Record<BudgetScenario, number> = { economy: 0.72, expected: 1, comfort: 1.55 };
@@ -98,10 +86,10 @@ export function estimateDestinationBudget(input: {
   const items: BudgetCostItem[] = [
     make("stay", "Accommodation estimate", "accommodation", profile.accommodation, "per_room_per_night"),
     make("food", "Meals and drinks estimate", "food", profile.food, "per_person_per_night"),
-    make("activities", "Activities estimate", "activities", profile.activities, "per_person"),
+    make("activities", "Activities and experiences estimate", "activities", profile.activities, "per_person_per_night"),
     make("local-travel", "Local transport estimate", "miscellaneous", profile.localTravel * input.nights, "per_person"),
     make("extras", "Daily essentials and extras", "shopping", profile.extras, "per_person_per_night"),
-    make("buffer", "Contingency allowance", "contingency", profile.accommodation * input.rooms * input.nights * 0.1, "per_trip"),
+    make("buffer", "Contingency allowance", "contingency", ((profile.accommodation * input.rooms) + ((profile.food + profile.activities + profile.localTravel + profile.extras) * (input.adults + input.children))) * input.nights * 0.1, "per_trip"),
   ];
   return { items, currency: input.currency, profileFound: true, excludes: ["Flights and intercity transport", "Visa and insurance", "Live supplier prices"] };
 }
