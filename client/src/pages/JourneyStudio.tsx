@@ -556,11 +556,32 @@ export default function JourneyStudio() {
     currency: blankPlan.currency,
   })));
   const [activeScenario, setActiveScenario] = useState<"economy" | "expected" | "comfort">("expected");
+  const [budgetFx, setBudgetFx] = useState<{ base: string; target: string; rate: number; updatedAt: string } | null>(null);
+  useEffect(() => {
+    const base = getDestinationBudgetCurrency(draft.destination);
+    const target = draft.currency;
+    if (!base || !target) { setBudgetFx(null); return; }
+    if (base === target) { setBudgetFx({ base, target, rate: 1, updatedAt: "same currency" }); return; }
+    let active = true;
+    setBudgetFx(null);
+    const controller = new AbortController();
+    fetch(`https://open.er-api.com/v6/latest/${encodeURIComponent(base)}`, {
+      headers: { accept: "application/json" }, signal: controller.signal,
+    }).then(async response => {
+      if (!response.ok) throw new Error("Exchange rate service unavailable");
+      const data = await response.json() as { result?: string; rates?: Record<string, number>; time_last_update_utc?: string };
+      const rate = data.rates?.[target];
+      if (data.result !== "success" || !Number.isFinite(rate) || !rate || rate <= 0) throw new Error("Exchange rate unavailable");
+      if (active) setBudgetFx({ base, target, rate, updatedAt: data.time_last_update_utc ?? "" });
+    }).catch(() => { if (active) setBudgetFx(null); });
+    return () => { active = false; controller.abort(); };
+  }, [draft.destination, draft.currency]);
   const tripNights = Math.max(0, Math.round((new Date(draft.endDate + "T12:00:00").getTime() - new Date(draft.startDate + "T12:00:00").getTime()) / 86400000));
   const modeledBudget = useMemo(() => estimateDestinationBudget({
     destination: draft.destination, currency: draft.currency, nights: tripNights,
     adults: draft.adults, children: draft.children, rooms,
-  }), [draft.destination, draft.currency, tripNights, draft.adults, draft.children, rooms]);
+    exchangeRate: budgetFx?.base === getDestinationBudgetCurrency(draft.destination) && budgetFx?.target === draft.currency ? budgetFx.rate : undefined,
+  }), [draft.destination, draft.currency, tripNights, draft.adults, draft.children, rooms, budgetFx]);
   const effectiveBudgetItems = useMemo(() => {
     const manual = budgetItems.filter(item => !item.id.startsWith("model-"));
     const manuallyPriced = new Set(manual.filter(item => item.enabled && item.unitCost > 0).map(item => item.category));
@@ -759,7 +780,8 @@ export default function JourneyStudio() {
                 </div>
               </div>
               {currentBudget.total > 0 && <p className="mt-2 text-xs text-[#71857e]">{money(currentBudget.perPerson, draft.currency)} per traveller · {draft.adults + draft.children + infants} travellers · {tripNights} nights</p>}
-              {modeledBudget.profileFound ? <p className="mt-2 text-[11px] leading-4 text-[#71857e]">Destination-based planning estimate for accommodation, meals, activities, local travel and essentials. Flights, intercity transport, visas and live supplier prices are excluded.</p> : <p className="mt-2 text-[11px] leading-4 text-[#71857e]">No prices are assumed. Enter your own costs to build an estimate.</p>}
+              {modeledBudget.profileFound ? <p className="mt-2 text-[11px] leading-4 text-[#71857e]">Destination-based planning estimate. Flights, intercity transport, visas and live supplier prices are excluded.</p> : getDestinationBudgetCurrency(draft.destination) && getDestinationBudgetCurrency(draft.destination) !== draft.currency && !budgetFx ? <p className="mt-2 text-[11px] leading-4 text-[#71857e]">Getting the latest exchange rate to show this estimate in {draft.currency}… If rates are unavailable, switch back to {getDestinationBudgetCurrency(draft.destination)}.</p> : <p className="mt-2 text-[11px] leading-4 text-[#71857e]">No prices are assumed. Enter your own costs to build an estimate.</p>}
+              {modeledBudget.profileFound && budgetFx && budgetFx.base !== budgetFx.target && <p className="mt-1 text-[10px] text-[#87958f]">Converted from {budgetFx.base} at {budgetFx.rate.toFixed(4)} {budgetFx.target} per {budgetFx.base} · rate updated {budgetFx.updatedAt}</p>}
               <details className="mt-4 border-t border-[#123a35]/12 pt-3">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-2 text-sm font-semibold"><span>Manage expense details</span><span className="text-xs font-semibold text-[#a84c1b]">Edit / import</span></summary>
                 <div>
