@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { setPageSEO } from "@/lib/seo";
 import { useLocation } from "wouter";
-import { ArrowRight, CalendarDays, Compass, MapPin, Minus, Plus, Sparkles, Users, Wallet, Plane, TrainFront, BusFront, CarFront, ArrowUpRight } from "lucide-react";
+import { ArrowRight, CalendarDays, Compass, MapPin, Minus, Plus, Sparkles, Users, Wallet, Plane, TrainFront, BusFront, CarFront, ArrowUpRight, FileUp, Trash2 } from "lucide-react";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import { MapView, type MapMarker } from "@/components/Map";
@@ -20,6 +20,7 @@ import { getRouteResearchCache, getStaleRouteResearchCache, setRouteResearchCach
 import type { JourneyPriority } from "../../../server/lib/transport/journeyGraph";
 import { isIndiaRoute, isInternationalRoute } from "@/lib/routeCountry";
 import { userFacingError } from "@/lib/userFacingError";
+import { estimateDestinationBudget, getDestinationBudgetCurrency } from "@/lib/budgetEstimate";
 
 const interests: Interest[] = ["Nature", "Food", "History", "Adventure", "Shopping", "Nightlife", "Photography", "Culture", "Beaches", "Architecture", "Family"];
 const budgetDefaults: Array<{ category: BudgetCategory; label: string; rule: BudgetQuantityRule }> = [
@@ -545,6 +546,8 @@ export default function JourneyStudio() {
   };
   const [infants, setInfants] = useState(0);
   const [rooms, setRooms] = useState(1);
+  const budgetImportRef = useRef<HTMLInputElement>(null);
+  const [budgetImportMessage, setBudgetImportMessage] = useState("");
   const [budgetItems, setBudgetItems] = useState<BudgetCostItem[]>(() => budgetDefaults.map(item => ({
     id: item.category,
     label: item.label,
@@ -557,16 +560,20 @@ export default function JourneyStudio() {
     currency: blankPlan.currency,
   })));
   const [activeScenario, setActiveScenario] = useState<"economy" | "expected" | "comfort">("expected");
+  const tripNights = Math.max(0, Math.round((new Date(draft.endDate + "T12:00:00").getTime() - new Date(draft.startDate + "T12:00:00").getTime()) / 86400000));
+  const modeledBudget = useMemo(() => estimateDestinationBudget({
+    destination: draft.destination, currency: draft.currency, nights: tripNights,
+    adults: draft.adults, children: draft.children, rooms,
+  }), [draft.destination, draft.currency, tripNights, draft.adults, draft.children, rooms]);
+  const effectiveBudgetItems = useMemo(() => [
+    ...budgetItems.filter(item => !item.id.startsWith("model-")),
+    ...modeledBudget.items,
+  ].map(item => item.category === "transport" ? { ...item, unitCost: transportTotal, enabled: transportTotal > 0 } : item),
+  [budgetItems, modeledBudget.items, transportTotal]);
   const budgetScenarios = useMemo(() => calculateAllBudgetScenarios({
-    startDate: draft.startDate,
-    endDate: draft.endDate,
-    adults: draft.adults,
-    children: draft.children,
-    infants,
-    rooms,
-    currency: draft.currency,
-    items: budgetItems.map(item => item.category === "transport" ? { ...item, unitCost: transportTotal, enabled: transportTotal > 0 } : item),
-  }), [draft.startDate, draft.endDate, draft.adults, draft.children, draft.currency, infants, rooms, budgetItems, transportTotal]);
+    startDate: draft.startDate, endDate: draft.endDate, adults: draft.adults,
+    children: draft.children, infants, rooms, currency: draft.currency, items: effectiveBudgetItems,
+  }), [draft.startDate, draft.endDate, draft.adults, draft.children, draft.currency, infants, rooms, effectiveBudgetItems]);
   const currentBudget = budgetScenarios[activeScenario];
   const readiness = useMemo(() => assessTripReadiness({
     origin: draft.startLocation, destination: draft.destination,
@@ -640,7 +647,7 @@ export default function JourneyStudio() {
                 value={draft.destination}
                 placeholder="Search your destination city"
                 onChange={value => { setRouteResearch(null); patch({ destination: value, destinationLocation: undefined }); setTransportLegs(legs => legs.map((leg, index) => index === legs.length - 1 ? { ...leg, destination: value } : leg)); }}
-                onSelect={location => { setRouteResearch(null); patch({ destination: location.label, destinationLocation: { lat: location.lat, lng: location.lng } }); setTransportLegs(legs => legs.map((leg, index) => index === legs.length - 1 ? { ...leg, destination: location.label } : leg)); }}
+                onSelect={location => { setRouteResearch(null); const destinationCurrency = getDestinationBudgetCurrency(location.label); patch({ destination: location.label, destinationLocation: { lat: location.lat, lng: location.lng }, ...(destinationCurrency ? { currency: destinationCurrency } : {}) }); if (destinationCurrency) setBudgetItems(items => items.map(item => ({ ...item, currency: destinationCurrency }))); setTransportLegs(legs => legs.map((leg, index) => index === legs.length - 1 ? { ...leg, destination: location.label } : leg)); }}
               />
               {hasDestinationPoint && <p className="mt-2 text-xs text-[#71857e]">Map location attached · {destinationPoint!.lat.toFixed(4)}, {destinationPoint!.lng.toFixed(4)}</p>}
             </div>
