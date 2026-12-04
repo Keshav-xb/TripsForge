@@ -665,7 +665,7 @@ export default function JourneyStudio() {
       <SiteHeader />
       <main className="mx-auto max-w-[1120px] px-5 py-5 sm:py-7 lg:px-10 lg:py-9">
         <section className="relative mb-7 min-h-[300px] overflow-hidden rounded-[28px] bg-[#123a35] text-white sm:min-h-[360px]">
-          <img src="https://www.weddingunicorn.com/_next/image?dpl=dpl_74x144Dh4qd8yzwAs6qxNZqqvUs5&q=75&url=%2Ftravel%2Famalfi-coast%2Fhero.jpg&w=3840" alt="Amalfi Coast at golden hour" className="absolute inset-0 h-full w-full object-cover object-center"/>
+          <img src="https://cms.bougainville.it/assets/images/public/items/gallery/big/hotel-la-bougainville-19_u7_t1728572974.jpg" alt="Amalfi Coast at golden hour" className="absolute inset-0 h-full w-full object-cover object-center"/>
           <div className="absolute inset-0 bg-gradient-to-r from-[#071d1b]/85 via-[#071d1b]/45 to-[#071d1b]/10"/>
           <div className="relative flex min-h-[300px] flex-col justify-end p-6 sm:min-h-[360px] sm:p-10">
             <p className="text-[10px] font-black uppercase tracking-[.2em] text-[#ffd19c]">TripsForge · Journey Studio</p>
