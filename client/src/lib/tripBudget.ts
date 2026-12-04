@@ -132,7 +132,7 @@ export function calculateBudgetScenario(
   scenario: BudgetScenario,
 ): BudgetScenarioResult {
   const nights = getTripNights(trip.startDate, trip.endDate);
-  const people = Math.max(0, trip.adults) + Math.max(0, trip.children) + Math.max(0, trip.infants);
+  const people = Math.max(0, trip.adults) + Math.max(0, trip.children);
   const categoryTotals = Object.fromEntries(categories.map(category => [category, 0])) as Record<BudgetCategory, number>;
   const lines = trip.items.map(item => {
     const quantity = getQuantity(item, trip, nights);
