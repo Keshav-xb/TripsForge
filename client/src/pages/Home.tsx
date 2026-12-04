@@ -82,6 +82,8 @@ export default function Home() {
           </div>
         </section>
 
+        <ExploreHomeSection />
+
         <section className="border-y border-[#123a35]/12 bg-[#f4f0e6] px-5 py-12 sm:px-8 lg:px-10 lg:py-16">
           <div className="mx-auto grid max-w-[1320px] gap-8 md:grid-cols-[.7fr_1.3fr] md:items-start">
             <div>
@@ -105,8 +107,6 @@ export default function Home() {
             </div>
           </div>
         </section>
-
-        <ExploreHomeSection />
 
         {FEATURED_ROUTE && (
           <section className="px-5 py-14 sm:px-8 lg:px-10 lg:py-20">
