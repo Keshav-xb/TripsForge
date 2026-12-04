@@ -744,39 +744,52 @@ export default function JourneyStudio() {
               </section>
             </div>
             <div id="trip-budget" className="scroll-mt-6 border-b border-[#123a35]/15 pb-6">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div><h2 className="font-display text-2xl">Trip budget</h2><p className="mt-1 text-sm text-[#71857e]">Enter a cost per unit. Totals recalculate when prices, traveller counts, rooms or dates change.</p></div>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="font-display text-2xl">Trip expenses</h2>
+                  <p className="mt-1 text-xs text-[#71857e]">A working estimate you can adjust or import.</p>
+                </div>
                 <Select value={draft.currency} onValueChange={currency => { patch({ currency }); setBudgetItems(items => items.map(item => ({ ...item, currency }))); }}>
-                  <SelectTrigger aria-label="Budget currency" className="h-10 w-[112px] rounded-xl border-[#123a35]/15 bg-white px-3 text-sm font-semibold text-[#123a35] shadow-none">
-                    <SelectValue />
-                  </SelectTrigger>
+                  <SelectTrigger aria-label="Budget currency" className="h-9 w-[104px] rounded-full border-[#123a35]/15 bg-white px-3 text-xs font-semibold text-[#123a35] shadow-none"><SelectValue /></SelectTrigger>
                   <SelectContent className="z-[1300] rounded-xl bg-white text-[#123a35] shadow-xl">
-                    {["INR","USD","EUR","GBP","AED","SGD","CAD","AUD"].map(currency => <SelectItem key={currency} value={currency}>{currency}</SelectItem>)}
+                    {["INR","USD","EUR","GBP","AED","SGD","CAD","AUD","JPY","THB","IDR","VND","CHF","ZAR","TRY","NZD"].map(currency => <SelectItem key={currency} value={currency}>{currency}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
-              <div className="mt-4 grid grid-cols-3 gap-2">
-                {(["economy","expected","comfort"] as const).map(scenario => <button type="button" key={scenario} onClick={() => setActiveScenario(scenario)} className={`rounded-xl border px-2 py-3 text-sm font-bold capitalize ${activeScenario === scenario ? "border-[#123a35] bg-[#123a35] text-white" : "border-[#123a35]/15 bg-white"}`}>{scenario}</button>)}
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex gap-1 border-b border-[#123a35]/12">
+                  {(["economy","expected","comfort"] as const).map(scenario => <button type="button" key={scenario} onClick={() => setActiveScenario(scenario)} className={`border-b-2 px-3 py-2 text-xs font-bold capitalize transition ${activeScenario === scenario ? "border-[#e6651b] text-[#123a35]" : "border-transparent text-[#82938c] hover:text-[#123a35]"}`}>{scenario}</button>)}
+                </div>
+                <div className="text-right">
+                  <p className="text-[10px] font-bold uppercase tracking-[.12em] text-[#71857e]">Estimated total</p>
+                  <p className="font-display text-2xl tabular-nums">{money(currentBudget.total, draft.currency)}</p>
+                </div>
               </div>
-              <div className="mt-4 rounded-2xl bg-[#123a35] p-4 text-white">
-                <p className="text-xs font-bold uppercase tracking-wider text-white/65">Current trip estimate · {activeScenario}</p>
-                <p className="mt-1 text-3xl font-black tabular-nums">{money(currentBudget.total, draft.currency)}</p>
-                <p className="mt-1 text-sm text-white/70">{money(currentBudget.perPerson, draft.currency)} per traveller · {draft.adults + draft.children + infants} travellers · {Math.max(0, Math.round((new Date(draft.endDate + "T12:00:00").getTime() - new Date(draft.startDate + "T12:00:00").getTime()) / 86400000))} nights</p>
+              <p className="mt-2 text-xs text-[#71857e]">{money(currentBudget.perPerson, draft.currency)} per traveller · {draft.adults + draft.children + infants} travellers · {tripNights} nights</p>
+              {modeledBudget.profileFound ? <p className="mt-3 border-l-2 border-[#e6651b] pl-3 text-xs leading-5 text-[#637e76]">Destination-based planning estimate for accommodation, meals, activities, local travel and essentials. Flights, intercity transport, visas and live supplier prices are excluded.</p> : <p className="mt-3 border-l-2 border-[#d6c8b4] pl-3 text-xs leading-5 text-[#637e76]">Choose a destination with a supported local-cost profile and matching currency to generate a starting estimate. You can still enter your own expenses below.</p>}
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm font-semibold">Expense breakdown</p>
+                <div>
+                  <input ref={budgetImportRef} type="file" accept=".csv,.json,application/json,text/csv" className="hidden" onChange={event => void importBudgetFile(event.target.files?.[0])} />
+                  <button type="button" onClick={() => budgetImportRef.current?.click()} className="inline-flex items-center gap-2 border-b border-[#a84c1b]/40 py-1 text-xs font-bold text-[#a84c1b] hover:border-[#a84c1b]"><FileUp className="h-4 w-4" /> Import expenses</button>
+                </div>
               </div>
-              <div className="mt-4 space-y-2">
-                {budgetItems.filter(item => item.category !== "transport").map(item => <div key={item.id} className="grid grid-cols-[auto_minmax(0,1fr)_minmax(92px,120px)] items-center gap-2 rounded-xl bg-white p-3">
+              {budgetImportMessage && <p role="status" className="mt-2 text-xs text-[#58736b]">{budgetImportMessage}</p>}
+              <p className="mt-1 text-[11px] leading-5 text-[#87958f]">CSV or JSON · include an expense name and amount · values must be in {draft.currency}</p>
+              <div className="mt-3 divide-y divide-[#123a35]/10 border-y border-[#123a35]/10">
+                {effectiveBudgetItems.filter(item => item.category !== "transport").map(item => <div key={item.id} className="grid grid-cols-[auto_minmax(0,1fr)_minmax(88px,120px)] items-center gap-3 py-3">
                   <input type="checkbox" checked={item.enabled} onChange={e => updateBudgetItem(item.id, { enabled: e.target.checked })} aria-label={`Include ${item.label}`} className="h-4 w-4 accent-[#123a35]" />
-                  <div className="min-w-0"><p className="truncate text-sm font-bold">{item.label}</p><p className="text-[11px] text-[#87958f]">{item.quantityRule.replaceAll("_"," ")} · traveller estimate</p></div>
-                  <label className="grid gap-1 text-[10px] font-bold uppercase text-[#71857e]">Unit price
-                    <input type="number" min="0" step="1" value={item.unitCost || ""} placeholder="Add price" onChange={e => updateBudgetItem(item.id, { unitCost: Math.max(0, Number(e.target.value) || 0) })} className="w-full rounded-lg border border-[#123a35]/15 px-2 py-2 text-sm font-semibold text-[#123a35]" />
+                  <div className="min-w-0"><p className="truncate text-sm font-semibold">{item.label}</p><p className="text-[10px] text-[#87958f]">{item.sourceType === "modeled_estimate" ? "TripsForge estimate" : item.sourceLabel}</p></div>
+                  <label className="grid gap-1 text-[9px] font-bold uppercase tracking-wide text-[#71857e]">Amount / unit
+                    <input type="number" min="0" step="1" value={item.unitCost || ""} placeholder="Enter" onChange={e => updateBudgetItem(item.id, { unitCost: Math.max(0, Number(e.target.value) || 0) })} className="w-full rounded-lg border border-[#123a35]/15 bg-white px-2 py-2 text-sm font-semibold normal-case text-[#123a35]" />
                   </label>
                 </div>)}
               </div>
-              <div className="mt-4 flex flex-wrap justify-between gap-2 text-xs text-[#71857e]">
-                <span>Priced category coverage: {currentBudget.pricedCategoryCoverage}%</span>
-                <span>{currentBudget.unpricedCategories.length} categories still unpriced</span>
+              <div className="mt-3 flex flex-wrap justify-between gap-2 text-[11px] text-[#71857e]">
+                <span>Cost coverage: {currentBudget.pricedCategoryCoverage}%</span>
+                <span>{currentBudget.unpricedCategories.length} categories without a price</span>
               </div>
-              <p className="mt-2 text-xs leading-5 text-[#87958f]">Only entered prices are included, so an empty breakdown can show zero. Per-person items scale with travellers; room items scale with rooms and nights; per-trip items are counted once. These are traveller-entered planning amounts, not live supplier quotes. Live fares, timetables and bookable availability are not connected yet.</p>
+              <p className="mt-2 text-[10px] leading-5 text-[#87958f]">Modelled values are rough planning assumptions, not quotes. Entering your own amount for a category replaces its modelled value. Transport is counted when a selected leg has a price.</p>
             </div>
             <div id="trip-interests" className="scroll-mt-6">
               <h2 className="mb-3 font-display text-2xl">Experiences you care about</h2>
