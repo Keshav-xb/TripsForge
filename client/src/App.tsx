@@ -20,6 +20,7 @@ import TermsAndConditions from "./pages/TermsAndConditions";
 import Home from "./pages/Home";
 import Itinerary from "./pages/Itinerary";
 import JourneyStudio from "./pages/JourneyStudio";
+import CustomBudget from "./pages/CustomBudget";
 import Guardian from "./pages/Guardian";
 import MyTrips from "./pages/MyTrips";
 import NotFound from "./pages/NotFound";
@@ -40,6 +41,7 @@ function Router() {
     <Route path="/privacy" component={PrivacyPolicy} />
     <Route path="/terms" component={TermsAndConditions} />
     <Route path="/planner" component={JourneyStudio} />
+    <Route path="/custom-budget" component={CustomBudget} />
     <Route path="/journey" component={JourneyStudio} />
     <Route path="/itinerary" component={Itinerary} />
     <Route path="/simulator" component={Simulator} />
