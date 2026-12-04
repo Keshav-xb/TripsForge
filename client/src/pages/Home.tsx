@@ -42,12 +42,6 @@ export default function Home() {
                     Browse routes
                   </Link>
                 </div>
-                <div className="mt-9 flex max-w-[440px] items-center gap-4 border-t border-[#123a35]/15 pt-5">
-                  <span className="font-display text-3xl tracking-[-.05em] text-[#a84c1b]">01</span>
-                  <p className="text-sm leading-6 text-[#5d7771]">
-                    A few ideas to get you started. Make the route your own.
-                  </p>
-                </div>
               </div>
 
               <div className="border-t border-[#123a35]/15 pt-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
