@@ -663,19 +663,20 @@ export default function JourneyStudio() {
     <div className="min-h-screen bg-[#fffdf8] text-[#123a35]">
       <SiteHeader />
       <main className="mx-auto max-w-[1120px] px-5 py-5 sm:py-7 lg:px-10 lg:py-9">
-        <section className="relative mb-7 min-h-[300px] overflow-hidden rounded-[28px] bg-[#123a35] text-white sm:min-h-[360px]">
-          <img src="https://cms.bougainville.it/assets/images/public/items/gallery/big/hotel-la-bougainville-19_u7_t1728572974.jpg" alt="Amalfi Coast at golden hour" className="absolute inset-0 h-full w-full object-cover object-center"/>
-          <div className="absolute inset-0 bg-gradient-to-r from-[#071d1b]/85 via-[#071d1b]/45 to-[#071d1b]/10"/>
-          <div className="relative flex min-h-[300px] flex-col justify-end p-6 sm:min-h-[360px] sm:p-10">
-            <p className="text-[10px] font-black uppercase tracking-[.2em] text-[#ffd19c]">TripsForge · Journey Studio</p>
-            <h1 className="mt-3 max-w-2xl font-display text-4xl leading-[.98] tracking-[-.05em] sm:text-6xl">Your next journey, <em>beautifully planned.</em></h1>
-            <p className="mt-3 max-w-lg text-sm leading-6 text-white/85 sm:text-base">Bring the route, transport, people and budget together in one considered plan.</p>
-            <nav aria-label="Trip planning sections" className="mt-6 flex flex-wrap gap-2 text-xs font-bold">
-            <a href="#trip-details" className="rounded-full border border-white/30 bg-white/10 px-3 py-2 text-white hover:bg-white/20"><span className="mr-2 text-[#ffd19c]">01</span>Trip details</a>
-            <a href="#transport-plan" className="rounded-full border border-white/30 bg-white/10 px-3 py-2 text-white hover:bg-white/20"><span className="mr-2 text-[#ffd19c]">02</span>Transport</a>
-            <a href="#trip-budget" className="rounded-full border border-white/30 bg-white/10 px-3 py-2 text-white hover:bg-white/20"><span className="mr-2 text-[#ffd19c]">03</span>Budget</a>
-            <a href="#trip-interests" className="rounded-full border border-white/30 bg-white/10 px-3 py-2 text-white hover:bg-white/20"><span className="mr-2 text-[#ffd19c]">04</span>Experiences</a>
-          </nav>
+        <section className="mb-10 grid overflow-hidden border-b border-[#123a35]/12 md:min-h-[390px] md:grid-cols-[.9fr_1.1fr]">
+          <div className="flex flex-col justify-center py-8 pr-4 sm:py-12 md:pr-10">
+            <p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#a84c1b]">TripsForge · Journey Studio</p>
+            <h1 className="mt-4 max-w-xl font-display text-4xl leading-[1.02] tracking-[-.05em] sm:text-5xl lg:text-6xl">Plan the journey.<br/><em>Not the paperwork.</em></h1>
+            <p className="mt-4 max-w-md text-sm leading-6 text-[#71857e]">Route, dates, transport and costs. One clear place to bring it together.</p>
+            <nav aria-label="Trip planning sections" className="mt-7 flex flex-wrap gap-x-5 gap-y-3 text-xs font-semibold text-[#45645b]">
+              <a href="#trip-details" className="border-b border-[#a84c1b]/60 pb-1 hover:text-[#a84c1b]">01 Route</a>
+              <a href="#transport-plan" className="border-b border-[#123a35]/15 pb-1 hover:text-[#a84c1b]">02 Transport</a>
+              <a href="#trip-budget" className="border-b border-[#123a35]/15 pb-1 hover:text-[#a84c1b]">03 Budget</a>
+              <a href="#trip-interests" className="border-b border-[#123a35]/15 pb-1 hover:text-[#a84c1b]">04 Experiences</a>
+            </nav>
+          </div>
+          <div className="relative min-h-[220px] md:min-h-full">
+            <img src="https://cms.bougainville.it/assets/images/public/items/gallery/big/hotel-la-bougainville-19_u7_t1728572974.jpg" alt="Amalfi Coast in warm evening light" className="absolute inset-0 h-full w-full object-cover"/>
           </div>
         </section>
         <div className="grid items-start gap-5">
@@ -708,11 +709,7 @@ export default function JourneyStudio() {
               <h2 className="mb-3 font-display text-2xl">Travellers</h2>
               <div className="flex flex-wrap items-center justify-between gap-4 border-y border-[#123a35]/12 py-4">
                 <div><p className="text-base font-semibold">Travellers</p><p className="mt-1 text-xs text-[#71857e]">How many people are going?</p></div>
-                <div className="flex items-center gap-4">
-                  <button type="button" aria-label="Remove one traveller" onClick={() => patch({ adults: Math.max(1, draft.adults - 1) })} className="h-10 w-10 rounded-full border border-[#123a35]/20 text-xl text-[#123a35] hover:bg-[#f2f4ee]">−</button>
-                  <label className="flex items-center gap-2"><input aria-label="Number of travellers" type="number" min="1" max="30" value={draft.adults} onChange={e => patch({ adults: Math.min(30, Math.max(1, Number(e.target.value) || 1)), children: 0 })} className="w-14 border-0 bg-transparent text-center text-xl font-semibold tabular-nums outline-none" /><span className="text-sm text-[#71857e]">people</span></label>
-                  <button type="button" aria-label="Add one traveller" onClick={() => patch({ adults: Math.min(30, draft.adults + 1) })} className="h-10 w-10 rounded-full bg-[#123a35] text-xl text-white hover:bg-[#1d514a]">+</button>
-                </div>
+                <label className="flex items-center gap-3"><input aria-label="Number of travellers" type="number" min="1" max="30" value={draft.adults} onChange={e => patch({ adults: Math.min(30, Math.max(1, Number(e.target.value) || 1)), children: 0 })} className="w-20 border-b border-[#123a35]/25 bg-transparent px-2 py-2 text-center text-2xl font-semibold tabular-nums outline-none focus:border-[#a84c1b]"/><span className="text-sm text-[#71857e]">people</span></label>
               </div>
             </div>
             </section>
@@ -796,7 +793,7 @@ export default function JourneyStudio() {
                   </Select>
                 </div>
               </div>
-              <div className="mt-5 rounded-2xl bg-[#f2f4ee] p-4 sm:p-5">
+              <div className="mt-5 border-y border-[#123a35]/12 py-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <p className="text-[10px] font-bold uppercase tracking-[.14em] text-[#71857e]">Detected destination currency</p>
@@ -808,8 +805,8 @@ export default function JourneyStudio() {
                     <p className="mt-1 font-display text-3xl tabular-nums">{currentBudget.total > 0 ? money(currentBudget.total, draft.currency) : "Awaiting details"}</p>
                   </div>
                 </div>
-                <div className="mt-4 flex flex-wrap gap-2 border-t border-[#123a35]/10 pt-4">
-                  {(["economy","expected","comfort"] as const).map(scenario => <button type="button" key={scenario} onClick={() => setActiveScenario(scenario)} className={`rounded-full px-4 py-2 text-xs font-bold capitalize transition ${activeScenario === scenario ? "bg-[#123a35] text-white" : "border border-[#123a35]/15 bg-white text-[#58736b] hover:border-[#123a35]/40"}`}>{scenario}</button>)}
+                <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 border-t border-[#123a35]/10 pt-4">
+                  {(["economy","expected","comfort"] as const).map(scenario => <button type="button" key={scenario} onClick={() => setActiveScenario(scenario)} className={`border-b-2 px-1 py-2 text-xs font-bold capitalize transition ${activeScenario === scenario ? "border-[#a84c1b] text-[#123a35]" : "border-transparent text-[#71857e] hover:text-[#123a35]"}`}>{scenario}</button>)}
                 </div>
                 {currentBudget.total > 0 && <p className="mt-3 text-xs text-[#58736b]">{money(currentBudget.perPerson, draft.currency)} per traveller · {draft.adults + draft.children} paying travellers · {tripNights} nights</p>}
                 {modeledBudget.profileFound && <p className="mt-2 text-[11px] leading-5 text-[#71857e]">Includes estimated accommodation, food, activities, local travel, essentials and contingency. Excludes flights, intercity transport, visas and live supplier prices.</p>}
@@ -823,7 +820,7 @@ export default function JourneyStudio() {
               </div>
 
             </section>
-            <section id="trip-interests" className="scroll-mt-6 rounded-2xl border border-[#123a35]/12 bg-white p-4 sm:p-6">
+            <section id="trip-interests" className="scroll-mt-6 border-b border-[#123a35]/12 pb-7">
               <h2 className="mb-3 font-display text-2xl">Experiences you care about</h2>
               <div className="flex flex-wrap gap-2">{interests.map(interest => <button type="button" key={interest} onClick={() => toggleInterest(interest)} className={`rounded-full border px-4 py-2.5 text-sm font-semibold ${draft.interests.includes(interest) ? "border-[#e6651b] bg-[#e6651b] text-white" : "border-[#123a35]/15 bg-white text-[#496961]"}`}>{interest}</button>)}</div>
             </section>
