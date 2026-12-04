@@ -565,11 +565,12 @@ export default function JourneyStudio() {
     destination: draft.destination, currency: draft.currency, nights: tripNights,
     adults: draft.adults, children: draft.children, rooms,
   }), [draft.destination, draft.currency, tripNights, draft.adults, draft.children, rooms]);
-  const effectiveBudgetItems = useMemo(() => [
-    ...budgetItems.filter(item => !item.id.startsWith("model-")),
-    ...modeledBudget.items,
-  ].map(item => item.category === "transport" ? { ...item, unitCost: transportTotal, enabled: transportTotal > 0 } : item),
-  [budgetItems, modeledBudget.items, transportTotal]);
+  const effectiveBudgetItems = useMemo(() => {
+    const manual = budgetItems.filter(item => !item.id.startsWith("model-"));
+    const manuallyPriced = new Set(manual.filter(item => item.enabled && item.unitCost > 0).map(item => item.category));
+    return [...manual, ...modeledBudget.items.filter(item => !manuallyPriced.has(item.category))]
+      .map(item => item.category === "transport" ? { ...item, unitCost: transportTotal, enabled: transportTotal > 0 } : item);
+  }, [budgetItems, modeledBudget.items, transportTotal]);
   const budgetScenarios = useMemo(() => calculateAllBudgetScenarios({
     startDate: draft.startDate, endDate: draft.endDate, adults: draft.adults,
     children: draft.children, infants, rooms, currency: draft.currency, items: effectiveBudgetItems,
@@ -605,12 +606,13 @@ export default function JourneyStudio() {
         const label = String(row.label ?? row.name ?? row.expense ?? "").trim();
         const amount = Number(row.amount ?? row.cost ?? row.price);
         const rawCategory = String(row.category ?? "miscellaneous").toLowerCase() as BudgetCategory;
-        if (!label || !Number.isFinite(amount) || amount < 0) return [];
+        const rowCurrency = String(row.currency ?? draft.currency).toUpperCase();
+        if (!label || !Number.isFinite(amount) || amount < 0 || rowCurrency !== draft.currency) return [];
         const category = allowed.has(rawCategory) ? rawCategory : "miscellaneous";
         return [{
           id: `import-${Date.now()}-${index}`, label, category, enabled: true, unitCost: amount,
           quantityRule: "per_trip" as const, sourceType: "traveller_input" as const,
-          sourceLabel: `Imported from ${file.name}`, currency: String(row.currency ?? draft.currency).toUpperCase(),
+          sourceLabel: `Imported from ${file.name}`, currency: draft.currency,
         }];
       });
       if (!imported.length) throw new Error("No valid expenses found. Include a name and amount for each row.");
