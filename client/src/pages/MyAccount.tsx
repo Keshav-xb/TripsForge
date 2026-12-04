@@ -1,18 +1,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Link, useLocation } from "wouter";
-import {
-  ArrowDownRight,
-  ArrowUpRight,
-  Bookmark,
-  Compass,
-  LockKeyhole,
-  LogOut,
-  Map,
-  Plus,
-  Route,
-  ShieldCheck,
-} from "lucide-react";
+import { ArrowRight, Bookmark, Compass, LockKeyhole, LogOut, MapPinned, Plus, Route, ShieldCheck, SlidersHorizontal, CircleHelp, UserRound } from "lucide-react";
 import { setPageSEO } from "@/lib/seo";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { BrandMark } from "@/components/SiteHeader";
@@ -21,45 +10,25 @@ import { userFacingError } from "@/lib/userFacingError";
 const wait = (ms: number) => new Promise(resolve => window.setTimeout(resolve, ms));
 
 function SigningOutOverlay() {
-  return (
-    <div role="status" aria-live="polite" className="fixed inset-0 z-[100] grid place-items-center bg-[#0b2925]/55 px-5 backdrop-blur-md">
-      <div className="w-full max-w-xs border border-white/10 bg-[#103b34] px-8 py-9 text-center text-[#fffaf0] shadow-2xl">
-        <Compass className="mx-auto h-7 w-7 text-[#ed8a50]" strokeWidth={1.4} />
-        <p className="mt-5 font-display text-2xl">Until next time.</p>
-        <p className="mt-2 text-sm text-white/60">Closing your TripsForge session</p>
-        <div className="mt-7 h-px overflow-hidden bg-white/15"><div className="h-full w-1/3 animate-[signout-progress_520ms_ease-in-out_forwards] bg-[#ed8a50]" /></div>
-      </div>
-      <style>{`@keyframes signout-progress{from{transform:translateX(-110%)}to{transform:translateX(310%)}}`}</style>
+  return <div role="status" aria-live="polite" className="fixed inset-0 z-[100] grid place-items-center bg-[#0d1d2b]/45 px-5 backdrop-blur-sm">
+    <div className="w-full max-w-xs rounded-2xl bg-[#fffdf8] px-7 py-8 text-center shadow-2xl">
+      <Compass className="mx-auto h-6 w-6 text-[#e87532]" />
+      <p className="mt-4 font-display text-2xl text-[#132b40]">Until next time.</p>
+      <p className="mt-2 text-sm text-[#718092]">Closing your TripsForge session</p>
+      <div className="mt-6 h-1 overflow-hidden rounded-full bg-[#eee8dc]"><div className="h-full w-1/3 animate-[signout-progress_520ms_ease-in-out_forwards] bg-[#e87532]" /></div>
     </div>
-  );
+    <style>{`@keyframes signout-progress{from{transform:translateX(-110%)}to{transform:translateX(310%)}}`}</style>
+  </div>;
 }
 
 const spaces = [
-  {
-    index: "01",
-    title: "Saved journeys",
-    description: "Every route you've kept, in one place.",
-    href: "/trips",
-    icon: Bookmark,
-  },
-  {
-    index: "02",
-    title: "Itinerary studio",
-    description: "Pick up where your day-by-day plan left off.",
-    href: "/itinerary",
-    icon: Map,
-  },
-  {
-    index: "03",
-    title: "Transportation",
-    description: "Your selected flights, trains, buses and rides.",
-    href: "/transportation",
-    icon: Route,
-  },
+  { title: "Saved journeys", description: "Revisit the places and routes you have saved.", href: "/trips", icon: Bookmark, image: "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1000&q=85", action: "Explore saved journeys" },
+  { title: "Transportation", description: "Keep your selected flights, trains, buses and rides together.", href: "/transportation", icon: Route, image: "https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=1000&q=85", action: "Open transportation" },
+  { title: "Itinerary studio", description: "Shape your trip with stops, days and details.", href: "/itinerary", icon: MapPinned, image: "https://images.unsplash.com/photo-1473448912268-2022ce9509d8?auto=format&fit=crop&w=1000&q=85", action: "Open itinerary studio" },
 ];
 
 export default function MyAccount() {
-  useEffect(() => setPageSEO({ title: "My account | TripsForge", description: "Your TripsForge profile and travel workspace.", path: "/my-account", indexable: false }), []);
+  useEffect(() => setPageSEO({ title: "My account | TripsForge", description: "Your TripsForge travel dashboard and account settings.", path: "/my-account", indexable: false }), []);
   const [, navigate] = useLocation();
   const auth = useAuth();
   const [signingOut, setSigningOut] = useState(false);
@@ -68,7 +37,7 @@ export default function MyAccount() {
     if (signingOut) return;
     setSigningOut(true);
     try {
-      await wait(520);
+      await wait(420);
       await auth.logout();
       navigate("/");
     } catch (error) {
@@ -81,140 +50,100 @@ export default function MyAccount() {
     if (!auth.loading && !auth.isAuthenticated) navigate("/account?next=/my-account");
   }, [auth.loading, auth.isAuthenticated, navigate]);
 
-  if (auth.loading || !auth.isAuthenticated) {
-    return <main className="grid min-h-screen place-items-center bg-[#f4f0e6] px-5 text-sm text-[#617b74]">Preparing your travel desk…</main>;
-  }
+  if (auth.loading || !auth.isAuthenticated) return <main className="grid min-h-screen place-items-center bg-[#f6f3ed] px-5 text-sm text-[#637d75]">Preparing your travel space…</main>;
 
-  const displayName = auth.user?.name?.trim() || "TripsForge traveller";
-  const initials = displayName.split(/\\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join("").toUpperCase() || "T";
+  const displayName = auth.user?.name?.trim() || "Traveller";
+  const initials = displayName.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join("").toUpperCase() || "T";
 
-  return (
-    <>
-      {signingOut && <SigningOutOverlay />}
-      <div className="min-h-screen overflow-hidden bg-[#f4f0e6] text-[#153b35]">
-        <header className="relative z-10 mx-auto flex max-w-6xl items-center justify-between px-5 py-6 sm:px-8">
-          <Link href="/" aria-label="TripsForge home" className="flex items-center gap-2.5">
-            <BrandMark />
-            <span className="brand-wordmark">TripsForge</span>
-          </Link>
-          <Link href="/" className="group inline-flex items-center gap-2 text-xs font-semibold tracking-wide text-[#617b74] transition hover:text-[#d66c37]">
-            Return to the journey <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-          </Link>
+  return <>
+    {signingOut && <SigningOutOverlay />}
+    <div className="min-h-screen bg-[#f6f3ed] text-[#142b40] lg:flex">
+      <aside className="hidden w-[248px] shrink-0 flex-col bg-[#101e2d] px-5 py-7 text-white lg:flex">
+        <Link href="/" aria-label="TripsForge home" className="flex items-center gap-3 px-2">
+          <BrandMark /><span className="brand-wordmark text-white">TripsForge</span>
+        </Link>
+        <p className="mb-3 mt-14 px-3 text-[10px] font-extrabold uppercase tracking-[.2em] text-white/35">Your space</p>
+        <nav aria-label="Account navigation" className="grid gap-1">
+          <Link href="/my-account" className="flex items-center gap-3 rounded-xl border-l-2 border-[#ed873d] bg-white/10 px-3 py-3 text-sm font-bold"><UserRound className="h-4 w-4" /> My account</Link>
+          <Link href="/trips" className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-white/75 transition hover:bg-white/10 hover:text-white"><Bookmark className="h-4 w-4" /> Saved journeys</Link>
+          <Link href="/transportation" className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-white/75 transition hover:bg-white/10 hover:text-white"><Route className="h-4 w-4" /> Transportation</Link>
+          <Link href="/itinerary" className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-white/75 transition hover:bg-white/10 hover:text-white"><MapPinned className="h-4 w-4" /> Itinerary studio</Link>
+        </nav>
+        <div className="my-6 border-t border-white/10" />
+        <p className="mb-3 px-3 text-[10px] font-extrabold uppercase tracking-[.2em] text-white/35">Account</p>
+        <nav className="grid gap-1">
+          <Link href="/account?mode=reset" className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-white/75 transition hover:bg-white/10 hover:text-white"><ShieldCheck className="h-4 w-4" /> Security</Link>
+          <Link href="/account?mode=reset" className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-white/75 transition hover:bg-white/10 hover:text-white"><SlidersHorizontal className="h-4 w-4" /> Preferences</Link>
+          <a href="mailto:contact@tripsforge.com" className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-white/75 transition hover:bg-white/10 hover:text-white"><CircleHelp className="h-4 w-4" /> Help & support</a>
+        </nav>
+        <div className="mt-auto rounded-2xl border border-white/10 bg-white/[.04] p-4">
+          <Compass className="h-5 w-5 text-[#f1a36b]" />
+          <p className="mt-3 font-display text-lg">The world is wide.</p>
+          <p className="mt-1 text-xs leading-5 text-white/55">Make your next journey count.</p>
+          <Link href="/planner" className="mt-4 inline-flex items-center gap-2 text-xs font-bold text-[#f1a36b]">Plan a trip <ArrowRight className="h-3.5 w-3.5" /></Link>
+        </div>
+      </aside>
+
+      <div className="min-w-0 flex-1">
+        <header className="border-b border-[#142b40]/10 bg-[#fffdf9]">
+          <div className="mx-auto flex max-w-[1500px] items-center justify-between px-5 py-4 sm:px-8">
+            <Link href="/" aria-label="TripsForge home" className="flex items-center gap-2.5 lg:hidden"><BrandMark /><span className="brand-wordmark text-[#142b40]">TripsForge</span></Link>
+            <nav className="hidden items-center gap-8 text-xs font-bold text-[#526579] lg:flex">
+              <Link href="/planner" className="transition hover:text-[#df7135]">Plan</Link><Link href="/explore" className="transition hover:text-[#df7135]">Explore</Link><Link href="/transportation" className="transition hover:text-[#df7135]">Transportation</Link><Link href="/blog" className="transition hover:text-[#df7135]">Journal</Link>
+            </nav>
+            <Link href="/" className="ml-auto inline-flex items-center gap-2 text-xs font-bold text-[#526579] transition hover:text-[#df7135]">Back to TripsForge <ArrowRight className="h-3.5 w-3.5" /></Link>
+          </div>
         </header>
 
-        <main className="mx-auto max-w-6xl px-5 pb-16 pt-5 sm:px-8 sm:pt-10">
-          <div className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-[#153b35]/15 pb-6">
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-[.28em] text-[#d66c37]">The traveller's desk · 01</p>
-              <h1 className="mt-3 font-display text-5xl leading-none tracking-[-.065em] sm:text-6xl">Your account<span className="text-[#d66c37]">.</span></h1>
+        <main className="mx-auto max-w-[1500px] px-4 pb-12 pt-5 sm:px-7 sm:pt-7 lg:px-8">
+          <section className="relative isolate flex min-h-[260px] items-center overflow-hidden rounded-[1.4rem] bg-[#172f42] px-6 py-8 text-white sm:min-h-[300px] sm:px-10 lg:px-12">
+            <img src="https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=2200&q=90" alt="" aria-hidden="true" className="absolute inset-0 -z-20 h-full w-full object-cover object-center" />
+            <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#10283a]/95 via-[#10283a]/65 to-[#10283a]/10" />
+            <div className="max-w-2xl">
+              <p className="text-[10px] font-extrabold uppercase tracking-[.24em] text-[#ffc08d]">MY ACCOUNT</p>
+              <h1 className="mt-3 font-display text-4xl leading-[1.08] tracking-[-.04em] sm:text-5xl">Welcome back,<br className="sm:hidden" /> <span className="text-[#ffc08d]">{displayName.split(" ")[0]}.</span></h1>
+              <p className="mt-3 max-w-lg text-sm leading-6 text-white/85 sm:text-base">Manage your journeys, transportation and travel plans, all in one place.</p>
+              <Link href="/planner" className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-full bg-[#f4a36b] px-5 text-sm font-extrabold text-[#192d3e] transition hover:bg-[#ffc08d] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"><Plus className="h-4 w-4" /> Plan a journey <ArrowRight className="h-4 w-4" /></Link>
             </div>
-            <p className="max-w-xs text-sm leading-6 text-[#71847b]">A quieter place to keep your details, revisit plans and prepare for what's next.</p>
-          </div>
+          </section>
 
-          <div className="grid gap-10 lg:grid-cols-[.82fr_1.18fr] lg:gap-16">
-            <aside className="relative min-h-[390px] overflow-hidden bg-[#103b34] p-7 text-[#fffaf0] sm:p-9">
-              <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-20 h-72 w-72 rounded-full border border-white/10" />
-              <div aria-hidden="true" className="pointer-events-none absolute -right-8 -top-8 h-48 w-48 rounded-full border border-white/10" />
-              <div aria-hidden="true" className="pointer-events-none absolute bottom-[-5rem] left-[-4rem] h-64 w-64 rounded-full border border-[#ed8a50]/25" />
-              <div className="relative flex items-center justify-between">
-                <span className="text-[10px] font-bold uppercase tracking-[.24em] text-white/55">Member folio</span>
-                <Compass className="h-5 w-5 text-[#ed8a50]" strokeWidth={1.3} />
-              </div>
-
-              <div className="relative mt-12 flex items-center gap-4">
-                <div className="grid h-16 w-16 shrink-0 place-items-center rounded-full border border-[#ed8a50]/60 bg-[#ed8a50]/10 font-display text-2xl text-[#f2a477]">
-                  {initials}
-                </div>
-                <div className="min-w-0">
-                  <p className="truncate font-display text-2xl tracking-[-.035em]">{displayName}</p>
-                  <p className="mt-1 break-all text-xs text-white/55">{auth.user?.email}</p>
-                </div>
-              </div>
-
-              <div className="relative mt-10 border-t border-white/15 pt-5">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-[10px] font-bold uppercase tracking-[.2em] text-white/45">Account status</span>
-                  <span className="inline-flex items-center gap-2 text-xs text-[#b8d2bc]"><span className="h-1.5 w-1.5 rounded-full bg-[#9bc7a4]" /> Active session</span>
-                </div>
-                <div className="mt-5 flex items-center justify-between text-[10px] uppercase tracking-[.18em] text-white/40">
-                  <span>TRIPSFORGE / TF-01</span>
-                  <span>EST. FOR EXPLORERS</span>
-                </div>
-              </div>
-
-              <div className="relative mt-9 flex items-end justify-between">
-                <div>
-                  <p className="font-display text-3xl tracking-[-.04em]">Go further.</p>
-                  <p className="mt-1 text-xs text-white/50">The next chapter starts anywhere.</p>
-                </div>
-                <div aria-hidden="true" className="grid h-12 w-12 place-items-center rounded-full border border-white/20 text-[#ed8a50]">
-                  <ArrowDownRight className="h-5 w-5" strokeWidth={1.3} />
-                </div>
-              </div>
-            </aside>
-
-            <section className="min-w-0">
-              <div className="flex items-center justify-between border-b border-[#153b35]/15 pb-4">
-                <div>
-                  <p className="text-[10px] font-bold uppercase tracking-[.24em] text-[#d66c37]">Your workspace</p>
-                  <h2 className="mt-2 font-display text-3xl tracking-[-.045em]">Where to next?</h2>
-                </div>
-                <span className="hidden text-xs text-[#8a9990] sm:block">03 destinations</span>
-              </div>
-
-              <nav aria-label="Your travel workspace" className="mt-1">
-                {spaces.map(item => {
-                  const Icon = item.icon;
-                  return (
-                    <Link key={item.href} href={item.href} className="group grid grid-cols-[2.5rem_2rem_minmax(0,1fr)_2rem] items-center gap-3 border-b border-[#153b35]/15 py-6 transition-colors hover:bg-[#ebe6da] sm:gap-4 sm:py-7">
-                      <span className="self-start pt-1 text-[10px] tabular-nums text-[#a1a99f]">{item.index}</span>
-                      <Icon className="h-5 w-5 text-[#d66c37] transition-transform group-hover:-translate-y-0.5" strokeWidth={1.5} />
-                      <span className="min-w-0">
-                        <span className="block font-display text-[1.45rem] tracking-[-.035em]">{item.title}</span>
-                        <span className="mt-1 block text-xs leading-5 text-[#788980]">{item.description}</span>
-                      </span>
-                      <ArrowUpRight className="h-4 w-4 justify-self-end text-[#829188] transition-all group-hover:-translate-y-1 group-hover:translate-x-1 group-hover:text-[#d66c37]" />
-                    </Link>
-                  );
-                })}
-              </nav>
-
-              <div className="mt-10">
-                <p className="text-[10px] font-bold uppercase tracking-[.24em] text-[#d66c37]">Account & security</p>
-                <div className="mt-4 grid gap-0 border-y border-[#153b35]/15 sm:grid-cols-2 sm:divide-x sm:divide-[#153b35]/15">
-                  <Link href="/account?mode=reset" className="group flex items-center gap-3 py-5 pr-4 transition-colors hover:text-[#d66c37]">
-                    <LockKeyhole className="h-4 w-4 text-[#829188]" strokeWidth={1.5} />
-                    <span className="flex-1 text-sm font-semibold">Change password</span>
-                    <ArrowUpRight className="h-3.5 w-3.5 text-[#9aa69e] transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-                  </Link>
-                  <div className="flex items-center gap-3 border-t border-[#153b35]/15 py-5 sm:pl-5 sm:border-t-0">
-                    <ShieldCheck className="h-4 w-4 text-[#829188]" strokeWidth={1.5} />
-                    <span className="text-sm text-[#71847b]">Your account is protected</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
-                <button type="button" onClick={() => void signOut()} disabled={signingOut} className="inline-flex items-center gap-2 text-xs font-semibold text-[#8b938b] transition hover:text-[#c65e36] disabled:opacity-50">
-                  <LogOut className="h-3.5 w-3.5" /> Sign out
-                </button>
-                <Link href="/planner" className="group inline-flex items-center gap-3 bg-[#d96f3b] px-5 py-3 text-xs font-bold tracking-wide text-white transition hover:bg-[#bf5d30]">
-                  <Plus className="h-4 w-4" /> Start a new journey <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-                </Link>
-              </div>
-            </section>
-          </div>
-
-          <footer className="mt-16 flex flex-wrap items-center justify-between gap-4 border-t border-[#153b35]/15 pt-5 text-[11px] text-[#87958c]">
-            <span>Made for the journeys worth remembering.</span>
-            <div className="flex flex-wrap gap-x-5 gap-y-2">
-              <Link href="/privacy" className="transition hover:text-[#153b35]">Privacy</Link>
-              <Link href="/terms" className="transition hover:text-[#153b35]">Terms</Link>
-              <a href="mailto:contact@tripsforge.com" className="transition hover:text-[#153b35]">Contact</a>
+          <section className="relative z-10 -mt-5 mx-1 flex flex-col gap-4 rounded-2xl border border-[#142b40]/10 bg-[#fffdf9] p-4 shadow-[0_14px_38px_rgba(20,43,64,.10)] sm:mx-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-5">
+            <div className="flex min-w-0 items-center gap-3.5">
+              <div className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-[#f4e5d7] font-display text-2xl text-[#b65d2e]">{initials}</div>
+              <div className="min-w-0"><p className="truncate font-display text-xl leading-tight">{displayName}</p><p className="mt-1 break-all text-xs text-[#718092]">{auth.user?.email}</p><span className="mt-2 inline-flex items-center gap-2 text-[11px] font-semibold text-[#4e855c]"><span className="h-2 w-2 rounded-full bg-[#5a9c68]" /> Active account</span></div>
             </div>
-          </footer>
+            <div className="flex items-center justify-between gap-3 border-t border-[#142b40]/10 pt-3 sm:border-0 sm:pt-0">
+              <Link href="/account?mode=reset" className="inline-flex items-center gap-2 rounded-full border border-[#d77a40] px-4 py-2.5 text-xs font-bold text-[#a9572b] transition hover:bg-[#fff2e8]"><LockKeyhole className="h-3.5 w-3.5" /> Account security</Link>
+              <button type="button" onClick={() => void signOut()} disabled={signingOut} className="inline-flex items-center gap-2 rounded-full px-3 py-2.5 text-xs font-bold text-[#718092] transition hover:bg-[#f8eee6] hover:text-[#b9542c] disabled:opacity-50"><LogOut className="h-3.5 w-3.5" /> Sign out</button>
+            </div>
+          </section>
+
+          <section className="mt-9 sm:mt-11">
+            <div className="mb-4 flex flex-wrap items-end justify-between gap-3"><div><p className="text-[10px] font-extrabold uppercase tracking-[.2em] text-[#d66c37]">YOUR TRAVEL SPACE</p><h2 className="mt-2 font-display text-3xl tracking-[-.04em] sm:text-4xl">Make the most of the journey.</h2></div><p className="pb-1 text-xs text-[#7d8994]">Plan better · Travel smarter · Stay organized</p></div>
+            <nav aria-label="Your travel workspace" className="grid gap-4 md:grid-cols-3">
+              <Link href="/trips" className="group relative isolate flex min-h-[220px] flex-col justify-end overflow-hidden rounded-2xl bg-[#1b3944] p-5 text-white shadow-sm transition hover:-translate-y-1 hover:shadow-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e87532] sm:min-h-[250px]">
+                <img src="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1000&q=85" alt="" aria-hidden="true" className="absolute inset-0 -z-20 h-full w-full object-cover transition duration-500 group-hover:scale-105" /><div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#09232d]/95 via-[#09232d]/25 to-transparent" />
+                <span className="mb-auto grid h-11 w-11 place-items-center rounded-xl bg-[#102d37]/85 text-[#ffd19f]"><Bookmark className="h-5 w-5" /></span><span className="font-display text-2xl">Saved journeys</span><span className="mt-1 max-w-[18rem] text-xs leading-5 text-white/85">Revisit and continue the places and routes you have saved.</span><span className="mt-4 inline-flex items-center gap-2 text-xs font-extrabold text-[#ffd19f]">Explore saved journeys <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" /></span>
+              </Link>
+              <Link href="/transportation" className="group relative isolate flex min-h-[220px] flex-col justify-end overflow-hidden rounded-2xl bg-[#513e4b] p-5 text-white shadow-sm transition hover:-translate-y-1 hover:shadow-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e87532] sm:min-h-[250px]">
+                <img src="https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=1000&q=85" alt="" aria-hidden="true" className="absolute inset-0 -z-20 h-full w-full object-cover transition duration-500 group-hover:scale-105" /><div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#281c2b]/95 via-[#281c2b]/25 to-transparent" />
+                <span className="mb-auto grid h-11 w-11 place-items-center rounded-xl bg-[#30242e]/85 text-[#ffd19f]"><Route className="h-5 w-5" /></span><span className="font-display text-2xl">Transportation</span><span className="mt-1 max-w-[18rem] text-xs leading-5 text-white/85">Your selected flights, trains, buses and other travel options.</span><span className="mt-4 inline-flex items-center gap-2 text-xs font-extrabold text-[#ffd19f]">Open transportation <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" /></span>
+              </Link>
+              <Link href="/itinerary" className="group relative isolate flex min-h-[220px] flex-col justify-end overflow-hidden rounded-2xl bg-[#4c5946] p-5 text-white shadow-sm transition hover:-translate-y-1 hover:shadow-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e87532] sm:min-h-[250px]">
+                <img src="https://images.unsplash.com/photo-1473448912268-2022ce9509d8?auto=format&fit=crop&w=1000&q=85" alt="" aria-hidden="true" className="absolute inset-0 -z-20 h-full w-full object-cover transition duration-500 group-hover:scale-105" /><div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#1e2b21]/95 via-[#1e2b21]/25 to-transparent" />
+                <span className="mb-auto grid h-11 w-11 place-items-center rounded-xl bg-[#253426]/85 text-[#ffd19f]"><MapPinned className="h-5 w-5" /></span><span className="font-display text-2xl">Itinerary studio</span><span className="mt-1 max-w-[18rem] text-xs leading-5 text-white/85">Create, edit and organize the details of your trip.</span><span className="mt-4 inline-flex items-center gap-2 text-xs font-extrabold text-[#ffd19f]">Open itinerary studio <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" /></span>
+              </Link>
+            </nav>
+          </section>
+
+          <section className="mt-8 grid gap-4 rounded-2xl border border-[#142b40]/10 bg-[#fffaf3] p-5 sm:grid-cols-[1fr_auto] sm:items-center sm:px-7 sm:py-6">
+            <div><p className="text-[10px] font-extrabold uppercase tracking-[.2em] text-[#d66c37]">A WORLD OF POSSIBILITIES</p><h2 className="mt-2 font-display text-2xl tracking-[-.03em] sm:text-3xl">Keep exploring with TripsForge.</h2><p className="mt-2 max-w-xl text-sm leading-6 text-[#718092]">Smarter planning. Connected transportation. More room for the experiences that matter.</p></div>
+            <Link href="/explore" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[#142b40] px-5 text-xs font-extrabold text-white transition hover:bg-[#24435c]">Discover destinations <ArrowRight className="h-4 w-4" /></Link>
+          </section>
+
+          <footer className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-[#142b40]/10 pt-5 text-[11px] text-[#87939d]"><span>TripsForge · Make the journey yours.</span><div className="flex gap-5"><Link href="/privacy" className="hover:text-[#142b40]">Privacy</Link><Link href="/terms" className="hover:text-[#142b40]">Terms</Link><a href="mailto:contact@tripsforge.com" className="hover:text-[#142b40]">Contact</a></div></footer>
         </main>
       </div>
-    </>
-  );
+    </div>
+  </>;
 }
