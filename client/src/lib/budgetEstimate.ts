@@ -33,7 +33,7 @@ const profiles: Record<string, Profile> = {
   turkey: { currency: "TRY", accommodation: 2200, food: 850, activities: 650, localTravel: 350, extras: 350 },
 };
 
-const scenarioFactor: Record<BudgetScenario, number> = { economy: 0.72, expected: 1, comfort: 1.55 };
+export function getDestinationBudgetCurrency(destination: string): string | undefined {\n  const country = countryFromLabel(destination);\n  return country ? profiles[country]?.currency : undefined;\n}\n\nconst scenarioFactor: Record<BudgetScenario, number> = { economy: 0.72, expected: 1, comfort: 1.55 };
 
 export function estimateDestinationBudget(input: {
   destination: string;
@@ -69,7 +69,7 @@ export function estimateDestinationBudget(input: {
     make("activities", "Activities estimate", "activities", profile.activities, "per_person"),
     make("local-travel", "Local transport estimate", "miscellaneous", profile.localTravel * input.nights, "per_person"),
     make("extras", "Daily essentials and extras", "shopping", profile.extras, "per_person_per_night"),
-    make("buffer", "Contingency allowance", "contingency", scale(profile.accommodation * input.rooms * input.nights * 0.1), "per_trip"),
+    make("buffer", "Contingency allowance", "contingency", profile.accommodation * input.rooms * input.nights * 0.1, "per_trip"),
   ];
   return { items, currency: profile.currency, profileFound: true, excludes: ["Flights and intercity transport", "Visa and insurance", "Live supplier prices"] };
 }
