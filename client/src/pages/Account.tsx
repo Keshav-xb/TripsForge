@@ -8,7 +8,7 @@ import { withAuthRequestTimeout } from "@/lib/authRequest";
 import { accountRedirectUrl } from "@/lib/accountRedirects";
 import { BrandMark } from "@/components/SiteHeader";
 
-type View = "signUp" | "signIn" | "recovery" | "reset";
+type View = "signUp" | "signIn" | "recovery" | "reset" | "change";
 const safeDestination = (raw: string | null) => raw?.startsWith("/") && !raw.startsWith("//") ? raw : "/trips";
 
 export default function Account() {
@@ -16,10 +16,11 @@ export default function Account() {
   const [, navigate] = useLocation();
   const auth = useAuth();
   const initial = useMemo(() => new URLSearchParams(window.location.search), []);
-  const [view, setView] = useState<View>(() => initial.get("mode") === "reset" || window.location.hash.includes("type=recovery") ? "reset" : "signUp");
+  const [view, setView] = useState<View>(() => initial.get("mode") === "change" ? "change" : initial.get("mode") === "reset" || window.location.hash.includes("type=recovery") ? "reset" : "signUp");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [currentPassword, setCurrentPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [acceptedPolicies, setAcceptedPolicies] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -29,8 +30,9 @@ export default function Account() {
   const signUpRedirectTo = accountRedirectUrl({ next: destination });
 
   useEffect(() => {
-    if (auth.isAuthenticated && !initial.get("next") && view !== "reset") navigate("/my-account");
-  }, [auth.isAuthenticated, initial, navigate, view]);
+    if (auth.isAuthenticated && !initial.get("next") && view !== "reset" && view !== "change") navigate("/my-account");
+    if (!auth.loading && !auth.isAuthenticated && view === "change") setView("signIn");
+  }, [auth.isAuthenticated, auth.loading, initial, navigate, view]);
 
   const cancelPendingAuth = () => {
     authRequestId.current += 1;
@@ -71,6 +73,16 @@ export default function Account() {
         if (error) throw error;
         if (requestId !== authRequestId.current) return;
         setNotice("If an account exists for this email, a reset link has been sent.");
+      } else if (view === "change") {
+        const accountEmail = auth.user?.email?.trim();
+        if (!accountEmail) throw new Error("Your account email is unavailable. Sign in again and retry.");
+        if (!currentPassword) throw new Error("Enter your current password to continue.");
+        const { error: verifyError } = await withAuthRequestTimeout(supabase.auth.signInWithPassword({ email: accountEmail, password: currentPassword }));
+        if (verifyError) throw new Error("Your current password is incorrect. No changes were made.");
+        if (requestId !== authRequestId.current) return;
+        const { error } = await withAuthRequestTimeout(supabase.auth.updateUser({ password }));
+        if (error) throw error;
+        setCurrentPassword("");
       } else {
         const { error } = await withAuthRequestTimeout(supabase.auth.updateUser({ password }));
         if (error) throw error;
@@ -86,7 +98,7 @@ export default function Account() {
     }
   };
 
-  const panelTitle = view === "signUp" ? "Create your account" : view === "signIn" ? "Sign in" : view === "recovery" ? "Reset your password" : "Choose a new password";
+  const panelTitle = view === "signUp" ? "Create your account" : view === "signIn" ? "Sign in" : view === "recovery" ? "Reset your password" : view === "change" ? "Change your password" : "Choose a new password";
   const submitLabel = view === "signUp" ? "Create account" : view === "signIn" ? "Sign in" : view === "recovery" ? "Send reset link" : "Update password";
 
   return (
@@ -111,9 +123,12 @@ export default function Account() {
 
           <form onSubmit={submit} className="mt-6 grid gap-4">
             {view === "signUp" && <label className="grid gap-2 text-sm font-semibold">Name<input required minLength={2} maxLength={120} value={name} onChange={e => setName(e.target.value)} autoComplete="name" placeholder="Your name" className="w-full rounded-xl border border-[#123a35]/15 bg-white px-4 py-3 font-medium outline-none focus:border-[#e6651b] focus:ring-2 focus:ring-[#e6651b]/15" /></label>}
-            {view !== "reset" && <label className="grid gap-2 text-sm font-semibold">Email<input required type="email" value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" placeholder="you@example.com" className="w-full rounded-xl border border-[#123a35]/15 bg-white px-4 py-3 font-medium outline-none focus:border-[#e6651b] focus:ring-2 focus:ring-[#e6651b]/15" /></label>}
-            {view !== "recovery" && <label className="grid gap-2 text-sm font-semibold">Password
-              <span className="text-xs font-medium text-[#71877f]">{view === "reset" ? "Choose a new password" : "At least 8 characters"}</span>
+            {(view === "signUp" || view === "signIn" || view === "recovery") && <label className="grid gap-2 text-sm font-semibold">Email<input required type="email" value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" placeholder="you@example.com" className="w-full rounded-xl border border-[#123a35]/15 bg-white px-4 py-3 font-medium outline-none focus:border-[#e6651b] focus:ring-2 focus:ring-[#e6651b]/15" /></label>}
+            {view === "change" && <label className="grid gap-2 text-sm font-semibold">Current password
+              <input required type="password" value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} autoComplete="current-password" placeholder="Enter current password" className="w-full rounded-xl border border-[#123a35]/15 bg-white px-4 py-3 font-medium outline-none focus:border-[#e6651b] focus:ring-2 focus:ring-[#e6651b]/15" />
+            </label>}
+            {view !== "recovery" && <label className="grid gap-2 text-sm font-semibold">{view === "change" ? "New password" : "Password"}
+              <span className="text-xs font-medium text-[#71877f]">{view === "reset" || view === "change" ? "Choose a new password (at least 8 characters)" : "At least 8 characters"}</span>
               <span className="flex overflow-hidden rounded-xl border border-[#123a35]/15 bg-white focus-within:border-[#e6651b] focus-within:ring-2 focus-within:ring-[#e6651b]/15">
                 <input required minLength={8} maxLength={72} type={showPassword ? "text" : "password"} value={password} onChange={e => setPassword(e.target.value)} autoComplete={view === "signIn" ? "current-password" : "new-password"} placeholder="Enter password" className="min-w-0 flex-1 bg-transparent px-4 py-3 font-medium outline-none" />
                 <button type="button" onClick={() => setShowPassword(v => !v)} className="px-4 text-xs font-semibold text-[#617b74] hover:text-[#e6651b]">{showPassword ? "Hide" : "Show"}</button>
