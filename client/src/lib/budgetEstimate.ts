@@ -47,13 +47,18 @@ export function estimateDestinationBudget(input: {
   adults: number;
   children: number;
   rooms: number;
+  exchangeRate?: number;
 }): { items: BudgetCostItem[]; currency: string; profileFound: boolean; excludes: string[] } {
   const country = countryFromLabel(input.destination) ?? input.destination.trim().toLowerCase();
   const profile = country ? profiles[country] : undefined;
-  if (!profile || profile.currency !== input.currency || input.nights < 1) {
+  if (!profile || input.nights < 1 || (profile.currency !== input.currency && !(Number.isFinite(input.exchangeRate) && (input.exchangeRate ?? 0) > 0))) {
     return { items: [], currency: input.currency, profileFound: false, excludes: ["Flights and intercity transport", "Visa and insurance", "Live supplier prices"] };
   }
-  const make = (id: string, label: string, category: BudgetCostItem["category"], unitCost: number, quantityRule: BudgetCostItem["quantityRule"]): BudgetCostItem => ({
+  const rate = profile.currency === input.currency ? 1 : input.exchangeRate!;
+  const convert = (amount: number) => Math.round(amount * rate * 100) / 100;
+  const make = (id: string, label: string, category: BudgetCostItem["category"], sourceUnitCost: number, quantityRule: BudgetCostItem["quantityRule"]): BudgetCostItem => {
+    const unitCost = convert(sourceUnitCost);
+    return ({
     id: `model-${id}`,
     label,
     category,
@@ -63,8 +68,9 @@ export function estimateDestinationBudget(input: {
     quantityRule,
     sourceType: "modeled_estimate",
     sourceLabel: "TripsForge destination planning model",
-    currency: profile.currency,
+    currency: input.currency,
   });
+  };
   const items: BudgetCostItem[] = [
     make("stay", "Accommodation estimate", "accommodation", profile.accommodation, "per_room_per_night"),
     make("food", "Meals and drinks estimate", "food", profile.food, "per_person_per_night"),
@@ -73,5 +79,5 @@ export function estimateDestinationBudget(input: {
     make("extras", "Daily essentials and extras", "shopping", profile.extras, "per_person_per_night"),
     make("buffer", "Contingency allowance", "contingency", profile.accommodation * input.rooms * input.nights * 0.1, "per_trip"),
   ];
-  return { items, currency: profile.currency, profileFound: true, excludes: ["Flights and intercity transport", "Visa and insurance", "Live supplier prices"] };
+  return { items, currency: input.currency, profileFound: true, excludes: ["Flights and intercity transport", "Visa and insurance", "Live supplier prices"] };
 }
