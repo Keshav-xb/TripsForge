@@ -31,6 +31,7 @@ type Props = {
   suggestionType?: "departure" | "destination";
   required?: boolean;
   minLength?: number;
+  variant?: "default" | "editorial";
 };
 
 export default function LocationSearch({
@@ -42,6 +43,7 @@ export default function LocationSearch({
   suggestionType = "destination",
   required = false,
   minLength,
+  variant = "default",
 }: Props) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -122,8 +124,8 @@ export default function LocationSearch({
   };
 
   return (
-    <div className="relative grid gap-2 text-sm font-bold">
-      <span>{label}</span>
+    <div className={`relative grid gap-2 text-sm font-bold ${variant === "editorial" ? "w-full" : ""}`}>
+      <span className={variant === "editorial" ? "text-[10px] font-bold uppercase tracking-[.16em] text-[#a84c1b]" : ""}>{label}</span>
       <div className="relative">
         <MapPin className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#e6651b]" />
         <input
@@ -137,7 +139,7 @@ export default function LocationSearch({
           required={required}
           minLength={minLength}
           autoComplete="off"
-          className="w-full rounded-2xl border border-[#123a35]/15 bg-[#fffdf8] py-4 pl-11 pr-10 text-base font-medium outline-none focus:ring-2 focus:ring-[#e6651b]"
+          className={`w-full ${variant === "editorial" ? "rounded-full border border-[#123a35]/20 bg-white py-5 pl-12 pr-12 text-base shadow-[0_12px_35px_-28px_rgba(18,58,53,.55)] sm:text-lg" : "rounded-2xl border border-[#123a35]/15 bg-[#fffdf8] py-4 pl-11 pr-10 text-base"} font-medium outline-none transition focus:border-[#e6651b] focus:ring-2 focus:ring-[#e6651b]/15` }
         />
         {query.isFetching || fallbackLoading ? (
           <Loader2 className="absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-[#e6651b]" />
@@ -161,7 +163,7 @@ export default function LocationSearch({
         )}
       </div>
       {open && ((value.trim().length >= 2 && search.trim() === value.trim()) || value.trim().length === 0) ? (
-        <div className="absolute inset-x-0 top-[4.8rem] z-[45] max-h-80 overflow-y-auto rounded-2xl border border-[#123a35]/12 bg-[#fffdf8] shadow-[0_20px_40px_-24px_rgba(18,58,53,.6)]">
+        <div className={`absolute inset-x-0 ${variant === "editorial" ? "top-[5.2rem]" : "top-[4.8rem]"} z-[45] max-h-80 overflow-y-auto rounded-2xl border border-[#123a35]/12 bg-[#fffdf8] shadow-[0_20px_40px_-24px_rgba(18,58,53,.6)]` }>
           {value.trim().length === 0 ? (
             suggestionType === "departure" ? (
               <div className="px-4 py-4">
