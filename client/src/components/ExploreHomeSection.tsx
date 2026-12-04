@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 import { Link } from "wouter";
-import { ArrowRight, Compass, MapPin, CalendarDays, BookOpen, Route, Sun, Mountain, Waves, Landmark } from "lucide-react";
+import { ArrowRight, MapPin, BookOpen, Route, Sun } from "lucide-react";
 import { INDIAN_DESTINATIONS } from "@/lib/tripData";
-import { SAMPLE_ROUTES, formatRouteBudget } from "@/lib/routeData";
+
 
 const filters = [
   { label: "All places", value: "all" },
