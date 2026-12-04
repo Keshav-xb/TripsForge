@@ -541,8 +541,7 @@ export default function JourneyStudio() {
     });
     document.getElementById("transport-plan")?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
-  const [infants, setInfants] = useState(0);
-  const [rooms, setRooms] = useState(1);
+  const rooms = Math.max(1, Math.ceil(draft.adults / 2));
   const budgetImportRef = useRef<HTMLInputElement>(null);
   const [budgetImportMessage, setBudgetImportMessage] = useState("");
   const [budgetItems, setBudgetItems] = useState<BudgetCostItem[]>(() => budgetDefaults.map(item => ({
@@ -681,7 +680,7 @@ export default function JourneyStudio() {
         </section>
         <div className="grid items-start gap-5">
           <section className="min-w-0 space-y-8">
-            <section id="trip-details" className="scroll-mt-6 rounded-2xl border border-[#123a35]/12 bg-white p-4 sm:p-6">
+            <section id="trip-details" className="scroll-mt-6 border-b border-[#123a35]/12 pb-7">
               <div className="mb-5"><p className="text-[10px] font-black uppercase tracking-[.16em] text-[#e6651b]">01 · Journey essentials</p><h2 className="mt-2 font-display text-2xl sm:text-3xl">Your route</h2><p className="mt-1 text-sm text-[#71857e]">Choose where the journey begins and where it takes you.</p></div>
               <div>
               <LocationSearch
@@ -707,10 +706,17 @@ export default function JourneyStudio() {
             <div className="mt-6 border-t border-[#123a35]/10 pt-5"><h2 className="mb-3 font-display text-2xl">Travel dates</h2><div className="grid gap-3 sm:grid-cols-2"><DateField label="Departure" value={draft.startDate} min={dateOffset(0)} onChange={value=>{setRouteResearch(null);patch({startDate:value,...(draft.endDate<value?{endDate:value}:{})});}}/><DateField label="Return" value={draft.endDate} min={draft.startDate||dateOffset(0)} onChange={value=>patch({endDate:value})}/></div></div>
             <div className="mt-6 border-t border-[#123a35]/10 pt-5">
               <h2 className="mb-3 font-display text-2xl">Travellers</h2>
-              <div className="grid grid-cols-2 gap-x-5 gap-y-1 sm:grid-cols-4">{counter("Adults", draft.adults, adults => patch({ adults }), 1)}{counter("Children", draft.children, children => patch({ children }), 0)}{counter("Infants", infants, setInfants, 0)}{counter("Rooms", rooms, setRooms, 1)}</div>
+              <div className="flex flex-wrap items-center justify-between gap-4 border-y border-[#123a35]/12 py-4">
+                <div><p className="text-base font-semibold">Travellers</p><p className="mt-1 text-xs text-[#71857e]">How many people are going?</p></div>
+                <div className="flex items-center gap-4">
+                  <button type="button" aria-label="Remove one traveller" onClick={() => patch({ adults: Math.max(1, draft.adults - 1) })} className="h-10 w-10 rounded-full border border-[#123a35]/20 text-xl text-[#123a35] hover:bg-[#f2f4ee]">−</button>
+                  <label className="flex items-center gap-2"><input aria-label="Number of travellers" type="number" min="1" max="30" value={draft.adults} onChange={e => patch({ adults: Math.min(30, Math.max(1, Number(e.target.value) || 1)), children: 0 })} className="w-14 border-0 bg-transparent text-center text-xl font-semibold tabular-nums outline-none" /><span className="text-sm text-[#71857e]">people</span></label>
+                  <button type="button" aria-label="Add one traveller" onClick={() => patch({ adults: Math.min(30, draft.adults + 1) })} className="h-10 w-10 rounded-full bg-[#123a35] text-xl text-white hover:bg-[#1d514a]">+</button>
+                </div>
+              </div>
             </div>
             </section>
-            <section id="transport-plan" className="scroll-mt-6 rounded-2xl border border-[#123a35]/12 bg-white p-4 sm:p-6">
+            <section id="transport-plan" className="scroll-mt-6 border-b border-[#123a35]/12 pb-7">
               <section className="overflow-hidden">
                 <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
                   <div className="min-w-0">
@@ -811,44 +817,11 @@ export default function JourneyStudio() {
                 {!modeledBudget.profileFound && getDestinationBudgetCurrency(draft.destination) && <p className="mt-2 text-xs text-[#a84c1b]">{budgetFxLoading ? "Converting destination costs into your selected currency…" : "A modeled cost profile is not available for this destination yet. You can still add your own costs below."}</p>}
                 {!getDestinationBudgetCurrency(draft.destination) && <p className="mt-2 text-xs text-[#71857e]">Choose a destination with a supported local currency, or enter your own expense amounts.</p>}
               </div>
-              <details className="mt-5 overflow-hidden rounded-2xl border border-[#123a35]/15 bg-white" open>
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-4 sm:px-5">
-                  <span><span className="block text-base font-semibold">Custom Budget</span><span className="mt-1 block text-xs text-[#71857e]">Set your total limit and edit individual expenses</span></span>
-                  <span className="text-xs font-bold text-[#a84c1b]">Manage expenses</span>
-                </summary>
-                <div className="border-t border-[#123a35]/10 px-4 py-4 sm:px-5">
-                  <label className="grid gap-2 text-sm font-semibold">Total trip budget ({draft.currency})
-                    <input type="number" min="0" step="1" inputMode="decimal" value={budgetInput} placeholder="Set your spending limit" onChange={e => {
-                      const value = e.target.value;
-                      setBudgetInput(value);
-                      patch({ budget: value === "" ? 0 : Math.max(0, Number(value) || 0) });
-                    }} className="h-12 w-full rounded-xl border border-[#123a35]/15 bg-[#fffdf8] px-4 text-base font-semibold text-[#123a35]" />
-                  </label>
-                  {draft.budget > 0 && currentBudget.total > 0 && <p className={`mt-2 text-xs font-semibold ${currentBudget.total > draft.budget ? "text-[#b45309]" : "text-[#28745c]"}`}>{currentBudget.total > draft.budget ? `Estimate is ${money(currentBudget.total - draft.budget, draft.currency)} above your limit.` : `${money(draft.budget - currentBudget.total, draft.currency)} remaining against your limit.`}</p>}
-                  <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-                    <div><p className="text-sm font-semibold">Expense breakdown</p><p className="mt-1 text-xs text-[#71857e]">Edit an amount to replace its destination estimate.</p></div>
-                    <button type="button" onClick={() => budgetImportRef.current?.click()} className="inline-flex items-center gap-2 rounded-full border border-[#123a35]/15 px-3 py-2 text-xs font-bold text-[#a84c1b]"><FileUp className="h-4 w-4"/> Import CSV / JSON</button>
-                  </div>
-                  <input ref={budgetImportRef} type="file" accept=".csv,.json,application/json,text/csv" className="hidden" onChange={event => void importBudgetFile(event.target.files?.[0])}/>
-                  {budgetImportMessage && <p role="status" className="mt-3 text-xs text-[#58736b]">{budgetImportMessage}</p>}
-                  <div className="mt-3 divide-y divide-[#123a35]/10 border-y border-[#123a35]/10">
-                    {effectiveBudgetItems.filter(item => item.category !== "transport").map(item => <div key={item.id} className="grid grid-cols-1 gap-2 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(130px,190px)] sm:items-center sm:gap-4">
-                      <div className="min-w-0"><p className="text-sm font-semibold">{item.label}</p><p className="text-[11px] text-[#87958f]">{item.sourceType === "modeled_estimate" ? "Destination model · editable" : item.sourceLabel}</p></div>
-                      <label className="grid gap-1 text-[10px] font-semibold text-[#71857e]">Amount ({draft.currency})
-                        <input type="number" min="0" step="1" value={item.unitCost || ""} placeholder="Add amount" onChange={e => {
-                          const value = Math.max(0, Number(e.target.value) || 0);
-                          if (item.id.startsWith("model-")) {
-                            const replacement: BudgetCostItem = { ...item, id: item.id.replace("model-", "custom-"), unitCost: value, scenarioUnitCosts: undefined, sourceType: "traveller_input", sourceLabel: "Your custom amount" };
-                            setBudgetItems(items => [...items.filter(existing => existing.category !== item.category), replacement]);
-                          } else updateBudgetItem(item.id, { unitCost: value });
-                        }} className="h-10 w-full rounded-lg border border-[#123a35]/15 bg-[#fffdf8] px-3 text-base font-medium text-[#123a35]"/>
-                      </label>
-                    </div>)}
-                  </div>
-                  <div className="mt-3 flex flex-wrap justify-between gap-2 text-[11px] text-[#71857e]"><span>Priced categories: {currentBudget.pricedCategoryCoverage}%</span><span>{currentBudget.unpricedCategories.length} categories still unpriced</span></div>
-                  <p className="mt-2 text-[10px] leading-5 text-[#87958f]">These are planning estimates and traveller-entered amounts, not confirmed supplier prices. Transport is included only when you add a priced transport leg.</p>
-                </div>
-              </details>
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-[#123a35]/12 pt-5">
+                <div><p className="text-sm font-semibold">Your own spending plan</p><p className="mt-1 text-xs text-[#71857e]">Add a total limit, edit categories or import expenses.</p></div>
+                <button type="button" onClick={() => navigate("/custom-budget")} className="inline-flex min-h-11 items-center gap-3 border-b border-[#a84c1b] px-1 text-sm font-bold text-[#a84c1b] hover:text-[#123a35]">Make a custom budget <ArrowRight className="h-4 w-4"/></button>
+              </div>
+
             </section>
             <section id="trip-interests" className="scroll-mt-6 rounded-2xl border border-[#123a35]/12 bg-white p-4 sm:p-6">
               <h2 className="mb-3 font-display text-2xl">Experiences you care about</h2>
