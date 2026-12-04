@@ -567,7 +567,7 @@ export default function JourneyStudio() {
     const modeledCategories = new Set(modeledBudget.items.map(item => item.category));
     const visibleManual = manual.filter(item => item.unitCost > 0 || (!manuallyPriced.has(item.category) && !modeledCategories.has(item.category)));
     return [...visibleManual, ...modeledBudget.items.filter(item => !manuallyPriced.has(item.category))]
-      .map(item => item.category === "transport" ? { ...item, unitCost: transportTotal, enabled: transportTotal > 0 } : item);
+      .map(item => item.id === "transport" ? { ...item, unitCost: transportTotal, enabled: transportTotal > 0 } : item);
   }, [budgetItems, modeledBudget.items, transportTotal]);
   const budgetScenarios = useMemo(() => calculateAllBudgetScenarios({
     startDate: draft.startDate, endDate: draft.endDate, adults: draft.adults,
@@ -671,7 +671,7 @@ export default function JourneyStudio() {
                 value={draft.destination}
                 placeholder="Search your destination city"
                 onChange={value => { setRouteResearch(null); patch({ destination: value, destinationLocation: undefined }); setTransportLegs(legs => legs.map((leg, index) => index === legs.length - 1 ? { ...leg, destination: value } : leg)); }}
-                onSelect={location => { setRouteResearch(null); const destinationCurrency = getDestinationBudgetCurrency(location.label); patch({ destination: location.label, destinationLocation: { lat: location.lat, lng: location.lng }, ...(destinationCurrency ? { currency: destinationCurrency } : {}) }); if (destinationCurrency) setBudgetItems(items => items.map(item => ({ ...item, currency: destinationCurrency }))); setTransportLegs(legs => legs.map((leg, index) => index === legs.length - 1 ? { ...leg, destination: location.label } : leg)); }}
+                onSelect={location => { setRouteResearch(null); const destinationCurrency = getDestinationBudgetCurrency(location.label); const hasEnteredCosts = budgetItems.some(item => item.unitCost > 0); patch({ destination: location.label, destinationLocation: { lat: location.lat, lng: location.lng }, ...(destinationCurrency && !hasEnteredCosts ? { currency: destinationCurrency } : {}) }); if (destinationCurrency && !hasEnteredCosts) setBudgetItems(items => items.map(item => ({ ...item, currency: destinationCurrency }))); setTransportLegs(legs => legs.map((leg, index) => index === legs.length - 1 ? { ...leg, destination: location.label } : leg)); }}
               />
               {hasDestinationPoint && <p className="mt-2 text-xs text-[#71857e]">Map location attached · {destinationPoint!.lat.toFixed(4)}, {destinationPoint!.lng.toFixed(4)}</p>}
             </div>
@@ -742,7 +742,7 @@ export default function JourneyStudio() {
                   <h2 className="font-display text-2xl">Trip expenses</h2>
                   <p className="mt-1 text-xs text-[#71857e]">A working estimate you can adjust or import.</p>
                 </div>
-                <Select value={draft.currency} onValueChange={currency => { patch({ currency }); setBudgetItems(items => items.map(item => ({ ...item, currency }))); }}>
+                <Select value={draft.currency} onValueChange={currency => { if (budgetItems.some(item => item.unitCost > 0)) { setBudgetImportMessage("Clear existing expense amounts before changing currency. TripsForge does not convert entered costs."); return; } patch({ currency }); setBudgetItems(items => items.map(item => ({ ...item, currency }))); }}>
                   <SelectTrigger aria-label="Budget currency" className="h-9 w-[104px] rounded-full border-[#123a35]/15 bg-white px-3 text-xs font-semibold text-[#123a35] shadow-none"><SelectValue /></SelectTrigger>
                   <SelectContent className="z-[1300] rounded-xl bg-white text-[#123a35] shadow-xl">
                     {["INR","USD","EUR","GBP","AED","SGD","CAD","AUD","JPY","THB","IDR","VND","CHF","ZAR","TRY","NZD"].map(currency => <SelectItem key={currency} value={currency}>{currency}</SelectItem>)}
