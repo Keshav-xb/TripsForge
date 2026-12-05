@@ -1,0 +1,162 @@
+import { useEffect, useMemo, useState } from "react";
+import { ArrowRight, BookOpen, CalendarDays, Compass, ExternalLink, Globe2, MapPin, Search, TrainFront } from "lucide-react";
+import { useLocation } from "wouter";
+import LocationSearch from "@/components/LocationSearch";
+import SiteFooter from "@/components/SiteFooter";
+import SiteHeader from "@/components/SiteHeader";
+import { useTrip } from "@/contexts/TripContext";
+import { defaultPlan } from "@/lib/tripData";
+import { setPageSEO } from "@/lib/seo";
+import { userFacingError } from "@/lib/userFacingError";
+
+type City = { label: string; lat: number; lng: number; placeId?: string };
+type Topic = {
+  id: "overview" | "places" | "getting-around" | "practical";
+  title: string;
+  summary: string | null;
+  results: Array<{ title: string; url: string; snippet: string; sourceDomain: string; publishedAt: string | null }>;
+};
+type GuideResponse =
+  | { status: "provider_not_configured"; city: string; message: string; topics: [] }
+  | { status: "results_found" | "no_results"; city: string; retrievedAt: string; topics: Topic[]; limitations: string[] };
+
+const topicIcons = {
+  overview: Globe2,
+  places: MapPin,
+  "getting-around": TrainFront,
+  practical: BookOpen,
+};
+
+export default function TravelGuides() {
+  const [, navigate] = useLocation();
+  const { forgeTrip } = useTrip();
+  const [query, setQuery] = useState("");
+  const [city, setCity] = useState<City | null>(null);
+  const [guide, setGuide] = useState<GuideResponse | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [activeTopic, setActiveTopic] = useState<Topic["id"]>("overview");
+
+  useEffect(() => {
+    setPageSEO({
+      title: "City Travel Guides | TripsForge",
+      description: "Research a city before you go. Explore attractions, neighbourhoods, local transport, seasons and practical travel advice with source links.",
+      path: "/guides",
+    });
+  }, []);
+
+  const selectedTopic = useMemo(
+    () => guide?.status === "results_found" ? guide.topics.find(topic => topic.id === activeTopic) ?? guide.topics[0] : undefined,
+    [guide, activeTopic]
+  );
+
+  async function loadGuide() {
+    if (!city || loading) return;
+    setLoading(true);
+    setError("");
+    setGuide(null);
+    try {
+      const input = { json: { city: city.label } };
+      const response = await fetch(`/api/trpc/cityGuide.research?input=${encodeURIComponent(JSON.stringify(input))}`);
+      const raw = await response.text();
+      let payload: { result?: { data?: { json?: GuideResponse } }; error?: { json?: { message?: string } } };
+      try { payload = JSON.parse(raw); } catch { throw new Error(`City guide returned an unreadable response (HTTP ${response.status}).`); }
+      const data = payload.result?.data?.json;
+      if (!response.ok || !data) throw new Error(payload.error?.json?.message || `City guide failed (HTTP ${response.status}).`);
+      setGuide(data);
+      if (data.status === "results_found") {
+        const first = data.topics.find(topic => topic.results.length > 0) ?? data.topics[0];
+        if (first) setActiveTopic(first.id);
+      }
+    } catch (cause) {
+      setError(userFacingError(cause, "We couldn't research this city right now. Please try again."));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function startPlanning() {
+    if (!city) return;
+    forgeTrip({
+      ...defaultPlan,
+      destination: city.label,
+      destinationLocation: { lat: city.lat, lng: city.lng },
+    });
+    navigate(`/journey?name=${encodeURIComponent(city.label)}&lat=${city.lat}&lng=${city.lng}`);
+  }
+
+  return <div className="min-h-screen bg-[#fffdf8] text-[#123a35]">
+    <SiteHeader />
+    <main>
+      <section className="relative overflow-hidden bg-[#f2eddf] px-5 pb-12 pt-12 sm:px-8 sm:pb-16 sm:pt-16 lg:px-10 lg:pt-20">
+        <div className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-[#e6651b]/10 blur-3xl" />
+        <div className="relative mx-auto max-w-[1280px]">
+          <p className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[.2em] text-[#a84c1b] sm:text-xs"><Compass className="h-4 w-4" /> TripsForge / City guides</p>
+          <h1 className="mt-5 max-w-4xl font-display text-[clamp(2.8rem,7vw,6.4rem)] leading-[.94] tracking-[-.07em]">Know the city.<br/><em>Travel with context.</em></h1>
+          <p className="mt-5 max-w-2xl text-base leading-7 text-[#5d7771] sm:text-lg sm:leading-8">A practical guide to the place you choose. Discover what to see, how to move around, when to visit and what to know before you arrive.</p>
+          <div className="mt-9 max-w-2xl rounded-[1.5rem] border border-[#123a35]/10 bg-[#fffdf8] p-4 shadow-[0_20px_60px_-45px_rgba(18,58,53,.4)] sm:p-5">
+            <LocationSearch
+              label="Which city are you exploring?"
+              value={query}
+              placeholder="Search any city worldwide"
+              variant="editorial"
+              onChange={value => { setQuery(value); setCity(null); setGuide(null); }}
+              onSelect={value => { setCity({ label: value.label, lat: value.lat, lng: value.lng, placeId: value.placeId }); setQuery(value.label); setGuide(null); setError(""); }}
+            />
+            <button type="button" onClick={() => void loadGuide()} disabled={!city || loading} className="mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#123a35] px-5 text-sm font-bold text-white transition hover:bg-[#1d514a] disabled:cursor-not-allowed disabled:opacity-45 sm:w-auto sm:min-w-48">
+              <Search className="h-4 w-4" /> {loading ? "Researching city…" : "Build my city guide"}
+            </button>
+            {city && <p className="mt-3 flex items-center gap-2 text-xs text-[#637e76]"><MapPin className="h-3.5 w-3.5 text-[#e6651b]"/> Selected: {city.label}</p>}
+            {!city && <p className="mt-3 text-xs text-[#82918a]">Choose a city from the search suggestions to begin.</p>}
+          </div>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-[1280px] px-5 py-10 sm:px-8 sm:py-14 lg:px-10">
+        {!guide && !loading && !error && <div className="grid gap-8 border-b border-[#123a35]/12 pb-10 md:grid-cols-[.8fr_1.2fr] md:items-center">
+          <div><p className="text-[10px] font-black uppercase tracking-[.18em] text-[#a84c1b]">A better way to arrive</p><h2 className="mt-3 max-w-md font-display text-3xl leading-tight tracking-[-.05em] sm:text-4xl">Not just places to visit. Know how the city works.</h2></div>
+          <div className="grid gap-5 sm:grid-cols-2">
+            {[["01","Understand the place","Local context, seasons and visitor essentials."],["02","Find your experiences","Landmarks, neighbourhoods, food and culture."],["03","Move around confidently","Public transport and airport transfer guidance."],["04","Check the details","Practical advice with links to original sources."]].map(item => <div key={item[0]} className="border-l-2 border-[#e6651b]/60 pl-4"><p className="text-[10px] font-bold tracking-widest text-[#a84c1b]">{item[0]}</p><h3 className="mt-1 font-bold">{item[1]}</h3><p className="mt-1 text-sm leading-6 text-[#71857e]">{item[2]}</p></div>)}
+          </div>
+        </div>}
+        {loading && <div role="status" aria-live="polite" className="border-y border-[#123a35]/12 py-12"><p className="font-display text-3xl">Putting your city guide together…</p><p className="mt-2 text-sm text-[#71857e]">Researching visitor information, experiences, local transport and practical advice.</p><div className="mt-6 h-1 max-w-sm overflow-hidden rounded-full bg-[#e9e4d8]"><div className="h-full w-1/3 animate-pulse rounded-full bg-[#e6651b]"/></div></div>}
+        {error && <div role="alert" className="border border-[#e7c8b6] bg-[#fff5ed] p-4 text-sm text-[#9b4c24]">{error}</div>}
+        {guide?.status === "provider_not_configured" && <div className="border border-[#e6d5b8] bg-[#fffaf0] p-5"><h2 className="font-bold text-[#8b5b20]">City research is not connected</h2><p className="mt-2 text-sm leading-6 text-[#8b6b42]">{guide.message}</p></div>}
+        {guide?.status === "no_results" && <div className="border-y border-[#123a35]/12 py-10"><h2 className="font-display text-3xl">No useful sources found for {guide.city}</h2><p className="mt-2 text-sm text-[#71857e]">Try another spelling or search again later.</p></div>}
+        {guide?.status === "results_found" && <>
+          <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#123a35]/15 pb-5">
+            <div><p className="text-[10px] font-black uppercase tracking-[.18em] text-[#a84c1b]">Your city guide</p><h2 className="mt-2 break-words font-display text-4xl tracking-[-.05em] sm:text-5xl">{guide.city}</h2></div>
+            <div className="text-xs text-[#82918a]">Research updated {new Date(guide.retrievedAt).toLocaleString()}</div>
+          </div>
+          <div className="mt-6 grid gap-8 lg:grid-cols-[240px_minmax(0,1fr)]">
+            <nav aria-label="City guide topics" className="flex gap-2 overflow-x-auto pb-2 lg:flex-col lg:overflow-visible">
+              {guide.topics.map(topic => {
+                const Icon = topicIcons[topic.id];
+                const active = selectedTopic?.id === topic.id;
+                return <button key={topic.id} type="button" onClick={() => setActiveTopic(topic.id)} aria-pressed={active} className={`flex shrink-0 items-center gap-2 rounded-xl px-3 py-3 text-left text-sm font-semibold transition ${active ? "bg-[#123a35] text-white" : "border border-[#123a35]/12 text-[#45645b] hover:bg-[#f2eddf]"}`}><Icon className="h-4 w-4"/>{topic.title}</button>;
+              })}
+            </nav>
+            {selectedTopic && <article className="min-w-0">
+              <h3 className="font-display text-3xl tracking-[-.04em]">{selectedTopic.title}</h3>
+              {selectedTopic.summary && <p className="mt-4 max-w-3xl text-sm leading-7 text-[#45645b] sm:text-base">{selectedTopic.summary}</p>}
+              <div className="mt-6 divide-y divide-[#123a35]/12 border-y border-[#123a35]/12">
+                {selectedTopic.results.map((source, index) => <div key={source.url} className="py-5 first:pt-5">
+                  <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="text-[10px] font-bold uppercase tracking-[.13em] text-[#a84c1b]">{source.sourceDomain}{source.publishedAt ? ` · ${source.publishedAt}` : ""}</p><h4 className="mt-2 break-words text-base font-bold leading-6">{source.title}</h4></div><span className="text-xs text-[#a0aaa3]">0{index+1}</span></div>
+                  <p className="mt-2 text-sm leading-6 text-[#71857e]">{source.snippet}</p>
+                  <a href={source.url} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-[#a84c1b] hover:text-[#123a35]">Read original source <ExternalLink className="h-3.5 w-3.5"/></a>
+                </div>)}
+                {selectedTopic.results.length === 0 && <p className="py-6 text-sm text-[#71857e]">No source matched this topic. Try another topic or research the city again.</p>}
+              </div>
+            </article>}
+          </div>
+          <div className="mt-10 flex flex-col gap-4 bg-[#123a35] p-6 text-white sm:flex-row sm:items-center sm:justify-between sm:p-8">
+            <div><p className="text-[10px] font-black uppercase tracking-[.16em] text-[#ffbd70]">Take the next step</p><h3 className="mt-2 font-display text-3xl">Make this city part of your journey.</h3><p className="mt-2 text-sm text-white/65">Carry your selected city into Journey Studio and build the rest of your trip.</p></div>
+            <button type="button" onClick={startPlanning} className="inline-flex min-h-12 shrink-0 items-center justify-center gap-3 rounded-full bg-[#ffbd70] px-5 text-sm font-bold text-[#123a35] hover:bg-white">Plan this city <ArrowRight className="h-4 w-4"/></button>
+          </div>
+          <p className="mt-5 text-[11px] leading-5 text-[#87978f]">Research is a starting point, not a guarantee. Verify opening hours, entry rules, fares, operating status and safety advice with the linked official sources before travelling.</p>
+        </>}
+      </section>
+    </main>
+    <SiteFooter />
+  </div>;
+}
