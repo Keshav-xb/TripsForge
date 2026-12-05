@@ -79,7 +79,7 @@ export default function ExploreHomeSection() {
           <div className="flex flex-col gap-5 border-b border-[#123a35]/15 pb-7 md:flex-row md:items-end md:justify-between">
             <div className="max-w-2xl">
               <p className="atlas-label text-[#a84c1b]">Explore the world · Find your somewhere</p>
-              <h2 className="mt-4 font-display text-4xl leading-[1.02] tracking-[-.055em] sm:text-5xl">The world is open.<br className="hidden sm:block" /> Where will you go?</h2>
+              <h2 className="mt-4 max-w-[13ch] font-display text-[clamp(2.25rem,5vw,3.75rem)] leading-[1.02] tracking-[-.055em]">The world is open.<br className="hidden sm:block" /> Where will you go?</h2>
               <p className="mt-4 max-w-xl text-sm leading-7 text-[#5d7771] sm:text-base">From iconic cities to faraway coastlines, discover destinations across continents. Find the right journey, then shape every stop with TripsForge.</p>
             </div>
             <Link href="/routes" className="inline-flex min-h-11 items-center gap-2 self-start text-sm font-bold text-[#123a35] transition hover:text-[#a84c1b] md:self-auto">Explore all route ideas <ArrowRight className="h-4 w-4" /></Link>
@@ -93,11 +93,11 @@ export default function ExploreHomeSection() {
             ))}
           </div>
 
-          <div className="mt-6 grid gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-6 grid grid-cols-1 gap-x-6 gap-y-9 min-[1024px]:grid-cols-2 min-[1440px]:grid-cols-4">
             {destinations.map(destination => (
               <article key={destination.name} className="group min-w-0">
                 <Link href={destinationHref(destination)} className="block focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#e6651b]">
-                  <div className="relative aspect-[4/5] overflow-hidden rounded-[1.15rem] bg-[#ded8c9]">
+                  <div className="relative aspect-[5/4] overflow-hidden rounded-[1.15rem] bg-[#ded8c9] min-[640px]:aspect-[4/5] min-[1024px]:aspect-[5/4] min-[1440px]:aspect-[4/5]">
                     <img src={destination.image} alt={`${destination.name}, ${destination.region}`} loading="lazy" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.045]" />
                     <div className="absolute inset-0 bg-gradient-to-t from-[#102d29]/85 via-[#102d29]/5 to-transparent" />
                     <span className="absolute left-4 top-4 rounded-full border border-white/35 bg-[#102d29]/45 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[.12em] text-white backdrop-blur">{destination.category}</span>

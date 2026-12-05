@@ -25,10 +25,10 @@ export default function Home() {
       <main>
         <section className="px-5 pb-12 pt-7 sm:px-8 lg:px-10 lg:pb-16 lg:pt-10">
           <div className="mx-auto max-w-[1320px]">
-            <div className="grid gap-8 lg:grid-cols-[.9fr_1.1fr] lg:items-center lg:gap-12">
-              <div className="max-w-[590px]">
+            <div className="grid gap-10 xl:grid-cols-[.95fr_1.05fr] xl:items-center xl:gap-16">
+              <div className="max-w-[650px]">
                 <p className="atlas-label text-[#a84c1b]">TripsForge · Make room for the journey</p>
-                <h1 className="mt-5 font-display text-[3.25rem] leading-[.98] tracking-[-.065em] sm:text-[4.5rem] lg:text-[5.4rem]">
+                <h1 className="mt-5 max-w-[12ch] font-display text-[clamp(2.65rem,6.2vw,5.2rem)] leading-[.98] tracking-[-.065em]">
                   Start with the places. We’ll help you connect them.
                 </h1>
                 <p className="mt-5 max-w-[420px] text-sm leading-6 text-[#5d7771] sm:text-base">
@@ -44,7 +44,7 @@ export default function Home() {
                 </div>
               </div>
 
-              <div className="border-t border-[#123a35]/15 pt-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
+              <div className="min-w-0 border-t border-[#123a35]/15 pt-6 xl:border-l xl:border-t-0 xl:pl-10 xl:pt-0">
                 <div className="mb-4 flex items-center justify-between gap-3">
                   <div>
                     <p className="atlas-label text-[#a84c1b]">Explore routes</p>
@@ -52,15 +52,15 @@ export default function Home() {
                   </div>
                   <Link href="/routes" className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-[#a84c1b] hover:underline">All routes <ArrowRight className="h-3.5 w-3.5" /></Link>
                 </div>
-                <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-1">
+                <div className="grid grid-cols-1 gap-3">
                   {ROUTES_TO_SHOW.map((route) => (
                     <Link key={route.slug} href={"/routes/" + route.slug} className="group flex min-w-0 items-center gap-3 border-b border-[#123a35]/12 pb-3 text-left last:border-0 last:pb-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e6651b]">
-                      <div className="relative h-[82px] w-[104px] shrink-0 overflow-hidden bg-[#e8e1d4] sm:h-[92px] sm:w-full lg:h-[104px] lg:w-[136px]">
+                      <div className="relative h-[88px] w-[116px] shrink-0 overflow-hidden bg-[#e8e1d4] xl:h-[104px] xl:w-[136px]">
                         <img src={route.photoUrl} alt={route.name} loading="lazy" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
                       </div>
                       <div className="min-w-0 flex-1">
                         <p className="text-[10px] font-bold uppercase tracking-[.13em] text-[#a84c1b]">{route.country} · {route.durationDays} days</p>
-                        <h3 className="mt-1 font-display text-lg leading-tight tracking-[-.03em] sm:text-base lg:text-xl">{route.name}</h3>
+                        <h3 className="mt-1 font-display text-lg leading-tight tracking-[-.03em] xl:text-xl">{route.name}</h3>
                         <span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#5d7771] group-hover:text-[#a84c1b]">View route <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-1" /></span>
                       </div>
                     </Link>
