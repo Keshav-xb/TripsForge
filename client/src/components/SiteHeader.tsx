@@ -35,7 +35,7 @@ function SigningOutOverlay() {
 }
 
 export function BrandMark() {
-  return <img src="https://raw.githubusercontent.com/Keshav-xb/TripsForge/main/brand-assets/tripforge-mark-hightech-premium-768.png" alt="TripsForge" className="h-9 w-9 shrink-0 object-contain" decoding="async" />;
+  return <img src="https://raw.githubusercontent.com/Keshav-xb/TripsForge/main/brand-assets/tripforge-mark-hightech-premium-768.png" alt="TripsForge" className="h-10 w-10 shrink-0 object-contain sm:h-11 sm:w-11" decoding="async" />;
 }
 
 export default function SiteHeader() {
