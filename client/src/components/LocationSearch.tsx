@@ -168,7 +168,7 @@ export default function LocationSearch({
             suggestionType === "departure" ? (
               <div className="px-4 py-4">
                 <p className="text-[10px] font-black uppercase tracking-[.14em] text-[#e6651b]">Departure city or airport</p>
-                <p className="mt-1.5 text-xs font-medium leading-5 text-[#6d847d]">Start typing where your journey begins. Suggestions will match the place you enter.</p>
+                <p className="mt-1.5 text-xs font-medium leading-5 text-[#6d847d]">Enter the city or airport you are travelling from. We will only show matching places after you start typing.</p>
               </div>
             ) : (
             <>

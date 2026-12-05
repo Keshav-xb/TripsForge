@@ -75,6 +75,7 @@ export default function JourneyStudio() {
     endDate: dateOffset(33),
   }));
   const [error, setError] = useState("");
+  const [travellerCountInput, setTravellerCountInput] = useState("1");
   const [budgetInput, setBudgetInput] = useState("");
   const [transportLegs, setTransportLegs] = useState<TransportLeg[]>([]);
   const transportTotal = getTransportLegTotal(transportLegs);
@@ -582,8 +583,9 @@ export default function JourneyStudio() {
   const modeledBudget = useMemo(() => estimateDestinationBudget({
     destination: draft.destination, currency: draft.currency, nights: tripNights,
     adults: draft.adults, children: draft.children, rooms,
+    travelMonth: Number(draft.startDate.slice(5, 7)),
     exchangeRate: budgetFx?.base === getDestinationBudgetCurrency(draft.destination) && budgetFx?.target === draft.currency ? budgetFx.rate : undefined,
-  }), [draft.destination, draft.currency, tripNights, draft.adults, draft.children, rooms, budgetFx]);
+  }), [draft.destination, draft.currency, draft.startDate, tripNights, draft.adults, draft.children, rooms, budgetFx]);
   const effectiveBudgetItems = useMemo(() => {
     const manual = budgetItems.filter(item => !item.id.startsWith("model-"));
     const manuallyPriced = new Set(manual.filter(item => item.enabled && item.unitCost > 0).map(item => item.category));
@@ -663,20 +665,19 @@ export default function JourneyStudio() {
     <div className="min-h-screen bg-[#fffdf8] text-[#123a35]">
       <SiteHeader />
       <main className="mx-auto max-w-[1120px] px-5 py-5 sm:py-7 lg:px-10 lg:py-9">
-        <section className="mb-10 grid overflow-hidden border-b border-[#123a35]/12 md:min-h-[390px] md:grid-cols-[.9fr_1.1fr]">
-          <div className="flex flex-col justify-center py-8 pr-4 sm:py-12 md:pr-10">
-            <p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#a84c1b]">TripsForge · Journey Studio</p>
-            <h1 className="mt-4 max-w-xl font-display text-4xl leading-[1.02] tracking-[-.05em] sm:text-5xl lg:text-6xl">Plan the journey.<br/><em>Not the paperwork.</em></h1>
-            <p className="mt-4 max-w-md text-sm leading-6 text-[#71857e]">Route, dates, transport and costs. One clear place to bring it together.</p>
-            <nav aria-label="Trip planning sections" className="mt-7 flex flex-wrap gap-x-5 gap-y-3 text-xs font-semibold text-[#45645b]">
-              <a href="#trip-details" className="border-b border-[#a84c1b]/60 pb-1 hover:text-[#a84c1b]">01 Route</a>
-              <a href="#transport-plan" className="border-b border-[#123a35]/15 pb-1 hover:text-[#a84c1b]">02 Transport</a>
-              <a href="#trip-budget" className="border-b border-[#123a35]/15 pb-1 hover:text-[#a84c1b]">03 Budget</a>
-              <a href="#trip-interests" className="border-b border-[#123a35]/15 pb-1 hover:text-[#a84c1b]">04 Experiences</a>
+        <section className="relative isolate mb-10 flex min-h-[360px] items-end overflow-hidden bg-[#123a35] sm:min-h-[420px]">
+          <img src="https://cms.bougainville.it/assets/images/public/items/gallery/big/hotel-la-bougainville-19_u7_t1728572974.jpg" alt="Amalfi Coast at sunset" className="absolute inset-0 -z-20 h-full w-full object-cover object-center"/>
+          <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#092d29]/90 via-[#092d29]/60 to-[#092d29]/15"/>
+          <div className="w-full px-6 py-8 sm:px-10 sm:py-12">
+            <p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#f4b77e]">TripsForge · Journey Studio</p>
+            <h1 className="mt-4 max-w-2xl font-display text-4xl leading-[1.02] tracking-[-.05em] text-white sm:text-5xl lg:text-6xl">Plan the journey.<br/><em>Not the paperwork.</em></h1>
+            <p className="mt-4 max-w-md text-sm leading-6 text-white/80">Route, dates, transport and costs. All in one place.</p>
+            <nav aria-label="Trip planning sections" className="mt-7 flex flex-wrap gap-x-5 gap-y-3 text-xs font-semibold text-white">
+              <a href="#trip-details" className="border-b border-[#f4b77e] pb-1">01 Route</a>
+              <a href="#transport-plan" className="border-b border-white/35 pb-1 hover:border-[#f4b77e]">02 Transport</a>
+              <a href="#trip-budget" className="border-b border-white/35 pb-1 hover:border-[#f4b77e]">03 Budget</a>
+              <a href="#trip-interests" className="border-b border-white/35 pb-1 hover:border-[#f4b77e]">04 Experiences</a>
             </nav>
-          </div>
-          <div className="relative min-h-[220px] md:min-h-full">
-            <img src="https://cms.bougainville.it/assets/images/public/items/gallery/big/hotel-la-bougainville-19_u7_t1728572974.jpg" alt="Amalfi Coast in warm evening light" className="absolute inset-0 h-full w-full object-cover"/>
           </div>
         </section>
         <div className="grid items-start gap-5">
@@ -686,6 +687,7 @@ export default function JourneyStudio() {
               <div>
               <LocationSearch
                 label="Departure city"
+                suggestionType="departure"
                 value={draft.startLocation}
                 placeholder="Search your departure city"
                 onChange={startLocation => { setRouteResearch(null); patch({ startLocation, startLocationPoint: undefined }); setTransportLegs(legs => legs.map((leg, index) => index === 0 ? { ...leg, origin: startLocation } : leg)); }}
@@ -709,7 +711,7 @@ export default function JourneyStudio() {
               <h2 className="mb-3 font-display text-2xl">Travellers</h2>
               <div className="flex flex-wrap items-center justify-between gap-4 border-y border-[#123a35]/12 py-4">
                 <div><p className="text-base font-semibold">Travellers</p><p className="mt-1 text-xs text-[#71857e]">How many people are going?</p></div>
-                <label className="flex items-center gap-3"><input aria-label="Number of travellers" type="number" min="1" max="30" value={draft.adults} onChange={e => patch({ adults: Math.min(30, Math.max(1, Number(e.target.value) || 1)), children: 0 })} className="w-20 border-b border-[#123a35]/25 bg-transparent px-2 py-2 text-center text-2xl font-semibold tabular-nums outline-none focus:border-[#a84c1b]"/><span className="text-sm text-[#71857e]">people</span></label>
+                <label className="flex items-center gap-3"><input aria-label="Number of travellers" type="text" inputMode="numeric" pattern="[0-9]*" maxLength={2} value={travellerCountInput} onChange={e => { const raw = e.target.value.replace(/\\D/g, "").slice(0, 2); setTravellerCountInput(raw); if (raw) patch({ adults: Math.min(30, Math.max(1, Number(raw))), children: 0 }); }} onBlur={() => { const count = Math.min(30, Math.max(1, Number(travellerCountInput) || draft.adults)); setTravellerCountInput(String(count)); patch({ adults: count, children: 0 }); }} className="w-20 border-b border-[#123a35]/25 bg-transparent px-2 py-2 text-center text-2xl font-semibold tabular-nums outline-none focus:border-[#a84c1b]"/><span className="text-sm text-[#71857e]">people</span></label>
               </div>
             </div>
             </section>
@@ -756,8 +758,10 @@ export default function JourneyStudio() {
                   <h2 className="mt-2 font-display text-3xl">Trip budget</h2>
                   <p className="mt-2 max-w-xl text-sm leading-6 text-[#71857e]">A destination-aware estimate you can adjust. All figures are planning estimates, not supplier quotes.</p>
                 </div>
-                <div className="min-w-[150px] rounded-2xl border border-[#123a35]/12 bg-white px-4 py-3">
-                  <span className="block text-[10px] font-bold uppercase tracking-[.12em] text-[#71857e]">Display currency</span>
+              </div>
+              <div className="mt-6 grid gap-5 border-y border-[#123a35]/12 py-5 sm:grid-cols-2">
+                <div className="min-w-0">
+                  <label className="block text-[10px] font-bold uppercase tracking-[.14em] text-[#71857e]">Display currency</label>
                   <Select value={draft.currency} onValueChange={async currency => {
                     const previousCurrency = draft.currency;
                     if (currency === previousCurrency) return;
@@ -770,7 +774,14 @@ export default function JourneyStudio() {
                         const data = await response.json() as { result?: string; rates?: Record<string, number> };
                         const rate = data.rates?.[currency];
                         if (data.result !== "success" || !Number.isFinite(rate) || !rate || rate <= 0) throw new Error("Exchange rate unavailable");
-                        setBudgetItems(items => items.map(item => ({ ...item, unitCost: Math.round(item.unitCost * rate * 100) / 100, currency })));
+                        setBudgetItems(items => items.map(item => ({
+                          ...item,
+                          unitCost: Math.round(item.unitCost * rate * 100) / 100,
+                          scenarioUnitCosts: item.scenarioUnitCosts ? Object.fromEntries(
+                            Object.entries(item.scenarioUnitCosts).map(([scenario, amount]) => [scenario, Math.round(Number(amount) * rate * 100) / 100])
+                          ) as BudgetCostItem["scenarioUnitCosts"] : undefined,
+                          currency,
+                        })));
                         if (hasCustomLimit) {
                           const convertedLimit = Math.round(draft.budget * rate * 100) / 100;
                           setBudgetInput(String(convertedLimit));
@@ -786,33 +797,34 @@ export default function JourneyStudio() {
                     setBudgetItems(items => items.map(item => ({ ...item, currency })));
                     setBudgetImportMessage("");
                   }}>
-                    <SelectTrigger aria-label="Budget currency" className="mt-1 h-8 w-full border-0 bg-transparent p-0 text-sm font-bold text-[#123a35] shadow-none"><SelectValue /></SelectTrigger>
+                    <SelectTrigger aria-label="Budget currency" className="mt-2 h-11 w-full rounded-xl border border-[#123a35]/15 bg-white px-3 text-sm font-semibold text-[#123a35] shadow-none"><SelectValue /></SelectTrigger>
                     <SelectContent className="z-[1300] rounded-xl bg-white text-[#123a35] shadow-xl">
                       {["USD","INR","EUR","GBP","AED","SGD","CAD","AUD","JPY","THB","IDR","VND","CHF","ZAR","TRY","NZD"].map(currency => <SelectItem key={currency} value={currency}>{currency}</SelectItem>)}
                     </SelectContent>
                   </Select>
                 </div>
-              </div>
-              <div className="mt-5 border-y border-[#123a35]/12 py-5">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <p className="text-[10px] font-bold uppercase tracking-[.14em] text-[#71857e]">Detected destination currency</p>
-                    <p className="mt-1 text-xl font-semibold">{getDestinationBudgetCurrency(draft.destination) ?? "Not detected"} <span className="text-sm font-normal text-[#71857e]">{draft.destination ? `· ${draft.destination.split(",").slice(-1)[0]?.trim()}` : "· Choose a destination"}</span></p>
-                    <p className="mt-1 text-xs text-[#71857e]">Estimates are converted to your selected display currency.</p>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-[10px] font-bold uppercase tracking-[.14em] text-[#71857e]">Estimated total</p>
-                    <p className="mt-1 font-display text-3xl tabular-nums">{currentBudget.total > 0 ? money(currentBudget.total, draft.currency) : "Awaiting details"}</p>
-                  </div>
+                <div className="min-w-0">
+                  <p className="text-[10px] font-bold uppercase tracking-[.14em] text-[#71857e]">Local currency</p>
+                  <p className="mt-2 flex min-h-11 items-center text-base font-semibold">{getDestinationBudgetCurrency(draft.destination) ?? "Choose destination"}</p>
+                  <p className="mt-1 text-xs text-[#71857e]">{draft.destination ? draft.destination.split(",").slice(-1)[0]?.trim() : "Detected from destination"}</p>
                 </div>
-                <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 border-t border-[#123a35]/10 pt-4">
-                  {(["economy","expected","comfort"] as const).map(scenario => <button type="button" key={scenario} onClick={() => setActiveScenario(scenario)} className={`border-b-2 px-1 py-2 text-xs font-bold capitalize transition ${activeScenario === scenario ? "border-[#a84c1b] text-[#123a35]" : "border-transparent text-[#71857e] hover:text-[#123a35]"}`}>{scenario}</button>)}
+                <div className="border-t border-[#123a35]/10 pt-4 sm:col-span-2">
+                  <div className="flex flex-wrap items-end justify-between gap-3">
+                    <div>
+                      <p className="text-[10px] font-bold uppercase tracking-[.14em] text-[#71857e]">Estimated trip total</p>
+                      <p className="mt-1 font-display text-4xl leading-none tabular-nums">{currentBudget.total > 0 ? money(currentBudget.total, draft.currency) : "Awaiting details"}</p>
+                    </div>
+                    <div className="flex gap-4 border-b border-[#123a35]/10 text-sm">
+                      {(["economy","expected","comfort"] as const).map(scenario => <button type="button" key={scenario} onClick={() => setActiveScenario(scenario)} className={`border-b-2 px-1 py-2 capitalize transition ${activeScenario === scenario ? "border-[#a84c1b] font-bold text-[#123a35]" : "border-transparent text-[#71857e] hover:text-[#123a35]"}`}>{scenario}</button>)}
+                    </div>
+                  </div>
+                  {currentBudget.total > 0 && <p className="mt-3 text-xs text-[#58736b]">{money(currentBudget.perPerson, draft.currency)} per person · {draft.adults} travellers · {tripNights} nights</p>}
+                  {modeledBudget.profileFound && <p className="mt-2 max-w-2xl text-xs leading-5 text-[#71857e]">{modeledBudget.profileLevel === "city" ? "City-adjusted" : "Country-level"} planning estimate for accommodation, food, activities, local travel and essentials. Excludes flights, intercity transport, visas and live supplier prices.</p>}
+                  {modeledBudget.profileFound && <p className="mt-1 text-[10px] text-[#87958f]">{modeledBudget.sourceLabel}{modeledBudget.seasonalFactor !== undefined && modeledBudget.seasonalFactor !== 1 ? ` · seasonal adjustment ×${modeledBudget.seasonalFactor.toFixed(2)}` : ""}</p>}
+                  {modeledBudget.profileFound && budgetFx && budgetFx.base !== budgetFx.target && <p className="mt-1 text-[10px] text-[#87958f]">Converted from {budgetFx.base} at {budgetFx.rate.toFixed(4)} {budgetFx.target} per {budgetFx.base} · updated {budgetFx.updatedAt}</p>}
+                  {!modeledBudget.profileFound && getDestinationBudgetCurrency(draft.destination) && <p className="mt-2 text-xs text-[#a84c1b]">{budgetFxLoading ? "Converting local estimate…" : "No modeled cost profile yet. Add your own costs in Custom Budget."}</p>}
+                  {!getDestinationBudgetCurrency(draft.destination) && <p className="mt-2 text-xs text-[#71857e]">Choose a destination to see its local currency.</p>}
                 </div>
-                {currentBudget.total > 0 && <p className="mt-3 text-xs text-[#58736b]">{money(currentBudget.perPerson, draft.currency)} per traveller · {draft.adults + draft.children} paying travellers · {tripNights} nights</p>}
-                {modeledBudget.profileFound && <p className="mt-2 text-[11px] leading-5 text-[#71857e]">Includes estimated accommodation, food, activities, local travel, essentials and contingency. Excludes flights, intercity transport, visas and live supplier prices.</p>}
-                {modeledBudget.profileFound && budgetFx && budgetFx.base !== budgetFx.target && <p className="mt-1 text-[10px] text-[#87958f]">Converted from {budgetFx.base} at {budgetFx.rate.toFixed(4)} {budgetFx.target} per {budgetFx.base} · rate updated {budgetFx.updatedAt}</p>}
-                {!modeledBudget.profileFound && getDestinationBudgetCurrency(draft.destination) && <p className="mt-2 text-xs text-[#a84c1b]">{budgetFxLoading ? "Converting destination costs into your selected currency…" : "A modeled cost profile is not available for this destination yet. You can still add your own costs below."}</p>}
-                {!getDestinationBudgetCurrency(draft.destination) && <p className="mt-2 text-xs text-[#71857e]">Choose a destination with a supported local currency, or enter your own expense amounts.</p>}
               </div>
               <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-[#123a35]/12 pt-5">
                 <div><p className="text-sm font-semibold">Your own spending plan</p><p className="mt-1 text-xs text-[#71857e]">Add a total limit, edit categories or import expenses.</p></div>
