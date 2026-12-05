@@ -14,6 +14,8 @@ type Topic = {
   id: "overview" | "places" | "getting-around" | "practical";
   title: string;
   summary: string | null;
+  takeaways: string[];
+  steps: Array<{ title: string; detail: string }>;
   results: Array<{ title: string; url: string; snippet: string; sourceDomain: string; publishedAt: string | null }>;
 };
 type GuideResponse =
@@ -139,16 +141,25 @@ export default function TravelGuides() {
             {selectedTopic && <article className="min-w-0">
               <h3 className="font-display text-3xl tracking-[-.04em]">{selectedTopic.title}</h3>
               {selectedTopic.summary && <p className="mt-4 max-w-3xl text-sm leading-7 text-[#45645b] sm:text-base">{selectedTopic.summary}</p>}
-              <div className="mt-8 border-y border-[#123a35]/15 py-6">
-                <p className="text-[10px] font-black uppercase tracking-[.18em] text-[#a84c1b]">The useful takeaways</p>
+              {selectedTopic.takeaways.length > 0 && <div className="mt-8 border-y border-[#123a35]/15 py-6">
+                <p className="text-[10px] font-black uppercase tracking-[.18em] text-[#a84c1b]">What matters</p>
                 <ol className="mt-5 space-y-5">
-                  {(selectedTopic.summary ?? "").split(/(?<=[.!?])\\s+/).map(point => point.trim()).filter(point => point.length > 28).slice(0, 6).map((point, index) => <li key={index} className="grid grid-cols-[2.25rem_minmax(0,1fr)] gap-3">
+                  {selectedTopic.takeaways.map((point, index) => <li key={index} className="grid grid-cols-[2.25rem_minmax(0,1fr)] gap-3">
                     <span className="font-display text-2xl text-[#c76b35]">{String(index + 1).padStart(2, "0")}</span>
                     <p className="pt-1 text-[15px] leading-7 text-[#45645b]">{point}</p>
                   </li>)}
                 </ol>
-                {(!selectedTopic.summary || selectedTopic.summary.length < 30) && <p className="text-sm leading-6 text-[#71857e]">We could not assemble enough reliable information for this topic. Try researching again later.</p>}
-              </div>
+              </div>}
+              {selectedTopic.steps.length > 0 && <div className="mt-8">
+                <p className="text-[10px] font-black uppercase tracking-[.18em] text-[#a84c1b]">A practical way to approach it</p>
+                <ol className="mt-5 space-y-0">
+                  {selectedTopic.steps.map((step, index) => <li key={index} className="grid grid-cols-[2.25rem_minmax(0,1fr)] gap-3 border-b border-[#123a35]/12 py-4 first:pt-2">
+                    <span className="mt-0.5 flex h-8 w-8 items-center justify-center rounded-full border border-[#c76b35]/40 text-xs font-bold text-[#a84c1b]">{index + 1}</span>
+                    <div><h4 className="font-semibold text-[#244a43]">{step.title}</h4><p className="mt-1 text-sm leading-7 text-[#71857e]">{step.detail}</p></div>
+                  </li>)}
+                </ol>
+              </div>}
+              {selectedTopic.takeaways.length === 0 && selectedTopic.steps.length === 0 && <p className="mt-6 border-y border-[#123a35]/12 py-6 text-sm leading-6 text-[#71857e]">There is not enough verified source material to create this part of the guide yet. Check the references below or try again later.</p>}
               <div className="mt-7 flex flex-wrap items-center justify-between gap-3">
                 <p className="text-xs text-[#82918a]">Built from multiple travel-information sources and organised by TripsForge.</p>
                 <span className="text-[10px] font-bold uppercase tracking-[.14em] text-[#a84c1b]">{selectedTopic.results.length} references reviewed</span>
