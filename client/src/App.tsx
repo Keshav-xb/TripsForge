@@ -29,6 +29,7 @@ import Routes from "./pages/Routes";
 import SharedTrip from "./pages/SharedTrip";
 import Simulator from "./pages/Simulator";
 import Blog from "./pages/Blog";
+import TravelGuides from "./pages/TravelGuides";
 import Admin from "./pages/Admin";
 
 function Router() {
@@ -36,6 +37,7 @@ function Router() {
     <Route path="/" component={Home} />
     <Route path="/admin" component={Admin} />
     <Route path="/blog" component={Blog} />
+    <Route path="/guides" component={TravelGuides} />
     <Route path="/account" component={Account} />
     <Route path="/my-account" component={MyAccount} />
     <Route path="/privacy" component={PrivacyPolicy} />
