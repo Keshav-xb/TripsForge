@@ -60,27 +60,26 @@ const localCurrencyByCountry: Record<string, string> = {
 // secondary cities. Seasonal factors are intentionally conservative and only
 // applied where a recurring demand pattern is reasonably predictable.
 const cityAdjustments: Record<string, CityAdjustment> = {
-  tokyo: { country: "japan", factors: { accommodation: 1.12, food: 1.05, activities: 1.08, localTravel: 1.08 }, monthly: { 3: 1.12, 4: 1.18, 10: 1.08, 11: 1.12, 8: 1.06 }, sourceLabel: "TripsForge city adjustment · Tokyo" },
-  kyoto: { country: "japan", factors: { accommodation: 1.02, food: 1.04, activities: 1.16, localTravel: 1.02 }, monthly: { 3: 1.12, 4: 1.2, 11: 1.2 }, sourceLabel: "TripsForge city adjustment · Kyoto" },
-  osaka: { country: "japan", factors: { accommodation: 0.9, food: 0.96, activities: 0.96, localTravel: 0.98 }, sourceLabel: "TripsForge city adjustment · Osaka" },
-  paris: { country: "france", factors: { accommodation: 1.28, food: 1.18, activities: 1.2, localTravel: 1.1 }, monthly: { 6: 1.1, 7: 1.16, 8: 1.12, 12: 1.08 }, sourceLabel: "TripsForge city adjustment · Paris" },
-  nice: { country: "france", factors: { accommodation: 1.22, food: 1.08, activities: 1.08 }, monthly: { 6: 1.16, 7: 1.3, 8: 1.32 }, sourceLabel: "TripsForge city adjustment · Nice" },
-  rome: { country: "italy", factors: { accommodation: 1.12, food: 1.06, activities: 1.12, localTravel: 1.04 }, monthly: { 4: 1.08, 5: 1.12, 6: 1.14, 7: 1.08, 8: 0.94, 9: 1.1, 10: 1.12 }, sourceLabel: "TripsForge city adjustment · Rome" },
-  florence: { country: "italy", factors: { accommodation: 1.1, activities: 1.12 }, monthly: { 4: 1.08, 5: 1.12, 6: 1.14, 9: 1.12, 10: 1.1 }, sourceLabel: "TripsForge city adjustment · Florence" },
-  barcelona: { country: "spain", factors: { accommodation: 1.18, food: 1.08, activities: 1.08, localTravel: 1.04 }, monthly: { 5: 1.08, 6: 1.16, 7: 1.22, 8: 1.2, 9: 1.1 }, sourceLabel: "TripsForge city adjustment · Barcelona" },
-  london: { country: "united kingdom", factors: { accommodation: 1.28, food: 1.14, activities: 1.18, localTravel: 1.22 }, monthly: { 6: 1.08, 7: 1.12, 8: 1.1, 12: 1.08 }, sourceLabel: "TripsForge city adjustment · London" },
-  new: { country: "united states", factors: { accommodation: 1.4, food: 1.16, activities: 1.2, localTravel: 1.16 }, sourceLabel: "TripsForge city adjustment · New York" },
-  "new york": { country: "united states", factors: { accommodation: 1.42, food: 1.18, activities: 1.2, localTravel: 1.18 }, sourceLabel: "TripsForge city adjustment · New York" },
-  "san francisco": { country: "united states", factors: { accommodation: 1.38, food: 1.2, activities: 1.12, localTravel: 1.12 }, sourceLabel: "TripsForge city adjustment · San Francisco" },
-  jaipur: { country: "india", factors: { accommodation: 0.92, food: 0.92, activities: 1.08, localTravel: 0.9 }, monthly: { 10: 1.08, 11: 1.12, 12: 1.16, 1: 1.16, 2: 1.12, 3: 1.06 }, sourceLabel: "TripsForge city adjustment · Jaipur" },
-  delhi: { country: "india", factors: { accommodation: 1.12, food: 1.02, activities: 1.02, localTravel: 1.08 }, sourceLabel: "TripsForge city adjustment · Delhi" },
-  mumbai: { country: "india", factors: { accommodation: 1.42, food: 1.12, activities: 1.12, localTravel: 1.2 }, sourceLabel: "TripsForge city adjustment · Mumbai" },
-  goa: { country: "india", factors: { accommodation: 1.2, food: 1.08, activities: 1.16, localTravel: 1.12 }, monthly: { 11: 1.12, 12: 1.3, 1: 1.3, 2: 1.18 }, sourceLabel: "TripsForge city adjustment · Goa" },
-  bali: { country: "indonesia", factors: { accommodation: 1.08, food: 0.96, activities: 1.08, localTravel: 1.1 }, monthly: { 7: 1.16, 8: 1.18, 12: 1.16 }, sourceLabel: "TripsForge city adjustment · Bali" },
-  singapore: { country: "singapore", factors: { accommodation: 1.08, food: 1.12, activities: 1.12, localTravel: 1.06 }, sourceLabel: "TripsForge city adjustment · Singapore" },
-  "cape town": { country: "south africa", factors: { accommodation: 1.12, activities: 1.12, localTravel: 1.08 }, monthly: { 12: 1.18, 1: 1.2, 2: 1.16 }, sourceLabel: "TripsForge city adjustment · Cape Town" },
-  sydney: { country: "australia", factors: { accommodation: 1.22, food: 1.08, activities: 1.1, localTravel: 1.1 }, monthly: { 12: 1.18, 1: 1.18, 2: 1.12 }, sourceLabel: "TripsForge city adjustment · Sydney" },
-  dubai: { country: "united arab emirates", factors: { accommodation: 1.2, food: 1.12, activities: 1.24, localTravel: 1.08 }, monthly: { 11: 1.12, 12: 1.16, 1: 1.16, 2: 1.12 }, sourceLabel: "TripsForge city adjustment · Dubai" },
+  tokyo: { country: "japan", factors: { accommodation: 1.12, food: 1.05, activities: 1.08, localTravel: 1.08 }, monthly: { 3: 1.12, 4: 1.18, 10: 1.08, 11: 1.12, 8: 1.06 }, sourceLabel: "TripsForge indicative city adjustment · Tokyo" },
+  kyoto: { country: "japan", factors: { accommodation: 1.02, food: 1.04, activities: 1.16, localTravel: 1.02 }, monthly: { 3: 1.12, 4: 1.2, 11: 1.2 }, sourceLabel: "TripsForge indicative city adjustment · Kyoto" },
+  osaka: { country: "japan", factors: { accommodation: 0.9, food: 0.96, activities: 0.96, localTravel: 0.98 }, sourceLabel: "TripsForge indicative city adjustment · Osaka" },
+  paris: { country: "france", factors: { accommodation: 1.28, food: 1.18, activities: 1.2, localTravel: 1.1 }, monthly: { 6: 1.1, 7: 1.16, 8: 1.12, 12: 1.08 }, sourceLabel: "TripsForge indicative city adjustment · Paris" },
+  nice: { country: "france", factors: { accommodation: 1.22, food: 1.08, activities: 1.08 }, monthly: { 6: 1.16, 7: 1.3, 8: 1.32 }, sourceLabel: "TripsForge indicative city adjustment · Nice" },
+  rome: { country: "italy", factors: { accommodation: 1.12, food: 1.06, activities: 1.12, localTravel: 1.04 }, monthly: { 4: 1.08, 5: 1.12, 6: 1.14, 7: 1.08, 8: 0.94, 9: 1.1, 10: 1.12 }, sourceLabel: "TripsForge indicative city adjustment · Rome" },
+  florence: { country: "italy", factors: { accommodation: 1.1, activities: 1.12 }, monthly: { 4: 1.08, 5: 1.12, 6: 1.14, 9: 1.12, 10: 1.1 }, sourceLabel: "TripsForge indicative city adjustment · Florence" },
+  barcelona: { country: "spain", factors: { accommodation: 1.18, food: 1.08, activities: 1.08, localTravel: 1.04 }, monthly: { 5: 1.08, 6: 1.16, 7: 1.22, 8: 1.2, 9: 1.1 }, sourceLabel: "TripsForge indicative city adjustment · Barcelona" },
+  london: { country: "united kingdom", factors: { accommodation: 1.28, food: 1.14, activities: 1.18, localTravel: 1.22 }, monthly: { 6: 1.08, 7: 1.12, 8: 1.1, 12: 1.08 }, sourceLabel: "TripsForge indicative city adjustment · London" },
+  "new york": { country: "united states", factors: { accommodation: 1.42, food: 1.18, activities: 1.2, localTravel: 1.18 }, sourceLabel: "TripsForge indicative city adjustment · New York" },
+  "san francisco": { country: "united states", factors: { accommodation: 1.38, food: 1.2, activities: 1.12, localTravel: 1.12 }, sourceLabel: "TripsForge indicative city adjustment · San Francisco" },
+  jaipur: { country: "india", factors: { accommodation: 0.92, food: 0.92, activities: 1.08, localTravel: 0.9 }, monthly: { 10: 1.08, 11: 1.12, 12: 1.16, 1: 1.16, 2: 1.12, 3: 1.06 }, sourceLabel: "TripsForge indicative city adjustment · Jaipur" },
+  delhi: { country: "india", factors: { accommodation: 1.12, food: 1.02, activities: 1.02, localTravel: 1.08 }, sourceLabel: "TripsForge indicative city adjustment · Delhi" },
+  mumbai: { country: "india", factors: { accommodation: 1.42, food: 1.12, activities: 1.12, localTravel: 1.2 }, sourceLabel: "TripsForge indicative city adjustment · Mumbai" },
+  goa: { country: "india", factors: { accommodation: 1.2, food: 1.08, activities: 1.16, localTravel: 1.12 }, monthly: { 11: 1.12, 12: 1.3, 1: 1.3, 2: 1.18 }, sourceLabel: "TripsForge indicative city adjustment · Goa" },
+  bali: { country: "indonesia", factors: { accommodation: 1.08, food: 0.96, activities: 1.08, localTravel: 1.1 }, monthly: { 7: 1.16, 8: 1.18, 12: 1.16 }, sourceLabel: "TripsForge indicative city adjustment · Bali" },
+  singapore: { country: "singapore", factors: { accommodation: 1.08, food: 1.12, activities: 1.12, localTravel: 1.06 }, sourceLabel: "TripsForge indicative city adjustment · Singapore" },
+  "cape town": { country: "south africa", factors: { accommodation: 1.12, activities: 1.12, localTravel: 1.08 }, monthly: { 12: 1.18, 1: 1.2, 2: 1.16 }, sourceLabel: "TripsForge indicative city adjustment · Cape Town" },
+  sydney: { country: "australia", factors: { accommodation: 1.22, food: 1.08, activities: 1.1, localTravel: 1.1 }, monthly: { 12: 1.18, 1: 1.18, 2: 1.12 }, sourceLabel: "TripsForge indicative city adjustment · Sydney" },
+  dubai: { country: "united arab emirates", factors: { accommodation: 1.2, food: 1.12, activities: 1.24, localTravel: 1.08 }, monthly: { 11: 1.12, 12: 1.16, 1: 1.16, 2: 1.12 }, sourceLabel: "TripsForge indicative city adjustment · Dubai" },
 };
 
 function cityFromLabel(destination: string): string {
@@ -131,7 +130,7 @@ export function estimateDestinationBudget(input: {
         comfort: convert(sourceUnitCost * scenarioFactor.comfort),
       },
       quantityRule, sourceType: "modeled_estimate",
-      sourceLabel: cityProfile?.sourceLabel ?? "TripsForge country planning baseline",
+      sourceLabel: cityProfile?.sourceLabel ?? "TripsForge indicative country baseline",
       currency: input.currency,
     };
   };
@@ -154,7 +153,7 @@ export function estimateDestinationBudget(input: {
     items, currency: input.currency, profileFound: true,
     excludes: ["Flights and intercity transport", "Visa and insurance", "Live supplier prices"],
     profileLevel: cityProfile ? "city" : "country",
-    sourceLabel: cityProfile?.sourceLabel ?? "TripsForge country planning baseline",
+    sourceLabel: cityProfile?.sourceLabel ?? "TripsForge indicative country baseline",
     seasonalFactor,
   };
 }
