@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRight, BookOpen, Check, Compass, Globe2, MapPin, Search, TrainFront } from "lucide-react";
+import { ArrowRight, BookOpen, Compass, Globe2, MapPin, Search, TrainFront } from "lucide-react";
 import { useLocation } from "wouter";
 import LocationSearch from "@/components/LocationSearch";
 import SiteFooter from "@/components/SiteFooter";
@@ -155,6 +155,18 @@ export default function TravelGuides() {
               </div>
             </article>}
           </div>
+          <section className="mt-10 border-t border-[#123a35]/15 pt-7">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div><p className="text-[10px] font-black uppercase tracking-[.18em] text-[#a84c1b]">Go deeper</p><h3 className="mt-2 font-display text-2xl tracking-[-.03em]">A few useful places to continue reading</h3></div>
+              <p className="text-xs text-[#82918a]">Selected references, not a search-results feed</p>
+            </div>
+            <div className="mt-5 divide-y divide-[#123a35]/12 border-y border-[#123a35]/12">
+              {Array.from(new Map(guide.topics.flatMap(topic => topic.results).map(source => [source.url, source])).values()).slice(0, 4).map((source, index) => <a key={source.url} href={source.url} target="_blank" rel="noopener noreferrer" className="group flex items-center justify-between gap-4 py-4">
+                <span className="min-w-0"><span className="block text-[10px] font-bold uppercase tracking-[.14em] text-[#a84c1b]">{source.sourceDomain}</span><span className="mt-1 block text-sm font-semibold leading-6 text-[#244a43] group-hover:text-[#a84c1b]">{source.title}</span></span>
+                <span className="shrink-0 text-xs text-[#a84c1b]">↗</span>
+              </a>)}
+            </div>
+          </section>
           <div className="mt-12 flex flex-col gap-4 border-y border-[#123a35]/20 py-8 sm:flex-row sm:items-center sm:justify-between">
             <div><p className="text-[10px] font-black uppercase tracking-[.16em] text-[#ffbd70]">Take the next step</p><h3 className="mt-2 font-display text-3xl">Turn what you learned into a journey.</h3><p className="mt-2 text-sm text-white/65">Carry your selected city into Journey Studio and build the rest of your trip.</p></div>
             <button type="button" onClick={startPlanning} className="inline-flex min-h-12 shrink-0 items-center justify-center gap-3 rounded-full bg-[#ffbd70] px-5 text-sm font-bold text-[#123a35] hover:bg-white">Plan this city <ArrowRight className="h-4 w-4"/></button>
