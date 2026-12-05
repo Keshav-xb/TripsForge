@@ -756,42 +756,6 @@ export default function JourneyStudio() {
                   <h2 className="mt-2 font-display text-3xl">Trip budget</h2>
                   <p className="mt-2 max-w-xl text-sm leading-6 text-[#71857e]">A destination-aware estimate you can adjust. All figures are planning estimates, not supplier quotes.</p>
                 </div>
-                <div className="min-w-[150px] rounded-2xl border border-[#123a35]/12 bg-white px-4 py-3">
-                  <span className="block text-[10px] font-bold uppercase tracking-[.12em] text-[#71857e]">Display currency</span>
-                  <Select value={draft.currency} onValueChange={async currency => {
-                    const previousCurrency = draft.currency;
-                    if (currency === previousCurrency) return;
-                    const pricedItems = budgetItems.filter(item => item.unitCost > 0);
-                    const hasCustomLimit = draft.budget > 0;
-                    if (pricedItems.length || hasCustomLimit) {
-                      try {
-                        const response = await fetch(`https://open.er-api.com/v6/latest/${encodeURIComponent(previousCurrency)}`, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(5000) });
-                        if (!response.ok) throw new Error("Exchange rate unavailable");
-                        const data = await response.json() as { result?: string; rates?: Record<string, number> };
-                        const rate = data.rates?.[currency];
-                        if (data.result !== "success" || !Number.isFinite(rate) || !rate || rate <= 0) throw new Error("Exchange rate unavailable");
-                        setBudgetItems(items => items.map(item => ({ ...item, unitCost: Math.round(item.unitCost * rate * 100) / 100, currency })));
-                        if (hasCustomLimit) {
-                          const convertedLimit = Math.round(draft.budget * rate * 100) / 100;
-                          setBudgetInput(String(convertedLimit));
-                          patch({ currency, budget: convertedLimit });
-                        } else patch({ currency });
-                        setBudgetImportMessage(`Custom amounts converted from ${previousCurrency} to ${currency}.`);
-                      } catch {
-                        setBudgetImportMessage(`Could not convert your custom amounts. They remain in ${previousCurrency}; currency was not changed.`);
-                      }
-                      return;
-                    }
-                    patch({ currency });
-                    setBudgetItems(items => items.map(item => ({ ...item, currency })));
-                    setBudgetImportMessage("");
-                  }}>
-                    <SelectTrigger aria-label="Budget currency" className="mt-1 h-8 w-full border-0 bg-transparent p-0 text-sm font-bold text-[#123a35] shadow-none"><SelectValue /></SelectTrigger>
-                    <SelectContent className="z-[1300] rounded-xl bg-white text-[#123a35] shadow-xl">
-                      {["USD","INR","EUR","GBP","AED","SGD","CAD","AUD","JPY","THB","IDR","VND","CHF","ZAR","TRY","NZD"].map(currency => <SelectItem key={currency} value={currency}>{currency}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                </div>
               </div>
               <div className="mt-6 grid gap-5 border-y border-[#123a35]/12 py-5 sm:grid-cols-2">
                 <div className="min-w-0">
