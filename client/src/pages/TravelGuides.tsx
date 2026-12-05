@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRight, BookOpen, Compass, ExternalLink, Globe2, MapPin, Search, TrainFront } from "lucide-react";
+import { ArrowRight, BookOpen, Check, Compass, Globe2, MapPin, Search, TrainFront } from "lucide-react";
 import { useLocation } from "wouter";
 import LocationSearch from "@/components/LocationSearch";
 import SiteFooter from "@/components/SiteFooter";
@@ -40,7 +40,7 @@ export default function TravelGuides() {
   useEffect(() => {
     setPageSEO({
       title: "City Travel Guides | TripsForge",
-      description: "Research a city before you go. Explore attractions, neighbourhoods, local transport, seasons and practical travel advice with source links.",
+      description: "A practical, intelligently organised guide to city highlights, local transport and essential travel advice.",
       path: "/guides",
     });
   }, []);
@@ -128,32 +128,38 @@ export default function TravelGuides() {
             <div><p className="text-[10px] font-black uppercase tracking-[.18em] text-[#a84c1b]">Your city guide</p><h2 className="mt-2 break-words font-display text-4xl tracking-[-.05em] sm:text-5xl">{guide.city}</h2></div>
             <div className="text-xs text-[#82918a]">Research updated {new Date(guide.retrievedAt).toLocaleString()}</div>
           </div>
-          <div className="mt-6 grid gap-8 lg:grid-cols-[240px_minmax(0,1fr)]">
+          <div className="mt-8 grid gap-7 lg:grid-cols-[220px_minmax(0,1fr)]">
             <nav aria-label="City guide topics" className="flex gap-2 overflow-x-auto pb-2 lg:flex-col lg:overflow-visible">
               {guide.topics.map(topic => {
                 const Icon = topicIcons[topic.id];
                 const active = selectedTopic?.id === topic.id;
-                return <button key={topic.id} type="button" onClick={() => setActiveTopic(topic.id)} aria-pressed={active} className={`flex shrink-0 items-center gap-2 rounded-xl px-3 py-3 text-left text-sm font-semibold transition ${active ? "bg-[#123a35] text-white" : "border border-[#123a35]/12 text-[#45645b] hover:bg-[#f2eddf]"}`}><Icon className="h-4 w-4"/>{topic.title}</button>;
+                return <button key={topic.id} type="button" onClick={() => setActiveTopic(topic.id)} aria-pressed={active} className={`flex shrink-0 items-center gap-2 rounded-full px-4 py-3 text-left text-sm font-semibold transition ${active ? "bg-[#123a35] text-white" : "border border-[#123a35]/12 text-[#45645b] hover:bg-[#f2eddf]"}`}><Icon className="h-4 w-4"/>{topic.title}</button>;
               })}
             </nav>
             {selectedTopic && <article className="min-w-0">
               <h3 className="font-display text-3xl tracking-[-.04em]">{selectedTopic.title}</h3>
               {selectedTopic.summary && <p className="mt-4 max-w-3xl text-sm leading-7 text-[#45645b] sm:text-base">{selectedTopic.summary}</p>}
-              <div className="mt-6 divide-y divide-[#123a35]/12 border-y border-[#123a35]/12">
-                {selectedTopic.results.map((source, index) => <div key={source.url} className="py-5 first:pt-5">
-                  <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="text-[10px] font-bold uppercase tracking-[.13em] text-[#a84c1b]">{source.sourceDomain}{source.publishedAt ? ` · ${source.publishedAt}` : ""}</p><h4 className="mt-2 break-words text-base font-bold leading-6">{source.title}</h4></div><span className="text-xs text-[#a0aaa3]">0{index+1}</span></div>
-                  <p className="mt-2 text-sm leading-6 text-[#71857e]">{source.snippet}</p>
-                  <a href={source.url} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-[#a84c1b] hover:text-[#123a35]">Read original source <ExternalLink className="h-3.5 w-3.5"/></a>
-                </div>)}
-                {selectedTopic.results.length === 0 && <p className="py-6 text-sm text-[#71857e]">No source matched this topic. Try another topic or research the city again.</p>}
+              <div className="mt-8 border-y border-[#123a35]/15 py-6">
+                <p className="text-[10px] font-black uppercase tracking-[.18em] text-[#a84c1b]">The useful takeaways</p>
+                <ol className="mt-5 space-y-5">
+                  {(selectedTopic.summary ?? "").split(/(?<=[.!?])\\s+/).map(point => point.trim()).filter(point => point.length > 28).slice(0, 6).map((point, index) => <li key={index} className="grid grid-cols-[2.25rem_minmax(0,1fr)] gap-3">
+                    <span className="font-display text-2xl text-[#c76b35]">{String(index + 1).padStart(2, "0")}</span>
+                    <p className="pt-1 text-[15px] leading-7 text-[#45645b]">{point}</p>
+                  </li>)}
+                </ol>
+                {(!selectedTopic.summary || selectedTopic.summary.length < 30) && <p className="text-sm leading-6 text-[#71857e]">We could not assemble enough reliable information for this topic. Try researching again later.</p>}
+              </div>
+              <div className="mt-7 flex flex-wrap items-center justify-between gap-3">
+                <p className="text-xs text-[#82918a]">Built from multiple travel-information sources and organised by TripsForge.</p>
+                <span className="text-[10px] font-bold uppercase tracking-[.14em] text-[#a84c1b]">{selectedTopic.results.length} references reviewed</span>
               </div>
             </article>}
           </div>
-          <div className="mt-10 flex flex-col gap-4 bg-[#123a35] p-6 text-white sm:flex-row sm:items-center sm:justify-between sm:p-8">
-            <div><p className="text-[10px] font-black uppercase tracking-[.16em] text-[#ffbd70]">Take the next step</p><h3 className="mt-2 font-display text-3xl">Make this city part of your journey.</h3><p className="mt-2 text-sm text-white/65">Carry your selected city into Journey Studio and build the rest of your trip.</p></div>
+          <div className="mt-12 flex flex-col gap-4 border-y border-[#123a35]/20 py-8 sm:flex-row sm:items-center sm:justify-between">
+            <div><p className="text-[10px] font-black uppercase tracking-[.16em] text-[#ffbd70]">Take the next step</p><h3 className="mt-2 font-display text-3xl">Turn what you learned into a journey.</h3><p className="mt-2 text-sm text-white/65">Carry your selected city into Journey Studio and build the rest of your trip.</p></div>
             <button type="button" onClick={startPlanning} className="inline-flex min-h-12 shrink-0 items-center justify-center gap-3 rounded-full bg-[#ffbd70] px-5 text-sm font-bold text-[#123a35] hover:bg-white">Plan this city <ArrowRight className="h-4 w-4"/></button>
           </div>
-          <p className="mt-5 text-[11px] leading-5 text-[#87978f]">Research is a starting point, not a guarantee. Verify opening hours, entry rules, fares, operating status and safety advice with the linked official sources before travelling.</p>
+          <p className="mt-5 text-[11px] leading-5 text-[#87978f]">TripsForge organises publicly available travel information into a practical starting point. Confirm time-sensitive details with official operators before travelling.</p>
         </>}
       </section>
     </main>
