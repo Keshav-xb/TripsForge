@@ -686,6 +686,7 @@ export default function JourneyStudio() {
               <div>
               <LocationSearch
                 label="Departure city"
+                suggestionType="departure"
                 value={draft.startLocation}
                 placeholder="Search your departure city"
                 onChange={startLocation => { setRouteResearch(null); patch({ startLocation, startLocationPoint: undefined }); setTransportLegs(legs => legs.map((leg, index) => index === 0 ? { ...leg, origin: startLocation } : leg)); }}
