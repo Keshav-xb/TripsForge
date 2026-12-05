@@ -309,3 +309,56 @@ export async function researchTrip(input: TripResearchInput): Promise<TripResear
     ],
   };
 }
+
+
+export type CityGuideTopic = {
+  id: "overview" | "places" | "getting-around" | "practical";
+  title: string;
+  summary: string | null;
+  results: WebResearchResult[];
+};
+
+export async function researchCityGuide(cityValue: unknown) {
+  const city = cleanTripText(cityValue, 120);
+  if (city.length < 2) throw new Error("CITY_GUIDE_CITY_REQUIRED");
+  const apiKey = process.env.TAVILY_API_KEY;
+  if (!apiKey) return {
+    status: "provider_not_configured" as const,
+    provider: "Tavily" as const,
+    city,
+    topics: [] as CityGuideTopic[],
+    message: "City guide research is not connected yet. Configure TAVILY_API_KEY on the server. No guide content has been fabricated.",
+  };
+  const searches: Array<{id: CityGuideTopic["id"]; title: string; query: string}> = [
+    { id: "overview", title: "City overview and best time to visit", query: `Travel guide for ${city}: city overview, best time to visit, seasons, climate patterns and essential visitor orientation. Prioritize official tourism sources.` },
+    { id: "places", title: "Attractions, neighbourhoods and local experiences", query: `What to see and do in ${city}: major attractions, neighbourhoods, cultural experiences, markets and local food. Include practical visitor context. Prioritize reputable tourism sources.` },
+    { id: "getting-around", title: "Getting around the city", query: `How visitors get around ${city}: public transport systems, transit passes, airport transfers, taxis, walking and accessibility. Do not invent fares or schedules. Prefer official transport sources.` },
+    { id: "practical", title: "Local customs and practical travel advice", query: `Practical travel advice for visitors to ${city}: local customs, safety guidance, useful visitor tips, accommodation areas and indicative budget considerations. Avoid unsupported claims and prefer official sources.` },
+  ];
+  const settled = await Promise.allSettled(searches.map(item => tavilyTripSearch(apiKey, item.query.slice(0, 400), "general", true)));
+  const topics: CityGuideTopic[] = searches.map((item, index) => {
+    const result = settled[index];
+    if (result.status !== "fulfilled") return { id: item.id, title: item.title, summary: null, results: [] };
+    const sourceResults = normalizeTripResults(result.value);
+    return {
+      id: item.id,
+      title: item.title,
+      summary: clipText(result.value.answer, 700) || null,
+      results: sourceResults.slice(0, 3),
+    };
+  });
+  const count = topics.reduce((sum, topic) => sum + topic.results.length, 0);
+  if (!count && settled.every(item => item.status === "rejected")) throw new Error("CITY_GUIDE_RESEARCH_FAILED");
+  return {
+    status: count ? "results_found" as const : "no_results" as const,
+    provider: "Tavily" as const,
+    city,
+    retrievedAt: new Date().toISOString(),
+    topics,
+    limitations: [
+      "Search results are research leads, not verified opening hours, ticket prices, safety guarantees or live transport information.",
+      "Check linked official sources before relying on time-sensitive details.",
+      "Some sources may be incomplete, outdated or promotional.",
+    ],
+  };
+}
