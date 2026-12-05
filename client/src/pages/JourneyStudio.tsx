@@ -804,9 +804,9 @@ export default function JourneyStudio() {
                   </Select>
                 </div>
                 <div className="min-w-0">
-                  <p className="text-[10px] font-bold uppercase tracking-[.14em] text-[#71857e]">Local currency</p>
-                  <p className="mt-2 flex min-h-11 items-center text-base font-semibold">{getDestinationBudgetCurrency(draft.destination) ?? "Choose destination"}</p>
-                  <p className="mt-1 text-xs text-[#71857e]">{draft.destination ? draft.destination.split(",").slice(-1)[0]?.trim() : "Detected from destination"}</p>
+                  <p className="text-[10px] font-bold uppercase tracking-[.14em] text-[#71857e]">Destination currency</p>
+                  <p className="mt-2 flex min-h-11 items-center text-base font-semibold">{getDestinationBudgetCurrency(draft.destination) ?? "Not available"}</p>
+                  <p className="mt-1 text-xs text-[#71857e]">{draft.destination ? draft.destination.split(",").slice(-1)[0]?.trim() : "Select a destination"}</p>
                 </div>
                 <div className="border-t border-[#123a35]/10 pt-4 sm:col-span-2">
                   <div className="flex flex-wrap items-end justify-between gap-3">
