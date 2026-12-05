@@ -403,15 +403,6 @@ export async function researchCityGuide(cityValue: unknown) {
     };
   });
   return {
-      id: item.id,
-      title: item.title,
-      summary: clipText(result.value.answer, 700) || null,
-      results: sourceResults.slice(0, 3),
-    };
-  });
-  const count = topics.reduce((sum, topic) => sum + topic.results.length, 0);
-  if (!count && settled.every(item => item.status === "rejected")) throw new Error("CITY_GUIDE_RESEARCH_FAILED");
-  return {
     status: count ? "results_found" as const : "no_results" as const,
     provider: "Tavily" as const,
     city,
