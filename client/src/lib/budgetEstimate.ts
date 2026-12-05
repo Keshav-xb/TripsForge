@@ -44,6 +44,7 @@ const countryProfiles: Record<string, Omit<Profile, "sourceLabel">> = {
   australia: { currency: "AUD", accommodation: 165, food: 60, activities: 45, localTravel: 25, extras: 28 },
   "south africa": { currency: "ZAR", accommodation: 1300, food: 450, activities: 400, localTravel: 280, extras: 250 },
   turkey: { currency: "TRY", accommodation: 2200, food: 850, activities: 650, localTravel: 350, extras: 350 },
+  peru: { currency: "PEN", accommodation: 240, food: 85, activities: 75, localTravel: 35, extras: 30 },
 };
 
 const localCurrencyByCountry: Record<string, string> = {
@@ -54,7 +55,7 @@ const localCurrencyByCountry: Record<string, string> = {
   japan: "JPY", india: "INR", indonesia: "IDR", thailand: "THB", vietnam: "VND", singapore: "SGD",
   france: "EUR", italy: "EUR", spain: "EUR", portugal: "EUR", germany: "EUR", switzerland: "CHF",
   "united states": "USD", canada: "CAD", australia: "AUD", "south africa": "ZAR", turkey: "TRY",
-  nepal: "NPR", "united arab emirates": "AED", "united kingdom": "GBP",
+  nepal: "NPR", peru: "PEN", "united arab emirates": "AED", "united kingdom": "GBP",
 };
 
 // City factors distinguish expensive capitals, resort markets and lower-cost
@@ -91,6 +92,12 @@ const cityAdjustments: Record<string, CityAdjustment> = {
   udaipur: { country: "india", factors: { accommodation: 1.08, food: 0.98, activities: 1.12, localTravel: 0.94 }, monthly: { 10: 1.08, 11: 1.12, 12: 1.16, 1: 1.16, 2: 1.12 }, sourceLabel: "TripsForge indicative city adjustment · Udaipur" },
   rishikesh: { country: "india", factors: { accommodation: 0.88, food: 0.9, activities: 1.12, localTravel: 0.9 }, monthly: { 3: 1.08, 4: 1.12, 9: 1.08, 10: 1.1 }, sourceLabel: "TripsForge indicative city adjustment · Rishikesh" },
   srinagar: { country: "india", factors: { accommodation: 1.08, food: 0.96, activities: 1.12, localTravel: 1.06 }, monthly: { 4: 1.12, 5: 1.16, 6: 1.2, 7: 1.18, 8: 1.12 }, sourceLabel: "TripsForge indicative city adjustment · Srinagar" },
+  "machu picchu": { country: "peru", factors: { accommodation: 1.35, food: 1.18, activities: 1.55, localTravel: 1.4, extras: 1.18 }, monthly: { 5: 1.08, 6: 1.16, 7: 1.2, 8: 1.18, 9: 1.08 }, sourceLabel: "TripsForge indicative destination adjustment · Machu Picchu" },
+  cusco: { country: "peru", factors: { accommodation: 1.12, food: 1.04, activities: 1.22, localTravel: 1.12 }, monthly: { 5: 1.08, 6: 1.14, 7: 1.18, 8: 1.16 }, sourceLabel: "TripsForge indicative city adjustment · Cusco" },
+  "swiss alps": { country: "switzerland", factors: { accommodation: 1.35, food: 1.12, activities: 1.28, localTravel: 1.3, extras: 1.12 }, monthly: { 6: 1.12, 7: 1.2, 8: 1.18, 12: 1.2, 1: 1.16, 2: 1.16 }, sourceLabel: "TripsForge indicative destination adjustment · Swiss Alps" },
+  "new york city": { country: "united states", factors: { accommodation: 1.42, food: 1.18, activities: 1.2, localTravel: 1.18 }, sourceLabel: "TripsForge indicative city adjustment · New York" },
+  "los angeles": { country: "united states", factors: { accommodation: 1.22, food: 1.08, activities: 1.12, localTravel: 1.18 }, sourceLabel: "TripsForge indicative city adjustment · Los Angeles" },
+  "las vegas": { country: "united states", factors: { accommodation: 1.12, food: 1.08, activities: 1.32, localTravel: 1.06 }, monthly: { 3: 1.08, 4: 1.08, 10: 1.08, 11: 1.08 }, sourceLabel: "TripsForge indicative city adjustment · Las Vegas" },
 };
 
 function cityFromLabel(destination: string): string {
