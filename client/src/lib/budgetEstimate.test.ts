@@ -48,6 +48,23 @@ describe("destination budget model", () => {
     expect(result.items.find(item => item.id === "model-food")?.unitCost).toBeGreaterThan(0);
   });
 
+  it("recognizes local currencies and distinct profiles for global destinations", () => {
+    expect(getDestinationBudgetCurrency("Machu Picchu, Peru")).toBe("PEN");
+    expect(getDestinationBudgetCurrency("Swiss Alps, Switzerland")).toBe("CHF");
+    const machu = estimateDestinationBudget({
+      destination: "Machu Picchu, Peru", currency: "PEN", nights: 4,
+      adults: 2, children: 0, rooms: 1, travelMonth: 7,
+    });
+    const cusco = estimateDestinationBudget({
+      destination: "Cusco, Peru", currency: "PEN", nights: 4,
+      adults: 2, children: 0, rooms: 1, travelMonth: 7,
+    });
+    expect(machu.profileFound).toBe(true);
+    expect(machu.profileLevel).toBe("city");
+    expect(machu.items.find(item => item.id === "model-stay")?.unitCost)
+      .toBeGreaterThan(cusco.items.find(item => item.id === "model-stay")?.unitCost ?? 0);
+  });
+
   it("does not invent a price when the destination or currency profile is unsupported", () => {
     const result = estimateDestinationBudget({
       destination: "Somewhere, Unknown", currency: "INR", nights: 4,
