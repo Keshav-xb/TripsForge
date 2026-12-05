@@ -129,11 +129,11 @@ export default function TravelGuides() {
             <div className="text-xs text-[#82918a]">Research updated {new Date(guide.retrievedAt).toLocaleString()}</div>
           </div>
           <div className="mt-8 grid gap-7 lg:grid-cols-[220px_minmax(0,1fr)]">
-            <nav aria-label="City guide topics" className="flex gap-2 overflow-x-auto pb-2 lg:flex-col lg:overflow-visible">
+            <nav aria-label="City guide topics" className="grid grid-cols-2 gap-2 lg:flex lg:flex-col">
               {guide.topics.map(topic => {
                 const Icon = topicIcons[topic.id];
                 const active = selectedTopic?.id === topic.id;
-                return <button key={topic.id} type="button" onClick={() => setActiveTopic(topic.id)} aria-pressed={active} className={`flex shrink-0 items-center gap-2 rounded-full px-4 py-3 text-left text-sm font-semibold transition ${active ? "bg-[#123a35] text-white" : "border border-[#123a35]/12 text-[#45645b] hover:bg-[#f2eddf]"}`}><Icon className="h-4 w-4"/>{topic.title}</button>;
+                return <button key={topic.id} type="button" onClick={() => setActiveTopic(topic.id)} aria-pressed={active} className={`flex min-h-12 items-center gap-2 rounded-full px-3 py-3 text-left text-xs font-semibold leading-5 transition sm:text-sm ${active ? "bg-[#123a35] text-white" : "border border-[#123a35]/12 text-[#45645b] hover:bg-[#f2eddf]"}`}><Icon className="h-4 w-4"/>{topic.title}</button>;
               })}
             </nav>
             {selectedTopic && <article className="min-w-0">
