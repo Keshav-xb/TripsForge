@@ -130,7 +130,7 @@ export default function LocationSearch({
         <MapPin className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#e6651b]" />
         <input
           value={value}
-          onFocus={() => setOpen(true)}
+          onFocus={() => setOpen(suggestionType === "destination" || value.trim().length >= 2)}
           onChange={event => {
             onChange(event.target.value);
             setOpen(true);
@@ -162,16 +162,10 @@ export default function LocationSearch({
           <Search className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9badA8]" />
         )}
       </div>
-      {open && ((value.trim().length >= 2 && search.trim() === value.trim()) || value.trim().length === 0) ? (
+      {open && ((value.trim().length >= 2 && search.trim() === value.trim()) || (suggestionType === "destination" && value.trim().length === 0)) ? (
         <div className={`absolute inset-x-0 ${variant === "editorial" ? "top-[5.2rem]" : "top-[4.8rem]"} z-[45] max-h-80 overflow-y-auto rounded-2xl border border-[#123a35]/12 bg-[#fffdf8] shadow-[0_20px_40px_-24px_rgba(18,58,53,.6)]` }>
           {value.trim().length === 0 ? (
-            suggestionType === "departure" ? (
-              <div className="px-4 py-4">
-                <p className="text-[10px] font-black uppercase tracking-[.14em] text-[#e6651b]">Departure city or airport</p>
-                <p className="mt-1.5 text-xs font-medium leading-5 text-[#6d847d]">Enter the city or airport you are travelling from. We will only show matching places after you start typing.</p>
-              </div>
-            ) : (
-            <>
+
               <p className="px-4 pb-2 pt-3 text-[10px] font-black uppercase tracking-[.14em] text-[#e6651b]">Explore destinations</p>
               {WORLDWIDE_SUGGESTIONS.map(item => (
                 <button
@@ -188,7 +182,6 @@ export default function LocationSearch({
                 </button>
               ))}
             </>
-            )
           ) : query.isFetching ? (
             <p className="p-4 text-xs font-semibold text-[#71857e]">Searching places…</p>
           ) : query.isError && fallbackLoading ? (
