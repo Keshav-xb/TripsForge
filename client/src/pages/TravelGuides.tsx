@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRight, BookOpen, CalendarDays, Compass, ExternalLink, Globe2, MapPin, Search, TrainFront } from "lucide-react";
+import { ArrowRight, BookOpen, Compass, ExternalLink, Globe2, MapPin, Search, TrainFront } from "lucide-react";
 import { useLocation } from "wouter";
 import LocationSearch from "@/components/LocationSearch";
 import SiteFooter from "@/components/SiteFooter";
