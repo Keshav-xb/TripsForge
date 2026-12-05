@@ -583,8 +583,9 @@ export default function JourneyStudio() {
   const modeledBudget = useMemo(() => estimateDestinationBudget({
     destination: draft.destination, currency: draft.currency, nights: tripNights,
     adults: draft.adults, children: draft.children, rooms,
+    travelMonth: Number(draft.startDate.slice(5, 7)),
     exchangeRate: budgetFx?.base === getDestinationBudgetCurrency(draft.destination) && budgetFx?.target === draft.currency ? budgetFx.rate : undefined,
-  }), [draft.destination, draft.currency, tripNights, draft.adults, draft.children, rooms, budgetFx]);
+  }), [draft.destination, draft.currency, draft.startDate, tripNights, draft.adults, draft.children, rooms, budgetFx]);
   const effectiveBudgetItems = useMemo(() => {
     const manual = budgetItems.filter(item => !item.id.startsWith("model-"));
     const manuallyPriced = new Set(manual.filter(item => item.enabled && item.unitCost > 0).map(item => item.category));
@@ -773,7 +774,14 @@ export default function JourneyStudio() {
                         const data = await response.json() as { result?: string; rates?: Record<string, number> };
                         const rate = data.rates?.[currency];
                         if (data.result !== "success" || !Number.isFinite(rate) || !rate || rate <= 0) throw new Error("Exchange rate unavailable");
-                        setBudgetItems(items => items.map(item => ({ ...item, unitCost: Math.round(item.unitCost * rate * 100) / 100, currency })));
+                        setBudgetItems(items => items.map(item => ({
+                          ...item,
+                          unitCost: Math.round(item.unitCost * rate * 100) / 100,
+                          scenarioUnitCosts: item.scenarioUnitCosts ? Object.fromEntries(
+                            Object.entries(item.scenarioUnitCosts).map(([scenario, amount]) => [scenario, Math.round(Number(amount) * rate * 100) / 100])
+                          ) as BudgetCostItem["scenarioUnitCosts"] : undefined,
+                          currency,
+                        })));
                         if (hasCustomLimit) {
                           const convertedLimit = Math.round(draft.budget * rate * 100) / 100;
                           setBudgetInput(String(convertedLimit));
@@ -811,7 +819,8 @@ export default function JourneyStudio() {
                     </div>
                   </div>
                   {currentBudget.total > 0 && <p className="mt-3 text-xs text-[#58736b]">{money(currentBudget.perPerson, draft.currency)} per person · {draft.adults} travellers · {tripNights} nights</p>}
-                  {modeledBudget.profileFound && <p className="mt-2 max-w-2xl text-xs leading-5 text-[#71857e]">Planning estimate for accommodation, food, activities, local travel and essentials. Excludes flights, intercity transport, visas and live supplier prices.</p>}
+                  {modeledBudget.profileFound && <p className="mt-2 max-w-2xl text-xs leading-5 text-[#71857e]">{modeledBudget.profileLevel === "city" ? "City-adjusted" : "Country-level"} planning estimate for accommodation, food, activities, local travel and essentials. Excludes flights, intercity transport, visas and live supplier prices.</p>}
+                  {modeledBudget.profileFound && <p className="mt-1 text-[10px] text-[#87958f]">{modeledBudget.sourceLabel}{modeledBudget.seasonalFactor !== 1 ? ` · seasonal adjustment ×${modeledBudget.seasonalFactor.toFixed(2)}` : ""}</p>}
                   {modeledBudget.profileFound && budgetFx && budgetFx.base !== budgetFx.target && <p className="mt-1 text-[10px] text-[#87958f]">Converted from {budgetFx.base} at {budgetFx.rate.toFixed(4)} {budgetFx.target} per {budgetFx.base} · updated {budgetFx.updatedAt}</p>}
                   {!modeledBudget.profileFound && getDestinationBudgetCurrency(draft.destination) && <p className="mt-2 text-xs text-[#a84c1b]">{budgetFxLoading ? "Converting local estimate…" : "No modeled cost profile yet. Add your own costs in Custom Budget."}</p>}
                   {!getDestinationBudgetCurrency(draft.destination) && <p className="mt-2 text-xs text-[#71857e]">Choose a destination to see its local currency.</p>}
