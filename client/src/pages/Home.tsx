@@ -25,10 +25,10 @@ export default function Home() {
       <main>
         <section className="px-5 pb-10 pt-6 sm:px-8 sm:pb-12 sm:pt-8 lg:px-10 lg:pb-16 lg:pt-10">
           <div className="mx-auto max-w-[1320px]">
-            <div className="grid gap-10 lg:grid-cols-[.95fr_1.05fr] lg:items-center lg:gap-10 xl:gap-16">
+            <div className="grid gap-10 min-[900px]:grid-cols-[.95fr_1.05fr] min-[900px]:items-center min-[900px]:gap-8 xl:gap-16">
               <div className="max-w-[650px]">
                 <p className="atlas-label text-[#a84c1b]">TripsForge · Make room for the journey</p>
-                <h1 className="mt-4 max-w-[15ch] font-display text-[clamp(2.35rem,5.8vw,5.2rem)] leading-[1.01] tracking-[-.065em] sm:mt-5 sm:max-w-[12ch] sm:text-[clamp(2.65rem,6.2vw,5.2rem)] sm:leading-[.98]">
+                <h1 className="mt-4 max-w-[15ch] font-display text-[clamp(2.35rem,5.8vw,5.2rem)] leading-[1.01] tracking-[-.065em] sm:mt-5 sm:max-w-[12ch] sm:text-[clamp(2.65rem,6.2vw,5.2rem)] sm:leading-[.98] min-[900px]:max-w-[12ch] min-[900px]:text-[clamp(2.7rem,4.6vw,4.5rem)]">
                   Start with the places. We’ll help you connect them.
                 </h1>
                 <p className="mt-5 max-w-[420px] text-sm leading-6 text-[#5d7771] sm:text-base">
@@ -44,7 +44,7 @@ export default function Home() {
                 </div>
               </div>
 
-              <div className="min-w-0 border-t border-[#123a35]/15 pt-6 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0 xl:pl-10">
+              <div className="min-w-0 border-t border-[#123a35]/15 pt-6 min-[900px]:border-l min-[900px]:border-t-0 min-[900px]:pl-8 min-[900px]:pt-0 xl:pl-10">
                 <div className="mb-5 flex items-center justify-between gap-3">
                   <div>
                     <p className="atlas-label text-[#a84c1b]">Explore routes</p>
