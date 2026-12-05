@@ -80,6 +80,16 @@ const cityAdjustments: Record<string, CityAdjustment> = {
   "cape town": { country: "south africa", factors: { accommodation: 1.12, activities: 1.12, localTravel: 1.08 }, monthly: { 12: 1.18, 1: 1.2, 2: 1.16 }, sourceLabel: "TripsForge indicative city adjustment · Cape Town" },
   sydney: { country: "australia", factors: { accommodation: 1.22, food: 1.08, activities: 1.1, localTravel: 1.1 }, monthly: { 12: 1.18, 1: 1.18, 2: 1.12 }, sourceLabel: "TripsForge indicative city adjustment · Sydney" },
   dubai: { country: "united arab emirates", factors: { accommodation: 1.2, food: 1.12, activities: 1.24, localTravel: 1.08 }, monthly: { 11: 1.12, 12: 1.16, 1: 1.16, 2: 1.12 }, sourceLabel: "TripsForge indicative city adjustment · Dubai" },
+  istanbul: { country: "turkey", factors: { accommodation: 1.12, food: 0.96, activities: 1.08, localTravel: 0.92 }, monthly: { 4: 1.08, 5: 1.1, 9: 1.1, 10: 1.08 }, sourceLabel: "TripsForge indicative city adjustment · Istanbul" },
+  zurich: { country: "switzerland", factors: { accommodation: 1.22, food: 1.12, activities: 1.1, localTravel: 1.12 }, sourceLabel: "TripsForge indicative city adjustment · Zurich" },
+  amsterdam: { country: "netherlands", factors: { accommodation: 1.3, food: 1.12, activities: 1.16, localTravel: 1.08 }, monthly: { 4: 1.12, 5: 1.14, 6: 1.1, 7: 1.12, 8: 1.1 }, sourceLabel: "TripsForge indicative city adjustment · Amsterdam" },
+  berlin: { country: "germany", factors: { accommodation: 1.02, food: 0.98, activities: 1.04, localTravel: 1.02 }, sourceLabel: "TripsForge indicative city adjustment · Berlin" },
+  lisbon: { country: "portugal", factors: { accommodation: 1.18, food: 1.04, activities: 1.06, localTravel: 1.02 }, monthly: { 5: 1.08, 6: 1.12, 7: 1.16, 8: 1.16, 9: 1.1 }, sourceLabel: "TripsForge indicative city adjustment · Lisbon" },
+  manali: { country: "india", factors: { accommodation: 1.08, food: 0.96, activities: 1.12, localTravel: 1.12 }, monthly: { 5: 1.12, 6: 1.18, 12: 1.12, 1: 1.1 }, sourceLabel: "TripsForge indicative city adjustment · Manali" },
+  kerala: { country: "india", factors: { accommodation: 1.06, food: 1.02, activities: 1.08, localTravel: 1.06 }, monthly: { 12: 1.14, 1: 1.14, 2: 1.1 }, sourceLabel: "TripsForge indicative city adjustment · Kerala" },
+  udaipur: { country: "india", factors: { accommodation: 1.08, food: 0.98, activities: 1.12, localTravel: 0.94 }, monthly: { 10: 1.08, 11: 1.12, 12: 1.16, 1: 1.16, 2: 1.12 }, sourceLabel: "TripsForge indicative city adjustment · Udaipur" },
+  rishikesh: { country: "india", factors: { accommodation: 0.88, food: 0.9, activities: 1.12, localTravel: 0.9 }, monthly: { 3: 1.08, 4: 1.12, 9: 1.08, 10: 1.1 }, sourceLabel: "TripsForge indicative city adjustment · Rishikesh" },
+  srinagar: { country: "india", factors: { accommodation: 1.08, food: 0.96, activities: 1.12, localTravel: 1.06 }, monthly: { 4: 1.12, 5: 1.16, 6: 1.2, 7: 1.18, 8: 1.12 }, sourceLabel: "TripsForge indicative city adjustment · Srinagar" },
 };
 
 function cityFromLabel(destination: string): string {
