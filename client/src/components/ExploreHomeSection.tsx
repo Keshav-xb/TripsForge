@@ -79,13 +79,13 @@ export default function ExploreHomeSection() {
           <div className="flex flex-col gap-5 border-b border-[#123a35]/15 pb-7 md:flex-row md:items-end md:justify-between">
             <div className="max-w-2xl">
               <p className="atlas-label text-[#a84c1b]">Explore the world · Find your somewhere</p>
-              <h2 className="mt-4 max-w-[13ch] font-display text-[clamp(2.25rem,5vw,3.75rem)] leading-[1.02] tracking-[-.055em]">The world is open.<br className="hidden sm:block" /> Where will you go?</h2>
-              <p className="mt-4 max-w-xl text-sm leading-7 text-[#5d7771] sm:text-base">From iconic cities to faraway coastlines, discover destinations across continents. Find the right journey, then shape every stop with TripsForge.</p>
+              <h2 className="mt-3 max-w-[18ch] font-display text-[clamp(2.05rem,4.8vw,3.75rem)] leading-[1.06] tracking-[-.055em] sm:mt-4 sm:max-w-[13ch] sm:text-[clamp(2.25rem,5vw,3.75rem)] sm:leading-[1.02]">The world is open.<br className="hidden sm:block" /> Where will you go?</h2>
+              <p className="mt-3 max-w-xl text-sm leading-6 text-[#5d7771] sm:mt-4 sm:text-base sm:leading-7">From iconic cities to faraway coastlines, discover destinations across continents. Find the right journey, then shape every stop with TripsForge.</p>
             </div>
             <Link href="/routes" className="inline-flex min-h-11 items-center gap-2 self-start text-sm font-bold text-[#123a35] transition hover:text-[#a84c1b] md:self-auto">Explore all route ideas <ArrowRight className="h-4 w-4" /></Link>
           </div>
 
-          <div className="mt-7 flex flex-wrap gap-2" aria-label="Explore destinations by region">
+          <div className="mt-6 flex flex-wrap gap-2 sm:mt-7" aria-label="Explore destinations by region">
             {filters.map(filter => (
               <button key={filter.value} type="button" aria-pressed={activeFilter === filter.value} onClick={() => setActiveFilter(filter.value)} className={`min-h-10 rounded-full border px-4 text-xs font-bold transition ${activeFilter === filter.value ? "border-[#123a35] bg-[#123a35] text-white" : "border-[#123a35]/15 bg-[#fffdf8] text-[#526e66] hover:border-[#a84c1b]/50 hover:text-[#a84c1b]"}`}>
                 {filter.label}
@@ -93,11 +93,11 @@ export default function ExploreHomeSection() {
             ))}
           </div>
 
-          <div className="mt-6 grid grid-cols-1 gap-x-6 gap-y-9 min-[1024px]:grid-cols-2 min-[1440px]:grid-cols-4">
+          <div className="mt-6 grid grid-cols-1 gap-x-6 gap-y-7 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-2 min-[1440px]:grid-cols-4 sm:gap-y-8">
             {destinations.map(destination => (
               <article key={destination.name} className="group min-w-0">
                 <Link href={destinationHref(destination)} className="block focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#e6651b]">
-                  <div className="relative aspect-[5/4] overflow-hidden rounded-[1.15rem] bg-[#ded8c9] min-[640px]:aspect-[4/5] min-[1024px]:aspect-[5/4] min-[1440px]:aspect-[4/5]">
+                  <div className="relative aspect-[5/4] overflow-hidden rounded-[1.15rem] bg-[#ded8c9] min-[1440px]:aspect-[4/5]">
                     <img src={destination.image} alt={`${destination.name}, ${destination.region}`} loading="lazy" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.045]" />
                     <div className="absolute inset-0 bg-gradient-to-t from-[#102d29]/85 via-[#102d29]/5 to-transparent" />
                     <span className="absolute left-4 top-4 rounded-full border border-white/35 bg-[#102d29]/45 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[.12em] text-white backdrop-blur">{destination.category}</span>
