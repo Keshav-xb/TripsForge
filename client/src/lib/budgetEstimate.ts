@@ -37,6 +37,7 @@ const countryProfiles: Record<string, Omit<Profile, "sourceLabel">> = {
   spain: { currency: "EUR", accommodation: 95, food: 38, activities: 30, localTravel: 16, extras: 18 },
   portugal: { currency: "EUR", accommodation: 85, food: 34, activities: 28, localTravel: 14, extras: 18 },
   germany: { currency: "EUR", accommodation: 105, food: 42, activities: 30, localTravel: 18, extras: 20 },
+  netherlands: { currency: "EUR", accommodation: 125, food: 46, activities: 38, localTravel: 20, extras: 22 },
   switzerland: { currency: "CHF", accommodation: 190, food: 75, activities: 55, localTravel: 35, extras: 35 },
   "united states": { currency: "USD", accommodation: 150, food: 60, activities: 45, localTravel: 30, extras: 30 },
   canada: { currency: "CAD", accommodation: 145, food: 55, activities: 40, localTravel: 25, extras: 25 },
