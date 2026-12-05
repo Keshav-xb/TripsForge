@@ -403,7 +403,7 @@ export async function researchCityGuide(cityValue: unknown) {
     };
   });
   return {
-    status: count ? "results_found" as const : "no_results" as const,
+    status: "results_found" as const,
     provider: "Tavily" as const,
     city,
     retrievedAt: new Date().toISOString(),
