@@ -23,18 +23,18 @@ export default function Home() {
     <div className="min-h-screen bg-[#fffdf8] text-[#123a35]">
       <SiteHeader />
       <main>
-        <section className="px-5 pb-12 pt-7 sm:px-8 lg:px-10 lg:pb-16 lg:pt-10">
+        <section className="px-5 pb-10 pt-6 sm:px-8 sm:pb-12 sm:pt-8 lg:px-10 lg:pb-16 lg:pt-10">
           <div className="mx-auto max-w-[1320px]">
             <div className="grid gap-10 xl:grid-cols-[.95fr_1.05fr] xl:items-center xl:gap-16">
               <div className="max-w-[650px]">
                 <p className="atlas-label text-[#a84c1b]">TripsForge · Make room for the journey</p>
-                <h1 className="mt-5 max-w-[12ch] font-display text-[clamp(2.65rem,6.2vw,5.2rem)] leading-[.98] tracking-[-.065em]">
+                <h1 className="mt-4 max-w-[15ch] font-display text-[clamp(2.35rem,5.8vw,5.2rem)] leading-[1.01] tracking-[-.065em] sm:mt-5 sm:max-w-[12ch] sm:text-[clamp(2.65rem,6.2vw,5.2rem)] sm:leading-[.98]">
                   Start with the places. We’ll help you connect them.
                 </h1>
                 <p className="mt-5 max-w-[420px] text-sm leading-6 text-[#5d7771] sm:text-base">
                   Plan multi-stop journeys. Compare ways to travel. Keep every stop in one place.
                 </p>
-                <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+                <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 sm:mt-8 sm:gap-x-6 sm:gap-y-3">
                   <Link href="/planner" className={primaryLink}>
                     Build my trip <ArrowRight className="h-4 w-4 text-[#ffb34b]" />
                   </Link>
@@ -45,7 +45,7 @@ export default function Home() {
               </div>
 
               <div className="min-w-0 border-t border-[#123a35]/15 pt-6 xl:border-l xl:border-t-0 xl:pl-10 xl:pt-0">
-                <div className="mb-4 flex items-center justify-between gap-3">
+                <div className="mb-5 flex items-center justify-between gap-3">
                   <div>
                     <p className="atlas-label text-[#a84c1b]">Explore routes</p>
                     <h2 className="mt-2 font-display text-2xl tracking-[-.045em] sm:text-3xl">Where could you go?</h2>
@@ -54,8 +54,8 @@ export default function Home() {
                 </div>
                 <div className="grid grid-cols-1 gap-3">
                   {ROUTES_TO_SHOW.map((route) => (
-                    <Link key={route.slug} href={"/routes/" + route.slug} className="group flex min-w-0 items-center gap-3 border-b border-[#123a35]/12 pb-3 text-left last:border-0 last:pb-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e6651b]">
-                      <div className="relative h-[88px] w-[116px] shrink-0 overflow-hidden bg-[#e8e1d4] xl:h-[104px] xl:w-[136px]">
+                    <Link key={route.slug} href={"/routes/" + route.slug} className="group flex min-w-0 items-center gap-4 border-b border-[#123a35]/12 pb-4 text-left last:border-0 last:pb-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e6651b]">
+                      <div className="relative h-[96px] w-[128px] shrink-0 overflow-hidden bg-[#e8e1d4] sm:h-[104px] sm:w-[140px] xl:h-[112px] xl:w-[150px]">
                         <img src={route.photoUrl} alt={route.name} loading="lazy" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
                       </div>
                       <div className="min-w-0 flex-1">
