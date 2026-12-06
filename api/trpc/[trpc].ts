@@ -204,6 +204,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
         const data = await photonSearch(url) as { features?: PhotonFeature[] };
         results = (data.features ?? []).map(feature => ({
           placeId: feature.properties.osm_type && feature.properties.osm_id ? `${feature.properties.osm_type}:${feature.properties.osm_id}` : "",
+          placeType: feature.properties.type ?? "unknown",
           description: label(feature.properties),
           location: { lat: feature.geometry.coordinates[1], lng: feature.geometry.coordinates[0] },
           name: feature.properties.name ?? label(feature.properties),
