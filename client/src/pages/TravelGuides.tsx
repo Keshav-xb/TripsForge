@@ -15,12 +15,11 @@ type Topic = {
   summary: string | null;
   takeaways: string[];
   steps: Array<{ title: string; detail: string }>;
-  sourceNotes?: string[];
   results: Array<{ title: string; url: string; snippet: string; sourceDomain: string; publishedAt: string | null }>;
 };
 type GuideResponse =
   | { status: "provider_not_configured"; city: string; message: string; topics: [] }
-  | { status: "results_found" | "no_results"; city: string; retrievedAt: string; topics: Topic[]; limitations: string[]; editorialFallback?: boolean };
+  | { status: "results_found" | "no_results"; city: string; retrievedAt: string; topics: Topic[]; limitations: string[] };
 
 export default function TravelGuides() {
   const [, navigate] = useLocation();
@@ -61,6 +60,8 @@ export default function TravelGuides() {
         const code = payload.error?.json?.message;
         const safeMessage = code === "CITY_GUIDE_REQUIRES_CITY"
           ? "Choose a city or town rather than a state, region or country."
+          : code === "CITY_GUIDE_EDITORIAL_UNAVAILABLE"
+            ? "We couldn’t finish the written city report. The editorial service needs to be connected or restored. Please try again later."
           : code === "CITY_GUIDE_RESEARCH_AUTH_FAILED"
           ? "City research is temporarily unavailable because the research connection needs attention. Please try again later."
           : code === "CITY_GUIDE_RESEARCH_RATE_LIMITED"
@@ -128,7 +129,6 @@ export default function TravelGuides() {
         {guide?.status === "provider_not_configured" && <div className="border border-[#e6d5b8] bg-[#fffaf0] p-5"><h2 className="font-bold text-[#8b5b20]">City research is not connected</h2><p className="mt-2 text-sm leading-6 text-[#8b6b42]">{guide.message}</p></div>}
         {guide?.status === "no_results" && <div className="border-y border-[#123a35]/12 py-10"><h2 className="font-display text-3xl">No useful sources found for {guide.city}</h2><p className="mt-2 text-sm text-[#71857e]">Try another spelling or search again later.</p></div>}
         {guide?.status === "results_found" && <>
-          {guide.editorialFallback && <div role="status" className="mb-6 border-l-2 border-[#c76b35] bg-[#f8f1e7] px-4 py-3 text-sm leading-6 text-[#6f6655]">The editorial guide service is temporarily unavailable. We’ve kept the available source excerpts and original references available instead of showing an empty page.</div>}
           <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#123a35]/15 pb-5">
             <div><p className="text-[10px] font-black uppercase tracking-[.18em] text-[#a84c1b]">Your city guide</p><h2 className="mt-2 break-words font-display text-4xl tracking-[-.05em] sm:text-5xl">{guide.city}</h2></div>
             <div className="text-xs text-[#82918a]">Research updated {new Date(guide.retrievedAt).toLocaleString()}</div>
@@ -161,7 +161,7 @@ export default function TravelGuides() {
                   </li>)}
                 </ol>
               </div>}
-              {guide.editorialFallback && selectedTopic.results.length > 0 && <div className="mt-8 border-y border-[#123a35]/15 py-6"><p className="text-[10px] font-black uppercase tracking-[.18em] text-[#a84c1b]">Original research notes</p><p className="mt-2 text-xs leading-5 text-[#82918a]">The editorial writer did not complete this guide. These are cleaned source excerpts, not TripsForge recommendations.</p><ol className="mt-5 space-y-5">{selectedTopic.results.slice(0, 3).map((source, index) => <li key={source.url} className="grid grid-cols-[2.25rem_minmax(0,1fr)] gap-3"><span className="font-display text-2xl text-[#c76b35]">{String(index + 1).padStart(2, "0")}</span><div><p className="text-[10px] font-bold uppercase tracking-[.14em] text-[#a84c1b]">{source.sourceDomain}</p><p className="mt-1 text-sm leading-7 text-[#45645b]">{source.snippet || source.title}</p><a href={source.url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-xs font-bold text-[#a84c1b] underline underline-offset-4">Read original source</a></div></li>)}</ol></div>}{selectedTopic.takeaways.length === 0 && selectedTopic.steps.length === 0 && !guide.editorialFallback && <p className="mt-6 border-y border-[#123a35]/12 py-6 text-sm leading-6 text-[#71857e]">There is not enough verified source material to create this part of the guide yet. Check the references below or try again later.</p>}
+              {selectedTopic.takeaways.length === 0 && selectedTopic.steps.length === 0 && !guide.editorialFallback && <p className="mt-6 border-y border-[#123a35]/12 py-6 text-sm leading-6 text-[#71857e]">There is not enough verified source material to create this part of the guide yet. Check the references below or try again later.</p>}
               <div className="mt-7 flex flex-wrap items-center justify-between gap-3">
                 <p className="text-xs text-[#82918a]">Built from multiple travel-information sources and organised by TripsForge.</p>
                 <span className="text-[10px] font-bold uppercase tracking-[.14em] text-[#a84c1b]">{selectedTopic.results.length} references reviewed</span>
