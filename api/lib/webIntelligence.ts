@@ -434,6 +434,10 @@ export async function researchCityGuide(cityValue: unknown, placeTypeValue?: unk
     console.error("[TripsForge city guide synthesis unavailable]", {
       city,
       errorName: error instanceof Error ? error.name : "UnknownError",
+      errorCategory: error instanceof Error && (error.message.toLowerCase().includes("timeout") || error.message.toLowerCase().includes("abort")) ? "timeout"
+        : error instanceof Error && (error.message.includes("401") || error.message.includes("403")) ? "provider_auth"
+          : error instanceof Error && (error.message.includes("429") || error.message.toLowerCase().includes("rate")) ? "rate_limited"
+            : error instanceof Error && (error.message.includes("500") || error.message.includes("502") || error.message.includes("503") || error.message.includes("504")) ? "upstream_failure" : "unknown",
     });
     // Keep the guide useful when the editorial model is unavailable. Only use
     // Tavily's returned answer and source excerpts; never invent travel advice.
