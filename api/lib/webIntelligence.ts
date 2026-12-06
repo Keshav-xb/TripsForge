@@ -393,7 +393,7 @@ export async function researchCityGuide(cityValue: unknown, placeTypeValue?: unk
     topic: topic.id, title: topic.title, summary: topic.answer,
     sources: topic.sources.map(source => ({ title: source.title, url: source.url, excerpt: source.snippet })),
   }));
-  let generated: Map<CityGuideTopic["id"], { id: CityGuideTopic["id"]; summary: string; takeaways: string[]; steps: Array<{ title: string; detail: string }> }>;
+  let generated: Map<CityGuideTopic["id"], { id: CityGuideTopic["id"]; summary: string; takeaways: string[]; steps: Array<{ title: string; detail: string }>; sourceNotes?: string[] }>;
   let editorialFallback = false;
   try {
     const llm = await invokeLLM({
