@@ -4,6 +4,6 @@ export const ENV = {
   forgeApiKey: process.env.BUILT_IN_FORGE_API_KEY ?? "",
   llmProvider: process.env.LLM_PROVIDER ?? "auto",
   geminiApiKey: process.env.GEMINI_API_KEY ?? "",
-  geminiModel: process.env.GEMINI_MODEL ?? "gemini-3.8-flash",
+  geminiModel: process.env.GEMINI_MODEL ?? "gemini-3.5-flash-lite",
   googleMapsApiKey: process.env.GOOGLE_MAPS_API_KEY ?? "",
 };
