@@ -347,6 +347,15 @@ export async function researchCityGuide(cityValue: unknown) {
       sources: result.status === "fulfilled" ? normalizeTripResults(result.value).slice(0, 3) : [],
     };
   });
+  const failedSearches = settled.flatMap((result, index) => result.status === "rejected"
+    ? [{ topic: searches[index].id, reason: result.reason instanceof Error ? result.reason.message : "UNKNOWN_PROVIDER_ERROR" }]
+    : []);
+  if (failedSearches.length) {
+    console.warn("[TripsForge city guide search partial failures]", {
+      city,
+      failedTopics: failedSearches.map(item => ({ topic: item.topic, reason: item.reason.slice(0, 100) })),
+    });
+  }
   const sourceCount = researched.reduce((sum, topic) => sum + topic.sources.length, 0);
   if (!sourceCount) {
     if (settled.every(item => item.status === "rejected")) {
@@ -397,6 +406,7 @@ export async function researchCityGuide(cityValue: unknown) {
         },
       },
       max_tokens: 2200,
+      timeoutMs: 12000,
     });
     const content = llm.choices[0]?.message.content;
     const parsed = JSON.parse(typeof content === "string" ? content : "{}") as { topics?: Array<{ id: CityGuideTopic["id"]; summary: string; takeaways: string[]; steps: Array<{ title: string; detail: string }> }> };
