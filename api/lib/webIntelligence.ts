@@ -324,14 +324,14 @@ export type CityGuideTopic = {
 
 function cleanGuideCopy(value: unknown, maxLength = 900) {
   return String(value ?? "")
-    .replace(/^\\s{0,3}#{1,6}\\s*/gm, "")
-    .replace(/^\\s*[-*•]+\\s*/gm, "")
-    .replace(/\\*\\*(.*?)\\*\\*/g, "$1")
-    .replace(/\\[(.*?)\\]\\((https?:\\/\\/[^)]+)\\)/g, "$1")
-    .replace(/\\bQ\\s*:\\s*[^\\n]{0,180}\\s*A\\s*:\\s*/gi, "")
-    .replace(/[ \\t]+/g, " ")
-    .replace(/\\s*\\n\\s*/g, " ")
-    .replace(/\\s{2,}/g, " ")
+    .replace(/^\s{0,3}#{1,6}\s*/gm, "")
+    .replace(/^\s*[-*•]+\s*/gm, "")
+    .replace(/\*\*(.*?)\*\*/g, "$1")
+    .replace(/\[(.*?)\]\((https?:\/\/[^)]+)\)/g, "$1")
+    .replace(/\bQ\s*:\s*[^\n]{0,180}\s*A\s*:\s*/gi, "")
+    .replace(/[ \t]+/g, " ")
+    .replace(/\s*\n\s*/g, " ")
+    .replace(/\s{2,}/g, " ")
     .trim()
     .slice(0, maxLength);
 }
