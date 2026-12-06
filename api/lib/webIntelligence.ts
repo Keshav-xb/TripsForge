@@ -407,7 +407,8 @@ export async function researchCityGuide(cityValue: unknown, placeTypeValue?: unk
       max_tokens: 2600,
       timeoutMs: 20000,
     };
-    const parseEditorialJson = (value: unknown) => {
+    type EditorialGuideOutput = { topics?: Array<{ id: CityGuideTopic["id"]; summary: string; takeaways: string[]; steps: Array<{ title: string; detail: string }> }> };
+    const parseEditorialJson = (value: unknown): EditorialGuideOutput => {
       const raw = typeof value === "string" ? value : "";
       const unfenced = raw.replace(/^\s*```(?:json)?\s*/i, "").replace(/\s*```\s*$/, "").trim();
       const firstBrace = unfenced.indexOf("{");
@@ -426,10 +427,10 @@ export async function researchCityGuide(cityValue: unknown, placeTypeValue?: unk
       const compatibleParams = { messages: llmParams.messages, max_tokens: llmParams.max_tokens, timeoutMs: llmParams.timeoutMs };
       llm = await invokeLLM(compatibleParams);
     }
-    let parsed;
+    let parsed: EditorialGuideOutput;
     try {
       parsed = parseEditorialJson(llm.choices[0].message.content);
-    } catch (parseError) {
+    } catch {
       console.warn("[TripsForge city guide] Model returned invalid JSON; retrying once in text mode");
       const textRetry = await invokeLLM({
         messages: llmMessages.concat([{ role: "user", content: "Return only one valid JSON object. Do not use Markdown fences or add prose outside the JSON." }]),
