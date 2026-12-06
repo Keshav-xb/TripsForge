@@ -182,7 +182,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   try {
     const { input } = requestData(req);
     if (path === "cityGuide.research") {
-      const result = await researchCityGuide(input.city);
+      const result = await researchCityGuide(input.city, input.placeType);
       return send(req, res, 200, trpcData(result));
     }
     if (path === "web.research") {
@@ -204,6 +204,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
         const data = await photonSearch(url) as { features?: PhotonFeature[] };
         results = (data.features ?? []).map(feature => ({
           placeId: feature.properties.osm_type && feature.properties.osm_id ? `${feature.properties.osm_type}:${feature.properties.osm_id}` : "",
+          placeType: feature.properties.type ?? "unknown",
           description: label(feature.properties),
           location: { lat: feature.geometry.coordinates[1], lng: feature.geometry.coordinates[0] },
           name: feature.properties.name ?? label(feature.properties),
@@ -622,6 +623,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     const message = error instanceof Error ? error.message : "TRAVEL_REQUEST_FAILED";
     const clientInputErrors = new Set([
       "REQUEST_INPUT_TOO_LARGE",
+      "CITY_GUIDE_REQUIRES_CITY",
       "INVALID_REQUEST_JSON",
       "INVALID_REQUEST_INPUT",
       "INVALID_PLACE_CATEGORY",

@@ -8,13 +8,14 @@ import { defaultPlan } from "@/lib/tripData";
 import { setPageSEO } from "@/lib/seo";
 import { userFacingError } from "@/lib/userFacingError";
 
-type City = { label: string; lat: number; lng: number; placeId?: string };
+type City = { label: string; lat: number; lng: number; placeId?: string; placeType?: string };
 type Topic = {
   id: "overview" | "places" | "getting-around" | "practical";
   title: string;
   summary: string | null;
   takeaways: string[];
   steps: Array<{ title: string; detail: string }>;
+  sourceNotes?: string[];
   results: Array<{ title: string; url: string; snippet: string; sourceDomain: string; publishedAt: string | null }>;
 };
 type GuideResponse =
@@ -50,7 +51,7 @@ export default function TravelGuides() {
     setError("");
     setGuide(null);
     try {
-      const input = { json: { city: city.label } };
+      const input = { json: { city: city.label, placeType: city.placeType } };
       const response = await fetch(`/api/trpc/cityGuide.research?input=${encodeURIComponent(JSON.stringify(input))}`);
       const raw = await response.text();
       let payload: { result?: { data?: { json?: GuideResponse } }; error?: { json?: { message?: string } } };
@@ -58,7 +59,9 @@ export default function TravelGuides() {
       const data = payload.result?.data?.json;
       if (!response.ok || !data) {
         const code = payload.error?.json?.message;
-        const safeMessage = code === "CITY_GUIDE_RESEARCH_AUTH_FAILED"
+        const safeMessage = code === "CITY_GUIDE_REQUIRES_CITY"
+          ? "Choose a city or town rather than a state, region or country."
+          : code === "CITY_GUIDE_RESEARCH_AUTH_FAILED"
           ? "City research is temporarily unavailable because the research connection needs attention. Please try again later."
           : code === "CITY_GUIDE_RESEARCH_RATE_LIMITED"
             ? "City research is receiving too many requests right now. Please wait a moment and try again."
@@ -104,7 +107,7 @@ export default function TravelGuides() {
               placeholder="Search any city worldwide"
               variant="editorial"
               onChange={value => { setQuery(value); setCity(null); setGuide(null); }}
-              onSelect={value => { setCity({ label: value.label, lat: value.lat, lng: value.lng, placeId: value.placeId }); setQuery(value.label); setGuide(null); setError(""); }}
+              onSelect={value => { setCity({ label: value.label, lat: value.lat, lng: value.lng, placeId: value.placeId, placeType: value.placeType }); setQuery(value.label); setGuide(null); setError(""); }}
             />
             <button type="button" onClick={() => void loadGuide()} disabled={!city || loading} className="mt-4 inline-flex min-h-12 w-full items-center justify-center bg-[#123a35] px-7 text-sm font-bold text-white transition hover:bg-[#1d514a] disabled:cursor-not-allowed disabled:opacity-45 sm:w-auto sm:min-w-52">{loading ? "Researching city…" : "Read the city guide"}</button>
             {city && <p className="mt-3 text-xs text-[#637e76]">Selected destination: <span className="font-semibold text-[#244a43]">{city.label}</span></p>}
@@ -158,13 +161,21 @@ export default function TravelGuides() {
                   </li>)}
                 </ol>
               </div>}
-              {selectedTopic.takeaways.length === 0 && selectedTopic.steps.length === 0 && <p className="mt-6 border-y border-[#123a35]/12 py-6 text-sm leading-6 text-[#71857e]">There is not enough verified source material to create this part of the guide yet. Check the references below or try again later.</p>}
+              {guide.editorialFallback && selectedTopic.results.length > 0 && <div className="mt-8 border-y border-[#123a35]/15 py-6"><p className="text-[10px] font-black uppercase tracking-[.18em] text-[#a84c1b]">Original research notes</p><p className="mt-2 text-xs leading-5 text-[#82918a]">The editorial writer did not complete this guide. These are cleaned source excerpts, not TripsForge recommendations.</p><ol className="mt-5 space-y-5">{selectedTopic.results.slice(0, 3).map((source, index) => <li key={source.url} className="grid grid-cols-[2.25rem_minmax(0,1fr)] gap-3"><span className="font-display text-2xl text-[#c76b35]">{String(index + 1).padStart(2, "0")}</span><div><p className="text-[10px] font-bold uppercase tracking-[.14em] text-[#a84c1b]">{source.sourceDomain}</p><p className="mt-1 text-sm leading-7 text-[#45645b]">{source.snippet || source.title}</p><a href={source.url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-xs font-bold text-[#a84c1b] underline underline-offset-4">Read original source</a></div></li>)}</ol></div>}{selectedTopic.takeaways.length === 0 && selectedTopic.steps.length === 0 && !guide.editorialFallback && <p className="mt-6 border-y border-[#123a35]/12 py-6 text-sm leading-6 text-[#71857e]">There is not enough verified source material to create this part of the guide yet. Check the references below or try again later.</p>}
               <div className="mt-7 flex flex-wrap items-center justify-between gap-3">
                 <p className="text-xs text-[#82918a]">Built from multiple travel-information sources and organised by TripsForge.</p>
                 <span className="text-[10px] font-bold uppercase tracking-[.14em] text-[#a84c1b]">{selectedTopic.results.length} references reviewed</span>
               </div>
             </article>}
           </div>
+          <section className="mt-12 border-y border-[#123a35]/15 py-8">
+            <p className="text-[10px] font-black uppercase tracking-[.18em] text-[#a84c1b]">Before you go</p>
+            <h3 className="mt-2 max-w-2xl font-display text-3xl tracking-[-.04em]">Five details worth checking before departure.</h3>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-[#71857e]">A practical checklist for the details that can change or depend on your passport, dates and plans.</p>
+            <div className="mt-6 grid gap-x-10 gap-y-4 sm:grid-cols-2">
+              {["Check entry and visa requirements for your passport","Confirm attraction opening days and timed-ticket rules","Check current public-transport fares and pass options","Plan the airport transfer for your arrival time","Review the local forecast shortly before departure"].map((item, index) => <label key={item} className="flex items-start gap-3 border-b border-[#123a35]/10 pb-3 text-sm leading-6 text-[#45645b]"><input type="checkbox" className="mt-1 h-4 w-4 shrink-0 accent-[#123a35]" /><span><span className="mr-2 text-[10px] font-bold tracking-widest text-[#a84c1b]">0{index + 1}</span>{item}</span></label>)}
+            </div>
+          </section>
           <section className="mt-10 border-t border-[#123a35]/15 pt-7">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div><p className="text-[10px] font-black uppercase tracking-[.18em] text-[#a84c1b]">Go deeper</p><h3 className="mt-2 font-display text-2xl tracking-[-.03em]">A few useful places to continue reading</h3></div>
