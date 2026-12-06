@@ -110,16 +110,16 @@ export default function LocationSearch({
     };
   }, [query.isError, search]);
 
-  const choose = (item: { description: string; placeId: string; name?: string; location?: { lat: number; lng: number } }) => {
+  const choose = (item: { description: string; placeId: string; placeType?: string; name?: string; location?: { lat: number; lng: number } }) => {
     setResolveError("");
-    const placeType = String((item as { placeType?: string }).placeType ?? "").toLowerCase();
+    const placeType = String(item.placeType ?? "").toLowerCase();
     const knownNonCity = placeType && !(["city", "town", "village", "municipality", "city-state"].includes(placeType) || placeType.startsWith("ppl") || placeType === "unknown");
     if (knownNonCity) {
       setResolveError("City Guides are organised around cities. Please choose a city or town within this region.");
       return;
     }
     if (!item.location || !Number.isFinite(item.location.lat) || !Number.isFinite(item.location.lng)) {
-      setResolveError(true);
+      setResolveError("We could not resolve that place. Select another result or try again.");
       return;
     }
     onSelect({
@@ -196,7 +196,7 @@ export default function LocationSearch({
           ) : query.isError && fallbackLoading ? (
             <p className="p-4 text-xs font-semibold text-[#71857e]">Trying backup location search…</p>
           ) : (query.data?.results?.length || fallbackResults.length) ? (
-            ((query.data?.results?.length ? query.data.results : fallbackResults) as Array<{ placeId: string; description: string; name?: string; secondary?: string; location?: { lat: number; lng: number } }>).map(item => (
+            ((query.data?.results?.length ? query.data.results : fallbackResults) as Array<{ placeId: string; placeType?: string; description: string; name?: string; secondary?: string; location?: { lat: number; lng: number } }>).map(item => (
               <button
                 type="button"
                 key={item.placeId}
