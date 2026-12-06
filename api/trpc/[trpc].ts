@@ -623,6 +623,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     const message = error instanceof Error ? error.message : "TRAVEL_REQUEST_FAILED";
     const clientInputErrors = new Set([
       "REQUEST_INPUT_TOO_LARGE",
+      "CITY_GUIDE_REQUIRES_CITY",
       "INVALID_REQUEST_JSON",
       "INVALID_REQUEST_INPUT",
       "INVALID_PLACE_CATEGORY",
