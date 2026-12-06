@@ -443,30 +443,21 @@ export async function researchCityGuide(cityValue: unknown, placeTypeValue?: unk
     if (!Array.isArray(parsed.topics) || parsed.topics.length === 0) throw new Error("CITY_GUIDE_SYNTHESIS_EMPTY");
     generated = new Map((parsed.topics ?? []).map(topic => [topic.id, topic]));
   } catch (error) {
-    editorialFallback = true;
-    console.error("[TripsForge city guide synthesis unavailable]", {
+    const message = error instanceof Error ? error.message : "UNKNOWN_EDITORIAL_ERROR";
+    const errorCode = message.includes("OPENAI_API_KEY") ? "missing_gateway_key"
+      : message.match(/LLM invoke failed:\s*(\d{3})\b/i)?.[1] ?? "unknown";
+    console.error("[TripsForge city guide editorial generation failed]", {
       city,
-      errorName: error instanceof Error ? error.name : "UnknownError",
-      errorCode: error instanceof Error
-        ? (error.message.match(/LLM invoke failed:\s*(\d{3})\b/i)?.[1] ?? (error.message.includes("OPENAI_API_KEY") ? "missing_gateway_key" : "unknown"))
-        : "unknown",
-      errorCategory: error instanceof Error && (error.message.toLowerCase().includes("timeout") || error.message.toLowerCase().includes("abort")) ? "timeout"
-        : error instanceof Error && (error.message.includes("401") || error.message.includes("403")) ? "provider_auth"
-          : error instanceof Error && (error.message.includes("429") || error.message.toLowerCase().includes("rate")) ? "rate_limited"
-            : error instanceof Error && (error.message.includes("500") || error.message.includes("502") || error.message.includes("503") || error.message.includes("504")) ? "upstream_failure" : "unknown",
+      errorCode,
+      errorCategory: /timeout|abort/i.test(message) ? "timeout"
+        : /401|403/.test(message) ? "provider_auth"
+          : /429|rate/i.test(message) ? "rate_limited"
+            : /500|502|503|504/.test(message) ? "upstream_failure"
+              : message.includes("OPENAI_API_KEY") ? "missing_gateway_key" : "unknown",
     });
-    // Keep the guide useful when the editorial model is unavailable. Only use
-    // Tavily's returned answer and source excerpts; never invent travel advice.
-    generated = new Map(researched.map(topic => {
-      const excerpts = topic.sources.map(source => cleanGuideCopy(source.snippet, 420)).filter(Boolean);
-      return [topic.id, {
-        id: topic.id,
-        summary: "",
-        takeaways: [],
-        steps: [],
-        sourceNotes: excerpts.slice(0, 3),
-      }] as const;
-    }));
+    // Search excerpts are evidence for the writer, not a substitute for the
+    // finished TripsForge report. Never present raw provider snippets as a guide.
+    throw new Error("CITY_GUIDE_EDITORIAL_UNAVAILABLE");
   }
   const topics: CityGuideTopic[] = researched.map(topic => {
     const result = generated.get(topic.id);
@@ -485,10 +476,9 @@ export async function researchCityGuide(cityValue: unknown, placeTypeValue?: unk
     city,
     retrievedAt: new Date().toISOString(),
     topics,
-    editorialFallback,
     limitations: [
       "Search results are research leads, not verified opening hours, ticket prices, safety guarantees or live transport information.",
-      ...(editorialFallback ? ["The editorial synthesis service was unavailable. This guide is showing source excerpts instead of generated recommendations."] : []),
+
       "Check linked official sources before relying on time-sensitive details.",
       "Some sources may be incomplete, outdated or promotional.",
     ],
