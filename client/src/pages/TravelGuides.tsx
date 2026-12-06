@@ -20,7 +20,7 @@ type Topic = {
 };
 type GuideResponse =
   | { status: "provider_not_configured"; city: string; message: string; topics: [] }
-  | { status: "results_found" | "no_results"; city: string; retrievedAt: string; topics: Topic[]; limitations: string[] };
+  | { status: "results_found" | "no_results"; city: string; retrievedAt: string; topics: Topic[]; limitations: string[]; editorialFallback?: boolean };
 
 const topicIcons = {
   overview: Globe2,
@@ -64,7 +64,17 @@ export default function TravelGuides() {
       let payload: { result?: { data?: { json?: GuideResponse } }; error?: { json?: { message?: string } } };
       try { payload = JSON.parse(raw); } catch { throw new Error(`City guide returned an unreadable response (HTTP ${response.status}).`); }
       const data = payload.result?.data?.json;
-      if (!response.ok || !data) throw new Error(payload.error?.json?.message || `City guide failed (HTTP ${response.status}).`);
+      if (!response.ok || !data) {
+        const code = payload.error?.json?.message;
+        const safeMessage = code === "CITY_GUIDE_RESEARCH_AUTH_FAILED"
+          ? "City research is temporarily unavailable because the research connection needs attention. Please try again later."
+          : code === "CITY_GUIDE_RESEARCH_RATE_LIMITED"
+            ? "City research is receiving too many requests right now. Please wait a moment and try again."
+            : code === "CITY_GUIDE_RESEARCH_UNAVAILABLE"
+              ? "Our city research service is temporarily unavailable. Please try again shortly."
+              : code || `City guide failed (HTTP ${response.status}).`;
+        throw new Error(safeMessage);
+      }
       setGuide(data);
       if (data.status === "results_found") {
         const first = data.topics.find(topic => topic.results.length > 0) ?? data.topics[0];
@@ -126,6 +136,7 @@ export default function TravelGuides() {
         {guide?.status === "provider_not_configured" && <div className="border border-[#e6d5b8] bg-[#fffaf0] p-5"><h2 className="font-bold text-[#8b5b20]">City research is not connected</h2><p className="mt-2 text-sm leading-6 text-[#8b6b42]">{guide.message}</p></div>}
         {guide?.status === "no_results" && <div className="border-y border-[#123a35]/12 py-10"><h2 className="font-display text-3xl">No useful sources found for {guide.city}</h2><p className="mt-2 text-sm text-[#71857e]">Try another spelling or search again later.</p></div>}
         {guide?.status === "results_found" && <>
+          {guide.editorialFallback && <div role="status" className="mb-6 border-l-2 border-[#c76b35] bg-[#f8f1e7] px-4 py-3 text-sm leading-6 text-[#6f6655]">The editorial guide service is temporarily unavailable. We’ve kept the verified research excerpts and original references available instead of showing an empty page.</div>}
           <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#123a35]/15 pb-5">
             <div><p className="text-[10px] font-black uppercase tracking-[.18em] text-[#a84c1b]">Your city guide</p><h2 className="mt-2 break-words font-display text-4xl tracking-[-.05em] sm:text-5xl">{guide.city}</h2></div>
             <div className="text-xs text-[#82918a]">Research updated {new Date(guide.retrievedAt).toLocaleString()}</div>
