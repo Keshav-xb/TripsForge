@@ -53,7 +53,7 @@ export default function LocationSearch({
     { query: search },
     { enabled: search.trim().length >= 2, staleTime: 5 * 60_000, gcTime: 10 * 60_000, refetchOnWindowFocus: false, retry: false }
   );
-  const [fallbackResults, setFallbackResults] = useState<Array<{ placeId: string; description: string; name: string; secondary: string; location: { lat: number; lng: number } }>>([]);
+  const [fallbackResults, setFallbackResults] = useState<Array<{ placeId: string; placeType?: string; description: string; name: string; secondary: string; location: { lat: number; lng: number } }>>([]);
   const [fallbackLoading, setFallbackLoading] = useState(false);
   const [fallbackError, setFallbackError] = useState(false);
 
