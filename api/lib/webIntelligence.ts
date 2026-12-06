@@ -417,7 +417,7 @@ export async function researchCityGuide(cityValue: unknown) {
         summary,
         takeaways: excerpts.slice(0, 4),
         steps: [],
-      }];
+      }] as const;
     }));
   }
   const topics: CityGuideTopic[] = researched.map(topic => {
