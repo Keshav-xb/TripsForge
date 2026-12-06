@@ -136,11 +136,11 @@ export type TripResearchResponse =
 type TripResearchInput = { origin: unknown; destination: unknown; travelDate?: unknown };
 
 function cleanTripText(value: unknown, maxLength = 120) {
-  return String(value ?? "").replace(/\\s+/g, " ").trim().slice(0, maxLength);
+  return String(value ?? "").replace(/\s+/g, " ").trim().slice(0, maxLength);
 }
 
 function clipText(value: unknown, maxLength: number) {
-  return String(value ?? "").replace(/\\s+/g, " ").trim().slice(0, maxLength);
+  return String(value ?? "").replace(/\s+/g, " ").trim().slice(0, maxLength);
 }
 
 async function tavilyTripSearch(apiKey: string, query: string, topic: "general" | "news", includeAnswer: boolean) {
@@ -446,7 +446,7 @@ export async function researchCityGuide(cityValue: unknown, placeTypeValue?: unk
       city,
       errorName: error instanceof Error ? error.name : "UnknownError",
       errorCode: error instanceof Error
-        ? (error.message.match(/LLM invoke failed:\\s*(\\d{3})\\b/i)?.[1] ?? (error.message.includes("OPENAI_API_KEY") ? "missing_gateway_key" : "unknown"))
+        ? (error.message.match(/LLM invoke failed:\s*(\d{3})\b/i)?.[1] ?? (error.message.includes("OPENAI_API_KEY") ? "missing_gateway_key" : "unknown"))
         : "unknown",
       errorCategory: error instanceof Error && (error.message.toLowerCase().includes("timeout") || error.message.toLowerCase().includes("abort")) ? "timeout"
         : error instanceof Error && (error.message.includes("401") || error.message.includes("403")) ? "provider_auth"
