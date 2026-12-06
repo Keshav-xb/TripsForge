@@ -318,8 +318,23 @@ export type CityGuideTopic = {
   summary: string | null;
   takeaways: string[];
   steps: Array<{ title: string; detail: string }>;
+  sourceNotes?: string[];
   results: WebResearchResult[];
 };
+
+function cleanGuideCopy(value: unknown, maxLength = 900) {
+  return String(value ?? "")
+    .replace(/^\\s{0,3}#{1,6}\\s*/gm, "")
+    .replace(/^\\s*[-*•]+\\s*/gm, "")
+    .replace(/\\*\\*(.*?)\\*\\*/g, "$1")
+    .replace(/\\[(.*?)\\]\\((https?:\\/\\/[^)]+)\\)/g, "$1")
+    .replace(/\\bQ\\s*:\\s*[^\\n]{0,180}\\s*A\\s*:\\s*/gi, "")
+    .replace(/[ \\t]+/g, " ")
+    .replace(/\\s*\\n\\s*/g, " ")
+    .replace(/\\s{2,}/g, " ")
+    .trim()
+    .slice(0, maxLength);
+}
 
 export async function researchCityGuide(cityValue: unknown) {
   const city = cleanTripText(cityValue, 120);
@@ -421,13 +436,13 @@ export async function researchCityGuide(cityValue: unknown) {
     // Keep the guide useful when the editorial model is unavailable. Only use
     // Tavily's returned answer and source excerpts; never invent travel advice.
     generated = new Map(researched.map(topic => {
-      const excerpts = topic.sources.map(source => source.snippet).filter(Boolean);
-      const summary = topic.answer || excerpts[0] || "";
+      const excerpts = topic.sources.map(source => cleanGuideCopy(source.snippet, 420)).filter(Boolean);
       return [topic.id, {
         id: topic.id,
-        summary,
-        takeaways: excerpts.slice(0, 4),
+        summary: "",
+        takeaways: [],
         steps: [],
+        sourceNotes: excerpts.slice(0, 3),
       }] as const;
     }));
   }
@@ -435,10 +450,11 @@ export async function researchCityGuide(cityValue: unknown) {
     const result = generated.get(topic.id);
     return {
       id: topic.id, title: topic.title,
-      summary: result?.summary ? clipText(result.summary, 900) : null,
-      takeaways: (result?.takeaways ?? []).slice(0, 6).map(value => clipText(value, 320)),
-      steps: (result?.steps ?? []).slice(0, 5).map(step => ({ title: clipText(step.title, 100), detail: clipText(step.detail, 360) })),
-      results: topic.sources,
+      summary: result?.summary ? cleanGuideCopy(result.summary, 900) || null : null,
+      takeaways: (result?.takeaways ?? []).slice(0, 6).map(value => cleanGuideCopy(value, 320)).filter(Boolean),
+      steps: (result?.steps ?? []).slice(0, 5).map(step => ({ title: cleanGuideCopy(step.title, 100), detail: cleanGuideCopy(step.detail, 360) })).filter(step => step.title && step.detail),
+      sourceNotes: "sourceNotes" in (result ?? {}) ? (result as { sourceNotes?: string[] }).sourceNotes : undefined,
+      results: topic.sources.map(source => ({ ...source, snippet: cleanGuideCopy(source.snippet, 420) })),
     };
   });
   return {
