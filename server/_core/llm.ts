@@ -1,4 +1,5 @@
 import { ENV } from "./env.js";
+import { invokeGemini } from "./gemini.js";
 
 export type Role = "system" | "user" | "assistant" | "tool" | "function";
 
@@ -359,6 +360,10 @@ const fetchWithBackoff = async (
 };
 
 export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
+  if (ENV.llmProvider === "gemini" || (ENV.llmProvider !== "forge" && ENV.geminiApiKey)) {
+    if (!ENV.geminiApiKey) throw new Error("GEMINI_API_KEY is not configured");
+    return invokeGemini(params, ENV.geminiApiKey, params.model ?? ENV.geminiModel);
+  }
   assertApiKey();
 
   const {
