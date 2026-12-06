@@ -127,7 +127,7 @@ export default function LocationSearch({
     <div className={`relative grid gap-2 text-sm font-bold ${variant === "editorial" ? "w-full" : ""}`}>
       <span className={variant === "editorial" ? "text-[10px] font-bold uppercase tracking-[.16em] text-[#a84c1b]" : ""}>{label}</span>
       <div className="relative">
-        <MapPin className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#e6651b]" />
+        {variant !== "editorial" && <MapPin className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#e6651b]" />}
         <input
           value={value}
           onFocus={() => setOpen(suggestionType === "destination" || value.trim().length >= 2)}
@@ -139,10 +139,10 @@ export default function LocationSearch({
           required={required}
           minLength={minLength}
           autoComplete="off"
-          className={`w-full ${variant === "editorial" ? "rounded-full border border-[#123a35]/20 bg-white py-5 pl-12 pr-12 text-base shadow-[0_12px_35px_-28px_rgba(18,58,53,.55)] sm:text-lg" : "rounded-2xl border border-[#123a35]/15 bg-[#fffdf8] py-4 pl-11 pr-10 text-base"} font-medium outline-none transition focus:border-[#e6651b] focus:ring-2 focus:ring-[#e6651b]/15` }
+          className={`w-full ${variant === "editorial" ? "border-0 border-b border-[#123a35]/25 bg-transparent py-4 pl-1 pr-16 text-base sm:text-lg" : "rounded-2xl border border-[#123a35]/15 bg-[#fffdf8] py-4 pl-11 pr-10 text-base"} font-medium outline-none transition focus:border-[#e6651b] focus:ring-2 focus:ring-[#e6651b]/15` }
         />
         {query.isFetching || fallbackLoading ? (
-          <Loader2 className="absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-[#e6651b]" />
+          variant === "editorial" ? <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-semibold uppercase tracking-wider text-[#a84c1b]">Searching</span> : <Loader2 className="absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-[#e6651b]" />
         ) : value ? (
           <button
             type="button"
@@ -154,12 +154,12 @@ export default function LocationSearch({
               setFallbackResults([]);
               setOpen(true);
             }}
-            className="absolute right-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full text-[#71857e] transition hover:bg-[#f2eddf] hover:text-[#123a35]"
+            className="absolute right-2 top-1/2 grid h-8 min-w-8 -translate-y-1/2 place-items-center px-2 text-xs font-semibold text-[#71857e] transition hover:text-[#a84c1b]"
           >
-            <X className="h-4 w-4" />
+            {variant === "editorial" ? "Clear" : <X className="h-4 w-4" />}
           </button>
         ) : (
-          <Search className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9badA8]" />
+          {variant !== "editorial" && <Search className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9badA8]" />}
         )}
       </div>
       {open && ((value.trim().length >= 2 && search.trim() === value.trim()) || (suggestionType === "destination" && value.trim().length === 0)) ? (
@@ -174,7 +174,7 @@ export default function LocationSearch({
                   onClick={() => void choose(item)}
                   className="flex w-full items-start gap-3 border-b border-[#123a35]/8 px-4 py-2.5 text-left last:border-0 hover:bg-[#f2eddf]"
                 >
-                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#e6651b]" />
+                  {variant !== "editorial" && <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#e6651b]" />}
                   <span className="min-w-0">
                     <span className="block truncate text-sm font-bold text-[#123a35]">{item.name}</span>
                     <span className="mt-0.5 block truncate text-xs font-medium text-[#6d847d]">{item.secondary}</span>

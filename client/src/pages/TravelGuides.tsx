@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRight, BookOpen, Compass, Globe2, MapPin, Search, TrainFront } from "lucide-react";
 import { useLocation } from "wouter";
 import LocationSearch from "@/components/LocationSearch";
 import SiteFooter from "@/components/SiteFooter";
@@ -21,13 +20,6 @@ type Topic = {
 type GuideResponse =
   | { status: "provider_not_configured"; city: string; message: string; topics: [] }
   | { status: "results_found" | "no_results"; city: string; retrievedAt: string; topics: Topic[]; limitations: string[]; editorialFallback?: boolean };
-
-const topicIcons = {
-  overview: Globe2,
-  places: MapPin,
-  "getting-around": TrainFront,
-  practical: BookOpen,
-};
 
 export default function TravelGuides() {
   const [, navigate] = useLocation();
@@ -101,12 +93,11 @@ export default function TravelGuides() {
     <SiteHeader />
     <main>
       <section className="relative overflow-hidden bg-[#f2eddf] px-5 pb-12 pt-12 sm:px-8 sm:pb-16 sm:pt-16 lg:px-10 lg:pt-20">
-        <div className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-[#e6651b]/10 blur-3xl" />
         <div className="relative mx-auto max-w-[1280px]">
-          <p className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[.2em] text-[#a84c1b] sm:text-xs"><Compass className="h-4 w-4" /> TripsForge / City guides</p>
+          <p className="text-[10px] font-black uppercase tracking-[.2em] text-[#a84c1b] sm:text-xs">TripsForge Journal <span className="px-2 text-[#c8a98f]">/</span> City guides</p>
           <h1 className="mt-5 max-w-4xl font-display text-[clamp(2.8rem,7vw,6.4rem)] leading-[.94] tracking-[-.07em]">Know the city.<br/><em>Travel with context.</em></h1>
           <p className="mt-5 max-w-2xl text-base leading-7 text-[#5d7771] sm:text-lg sm:leading-8">A practical guide to the place you choose. Discover what to see, how to move around, when to visit and what to know before you arrive.</p>
-          <div className="mt-9 max-w-2xl rounded-[1.5rem] border border-[#123a35]/10 bg-[#fffdf8] p-4 shadow-[0_20px_60px_-45px_rgba(18,58,53,.4)] sm:p-5">
+          <div className="mt-10 max-w-2xl border-y border-[#123a35]/20 py-5 sm:py-6">
             <LocationSearch
               label="Which city are you exploring?"
               value={query}
@@ -115,10 +106,8 @@ export default function TravelGuides() {
               onChange={value => { setQuery(value); setCity(null); setGuide(null); }}
               onSelect={value => { setCity({ label: value.label, lat: value.lat, lng: value.lng, placeId: value.placeId }); setQuery(value.label); setGuide(null); setError(""); }}
             />
-            <button type="button" onClick={() => void loadGuide()} disabled={!city || loading} className="mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#123a35] px-5 text-sm font-bold text-white transition hover:bg-[#1d514a] disabled:cursor-not-allowed disabled:opacity-45 sm:w-auto sm:min-w-48">
-              <Search className="h-4 w-4" /> {loading ? "Researching city…" : "Build my city guide"}
-            </button>
-            {city && <p className="mt-3 flex items-center gap-2 text-xs text-[#637e76]"><MapPin className="h-3.5 w-3.5 text-[#e6651b]"/> Selected: {city.label}</p>}
+            <button type="button" onClick={() => void loadGuide()} disabled={!city || loading} className="mt-4 inline-flex min-h-12 w-full items-center justify-center bg-[#123a35] px-7 text-sm font-bold text-white transition hover:bg-[#1d514a] disabled:cursor-not-allowed disabled:opacity-45 sm:w-auto sm:min-w-52">{loading ? "Researching city…" : "Read the city guide"}</button>
+            {city && <p className="mt-3 text-xs text-[#637e76]">Selected destination: <span className="font-semibold text-[#244a43]">{city.label}</span></p>}
             {!city && <p className="mt-3 text-xs text-[#82918a]">Choose a city from the search suggestions to begin.</p>}
           </div>
         </div>
@@ -141,16 +130,15 @@ export default function TravelGuides() {
             <div><p className="text-[10px] font-black uppercase tracking-[.18em] text-[#a84c1b]">Your city guide</p><h2 className="mt-2 break-words font-display text-4xl tracking-[-.05em] sm:text-5xl">{guide.city}</h2></div>
             <div className="text-xs text-[#82918a]">Research updated {new Date(guide.retrievedAt).toLocaleString()}</div>
           </div>
-          <div className="mt-8 grid gap-7 lg:grid-cols-[220px_minmax(0,1fr)]">
-            <nav aria-label="City guide topics" className="grid grid-cols-2 gap-2 lg:flex lg:flex-col">
+          <div className="mt-8 grid gap-7 lg:grid-cols-[230px_minmax(0,1fr)]">
+            <nav aria-label="City guide topics" className="grid grid-cols-2 gap-x-4 border-b border-[#123a35]/15 lg:flex lg:flex-col lg:border-b-0">
               {guide.topics.map(topic => {
-                const Icon = topicIcons[topic.id];
                 const active = selectedTopic?.id === topic.id;
-                return <button key={topic.id} type="button" onClick={() => setActiveTopic(topic.id)} aria-pressed={active} className={`flex min-h-12 items-center gap-2 rounded-full px-3 py-3 text-left text-xs font-semibold leading-5 transition sm:text-sm ${active ? "bg-[#123a35] text-white" : "border border-[#123a35]/12 text-[#45645b] hover:bg-[#f2eddf]"}`}><Icon className="h-4 w-4"/>{topic.title}</button>;
+                return <button key={topic.id} type="button" onClick={() => setActiveTopic(topic.id)} aria-pressed={active} className={`flex min-h-11 items-center border-b-2 px-2 py-3 text-left text-xs font-semibold leading-5 transition sm:text-sm ${active ? "border-[#c76b35] text-[#123a35]" : "border-transparent text-[#71857e] hover:border-[#d9c7b4] hover:text-[#244a43]"}`}>{topic.title}</button>;
               })}
             </nav>
             {selectedTopic && <article className="min-w-0">
-              <h3 className="font-display text-3xl tracking-[-.04em]">{selectedTopic.title}</h3>
+              <p className="text-[10px] font-black uppercase tracking-[.18em] text-[#a84c1b]">{guide.city} <span className="px-1 text-[#c8a98f]">/</span> Field notes</p><h3 className="mt-2 font-display text-3xl tracking-[-.04em] sm:text-4xl">{selectedTopic.title}</h3>
               {selectedTopic.summary && <p className="mt-4 max-w-3xl text-sm leading-7 text-[#45645b] sm:text-base">{selectedTopic.summary}</p>}
               {selectedTopic.takeaways.length > 0 && <div className="mt-8 border-y border-[#123a35]/15 py-6">
                 <p className="text-[10px] font-black uppercase tracking-[.18em] text-[#a84c1b]">What matters</p>
@@ -185,13 +173,13 @@ export default function TravelGuides() {
             <div className="mt-5 divide-y divide-[#123a35]/12 border-y border-[#123a35]/12">
               {Array.from(new Map(guide.topics.flatMap(topic => topic.results).map(source => [source.url, source])).values()).slice(0, 4).map((source, index) => <a key={source.url} href={source.url} target="_blank" rel="noopener noreferrer" className="group flex items-center justify-between gap-4 py-4">
                 <span className="min-w-0"><span className="block text-[10px] font-bold uppercase tracking-[.14em] text-[#a84c1b]">{source.sourceDomain}</span><span className="mt-1 block text-sm font-semibold leading-6 text-[#244a43] group-hover:text-[#a84c1b]">{source.title}</span></span>
-                <span className="shrink-0 text-xs text-[#a84c1b]">↗</span>
+                <span className="shrink-0 text-[10px] font-bold uppercase tracking-[.12em] text-[#a84c1b]">Read source</span>
               </a>)}
             </div>
           </section>
           <div className="mt-12 flex flex-col gap-4 border-y border-[#123a35]/20 py-8 sm:flex-row sm:items-center sm:justify-between">
             <div><p className="text-[10px] font-black uppercase tracking-[.16em] text-[#ffbd70]">Take the next step</p><h3 className="mt-2 font-display text-3xl">Turn what you learned into a journey.</h3><p className="mt-2 text-sm text-white/65">Carry your selected city into Journey Studio and build the rest of your trip.</p></div>
-            <button type="button" onClick={startPlanning} className="inline-flex min-h-12 shrink-0 items-center justify-center gap-3 rounded-full bg-[#ffbd70] px-5 text-sm font-bold text-[#123a35] hover:bg-white">Plan this city <ArrowRight className="h-4 w-4"/></button>
+            <button type="button" onClick={startPlanning} className="inline-flex min-h-12 shrink-0 items-center justify-center bg-[#ffbd70] px-6 text-sm font-bold text-[#123a35] hover:bg-white">Plan a journey to {guide.city}</button>
           </div>
           <p className="mt-5 text-[11px] leading-5 text-[#87978f]">TripsForge organises publicly available travel information into a practical starting point. Confirm time-sensitive details with official operators before travelling.</p>
         </>}
