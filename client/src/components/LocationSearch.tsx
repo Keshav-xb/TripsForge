@@ -127,7 +127,7 @@ export default function LocationSearch({
     <div className={`relative grid gap-2 text-sm font-bold ${variant === "editorial" ? "w-full" : ""}`}>
       <span className={variant === "editorial" ? "text-[10px] font-bold uppercase tracking-[.16em] text-[#a84c1b]" : ""}>{label}</span>
       <div className="relative">
-        <MapPin className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#e6651b]" />
+        {variant !== "editorial" && <MapPin className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#e6651b]" />}
         <input
           value={value}
           onFocus={() => setOpen(suggestionType === "destination" || value.trim().length >= 2)}
@@ -159,7 +159,7 @@ export default function LocationSearch({
             <X className="h-4 w-4" />
           </button>
         ) : (
-          <Search className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9badA8]" />
+          {variant !== "editorial" && <Search className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9badA8]" />}
         )}
       </div>
       {open && ((value.trim().length >= 2 && search.trim() === value.trim()) || (suggestionType === "destination" && value.trim().length === 0)) ? (
@@ -174,7 +174,7 @@ export default function LocationSearch({
                   onClick={() => void choose(item)}
                   className="flex w-full items-start gap-3 border-b border-[#123a35]/8 px-4 py-2.5 text-left last:border-0 hover:bg-[#f2eddf]"
                 >
-                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#e6651b]" />
+                  {variant !== "editorial" && <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#e6651b]" />}
                   <span className="min-w-0">
                     <span className="block truncate text-sm font-bold text-[#123a35]">{item.name}</span>
                     <span className="mt-0.5 block truncate text-xs font-medium text-[#6d847d]">{item.secondary}</span>
