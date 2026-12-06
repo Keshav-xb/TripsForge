@@ -400,6 +400,7 @@ export async function researchCityGuide(cityValue: unknown) {
     });
     const content = llm.choices[0]?.message.content;
     const parsed = JSON.parse(typeof content === "string" ? content : "{}") as { topics?: Array<{ id: CityGuideTopic["id"]; summary: string; takeaways: string[]; steps: Array<{ title: string; detail: string }> }> };
+    if (!Array.isArray(parsed.topics) || parsed.topics.length === 0) throw new Error("CITY_GUIDE_SYNTHESIS_EMPTY");
     generated = new Map((parsed.topics ?? []).map(topic => [topic.id, topic]));
   } catch (error) {
     editorialFallback = true;
