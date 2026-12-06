@@ -402,42 +402,43 @@ export async function researchCityGuide(cityValue: unknown, placeTypeValue?: unk
     ];
     const llmParams: Parameters<typeof invokeLLM>[0] = {
       messages: llmMessages,
-      response_format: {
-        type: "json_schema",
-        json_schema: {
-          name: "tripsforge_city_guide",
-          strict: true,
-          schema: {
-            type: "object", additionalProperties: false,
-            properties: { topics: { type: "array", items: {
-              type: "object", additionalProperties: false,
-              properties: {
-                id: { type: "string", enum: ["overview", "places", "getting-around", "practical"] },
-                summary: { type: "string" },
-                takeaways: { type: "array", items: { type: "string" } },
-                steps: { type: "array", items: { type: "object", additionalProperties: false, properties: { title: { type: "string" }, detail: { type: "string" } }, required: ["title", "detail"] } },
-              },
-              required: ["id", "summary", "takeaways", "steps"],
-            } } },
-            required: ["topics"],
-          },
-        },
-      },
+      // JSON object mode is more widely supported by OpenAI-compatible gateways than strict JSON schema mode.
+      response_format: { type: "json_object" },
       max_tokens: 2600,
       timeoutMs: 20000,
+    };
+    const parseEditorialJson = (value: unknown) => {
+      const raw = typeof value === "string" ? value : "";
+      const unfenced = raw.replace(/^\s*```(?:json)?\s*/i, "").replace(/\s*```\s*$/, "").trim();
+      const firstBrace = unfenced.indexOf("{");
+      const lastBrace = unfenced.lastIndexOf("}");
+      if (firstBrace < 0 || lastBrace <= firstBrace) throw new Error("CITY_GUIDE_SYNTHESIS_INVALID_JSON");
+      return JSON.parse(unfenced.slice(firstBrace, lastBrace + 1)) as { topics?: Array<{ id: CityGuideTopic["id"]; summary: string; takeaways: string[]; steps: Array<{ title: string; detail: string }> }> };
     };
     let llm: Awaited<ReturnType<typeof invokeLLM>>;
     try {
       llm = await invokeLLM(llmParams);
-    } catch (schemaError) {
-      const message = schemaError instanceof Error ? schemaError.message : "";
-      const schemaUnsupported = /LLM invoke failed:\s*(400|422)\b/i.test(message) && /schema|response_format|format/i.test(message);
-      if (!schemaUnsupported) throw schemaError;
-      console.warn("[TripsForge city guide] JSON schema response mode unsupported; retrying JSON object mode");
-      llm = await invokeLLM({ ...llmParams, response_format: { type: "json_object" }, timeoutMs: 20000 });
+    } catch (formatError) {
+      const message = formatError instanceof Error ? formatError.message : "";
+      const formatRejected = /LLM invoke failed:\s*(400|422)\b/i.test(message) && /response_format|json.?object|format/i.test(message);
+      if (!formatRejected) throw formatError;
+      console.warn("[TripsForge city guide] Gateway rejected JSON mode; retrying without response_format");
+      const compatibleParams = { messages: llmParams.messages, max_tokens: llmParams.max_tokens, timeoutMs: llmParams.timeoutMs };
+      llm = await invokeLLM(compatibleParams);
     }
-    const content = llm.choices[0]?.message.content;
-    const parsed = JSON.parse(typeof content === "string" ? content : "{}") as { topics?: Array<{ id: CityGuideTopic["id"]; summary: string; takeaways: string[]; steps: Array<{ title: string; detail: string }> }> };
+    let parsed;
+    try {
+      parsed = parseEditorialJson(llm.choices[0].message.content);
+    } catch (parseError) {
+      console.warn("[TripsForge city guide] Model returned invalid JSON; retrying once in text mode");
+      const textRetry = await invokeLLM({
+        messages: llmMessages.concat([{ role: "user", content: "Return only one valid JSON object. Do not use Markdown fences or add prose outside the JSON." }]),
+        response_format: { type: "text" },
+        max_tokens: 2600,
+        timeoutMs: 20000,
+      });
+      parsed = parseEditorialJson(textRetry.choices[0].message.content);
+    }
     if (!Array.isArray(parsed.topics) || parsed.topics.length === 0) throw new Error("CITY_GUIDE_SYNTHESIS_EMPTY");
     generated = new Map((parsed.topics ?? []).map(topic => [topic.id, topic]));
   } catch (error) {
