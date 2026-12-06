@@ -426,12 +426,12 @@ export async function researchCityGuide(cityValue: unknown, placeTypeValue?: unk
       max_tokens: 2600,
       timeoutMs: 20000,
     };
-    let llm;
+    let llm: Awaited<ReturnType<typeof invokeLLM>>;
     try {
       llm = await invokeLLM(llmParams);
     } catch (schemaError) {
       const message = schemaError instanceof Error ? schemaError.message : "";
-      const schemaUnsupported = /LLM invoke failed:\\s*(400|422)\\b/i.test(message) && /schema|response_format|format/i.test(message);
+      const schemaUnsupported = /LLM invoke failed:\s*(400|422)\b/i.test(message) && /schema|response_format|format/i.test(message);
       if (!schemaUnsupported) throw schemaError;
       console.warn("[TripsForge city guide] JSON schema response mode unsupported; retrying JSON object mode");
       llm = await invokeLLM({ ...llmParams, response_format: { type: "json_object" }, timeoutMs: 20000 });
@@ -445,6 +445,9 @@ export async function researchCityGuide(cityValue: unknown, placeTypeValue?: unk
     console.error("[TripsForge city guide synthesis unavailable]", {
       city,
       errorName: error instanceof Error ? error.name : "UnknownError",
+      errorCode: error instanceof Error
+        ? (error.message.match(/LLM invoke failed:\\s*(\\d{3})\\b/i)?.[1] ?? (error.message.includes("OPENAI_API_KEY") ? "missing_gateway_key" : "unknown"))
+        : "unknown",
       errorCategory: error instanceof Error && (error.message.toLowerCase().includes("timeout") || error.message.toLowerCase().includes("abort")) ? "timeout"
         : error instanceof Error && (error.message.includes("401") || error.message.includes("403")) ? "provider_auth"
           : error instanceof Error && (error.message.includes("429") || error.message.toLowerCase().includes("rate")) ? "rate_limited"
