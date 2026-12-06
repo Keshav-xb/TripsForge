@@ -336,9 +336,11 @@ function cleanGuideCopy(value: unknown, maxLength = 900) {
     .slice(0, maxLength);
 }
 
-export async function researchCityGuide(cityValue: unknown) {
+export async function researchCityGuide(cityValue: unknown, placeTypeValue?: unknown) {
   const city = cleanTripText(cityValue, 120);
   if (city.length < 2) throw new Error("CITY_GUIDE_CITY_REQUIRED");
+  const placeType = String(placeTypeValue ?? "").toLowerCase();
+  if (placeType && !(["city", "town", "village", "municipality", "city-state"].includes(placeType) || placeType.startsWith("ppl") || placeType === "unknown")) throw new Error("CITY_GUIDE_REQUIRES_CITY");
   const apiKey = process.env.TAVILY_API_KEY;
   if (!apiKey) return {
     status: "provider_not_configured" as const,
