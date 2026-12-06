@@ -161,7 +161,7 @@ export default function TravelGuides() {
                   </li>)}
                 </ol>
               </div>}
-              {selectedTopic.takeaways.length === 0 && selectedTopic.steps.length === 0 && !guide.editorialFallback && <p className="mt-6 border-y border-[#123a35]/12 py-6 text-sm leading-6 text-[#71857e]">There is not enough verified source material to create this part of the guide yet. Check the references below or try again later.</p>}
+              {selectedTopic.takeaways.length === 0 && selectedTopic.steps.length === 0  && <p className="mt-6 border-y border-[#123a35]/12 py-6 text-sm leading-6 text-[#71857e]">There is not enough verified source material to create this part of the guide yet. Check the references below or try again later.</p>}
               <div className="mt-7 flex flex-wrap items-center justify-between gap-3">
                 <p className="text-xs text-[#82918a]">Built from multiple travel-information sources and organised by TripsForge.</p>
                 <span className="text-[10px] font-bold uppercase tracking-[.14em] text-[#a84c1b]">{selectedTopic.results.length} references reviewed</span>
