@@ -282,11 +282,12 @@ const sleep = (ms: number, signal?: AbortSignal) =>
       reject(new Error("LLM request timed out"));
       return;
     }
+    let timer: ReturnType<typeof setTimeout>;
     const onAbort = () => {
       clearTimeout(timer);
       reject(new Error("LLM request timed out"));
     };
-    const timer = setTimeout(() => {
+    timer = setTimeout(() => {
       signal?.removeEventListener("abort", onAbort);
       resolve();
     }, ms);
