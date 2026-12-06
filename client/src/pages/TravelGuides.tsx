@@ -59,7 +59,9 @@ export default function TravelGuides() {
       const data = payload.result?.data?.json;
       if (!response.ok || !data) {
         const code = payload.error?.json?.message;
-        const safeMessage = code === "CITY_GUIDE_RESEARCH_AUTH_FAILED"
+        const safeMessage = code === "CITY_GUIDE_REQUIRES_CITY"
+          ? "Choose a city or town rather than a state, region or country."
+          : code === "CITY_GUIDE_RESEARCH_AUTH_FAILED"
           ? "City research is temporarily unavailable because the research connection needs attention. Please try again later."
           : code === "CITY_GUIDE_RESEARCH_RATE_LIMITED"
             ? "City research is receiving too many requests right now. Please wait a moment and try again."
