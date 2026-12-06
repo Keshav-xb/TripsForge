@@ -182,7 +182,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   try {
     const { input } = requestData(req);
     if (path === "cityGuide.research") {
-      const result = await researchCityGuide(input.city);
+      const result = await researchCityGuide(input.city, input.placeType);
       return send(req, res, 200, trpcData(result));
     }
     if (path === "web.research") {
