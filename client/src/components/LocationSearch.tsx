@@ -15,7 +15,7 @@ const WORLDWIDE_SUGGESTIONS = [
   { placeId: "featured:paris", name: "Paris", secondary: "France · Europe", description: "Paris, France", placeType: "city", location: { lat: 48.8566, lng: 2.3522 } },
   { placeId: "featured:new-york", name: "New York", secondary: "United States · North America", description: "New York, United States", placeType: "city", location: { lat: 40.7128, lng: -74.0060 } },
   { placeId: "featured:rome", name: "Rome", secondary: "Italy · Europe", description: "Rome, Italy", placeType: "city", location: { lat: 41.9028, lng: 12.4964 } },
-  { placeId: "featured:bali", name: "Bali", secondary: "Indonesia · Southeast Asia", description: "Bali, Indonesia", placeType: "region", location: { lat: -8.4095, lng: 115.1889 } },
+  { placeId: "featured:denpasar", name: "Denpasar", secondary: "Bali · Indonesia", description: "Denpasar, Bali, Indonesia", placeType: "city", location: { lat: -8.6705, lng: 115.2126 } },
   { placeId: "featured:cape-town", name: "Cape Town", secondary: "South Africa · Africa", description: "Cape Town, South Africa", placeType: "city", location: { lat: -33.9249, lng: 18.4241 } },
   { placeId: "featured:sydney", name: "Sydney", secondary: "Australia · Oceania", description: "Sydney, Australia", placeType: "city", location: { lat: -33.8688, lng: 151.2093 } },
   { placeId: "featured:singapore", name: "Singapore", secondary: "Singapore · Southeast Asia", description: "Singapore", placeType: "city-state", location: { lat: 1.3521, lng: 103.8198 } },
