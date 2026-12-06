@@ -158,9 +158,9 @@ export default function LocationSearch({
           >
             {variant === "editorial" ? "Clear" : <X className="h-4 w-4" />}
           </button>
-        ) : (
-          {variant !== "editorial" && <Search className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9badA8]" />}
-        )}
+        ) : variant !== "editorial" ? (
+          <Search className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9badA8]" />
+        ) : null}
       </div>
       {open && ((value.trim().length >= 2 && search.trim() === value.trim()) || (suggestionType === "destination" && value.trim().length === 0)) ? (
         <div className={`absolute inset-x-0 ${variant === "editorial" ? "top-[5.2rem]" : "top-[4.8rem]"} z-[45] max-h-80 overflow-y-auto rounded-2xl border border-[#123a35]/12 bg-[#fffdf8] shadow-[0_20px_40px_-24px_rgba(18,58,53,.6)]` }>
