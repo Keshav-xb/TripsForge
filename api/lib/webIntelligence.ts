@@ -405,7 +405,7 @@ export async function researchCityGuide(cityValue: unknown, placeTypeValue?: unk
       // JSON object mode is more widely supported by OpenAI-compatible gateways than strict JSON schema mode.
       response_format: { type: "json_object" },
       max_tokens: 4200,
-      timeoutMs: 20000,
+      timeoutMs: 50000,
     };
     type EditorialGuideOutput = { topics?: Array<{ id: CityGuideTopic["id"]; summary: string; takeaways: string[]; steps: Array<{ title: string; detail: string }> }> };
     const parseEditorialJson = (value: unknown): EditorialGuideOutput => {
@@ -436,7 +436,7 @@ export async function researchCityGuide(cityValue: unknown, placeTypeValue?: unk
         messages: llmMessages.concat([{ role: "user", content: "Return only one valid JSON object. Do not use Markdown fences or add prose outside the JSON." }]),
         response_format: { type: "text" },
         max_tokens: 2600,
-        timeoutMs: 20000,
+        timeoutMs: 40000,
       });
       parsed = parseEditorialJson(textRetry.choices[0].message.content);
     }
@@ -484,11 +484,13 @@ export async function researchCityGuide(cityValue: unknown, placeTypeValue?: unk
     console.error("[TripsForge city guide editorial generation failed]", {
       city,
       errorCode,
+      errorName: error instanceof Error ? error.name : "UnknownError",
       errorCategory: /timeout|abort/i.test(message) ? "timeout"
-        : /401|403/.test(message) ? "provider_auth"
-          : /429|rate/i.test(message) ? "rate_limited"
-            : /500|502|503|504/.test(message) ? "upstream_failure"
-              : message.includes("OPENAI_API_KEY") ? "missing_gateway_key" : "unknown",
+        : /401|403|GEMINI_AUTH/.test(message) ? "provider_auth"
+          : /429|rate|GEMINI_RATE_LIMIT/.test(message) ? "rate_limited"
+            : /500|502|503|504|GEMINI_UPSTREAM|GEMINI_OVERLOADED/.test(message) ? "upstream_failure"
+              : message.includes("GEMINI_API_KEY") || message.includes("OPENAI_API_KEY") ? "missing_provider_key" : "unknown",
+      providerCode: message.match(/GEMINI_[A-Z_]+_?\d{0,3}|CITY_GUIDE_[A-Z_]+|WEB_RESEARCH_[A-Z_]+/)?.[0] ?? "unclassified",
     });
     // Search excerpts are evidence for the writer, not a substitute for the
     // finished TripsForge report. Never present raw provider snippets as a guide.
