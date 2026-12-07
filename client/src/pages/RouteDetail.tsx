@@ -40,7 +40,7 @@ export default function RouteDetail() {
       title: `${route.name} Itinerary | TripsForge`,
       description: `Plan a ${route.durationDays}-day itinerary through ${route.country}, from ${route.startDestination} to ${route.endDestination}. Explore the route with TripsForge.`,
       path: `/routes/${route.slug}`,
-      indexable: !route.isSample,
+      indexable: true,
     });
     setHeroImage(route.photoUrl);
   }, [route]);
