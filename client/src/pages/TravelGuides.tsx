@@ -148,8 +148,25 @@ export default function TravelGuides() {
             <div><p className="text-[10px] font-black uppercase tracking-[.18em] text-[#a84c1b]">TripsForge / Destination handbook</p><h2 className="mt-2 break-words font-display text-4xl tracking-[-.05em] sm:text-6xl">{guide.city}</h2><p className="mt-3 text-xs text-[#82918a]">Research compiled {new Date(guide.retrievedAt).toLocaleString()} · {guide.topics.reduce((sum,t)=>sum+t.results.length,0)} source references</p></div>
           </header>
 
+          <nav aria-label="City handbook sections" className="mt-8 border-y border-[#123a35]/15 py-4">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <div><p className="text-[10px] font-black uppercase tracking-[.18em] text-[#a84c1b]">Explore this handbook</p><p className="mt-1 text-xs text-[#71857e]">Choose a chapter to jump straight to it.</p></div>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-[#a84c1b]">{String(Math.max(0, chapterMeta.findIndex(meta=>meta.id===selectedTopic?.id)+1)).padStart(2,"0")} / 08</span>
+            </div>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {chapterMeta.map((meta,index) => {
+                const active=selectedTopic?.id===meta.id;
+                const exists=guide.topics.some(topic=>topic.id===meta.id);
+                const Icon=meta.icon;
+                return <button key={meta.id} type="button" disabled={!exists} onClick={()=>{setActiveTopic(meta.id);document.getElementById("city-guide-chapter")?.scrollIntoView({behavior:"smooth",block:"start"});}} aria-current={active?"step":undefined} className={`flex min-h-[68px] items-start gap-2 border px-3 py-3 text-left transition ${active?"border-[#123a35] bg-[#123a35] text-white":"border-[#123a35]/12 bg-white/50 text-[#45645b] hover:border-[#c76b35]"} disabled:opacity-35`}>
+                  <span className={`mt-0.5 text-[10px] font-bold ${active?"text-[#ffbd70]":"text-[#b76a3c]"}`}>0{index+1}</span><span className="min-w-0"><span className="block text-xs font-bold leading-4">{meta.title}</span><span className={`mt-1 block text-[10px] leading-4 ${active?"text-white/65":"text-[#82918a]"}`}>{meta.description}</span></span>
+                </button>;
+              })}
+            </div>
+          </nav>
+
           <div className="mt-8 grid gap-9 lg:grid-cols-[270px_minmax(0,1fr)]">
-            <aside className="lg:sticky lg:top-24 lg:self-start">
+            <aside className="hidden lg:sticky lg:top-24 lg:block lg:self-start">
               <p className="mb-3 text-[10px] font-black uppercase tracking-[.18em] text-[#a84c1b]">In this handbook</p>
               <nav aria-label="Handbook chapters" className="grid grid-cols-2 gap-x-3 border-y border-[#123a35]/15 py-2 lg:flex lg:flex-col">
                 {chapterMeta.map((meta,index) => {
@@ -161,7 +178,7 @@ export default function TravelGuides() {
               <div className="mt-6 hidden border-l-2 border-[#d97843] pl-4 lg:block"><p className="text-xs font-semibold">{chapterMeta.find(meta=>meta.id===activeTopic)?.description}</p><p className="mt-2 text-[11px] leading-5 text-[#82918a]">Work through the chapters in order, or jump directly to the information you need.</p></div>
             </aside>
 
-            {selectedTopic && <article className="min-w-0">
+            {selectedTopic && <article id="city-guide-chapter" className="min-w-0 scroll-mt-28">
               <div className="border-b border-[#123a35]/15 pb-6"><p className="text-[10px] font-black uppercase tracking-[.18em] text-[#a84c1b]">{chapterMeta.find(meta=>meta.id===selectedTopic.id)?.eyebrow}</p><h3 className="mt-3 max-w-3xl font-display text-3xl leading-tight tracking-[-.045em] sm:text-5xl">{selectedTopic.title}</h3><p className="mt-5 max-w-3xl text-base leading-8 text-[#45645b]">{selectedTopic.summary || "The available sources do not yet support a complete explanation for this chapter."}</p></div>
 
               {selectedTopic.takeaways.length>0 && <section className="border-b border-[#123a35]/15 py-7"><div className="flex items-baseline justify-between gap-3"><h4 className="font-display text-2xl">Know before you go</h4><span className="text-[10px] font-bold uppercase tracking-widest text-[#a84c1b]">{selectedTopic.takeaways.length} field notes</span></div><ol className="mt-5 divide-y divide-[#123a35]/10">{selectedTopic.takeaways.map((point,index)=><li key={index} className="grid grid-cols-[2.5rem_minmax(0,1fr)] gap-3 py-4 first:pt-0"><span className="font-display text-2xl text-[#c76b35]">{String(index+1).padStart(2,"0")}</span><p className="pt-1 text-sm leading-7 text-[#45645b]">{point}</p></li>)}</ol></section>}
@@ -169,6 +186,17 @@ export default function TravelGuides() {
               {selectedTopic.steps.length>0 && <section className="py-7"><p className="text-[10px] font-black uppercase tracking-[.18em] text-[#a84c1b]">Your action plan</p><h4 className="mt-2 font-display text-2xl">Do this, step by step</h4><ol className="mt-6">{selectedTopic.steps.map((step,index)=><li key={index} className="relative grid grid-cols-[2.5rem_minmax(0,1fr)] gap-3 pb-7 last:pb-0"><span className="relative z-10 flex h-9 w-9 items-center justify-center rounded-full border border-[#c76b35]/55 bg-[#fffdf8] text-xs font-bold text-[#a84c1b]">{index+1}</span><div className="border-b border-[#123a35]/10 pb-5 last:border-0"><h5 className="font-bold text-[#244a43]">{step.title}</h5><p className="mt-2 text-sm leading-7 text-[#71857e]">{step.detail}</p></div></li>)}</ol></section>}
 
               <section className="border-t border-[#123a35]/15 pt-6"><div className="flex items-baseline justify-between gap-3"><h4 className="font-display text-xl">Sources and further checking</h4><span className="text-[10px] font-bold uppercase tracking-widest text-[#a84c1b]">{selectedTopic.results.length} references</span></div><div className="mt-4 divide-y divide-[#123a35]/10">{selectedTopic.results.slice(0,5).map(source=><a key={source.url} href={source.url} target="_blank" rel="noopener noreferrer" className="group flex items-center justify-between gap-4 py-3"><span className="min-w-0"><span className="block text-[10px] font-bold uppercase tracking-[.13em] text-[#a84c1b]">{source.sourceDomain}</span><span className="mt-1 block text-sm font-semibold leading-6 text-[#244a43] group-hover:text-[#a84c1b]">{source.title}</span></span><ArrowUpRight size={16} className="shrink-0 text-[#a84c1b]"/></a>)}</div></section>
+              {(() => {
+                const available = chapterMeta.filter(meta => guide.topics.some(topic => topic.id === meta.id));
+                const currentIndex = available.findIndex(meta => meta.id === selectedTopic.id);
+                const previous = available[currentIndex - 1];
+                const next = available[currentIndex + 1];
+                const moveTo = (id: TopicId) => { setActiveTopic(id); document.getElementById("city-guide-chapter")?.scrollIntoView({behavior:"smooth",block:"start"}); };
+                return <nav aria-label="Chapter navigation" className="mt-8 flex items-center justify-between gap-3 border-t border-[#123a35]/15 pt-6">
+                  {previous ? <button type="button" onClick={()=>moveTo(previous.id)} className="inline-flex min-h-12 items-center gap-2 px-2 text-sm font-semibold text-[#71857e] hover:text-[#123a35]"><span aria-hidden="true">←</span><span>Previous section</span></button> : <span/>}
+                  {next ? <button type="button" onClick={()=>moveTo(next.id)} className="inline-flex min-h-12 items-center gap-3 bg-[#123a35] px-5 text-sm font-bold text-white transition hover:bg-[#1d514a]"><span className="text-right"><span className="block text-[9px] font-semibold uppercase tracking-widest text-[#ffbd70]">Next section</span><span className="block">{next.title}</span></span><span aria-hidden="true" className="text-xl">→</span></button> : <span className="text-xs font-bold uppercase tracking-widest text-[#a84c1b]">End of chapters</span>}
+                </nav>;
+              })()}
             </article>}
           </div>
 
