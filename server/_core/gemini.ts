@@ -44,7 +44,7 @@ export async function invokeGemini(params: InvokeParams, apiKey: string, model: 
       method: "POST",
       headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
       body: requestBody,
-      signal: AbortSignal.timeout(Math.min(params.timeoutMs && params.timeoutMs > 0 ? params.timeoutMs : 7000, 7000)),
+      signal: AbortSignal.timeout(Math.min(params.timeoutMs && params.timeoutMs > 0 ? params.timeoutMs : 15000, 18000)),
     });
     if (response.ok) break;
     const payload = await response.json().catch(() => ({})) as { error?: { message?: string } };
