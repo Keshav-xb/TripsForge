@@ -250,7 +250,7 @@ async function invokeFreeProvider(params: InvokeParams, provider: "groq" | "open
       ...(provider === "openrouter" ? { "HTTP-Referer": "https://www.tripsforge.com", "X-Title": "TripsForge" } : {}),
     },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(Math.min(params.timeoutMs && params.timeoutMs > 0 ? params.timeoutMs : 8000, 8000)),
+    signal: AbortSignal.timeout(Math.min(params.timeoutMs && params.timeoutMs > 0 ? params.timeoutMs : 6000, 6000)),
   });
   if (!response.ok) {
     const detail = await response.text().catch(() => "");
@@ -401,17 +401,30 @@ const fetchWithBackoff = async (
 export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
   if (ENV.llmProvider !== "forge") {
     const failures: string[] = [];
+    const attempt = async <T,>(name: string, run: () => Promise<T>): Promise<T | undefined> => {
+      const startedAt = Date.now();
+      try {
+        const result = await run();
+        console.info("[TripsForge LLM provider success]", { provider: name, elapsedMs: Date.now() - startedAt });
+        return result;
+      } catch (error) {
+        const detail = error instanceof Error ? error.message : String(error);
+        failures.push(`${name}:${detail.slice(0, 180)}`);
+        console.warn("[TripsForge LLM provider failed]", { provider: name, elapsedMs: Date.now() - startedAt, error: detail.slice(0, 220) });
+        return undefined;
+      }
+    };
     if (ENV.groqApiKey) {
-      try { return await invokeFreeProvider({ ...params, timeoutMs: 8000 }, "groq"); }
-      catch (error) { failures.push(error instanceof Error ? error.message : "GROQ_FAILED"); }
+      const result = await attempt("groq", () => invokeFreeProvider({ ...params, timeoutMs: 6000 }, "groq"));
+      if (result) return result;
     }
     if (ENV.openrouterApiKey) {
-      try { return await invokeFreeProvider({ ...params, model: "openrouter/free", timeoutMs: 8000 }, "openrouter"); }
-      catch (error) { failures.push(error instanceof Error ? error.message : "OPENROUTER_FAILED"); }
+      const result = await attempt("openrouter", () => invokeFreeProvider({ ...params, model: "openrouter/free", timeoutMs: 6000 }, "openrouter"));
+      if (result) return result;
     }
     if (ENV.geminiApiKey) {
-      try { return await invokeGemini({ ...params, timeoutMs: 7000 }, ENV.geminiApiKey, params.model ?? ENV.geminiModel); }
-      catch (error) { failures.push(error instanceof Error ? error.message : "GEMINI_FAILED"); }
+      const result = await attempt("gemini", () => invokeGemini({ ...params, timeoutMs: 6000 }, ENV.geminiApiKey, params.model ?? ENV.geminiModel));
+      if (result) return result;
     }
     if (failures.length) throw new Error(`LLM_PROVIDER_CHAIN_EXHAUSTED: ${failures.join(" | ").slice(0, 700)}`);
   }
