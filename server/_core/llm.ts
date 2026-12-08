@@ -250,7 +250,7 @@ async function invokeFreeProvider(params: InvokeParams, provider: "groq" | "open
       ...(provider === "openrouter" ? { "HTTP-Referer": "https://www.tripsforge.com", "X-Title": "TripsForge" } : {}),
     },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(Math.min(params.timeoutMs && params.timeoutMs > 0 ? params.timeoutMs : 25000, 25000)),
+    signal: AbortSignal.timeout(Math.min(params.timeoutMs && params.timeoutMs > 0 ? params.timeoutMs : 8000, 8000)),
   });
   if (!response.ok) {
     const detail = await response.text().catch(() => "");
@@ -402,15 +402,15 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
   if (ENV.llmProvider !== "forge") {
     const failures: string[] = [];
     if (ENV.groqApiKey) {
-      try { return await invokeFreeProvider(params, "groq"); }
+      try { return await invokeFreeProvider({ ...params, timeoutMs: 8000 }, "groq"); }
       catch (error) { failures.push(error instanceof Error ? error.message : "GROQ_FAILED"); }
     }
     if (ENV.openrouterApiKey) {
-      try { return await invokeFreeProvider({ ...params, model: "openrouter/free" }, "openrouter"); }
+      try { return await invokeFreeProvider({ ...params, model: "openrouter/free", timeoutMs: 8000 }, "openrouter"); }
       catch (error) { failures.push(error instanceof Error ? error.message : "OPENROUTER_FAILED"); }
     }
     if (ENV.geminiApiKey) {
-      try { return await invokeGemini(params, ENV.geminiApiKey, params.model ?? ENV.geminiModel); }
+      try { return await invokeGemini({ ...params, timeoutMs: 7000 }, ENV.geminiApiKey, params.model ?? ENV.geminiModel); }
       catch (error) { failures.push(error instanceof Error ? error.message : "GEMINI_FAILED"); }
     }
     if (failures.length) throw new Error(`LLM_PROVIDER_CHAIN_EXHAUSTED: ${failures.join(" | ").slice(0, 700)}`);
