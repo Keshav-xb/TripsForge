@@ -79,7 +79,7 @@ export async function searchWeb(queryValue: unknown, maxResultsValue: unknown): 
       include_raw_content: "markdown",
       include_images: false,
     }),
-    signal: AbortSignal.timeout(12000),
+    signal: AbortSignal.timeout(8000),
   });
   if (!response.ok) {
     if (response.status === 401 || response.status === 403) throw new Error("WEB_RESEARCH_PROVIDER_AUTH_FAILED");
@@ -404,8 +404,8 @@ export async function researchCityGuide(cityValue: unknown, placeTypeValue?: unk
       messages: llmMessages,
       // JSON object mode is more widely supported by OpenAI-compatible gateways than strict JSON schema mode.
       response_format: { type: "json_object" },
-      max_tokens: 1800,
-      timeoutMs: 30000,
+      max_tokens: 1500,
+      timeoutMs: 22000,
     };
     type EditorialGuideOutput = { topics?: Array<{ id: CityGuideTopic["id"]; summary: string; takeaways: string[]; steps: Array<{ title: string; detail: string }> }> };
     const parseEditorialJson = (value: unknown): EditorialGuideOutput => {
@@ -482,11 +482,12 @@ export async function researchCityGuide(cityValue: unknown, placeTypeValue?: unk
       errorCode,
       errorName: error instanceof Error ? error.name : "UnknownError",
       errorCategory: /timeout|abort/i.test(message) ? "timeout"
-        : /401|403|GEMINI_AUTH/.test(message) ? "provider_auth"
-          : /429|rate|GEMINI_RATE_LIMIT/.test(message) ? "rate_limited"
-            : /500|502|503|504|GEMINI_UPSTREAM|GEMINI_OVERLOADED/.test(message) ? "upstream_failure"
-              : message.includes("GEMINI_API_KEY") || message.includes("OPENAI_API_KEY") ? "missing_provider_key" : "unknown",
-      providerCode: message.match(/GEMINI_[A-Z_]+_?\d{0,3}|CITY_GUIDE_[A-Z_]+|WEB_RESEARCH_[A-Z_]+/)?.[0] ?? "unclassified",
+        : /401|403|AUTH/.test(message) ? "provider_auth"
+          : /429|rate|RATE_LIMIT/.test(message) ? "rate_limited"
+            : /500|502|503|504|UPSTREAM|OVERLOADED/.test(message) ? "upstream_failure"
+              : /API_KEY is not configured/.test(message) ? "missing_provider_key" : "unknown",
+      providerCode: message.match(/(?:GROQ|OPENROUTER|GEMINI)_[A-Z_]+_?\d{0,3}|CITY_GUIDE_[A-Z_]+|WEB_RESEARCH_[A-Z_]+/)?.[0] ?? "unclassified",
+      providerFailureSummary: message.slice(0, 900),
     });
     // Search excerpts are evidence for the writer, not a substitute for the
     // finished TripsForge report. Never present raw provider snippets as a guide.
