@@ -408,8 +408,6 @@ export async function researchCityGuide(cityValue: unknown, placeTypeValue?: unk
       properties: {
         topics: {
           type: "array",
-          minItems: 4,
-          maxItems: 4,
           items: {
             type: "object",
             additionalProperties: false,
@@ -417,11 +415,9 @@ export async function researchCityGuide(cityValue: unknown, placeTypeValue?: unk
             properties: {
               id: { type: "string", enum: ["overview", "places", "getting-around", "practical"] },
               summary: { type: "string" },
-              takeaways: { type: "array", minItems: 2, maxItems: 5, items: { type: "string" } },
+              takeaways: { type: "array", items: { type: "string" } },
               steps: {
                 type: "array",
-                minItems: 1,
-                maxItems: 4,
                 items: {
                   type: "object",
                   additionalProperties: false,
