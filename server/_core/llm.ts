@@ -250,7 +250,7 @@ async function invokeFreeProvider(params: InvokeParams, provider: "groq" | "open
       ...(provider === "openrouter" ? { "HTTP-Referer": "https://www.tripsforge.com", "X-Title": "TripsForge" } : {}),
     },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(Math.min(params.timeoutMs && params.timeoutMs > 0 ? params.timeoutMs : 5000, 5000)),
+    signal: AbortSignal.timeout(Math.min(params.timeoutMs && params.timeoutMs > 0 ? params.timeoutMs : 12000, 15000)),
   });
   if (!response.ok) {
     const detail = await response.text().catch(() => "");
@@ -414,16 +414,18 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
         return undefined;
       }
     };
+    // Gemini is the configured primary provider. The previous chain tried Groq first
+    // and hard-aborted providers after five seconds, then immediately hit Groq's TPM limit.
+    if (ENV.geminiApiKey) {
+      const result = await attempt("gemini", () => invokeGemini({ ...params, timeoutMs: 18000 }, ENV.geminiApiKey, params.model ?? ENV.geminiModel));
+      if (result) return result;
+    }
     if (ENV.groqApiKey) {
-      const result = await attempt("groq", () => invokeFreeProvider({ ...params, timeoutMs: 5000 }, "groq"));
+      const result = await attempt("groq", () => invokeFreeProvider({ ...params, timeoutMs: 9000 }, "groq"));
       if (result) return result;
     }
     if (ENV.openrouterApiKey) {
-      const result = await attempt("openrouter", () => invokeFreeProvider({ ...params, model: "openrouter/free", timeoutMs: 5000 }, "openrouter"));
-      if (result) return result;
-    }
-    if (ENV.geminiApiKey) {
-      const result = await attempt("gemini", () => invokeGemini({ ...params, timeoutMs: 4500 }, ENV.geminiApiKey, params.model ?? ENV.geminiModel));
+      const result = await attempt("openrouter", () => invokeFreeProvider({ ...params, model: "openrouter/free", timeoutMs: 12000 }, "openrouter"));
       if (result) return result;
     }
     if (failures.length) throw new Error(`LLM_PROVIDER_CHAIN_EXHAUSTED: ${failures.join(" | ").slice(0, 700)}`);
