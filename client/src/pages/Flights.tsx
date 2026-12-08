@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { setPageSEO } from "@/lib/seo";
-import { AlertCircle, ArrowLeftRight, Clock3, Luggage, Plane, Search, SlidersHorizontal, Users, Plus, Check, ClipboardList } from "lucide-react";
+import { AlertCircle, ArrowLeftRight, Clock3, Luggage, Search, SlidersHorizontal, Users, Plus, Check } from "lucide-react";
 import TransportDatePicker from "@/components/TransportDatePicker";
 import { DepartureTimeWindow, departureMatchesWindow, defaultDepartureWindow, type DepartureWindow } from "@/components/DepartureTimeWindow";
 import SiteHeader from "@/components/SiteHeader";
@@ -103,11 +103,11 @@ export default function Flights() {
     <SiteHeader />
     <main className="mx-auto max-w-5xl px-5 py-10 sm:py-16">
       <div className="mx-auto max-w-3xl text-center">
-        <p className="inline-flex items-center gap-2 rounded-full bg-[#e9eee7] px-4 py-2 text-xs font-bold uppercase tracking-[.16em] text-[#45645b]"><Plane className="h-4 w-4" /> TripsForge Flights</p>
+        <p className="text-xs font-bold uppercase tracking-[.18em] text-[#65766d]">TripsForge / Flights</p>
         <h1 className="mt-5 font-display text-4xl leading-tight tracking-tight sm:text-6xl">Compare flights for your journey.</h1>
         {origin.trim() && destination.trim() && <p className="mx-auto mt-3 text-sm font-semibold text-[#45645b]">From {origin} to {destination}</p>}
         <p className="mx-auto mt-4 max-w-xl text-base leading-7 text-[#637e76]">Start with your route and date. We’ll show available options and clearly label what can and cannot be verified. TripsForge does not book or ticket flights yet.</p>
-        <a href="/transportation" className="mx-auto mt-4 inline-flex items-center gap-2 rounded-full border border-[#123a35]/15 bg-white px-4 py-2.5 text-sm font-bold text-[#123a35] transition hover:border-[#e6651b]/50"><ClipboardList className="h-4 w-4" /> My Journey <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#e9eee7] px-1 text-[10px]">{transportJourney?.transportLegs.length ?? 0}</span></a>
+        <a href="/transportation" className="mx-auto mt-4 inline-flex items-center gap-2 border-b border-[#123a35]/20 px-1 py-2.5 text-sm font-bold text-[#123a35] transition hover:border-[#65766d]">My Journey <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#e9eee7] px-1 text-[10px]">{transportJourney?.transportLegs.length ?? 0}</span></a>
         {transportJourney && <p className="mx-auto mt-3 text-xs font-semibold text-[#526a61]">Adding transport to: {transportJourney.origin} → {transportJourney.destination}{transportJourney.travelDate ? " · " + transportJourney.travelDate : ""}</p>}
       </div>
       <form onSubmit={search} className="mx-auto mt-9 max-w-4xl rounded-[2rem] border border-[#123a35]/10 bg-[#fffdf8] p-5 shadow-[0_18px_60px_rgba(18,58,53,.08)] sm:p-8">
