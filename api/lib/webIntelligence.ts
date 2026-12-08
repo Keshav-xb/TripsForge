@@ -498,12 +498,15 @@ export async function researchCityGuide(cityValue: unknown, placeTypeValue?: unk
       normalizedTopics.push({ ...topic, id });
     });
     generated = new Map(normalizedTopics.map(topic => [topic.id, topic]));
-    const missingTopics = expectedIds.filter(id => {
-      const result = generated.get(id);
-      return !result || !String(result.summary ?? "").trim()
-        || !Array.isArray(result.takeaways) || result.takeaways.length < 3
-        || !Array.isArray(result.steps) || result.steps.length < 2;
-    });
+    // A useful chapter should not be discarded because a model returned two
+    // strong takeaways instead of exactly three. Keep completeness checks focused
+    // on genuinely empty/ unusable chapters; this avoids a second expensive call
+    // for otherwise complete reports on free-tier models.
+    const isUsableChapter = (result: typeof normalizedTopics[number] | undefined) =>
+      Boolean(result && String(result.summary ?? "").trim()
+        && Array.isArray(result.takeaways) && result.takeaways.filter(value => String(value ?? "").trim()).length >= 2
+        && Array.isArray(result.steps) && result.steps.filter(step => String(step?.title ?? "").trim() && String(step?.detail ?? "").trim()).length >= 1);
+    const missingTopics = expectedIds.filter(id => !isUsableChapter(generated.get(id)));
     if (missingTopics.length) {
       // Recover incomplete generations by asking only for the missing chapters.
       // This keeps the first response and avoids repeating the full report.
@@ -539,12 +542,7 @@ export async function researchCityGuide(cityValue: unknown, placeTypeValue?: unk
         });
       }
     }
-    const stillMissing = expectedIds.filter(id => {
-      const result = generated.get(id);
-      return !result || !String(result.summary ?? "").trim()
-        || !Array.isArray(result.takeaways) || result.takeaways.length < 3
-        || !Array.isArray(result.steps) || result.steps.length < 2;
-    });
+    const stillMissing = expectedIds.filter(id => !isUsableChapter(generated.get(id)));
     if (stillMissing.length) {
       console.error("[TripsForge city guide] Editorial output remains incomplete after recovery", {
         city,
