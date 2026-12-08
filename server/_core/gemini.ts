@@ -34,28 +34,24 @@ export async function invokeGemini(params: InvokeParams, apiKey: string, model: 
   });
   let response: Response | undefined;
   let lastProviderMessage = "Gemini request failed";
-  // Gemini can briefly return 503 while capacity shifts. Retry once, with a
-  // bounded per-attempt timeout so the Vercel function stays within 60 seconds.
-  for (let attempt = 0; attempt < 2; attempt++) {
-    try {
-      response = await fetch(endpoint, {
-        method: "POST",
-        headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
-        body: requestBody,
-        signal: AbortSignal.timeout(Math.min(params.timeoutMs && params.timeoutMs > 0 ? params.timeoutMs : 45000, 24000)),
-      });
-    } catch (error) {
-      if (attempt === 0 && error instanceof Error && error.name === "TimeoutError") {
-        await new Promise(resolve => setTimeout(resolve, 700));
-        continue;
-      }
-      throw error;
-    }
+  const candidateModels = [model, "gemini-3.1-flash-lite"].filter((value, index, all) => all.indexOf(value) === index);
+  // Try the configured model once, then a separate stable Flash-Lite model if
+  // Google reports temporary capacity/rate pressure. Keep total wait bounded.
+  for (let modelIndex = 0; modelIndex < candidateModels.length; modelIndex++) {
+    const activeModel = candidateModels[modelIndex];
+    const activeEndpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(activeModel)}:generateContent`;
+    response = await fetch(activeEndpoint, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
+      body: requestBody,
+      signal: AbortSignal.timeout(modelIndex === 0 ? 14000 : 18000),
+    });
     if (response.ok) break;
-    const payload = await response.json().catch(() => ({})) as { error?: { message?: string; status?: string } };
+    const payload = await response.json().catch(() => ({})) as { error?: { message?: string } };
     lastProviderMessage = String(payload.error?.message ?? "Gemini request failed").slice(0, 240);
-    if (attempt === 0 && (response.status === 503 || response.status === 429)) {
-      await new Promise(resolve => setTimeout(resolve, response.status === 503 ? 1200 : 1800));
+    const retryable = response.status === 503 || response.status === 429;
+    if (retryable && modelIndex < candidateModels.length - 1) {
+      await new Promise(resolve => setTimeout(resolve, 500));
       continue;
     }
     const status = response.status;
