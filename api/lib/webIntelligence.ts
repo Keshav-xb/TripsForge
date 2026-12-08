@@ -79,7 +79,7 @@ export async function searchWeb(queryValue: unknown, maxResultsValue: unknown): 
       include_raw_content: "markdown",
       include_images: false,
     }),
-    signal: AbortSignal.timeout(20000),
+    signal: AbortSignal.timeout(12000),
   });
   if (!response.ok) {
     if (response.status === 401 || response.status === 403) throw new Error("WEB_RESEARCH_PROVIDER_AUTH_FAILED");
@@ -404,8 +404,8 @@ export async function researchCityGuide(cityValue: unknown, placeTypeValue?: unk
       messages: llmMessages,
       // JSON object mode is more widely supported by OpenAI-compatible gateways than strict JSON schema mode.
       response_format: { type: "json_object" },
-      max_tokens: 3000,
-      timeoutMs: 50000,
+      max_tokens: 1800,
+      timeoutMs: 30000,
     };
     type EditorialGuideOutput = { topics?: Array<{ id: CityGuideTopic["id"]; summary: string; takeaways: string[]; steps: Array<{ title: string; detail: string }> }> };
     const parseEditorialJson = (value: unknown): EditorialGuideOutput => {
@@ -431,14 +431,10 @@ export async function researchCityGuide(cityValue: unknown, placeTypeValue?: unk
     try {
       parsed = parseEditorialJson(llm.choices[0].message.content);
     } catch {
-      console.warn("[TripsForge city guide] Model returned invalid JSON; retrying once in text mode");
-      const textRetry = await invokeLLM({
-        messages: llmMessages.concat([{ role: "user", content: "Return only one valid JSON object. Do not use Markdown fences or add prose outside the JSON." }]),
-        response_format: { type: "text" },
-        max_tokens: 2600,
-        timeoutMs: 40000,
-      });
-      parsed = parseEditorialJson(textRetry.choices[0].message.content);
+      // Do not launch a second full generation request: it doubles latency and
+      // can exhaust the serverless function budget. Fail with a clear diagnostic.
+      console.error("[TripsForge city guide] Primary model response was not valid JSON", { city });
+      throw new Error("CITY_GUIDE_SYNTHESIS_INVALID_JSON");
     }
     const returnedTopics = parsed.topics;
     if (!Array.isArray(returnedTopics) || returnedTopics.length === 0) throw new Error("CITY_GUIDE_SYNTHESIS_EMPTY");
