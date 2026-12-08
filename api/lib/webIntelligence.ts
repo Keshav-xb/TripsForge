@@ -514,12 +514,11 @@ export async function researchCityGuide(cityValue: unknown, placeTypeValue?: unk
     }
     const stillMissing = expectedIds.filter(id => !isUsableChapter(generated.get(id)));
     if (stillMissing.length) {
-      console.error("[TripsForge city guide] Editorial output remains incomplete after recovery", {
+      console.warn("[TripsForge city guide] Returning available editorial chapters without failing the entire guide", {
         city,
         missingTopics: stillMissing,
         returnedTopicIds: Array.from(generated.keys()),
       });
-      throw new Error("CITY_GUIDE_SYNTHESIS_INCOMPLETE");
     }
   } catch (error) {
     const message = error instanceof Error ? error.message : "UNKNOWN_EDITORIAL_ERROR";
