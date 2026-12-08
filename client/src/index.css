@@ -27,11 +27,15 @@
   --tf-accent: #65766d;
 }
 [class*="text-[#a84c1b]"], [class*="text-[#e6651b]"], [class*="text-[#c76b35]"],
-[class*="text-[#b76a3c]"], [class*="text-[#d97843]"], [class*="text-[#ffbd70]"],
+[class*="text-[#b76a3c]"], [class*="text-[#d97843]"], [class*="text-[#ffbd70]"], [class*="text-[#ffb34b]"], [class*="text-[#ffc56f]"],
 [class*="text-[#ffb34b]"], [class*="text-[#ffc56f]"] { color: var(--tf-accent) !important; }
 [class*="bg-[#ffb34b]"], [class*="bg-[#ffbd70]"], [class*="bg-[#ffc56f]"],
-[class*="bg-[#e6651b]"], [class*="bg-[#d97843]"] { background-color: var(--tf-forest) !important; }
+[class*="bg-[#e6651b]"], [class*="bg-[#d97843]"], [class*="bg-[#ffb34b]"], [class*="bg-[#ffbd70]"] { background-color: var(--tf-forest) !important; }
 [class*="border-[#e7c8b6]"], [class*="border-[#c76b35]"], [class*="border-[#d97843]"] { border-color: var(--tf-line) !important; }
 [class*="ring-[#e6651b]"], [class*="outline-[#e6651b]"] { --tw-ring-color: var(--tf-accent) !important; outline-color: var(--tf-accent) !important; }
 .atlas-label { color: var(--tf-accent); }
 .route-thread { border-left-color: var(--tf-accent); }
+
+/* De-emphasise common template gradients and neon accents where legacy utilities remain. */
+[class*="from-orange-"], [class*="via-orange-"], [class*="to-orange-"],
+[class*="from-amber-"], [class*="via-amber-"], [class*="to-amber-"] { --tw-gradient-from: #e7e8e1 var(--tw-gradient-from-position) !important; --tw-gradient-to: rgb(231 232 225 / 0) var(--tw-gradient-to-position) !important; --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to) !important; }
