@@ -27,28 +27,46 @@ export async function invokeGemini(params: InvokeParams, apiKey: string, model: 
   }
 
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
-  const response = await fetch(endpoint, {
-    method: "POST",
-    headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
-    body: JSON.stringify({
-      ...(systemText ? { systemInstruction: { parts: [{ text: systemText }] } } : {}),
-      contents,
-      generationConfig,
-    }),
-    signal: params.timeoutMs && params.timeoutMs > 0 ? AbortSignal.timeout(params.timeoutMs) : AbortSignal.timeout(45000),
+  const requestBody = JSON.stringify({
+    ...(systemText ? { systemInstruction: { parts: [{ text: systemText }] } } : {}),
+    contents,
+    generationConfig,
   });
-
-  if (!response.ok) {
+  let response: Response | undefined;
+  let lastProviderMessage = "Gemini request failed";
+  // Gemini can briefly return 503 while capacity shifts. Retry once, with a
+  // bounded per-attempt timeout so the Vercel function stays within 60 seconds.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
+        body: requestBody,
+        signal: AbortSignal.timeout(Math.min(params.timeoutMs && params.timeoutMs > 0 ? params.timeoutMs : 45000, 24000)),
+      });
+    } catch (error) {
+      if (attempt === 0 && error instanceof Error && error.name === "TimeoutError") {
+        await new Promise(resolve => setTimeout(resolve, 700));
+        continue;
+      }
+      throw error;
+    }
+    if (response.ok) break;
     const payload = await response.json().catch(() => ({})) as { error?: { message?: string; status?: string } };
+    lastProviderMessage = String(payload.error?.message ?? "Gemini request failed").slice(0, 240);
+    if (attempt === 0 && (response.status === 503 || response.status === 429)) {
+      await new Promise(resolve => setTimeout(resolve, response.status === 503 ? 1200 : 1800));
+      continue;
+    }
     const status = response.status;
     const category = status === 401 || status === 403 ? "AUTH"
       : status === 429 ? "RATE_LIMIT"
       : status === 503 ? "OVERLOADED"
       : status >= 500 ? "UPSTREAM"
       : "REQUEST";
-    // Keep provider details useful for server logs without ever exposing the API key.
-    throw new Error(`GEMINI_${category}_${status}: ${String(payload.error?.message ?? "Gemini request failed").slice(0, 240)}`);
+    throw new Error(`GEMINI_${category}_${status}: ${lastProviderMessage}`);
   }
+  if (!response?.ok) throw new Error(`GEMINI_UPSTREAM_503: ${lastProviderMessage}`);
 
   const payload = await response.json() as {
     candidates?: Array<{ content?: { parts?: Array<{ text?: string }> }; finishReason?: string }>;
