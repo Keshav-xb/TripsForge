@@ -250,7 +250,7 @@ async function invokeFreeProvider(params: InvokeParams, provider: "groq" | "open
       ...(provider === "openrouter" ? { "HTTP-Referer": "https://www.tripsforge.com", "X-Title": "TripsForge" } : {}),
     },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(Math.min(params.timeoutMs && params.timeoutMs > 0 ? params.timeoutMs : 6000, 6000)),
+    signal: AbortSignal.timeout(Math.min(params.timeoutMs && params.timeoutMs > 0 ? params.timeoutMs : 5000, 5000)),
   });
   if (!response.ok) {
     const detail = await response.text().catch(() => "");
@@ -415,15 +415,15 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
       }
     };
     if (ENV.groqApiKey) {
-      const result = await attempt("groq", () => invokeFreeProvider({ ...params, timeoutMs: 6000 }, "groq"));
+      const result = await attempt("groq", () => invokeFreeProvider({ ...params, timeoutMs: 5000 }, "groq"));
       if (result) return result;
     }
     if (ENV.openrouterApiKey) {
-      const result = await attempt("openrouter", () => invokeFreeProvider({ ...params, model: "openrouter/free", timeoutMs: 6000 }, "openrouter"));
+      const result = await attempt("openrouter", () => invokeFreeProvider({ ...params, model: "openrouter/free", timeoutMs: 5000 }, "openrouter"));
       if (result) return result;
     }
     if (ENV.geminiApiKey) {
-      const result = await attempt("gemini", () => invokeGemini({ ...params, timeoutMs: 6000 }, ENV.geminiApiKey, params.model ?? ENV.geminiModel));
+      const result = await attempt("gemini", () => invokeGemini({ ...params, timeoutMs: 4500 }, ENV.geminiApiKey, params.model ?? ENV.geminiModel));
       if (result) return result;
     }
     if (failures.length) throw new Error(`LLM_PROVIDER_CHAIN_EXHAUSTED: ${failures.join(" | ").slice(0, 700)}`);
