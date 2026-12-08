@@ -1,4 +1,4 @@
-import { ArrowRight, Compass, Globe2, MapPin } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation } from "wouter";
 import SiteFooter from "@/components/SiteFooter";
@@ -74,7 +74,7 @@ export default function Explore() {
           <div className="pointer-events-none absolute right-0 top-0 hidden h-full w-[38%] bg-[radial-gradient(ellipse_at_80%_20%,rgba(230,101,27,.10),transparent_60%)] lg:block" />
           <div className="relative mx-auto max-w-[1320px]">
             <p className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[.2em] text-[#a84c1b] sm:text-xs">
-              <Globe2 className="h-4 w-4" /> TripsForge / World explorer
+              TripsForge / World explorer
             </p>
             <h1 className="mt-5 max-w-4xl font-display text-[3.35rem] leading-[.94] tracking-[-.07em] sm:text-7xl lg:text-[5.6rem]">
               The world is your <em>starting point.</em>
@@ -120,13 +120,13 @@ export default function Explore() {
             <div className="grid gap-8 lg:grid-cols-[minmax(0,1.45fr)_minmax(280px,.55fr)] lg:gap-12">
               <div className="min-w-0">
                 <div className="flex items-center justify-between border-b border-[#123a35]/15 pb-3">
-                  <div className="flex items-center gap-2 text-sm font-semibold"><Compass className="h-4 w-4 text-[#a84c1b]" /> Interactive world map</div>
+                  <div className="text-sm font-semibold">Interactive world map</div>
                   <span className="text-[9px] font-bold uppercase tracking-[.16em] text-[#71857e]">OpenStreetMap</span>
                 </div>
                 {mapError ? (
                   <div className="grid min-h-[360px] place-items-center border-b border-[#123a35]/15 px-6 text-center sm:min-h-[520px]">
                     <div>
-                      <MapPin className="mx-auto h-7 w-7 text-[#a84c1b]" />
+                      
                       <p className="mt-3 font-semibold">The map could not load.</p>
                       <p className="mt-1 text-sm text-[#71857e]">Check your connection and try refreshing this page.</p>
                     </div>
