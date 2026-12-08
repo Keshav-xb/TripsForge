@@ -1,12 +1,12 @@
-/* Monsoon Atlas global system: editorial serif, rainforest ink, parchment ground, and Mango Route accents. */
+/* TripsForge visual system: restrained editorial typography, mineral neutrals and deep botanical ink. */
 @import "tailwindcss";
 @import "tw-animate-css";
 
 @theme inline { --font-display: "DM Serif Display", Georgia, serif; --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif; --color-background: var(--background); --color-foreground: var(--foreground); --color-card: var(--card); --color-card-foreground: var(--card-foreground); --color-popover: var(--popover); --color-popover-foreground: var(--popover-foreground); --color-primary: var(--primary); --color-primary-foreground: var(--primary-foreground); --color-muted: var(--muted); --color-muted-foreground: var(--muted-foreground); --color-border: var(--border); --color-input: var(--input); --color-ring: var(--ring); --radius-sm: calc(var(--radius) - 4px); --radius-md: calc(var(--radius) - 2px); --radius-lg: var(--radius); --radius-xl: calc(var(--radius) + 4px); }
 
-:root { --radius: 0.9rem; --background: #fffdf8; --foreground: #123a35; --card: #fffdf8; --card-foreground: #123a35; --popover: #fffdf8; --popover-foreground: #123a35; --primary: #123a35; --primary-foreground: #fffdf8; --muted: #f2eddf; --muted-foreground: #637d75; --border: rgba(18,58,53,.12); --input: rgba(18,58,53,.15); --ring: #e6651b; }
+:root { --radius: 0.55rem; --background: #faf9f6; --foreground: #202b28; --card: #fdfcf9; --card-foreground: #202b28; --popover: #fdfcf9; --popover-foreground: #202b28; --primary: #243b35; --primary-foreground: #faf9f6; --muted: #efeee8; --muted-foreground: #68736e; --border: rgba(32,43,40,.14); --input: rgba(32,43,40,.18); --ring: #65766d; }
 
-@layer base { * { @apply border-border outline-ring/50; } html { scroll-behavior: smooth; } body { @apply bg-background text-foreground font-sans; } button:not(:disabled), [role="button"]:not([aria-disabled="true"]), [type="button"]:not(:disabled), [type="submit"]:not(:disabled), [type="reset"]:not(:disabled), a[href], select:not(:disabled), input:not(:disabled) { @apply cursor-pointer; } ::selection { background: #ffd39e; color: #123a35; } }
+@layer base { * { @apply border-border outline-ring/50; } html { scroll-behavior: smooth; } body { @apply bg-background text-foreground font-sans; } button:not(:disabled), [role="button"]:not([aria-disabled="true"]), [type="button"]:not(:disabled), [type="submit"]:not(:disabled), [type="reset"]:not(:disabled), a[href], select:not(:disabled), input:not(:disabled) { @apply cursor-pointer; } ::selection { background: #dce3dd; color: #202b28; } }
 
 @layer components { .atlas-label { font-family: "Manrope", ui-sans-serif, system-ui, sans-serif; font-size: .65rem; line-height: 1; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; } .route-thread { border-left: 2px dashed #e6651b; transform: rotate(-28deg); } .brand-wordmark { font-family: "Bodoni Moda", "DM Serif Display", Georgia, serif; font-size: 1.46rem; font-optical-sizing: auto; font-weight: 700; letter-spacing: -.075em; line-height: .9; white-space: nowrap; display: inline-block; text-rendering: geometricPrecision; -webkit-font-smoothing: antialiased; } }
 @media (max-width: 639px) { .brand-wordmark { font-size: 1.32rem; letter-spacing: -.065em; } }
@@ -15,3 +15,23 @@
 @keyframes route-sway { 0%, 100% { transform: rotate(-28deg) translateY(0); } 50% { transform: rotate(-24deg) translateY(-4px); } }
 
 
+
+/* Brand-wide art direction: replace loud template accents with quiet mineral tones. */
+:root {
+  --tf-ink: #202b28;
+  --tf-forest: #263d36;
+  --tf-paper: #faf9f6;
+  --tf-stone: #efeee8;
+  --tf-muted: #68736e;
+  --tf-line: rgba(32,43,40,.14);
+  --tf-accent: #65766d;
+}
+[class*="text-[#a84c1b]"], [class*="text-[#e6651b]"], [class*="text-[#c76b35]"],
+[class*="text-[#b76a3c]"], [class*="text-[#d97843]"], [class*="text-[#ffbd70]"],
+[class*="text-[#ffb34b]"], [class*="text-[#ffc56f]"] { color: var(--tf-accent) !important; }
+[class*="bg-[#ffb34b]"], [class*="bg-[#ffbd70]"], [class*="bg-[#ffc56f]"],
+[class*="bg-[#e6651b]"], [class*="bg-[#d97843]"] { background-color: var(--tf-forest) !important; }
+[class*="border-[#e7c8b6]"], [class*="border-[#c76b35]"], [class*="border-[#d97843]"] { border-color: var(--tf-line) !important; }
+[class*="ring-[#e6651b]"], [class*="outline-[#e6651b]"] { --tw-ring-color: var(--tf-accent) !important; outline-color: var(--tf-accent) !important; }
+.atlas-label { color: var(--tf-accent); }
+.route-thread { border-left-color: var(--tf-accent); }
