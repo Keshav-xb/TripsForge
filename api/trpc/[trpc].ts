@@ -41,14 +41,36 @@ async function nearbyPlaces(input: { lat: number; lng: number; category: string;
   };
   const filter = filters[input.category] ?? filters.hospital;
   const query = `[out:json][timeout:20];(node${filter}(around:${radius},${lat},${lng});way${filter}(around:${radius},${lat},${lng});relation${filter}(around:${radius},${lat},${lng}););out center tags;`;
-  const response = await fetch("https://overpass-api.de/api/interpreter", {
-    method: "POST",
-    headers: { "content-type": "application/x-www-form-urlencoded", "User-Agent": "TripsForge/1.0 (travel planning MVP)" },
-    body: new URLSearchParams({ data: query }),
-    signal: AbortSignal.timeout(25000),
-  });
-  if (!response.ok) throw new Error(`OVERPASS_HTTP_${response.status}`);
-  const data = await response.json() as { elements?: OverpassElement[] };
+  // Public Overpass instances are rate-limited and occasionally unavailable.
+  // Try independent mirrors with a strict per-provider timeout instead of making
+  // nearby-place search depend on a single community endpoint.
+  const providers = [
+    "https://overpass-api.de/api/interpreter",
+    "https://overpass.kumi.systems/api/interpreter",
+    "https://overpass.private.coffee/api/interpreter",
+    "https://overpass.nchc.org.tw/api/interpreter",
+  ];
+  let data: { elements?: OverpassElement[] } | undefined;
+  let lastError: Error = new Error("OVERPASS_UNAVAILABLE");
+  for (const provider of providers) {
+    try {
+      const response = await fetch(provider, {
+        method: "POST",
+        headers: { "content-type": "application/x-www-form-urlencoded", "User-Agent": "TripsForge/1.0 (travel planning MVP)" },
+        body: new URLSearchParams({ data: query }),
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!response.ok) {
+        lastError = new Error(`OVERPASS_HTTP_${response.status}`);
+        continue;
+      }
+      data = await response.json() as { elements?: OverpassElement[] };
+      break;
+    } catch (error) {
+      lastError = error instanceof Error ? error : new Error("OVERPASS_REQUEST_FAILED");
+    }
+  }
+  if (!data) throw lastError;
   return (data.elements ?? []).flatMap(element => {
     const point = element.center ?? (element.lat !== undefined && element.lon !== undefined ? { lat: element.lat, lon: element.lon } : undefined);
     if (!point) return [];
