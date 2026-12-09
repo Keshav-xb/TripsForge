@@ -536,9 +536,32 @@ export async function researchCityGuide(cityValue: unknown, placeTypeValue?: unk
       providerCode: message.match(/(?:GROQ|OPENROUTER|GEMINI)_[A-Z_]+_?\d{0,3}|CITY_GUIDE_[A-Z_]+|WEB_RESEARCH_[A-Z_]+/)?.[0] ?? "unclassified",
       providerFailureSummary: message.slice(0, 900),
     });
-    // Search excerpts are evidence for the writer, not a substitute for the
-    // finished TripsForge report. Never present raw provider snippets as a guide.
-    throw new Error("CITY_GUIDE_EDITORIAL_UNAVAILABLE");
+    // Preserve the research when the editorial provider is unavailable.
+    // This fallback uses only provider-supplied answers and linked source excerpts;
+    // it does not invent facts, prices, schedules or recommendations.
+    editorialFallback = true;
+    generated = new Map(researched.map(topic => {
+      const excerpts = topic.sources
+        .map(source => cleanGuideCopy(source.snippet, 320))
+        .filter(Boolean)
+        .slice(0, 2);
+      const summary = cleanGuideCopy(topic.answer, 900)
+        || (excerpts.length
+          ? "The available sources provide these research notes. Review the linked references before making plans."
+          : "No reliable summary was returned for this chapter. Check the linked references before making plans.");
+      const takeaways = excerpts.length
+        ? excerpts
+        : ["No source excerpt was returned for this chapter.", "Check the linked references for current, city-specific information."];
+      return [topic.id, {
+        id: topic.id,
+        summary,
+        takeaways,
+        steps: [{
+          title: "Verify before you travel",
+          detail: "Open the linked source references and confirm current details with the official operator or destination authority.",
+        }],
+      }] as const;
+    }));
   }
   const topics: CityGuideTopic[] = researched.map(topic => {
     const result = generated.get(topic.id);
@@ -558,6 +581,7 @@ export async function researchCityGuide(cityValue: unknown, placeTypeValue?: unk
     retrievedAt: new Date().toISOString(),
     topics,
     limitations: [
+      ...(editorialFallback ? ["AI editorial generation was unavailable. This handbook uses source-provided summaries and short linked excerpts; verify details with the original sources."] : []),
       "Search results are research leads, not verified opening hours, ticket prices, safety guarantees or live transport information.",
 
       "Check linked official sources before relying on time-sensitive details.",
