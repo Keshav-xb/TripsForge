@@ -25,6 +25,11 @@ export async function invokeGemini(params: InvokeParams, apiKey: string, model: 
   if (format?.type === "json_object" || format?.type === "json_schema") {
     generationConfig.responseMimeType = "application/json";
   }
+  // A JSON MIME type requests JSON syntax; the schema is a separate field.
+  // Forward it so Gemini can constrain output to the shape expected by callers.
+  if (format?.type === "json_schema" && format.json_schema?.schema) {
+    generationConfig.responseSchema = format.json_schema.schema;
+  }
 
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
   const requestBody = JSON.stringify({
