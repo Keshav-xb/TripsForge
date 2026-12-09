@@ -414,14 +414,14 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
         return undefined;
       }
     };
-    // Groq is currently the fastest healthy provider for city-guide JSON.
-    // Gemini has repeatedly returned 503/timeout, so it must not delay every request.
-    if (ENV.groqApiKey) {
-      const result = await attempt("groq", () => invokeFreeProvider({ ...params, timeoutMs: 9000 }, "groq"));
+    // Gemini is the configured primary provider. Groq and OpenRouter remain
+    // fallback providers so temporary Gemini capacity issues do not block guides.
+    if (ENV.geminiApiKey) {
+      const result = await attempt("gemini", () => invokeGemini({ ...params, timeoutMs: 9000 }, ENV.geminiApiKey, params.model ?? ENV.geminiModel));
       if (result) return result;
     }
-    if (ENV.geminiApiKey) {
-      const result = await attempt("gemini", () => invokeGemini({ ...params, timeoutMs: 4500 }, ENV.geminiApiKey, params.model ?? ENV.geminiModel));
+    if (ENV.groqApiKey) {
+      const result = await attempt("groq", () => invokeFreeProvider({ ...params, timeoutMs: 9000 }, "groq"));
       if (result) return result;
     }
     if (ENV.openrouterApiKey) {
