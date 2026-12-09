@@ -19,26 +19,28 @@ type Topic = {
   steps: Array<{ title: string; detail: string }>;
   results: Array<{ title: string; url: string; snippet: string; sourceDomain: string; publishedAt: string | null }>;
 };
+type EditorialGuide = { status: "results_found"; city: string; retrievedAt: string; topics: Topic[]; limitations: string[] };
 type GuideResponse =
   | { status: "provider_not_configured"; city: string; message: string; topics: [] }
-  | { status: "results_found" | "no_results"; city: string; retrievedAt: string; topics: Topic[]; limitations: string[] };
+  | EditorialGuide
+  | { status: "no_results"; city: string; retrievedAt: string; topics: Topic[]; limitations: string[] };
 
 const chapterMeta: Array<{id: TopicId; eyebrow: string; description: string; icon: typeof Compass}> = [
-  { id: "overview", eyebrow: "01 / Orientation", description: "Get your bearings before you book.", icon: Compass },
-  { id: "when-to-go", eyebrow: "02 / Timing", description: "Choose dates and a realistic stay.", icon: CalendarDays },
-  { id: "places", eyebrow: "03 / Experiences", description: "Build days around places and districts.", icon: MapPin },
-  { id: "food-culture", eyebrow: "04 / Local life", description: "Eat well and understand local customs.", icon: Utensils },
-  { id: "getting-around", eyebrow: "05 / Mobility", description: "Navigate the city with confidence.", icon: TrainFront },
-  { id: "arrival", eyebrow: "06 / Arrival", description: "Make the first hours straightforward.", icon: PlaneLanding },
-  { id: "money-connectivity", eyebrow: "07 / Essentials", description: "Payments, connectivity and useful tools.", icon: Wallet },
-  { id: "practical", eyebrow: "08 / Preparation", description: "Stay prepared and travel responsibly.", icon: ShieldCheck },
+  { id: "overview", title: "Overview", eyebrow: "01 / Orientation", description: "Get your bearings before you book.", icon: Compass },
+  { id: "when-to-go", title: "When to go", eyebrow: "02 / Timing", description: "Choose dates and a realistic stay.", icon: CalendarDays },
+  { id: "places", title: "Places to explore", eyebrow: "03 / Experiences", description: "Build days around places and districts.", icon: MapPin },
+  { id: "food-culture", title: "Food and culture", eyebrow: "04 / Local life", description: "Eat well and understand local customs.", icon: Utensils },
+  { id: "getting-around", title: "Getting around", eyebrow: "05 / Mobility", description: "Navigate the city with confidence.", icon: TrainFront },
+  { id: "arrival", title: "Arrival", eyebrow: "06 / Arrival", description: "Make the first hours straightforward.", icon: PlaneLanding },
+  { id: "money-connectivity", title: "Money and connectivity", eyebrow: "07 / Essentials", description: "Payments, connectivity and useful tools.", icon: Wallet },
+  { id: "practical", title: "Practical details", eyebrow: "08 / Preparation", description: "Stay prepared and travel responsibly.", icon: ShieldCheck },
 ];
 
 function escapeHtml(value: unknown) {
   return String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char] as string));
 }
 
-function exportWordGuide(guide: Extract<GuideResponse, {status:"results_found"}>) {
+function exportWordGuide(guide: EditorialGuide) {
   const chapters = guide.topics.map(topic => {
     const sources = topic.results.map(source => "<li><a href=\"" + escapeHtml(source.url) + "\">" + escapeHtml(source.title || source.sourceDomain) + "</a> (" + escapeHtml(source.sourceDomain) + ")</li>").join("");
     const takeaways = topic.takeaways.map(point => "<li>" + escapeHtml(point) + "</li>").join("");
