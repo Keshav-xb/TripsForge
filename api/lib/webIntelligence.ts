@@ -169,7 +169,7 @@ async function tavilyTripSearch(apiKey: string, query: string, topic: "general" 
   return await response.json() as { answer?: string | null; results?: TavilyResult[] };
 }
 
-function normalizeTripResults(payload: { results?: TavilyResult[] }): WebResearchResult[] {
+function normalizeTripResults(payload: { results?: TavilyResult[] }, includePageContent = true): WebResearchResult[] {
   const seen = new Set<string>();
   return (payload.results ?? []).flatMap(item => {
     const url = String(item.url ?? "");
@@ -180,7 +180,7 @@ function normalizeTripResults(payload: { results?: TavilyResult[] }): WebResearc
       title: clipText(item.title || sourceDomain, 180),
       url,
       snippet: clipText(item.content, 320),
-      pageContent: clipText(item.raw_content, 9000) || null,
+      pageContent: includePageContent ? clipText(item.raw_content, 9000) || null : null,
       score: Number.isFinite(item.score) ? Number(item.score) : null,
       publishedAt: item.published_date ?? null,
       sourceDomain,
@@ -280,7 +280,7 @@ export async function researchTrip(input: TripResearchInput): Promise<TripResear
     },
   ];
 
-  const settled = await Promise.allSettled(searches.map(item => tavilyTripSearch(apiKey, item.query.slice(0, 400), item.topic, item.includeAnswer)));
+  const settled = await Promise.allSettled(searches.map(item => tavilyTripSearch(apiKey, item.query.slice(0, 400), item.topic, item.includeAnswer, true)));
   const sections: TripResearchSection[] = searches.map((item, index) => {
     const result = settled[index];
     if (result.status !== "fulfilled") return { id: item.id, title: item.title, summary: null, results: [] };
@@ -288,7 +288,7 @@ export async function researchTrip(input: TripResearchInput): Promise<TripResear
       id: item.id,
       title: item.title,
       summary: item.includeAnswer && hasPlaceMention(String(result.value.answer ?? ""), destination) ? clipText(result.value.answer, 620) || null : null,
-      results: filterTripResults(normalizeTripResults(result.value), destination, item.id),
+      results: filterTripResults(normalizeTripResults(result.value, false), destination, item.id),
     };
   });
   const totalResults = sections.reduce((count, section) => count + section.results.length, 0);
