@@ -8,7 +8,7 @@ export default function SiteFooter() {
     <div className="mx-auto max-w-[1320px]">
       <div className="grid gap-10 border-b border-white/12 pb-10 lg:grid-cols-[1.1fr_1fr] lg:gap-16 lg:pb-14">
         <div>
-          <Link href="/" className="inline-flex items-center gap-2" aria-label="TripsForge home"><BrandMark /><span className="brand-wordmark text-2xl text-[#f3f5ef]">TripsForge</span></Link>
+          <Link href="/" className="inline-flex items-center gap-3" aria-label="TripsForge home"><span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-[#f7f5ee] ring-1 ring-white/25 shadow-[0_3px_14px_rgba(0,0,0,.18)] [&_img]:h-11 [&_img]:w-11"><BrandMark /></span><span className="brand-wordmark text-[1.8rem] text-white drop-shadow-[0_1px_1px_rgba(0,0,0,.18)]">TripsForge</span></Link>
           <p className="mt-5 max-w-md text-base leading-7 text-[#bfd1c8]">Thoughtful trip planning, from the first place on your list to the journey between each stop.</p>
           <Link href="/planner" className="mt-7 inline-flex min-h-12 items-center border border-[#d5ded8]/55 bg-[#e8ece7] px-5 text-sm font-bold text-[#203b34] transition-colors hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-white">Start planning</Link>
         </div>
