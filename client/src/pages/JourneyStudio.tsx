@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { setPageSEO } from "@/lib/seo";
 import { useLocation } from "wouter";
-import { ArrowRight, CalendarDays, Compass, MapPin, Minus, Plus, Sparkles, Users, Wallet, ArrowUpRight, FileUp } from "lucide-react";
+import { ArrowRight, CalendarDays, Compass, MapPin, Minus, Plus, Users, Wallet, ArrowUpRight, FileUp } from "lucide-react";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import LocationSearch from "@/components/LocationSearch";

@@ -1,4 +1,5 @@
 import { ENV } from "./env.js";
+import { invokeGemini } from "./gemini.js";
 
 export type Role = "system" | "user" | "assistant" | "tool" | "function";
 
@@ -219,6 +220,45 @@ const resolveApiUrl = () =>
     ? `${ENV.forgeApiUrl.replace(/\/$/, "")}/v1/chat/completions`
     : "https://forge.manus.im/v1/chat/completions";
 
+async function invokeFreeProvider(params: InvokeParams, provider: "groq" | "openrouter"): Promise<InvokeResult> {
+  const apiKey = provider === "groq" ? ENV.groqApiKey : ENV.openrouterApiKey;
+  if (!apiKey) throw new Error(`${provider.toUpperCase()}_API_KEY is not configured`);
+  const endpoint = provider === "groq"
+    ? "https://api.groq.com/openai/v1/chat/completions"
+    : "https://openrouter.ai/api/v1/chat/completions";
+  const model = params.model ?? (provider === "groq" ? "openai/gpt-oss-20b" : "openrouter/free");
+  const format = normalizeResponseFormat({
+    responseFormat: params.responseFormat,
+    response_format: params.response_format,
+    outputSchema: params.outputSchema,
+    output_schema: params.output_schema,
+  });
+  const body: Record<string, unknown> = {
+    model,
+    messages: params.messages.map(normalizeMessage),
+    ...(typeof (params.max_tokens ?? params.maxTokens) === "number" ? { max_tokens: params.max_tokens ?? params.maxTokens } : {}),
+    ...(format ? { response_format: format } : {}),
+    ...(params.tools?.length ? { tools: params.tools } : {}),
+    ...(params.toolChoice || params.tool_choice ? { tool_choice: normalizeToolChoice(params.toolChoice || params.tool_choice, params.tools) } : {}),
+    temperature: 0.2,
+  };
+  const response = await fetch(endpoint, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      authorization: `Bearer ${apiKey}`,
+      ...(provider === "openrouter" ? { "HTTP-Referer": "https://www.tripsforge.com", "X-Title": "TripsForge" } : {}),
+    },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(Math.min(params.timeoutMs && params.timeoutMs > 0 ? params.timeoutMs : 12000, 15000)),
+  });
+  if (!response.ok) {
+    const detail = await response.text().catch(() => "");
+    throw new Error(`${provider.toUpperCase()}_UPSTREAM_${response.status}: ${detail.slice(0, 180)}`);
+  }
+  return await response.json() as InvokeResult;
+}
+
 const assertApiKey = () => {
   if (!ENV.forgeApiKey) {
     throw new Error("OPENAI_API_KEY is not configured");
@@ -359,6 +399,37 @@ const fetchWithBackoff = async (
 };
 
 export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
+  if (ENV.llmProvider !== "forge") {
+    const failures: string[] = [];
+    const attempt = async <T,>(name: string, run: () => Promise<T>): Promise<T | undefined> => {
+      const startedAt = Date.now();
+      try {
+        const result = await run();
+        console.info("[TripsForge LLM provider success]", { provider: name, elapsedMs: Date.now() - startedAt });
+        return result;
+      } catch (error) {
+        const detail = error instanceof Error ? error.message : String(error);
+        failures.push(`${name}:${detail.slice(0, 180)}`);
+        console.warn("[TripsForge LLM provider failed]", { provider: name, elapsedMs: Date.now() - startedAt, error: detail.slice(0, 220) });
+        return undefined;
+      }
+    };
+    // Gemini is the configured primary provider. Groq and OpenRouter remain
+    // fallback providers so temporary Gemini capacity issues do not block guides.
+    if (ENV.geminiApiKey) {
+      const result = await attempt("gemini", () => invokeGemini({ ...params, timeoutMs: 9000 }, ENV.geminiApiKey, params.model ?? ENV.geminiModel));
+      if (result) return result;
+    }
+    if (ENV.groqApiKey) {
+      const result = await attempt("groq", () => invokeFreeProvider({ ...params, timeoutMs: 9000 }, "groq"));
+      if (result) return result;
+    }
+    if (ENV.openrouterApiKey) {
+      const result = await attempt("openrouter", () => invokeFreeProvider({ ...params, model: "openrouter/free", timeoutMs: 7000 }, "openrouter"));
+      if (result) return result;
+    }
+    if (failures.length) throw new Error(`LLM_PROVIDER_CHAIN_EXHAUSTED: ${failures.join(" | ").slice(0, 700)}`);
+  }
   assertApiKey();
 
   const {

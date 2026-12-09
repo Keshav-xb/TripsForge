@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { setPageSEO } from "@/lib/seo";
-import { AlertCircle, ArrowLeftRight, Clock3, Luggage, Plane, Search, SlidersHorizontal, Users, Plus, Check, ClipboardList } from "lucide-react";
+import { AlertCircle, ArrowLeftRight, Clock3, Luggage, SlidersHorizontal, Users, Plus, Check } from "lucide-react";
 import TransportDatePicker from "@/components/TransportDatePicker";
 import { DepartureTimeWindow, departureMatchesWindow, defaultDepartureWindow, type DepartureWindow } from "@/components/DepartureTimeWindow";
 import SiteHeader from "@/components/SiteHeader";
@@ -103,11 +103,11 @@ export default function Flights() {
     <SiteHeader />
     <main className="mx-auto max-w-5xl px-5 py-10 sm:py-16">
       <div className="mx-auto max-w-3xl text-center">
-        <p className="inline-flex items-center gap-2 rounded-full bg-[#e9eee7] px-4 py-2 text-xs font-bold uppercase tracking-[.16em] text-[#45645b]"><Plane className="h-4 w-4" /> TripsForge Flights</p>
+        <p className="text-xs font-bold uppercase tracking-[.18em] text-[#65766d]">TripsForge / Flights</p>
         <h1 className="mt-5 font-display text-4xl leading-tight tracking-tight sm:text-6xl">Compare flights for your journey.</h1>
         {origin.trim() && destination.trim() && <p className="mx-auto mt-3 text-sm font-semibold text-[#45645b]">From {origin} to {destination}</p>}
         <p className="mx-auto mt-4 max-w-xl text-base leading-7 text-[#637e76]">Start with your route and date. We’ll show available options and clearly label what can and cannot be verified. TripsForge does not book or ticket flights yet.</p>
-        <a href="/transportation" className="mx-auto mt-4 inline-flex items-center gap-2 rounded-full border border-[#123a35]/15 bg-white px-4 py-2.5 text-sm font-bold text-[#123a35] transition hover:border-[#e6651b]/50"><ClipboardList className="h-4 w-4" /> My Journey <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#e9eee7] px-1 text-[10px]">{transportJourney?.transportLegs.length ?? 0}</span></a>
+        <a href="/transportation" className="mx-auto mt-4 inline-flex items-center gap-2 border-b border-[#123a35]/20 px-1 py-2.5 text-sm font-bold text-[#123a35] transition hover:border-[#65766d]">My Journey <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#e9eee7] px-1 text-[10px]">{transportJourney?.transportLegs.length ?? 0}</span></a>
         {transportJourney && <p className="mx-auto mt-3 text-xs font-semibold text-[#526a61]">Adding transport to: {transportJourney.origin} → {transportJourney.destination}{transportJourney.travelDate ? " · " + transportJourney.travelDate : ""}</p>}
       </div>
       <form onSubmit={search} className="mx-auto mt-9 max-w-4xl rounded-[2rem] border border-[#123a35]/10 bg-[#fffdf8] p-5 shadow-[0_18px_60px_rgba(18,58,53,.08)] sm:p-8">
@@ -121,11 +121,11 @@ export default function Flights() {
             <label className="grid gap-2 text-sm font-bold">Currency<select value={currency} onChange={e => setCurrency(e.target.value)} className="rounded-xl border border-[#123a35]/15 bg-white px-3 py-3.5 font-medium">{currencies.map(code => <option key={code}>{code}</option>)}</select></label>
           </div>
         </div>
-        <button disabled={loading} className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-[#123a35] px-5 py-4 font-bold text-white transition hover:bg-[#1d514a] disabled:opacity-60"><Search className="h-5 w-5" />{loading ? "Searching available offers…" : "Search flights"}</button>
+        <button disabled={loading} className="mt-6 flex w-full items-center justify-center rounded-xl bg-[#123a35] px-5 py-4 font-bold text-white transition hover:bg-[#1d514a] disabled:opacity-60">{loading ? "Searching available offers…" : "Search flights"}</button>
         {error && <p role="alert" className="mt-4 flex items-start gap-2 rounded-xl bg-red-50 p-3 text-sm text-red-800"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />{error}</p>}
       </form>
       {result && <section className="mx-auto mt-8 max-w-4xl space-y-5">
-        {result.environment === "live" && <div className="flex items-start gap-3 border-y border-[#c9dfd1] py-3 text-sm leading-6 text-[#45645b]"><Plane className="mt-0.5 h-4 w-4 shrink-0 text-[#45645b]" strokeWidth={1.7}/><div><strong className="block text-[#123a35]">Live flight search results</strong><span>Prices and availability can change. TripsForge is for viewing and comparing flights. No booking has been made.</span></div></div>}
+        {result.environment === "live" && <div className="border-y border-[#c9dfd1] py-3 text-sm leading-6 text-[#45645b]"><strong className="block text-[#123a35]">Live flight search results</strong><span>Prices and availability can change. TripsForge is for viewing and comparing flights. No booking has been made.</span></div>}
         {result.status === "provider_not_configured" && <p className="border-y border-[#ead9c8] py-3 text-sm text-[#8b542d]">Flight search is temporarily unavailable in this preview. Please try again later.</p>}
         {result.status === "no_offers" && <div className="border-y border-[#ead9c8] py-5 sm:py-6">
           <div className="flex items-start gap-3"><span className="rounded-xl bg-[#fff0df] p-2 text-[#a9571d]"><AlertCircle className="h-5 w-5" /></span><div><h3 className="text-lg font-extrabold text-[#123a35]">We couldn't build a verified flight journey for this date</h3><p className="mt-1 text-sm leading-6 text-[#637e76]">We checked {result.originCode} to {result.destinationCode}, searched for connecting flights through major hubs, and checked nearby departure airports where supported. We could not verify a complete option for this date, so we will not invent a flight or price.</p></div></div>
@@ -177,7 +177,7 @@ export default function Flights() {
                 <div className="mt-5 space-y-0">{offer.segments.map((segment, segmentIndex) => <div key={segmentIndex}>
                   <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
                     <div className="min-w-0"><p className="text-lg font-extrabold text-[#123a35]">{dateTime(segment.departure).split(", ").slice(-1)[0]}</p><p className="truncate text-xs font-semibold text-[#637e76]">{segment.from}</p><p className="mt-1 text-[11px] text-[#87958f]">{dateTime(segment.departure)}</p></div>
-                    <div className="flex min-w-[74px] flex-col items-center text-[#87958f]"><span className="text-[10px] font-bold">{formatDuration(segment.duration) || "Flight"}</span><div className="relative my-2 h-px w-full bg-[#cbd6ce]"><Plane className="absolute left-1/2 top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rotate-90 bg-[#fffdf8] px-0.5 text-[#e6651b]" /></div><span className="text-[10px]">Flight {segment.flightNumber || ""}</span></div>
+                    <div className="flex min-w-[74px] flex-col items-center text-[#87958f]"><span className="text-[10px] font-bold">{formatDuration(segment.duration) || "Flight"}</span><div className="relative my-2 h-px w-full bg-[#cbd6ce]"></div><span className="text-[10px]">Flight {segment.flightNumber || ""}</span></div>
                     <div className="min-w-0 text-right"><p className="text-lg font-extrabold text-[#123a35]">{dateTime(segment.arrival).split(", ").slice(-1)[0]}</p><p className="truncate text-xs font-semibold text-[#637e76]">{segment.to}</p><p className="mt-1 text-[11px] text-[#87958f]">{dateTime(segment.arrival)}</p></div>
                   </div>
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-dashed border-[#dce3dc] py-3 text-xs text-[#71857e]"><span className="font-semibold">{segment.carrier}{segment.flightNumber ? ` · ${segment.flightNumber}` : ""}</span>{segment.baggage?.length ? <span>{segment.baggage.join(" · ")}</span> : <span>Baggage details not supplied</span>}</div>

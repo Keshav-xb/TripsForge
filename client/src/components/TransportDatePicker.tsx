@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CalendarDays, ChevronDown, X } from "lucide-react";
+import { ChevronDown, X } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
 
 const localDateString = (date: Date) => `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`;
@@ -17,9 +17,9 @@ export default function TransportDatePicker({ value, min, onChange, label = "Dep
   const minimum = parseDate(min ?? "");
   return <>
     <div className={compact ? "inline-flex" : "grid gap-2 text-sm font-bold"}>
-      {!compact && <span className="flex items-center gap-2"><CalendarDays className="h-4 w-4 text-[#e6651b]" /> {label}</span>}
+      {!compact && <span>{label}</span>}
       <button type="button" onClick={() => { setDraft(value); setOpen(true); }} aria-label={`Choose ${label.toLowerCase()}`} aria-expanded={open} className={compact ? "inline-flex items-center gap-2 rounded-xl border border-[#123a35]/10 bg-white px-3 py-2 text-xs font-semibold text-[#31584e] hover:border-[#e6651b]/50" : "group flex min-h-[62px] w-full items-center gap-3 rounded-2xl border border-[#123a35]/15 bg-white px-4 text-left transition hover:border-[#e6651b]/50 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e6651b]"}>
-        <CalendarDays className={compact ? "h-4 w-4 text-[#e6651b]" : "h-5 w-5 shrink-0 text-[#d96b2b]"}/>
+        
         <span className={compact ? "min-w-0" : "min-w-0 flex-1"}>{compact ? (selected ? selected.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"}) : "Set date") : <><span className="block text-[10px] font-semibold uppercase tracking-[.14em] text-[#87958f]">{label}</span><span className="mt-0.5 block text-base font-bold text-[#123a35]">{selected ? selected.toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short",year:"numeric"}) : "Select a date"}</span></>}</span>
         {!compact && <ChevronDown className="h-4 w-4 shrink-0 text-[#71857e]"/>}
       </button>
