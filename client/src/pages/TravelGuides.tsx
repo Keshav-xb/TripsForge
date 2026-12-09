@@ -25,7 +25,7 @@ type GuideResponse =
   | EditorialGuide
   | { status: "no_results"; city: string; retrievedAt: string; topics: Topic[]; limitations: string[] };
 
-const chapterMeta: Array<{id: TopicId; eyebrow: string; description: string; icon: typeof Compass}> = [
+const chapterMeta: Array<{id: TopicId; title: string; eyebrow: string; description: string; icon: typeof Compass}> = [
   { id: "overview", title: "Overview", eyebrow: "01 / Orientation", description: "Get your bearings before you book.", icon: Compass },
   { id: "when-to-go", title: "When to go", eyebrow: "02 / Timing", description: "Choose dates and a realistic stay.", icon: CalendarDays },
   { id: "places", title: "Places to explore", eyebrow: "03 / Experiences", description: "Build days around places and districts.", icon: MapPin },
