@@ -281,14 +281,33 @@ export default function Itinerary() {
         });
         const places = Array.from(unique.values()).slice(0, Math.max(8, Math.min(30, (Math.ceil((new Date(trip.plan.endDate + "T12:00:00").getTime() - new Date(trip.plan.startDate + "T12:00:00").getTime()) / 86400000) || 3) * 4)));
         if (!places.length) throw new Error("No named places were returned for this destination. TripsForge has not filled your itinerary with invented attractions.");
-        const dayCount = Math.max(1, Math.min(5, Math.round((new Date(trip.plan.endDate + "T12:00:00").getTime() - new Date(trip.plan.startDate + "T12:00:00").getTime()) / 86400000) || 1));
+        const dayCount = Math.max(1, Math.min(14, Math.round((new Date(trip.plan.endDate + "T12:00:00").getTime() - new Date(trip.plan.startDate + "T12:00:00").getTime()) / 86400000) || 1));
+        // Order real places by geographic proximity before assigning them to days.
+        // This keeps nearby stops together instead of scattering them round-robin.
+        const remainingPlaces = places.slice();
+        const geographicallyOrdered: any[] = [];
+        const firstPlace = remainingPlaces.shift();
+        if (firstPlace) geographicallyOrdered.push(firstPlace);
+        while (remainingPlaces.length) {
+          const current = geographicallyOrdered[geographicallyOrdered.length - 1];
+          let nearestIndex = 0;
+          let nearestDistance = Number.POSITIVE_INFINITY;
+          remainingPlaces.forEach((candidate: any, index: number) => {
+            const latDelta = (candidate.location.lat - current.location.lat) * 111;
+            const lngDelta = (candidate.location.lng - current.location.lng) * 111 * Math.cos(current.location.lat * Math.PI / 180);
+            const distance = Math.sqrt(latDelta * latDelta + lngDelta * lngDelta);
+            if (distance < nearestDistance) { nearestDistance = distance; nearestIndex = index; }
+          });
+          geographicallyOrdered.push(remainingPlaces.splice(nearestIndex, 1)[0]);
+        }
         const interestForCategory: Record<string, Activity["category"]> = {
           nature: "Nature", food: "Food", heritage: "History", adventure: "Adventure",
           shopping: "Shopping", nightlife: "Nightlife", photo: "Photography",
           culture: "Culture", beach: "Beaches", family: "Family",
         };
         const dayPlans = Array.from({ length: dayCount }, (_, dayIndex) => {
-          const assigned = places.filter((_: any, index: number) => index % dayCount === dayIndex).slice(0, 6);
+          const perDay = Math.ceil(geographicallyOrdered.length / dayCount);
+          const assigned = geographicallyOrdered.slice(dayIndex * perDay, (dayIndex + 1) * perDay).slice(0, 6);
           return {
             day: dayIndex + 1,
             title: `Day ${dayIndex + 1} · ${trip.destination.name}`,
