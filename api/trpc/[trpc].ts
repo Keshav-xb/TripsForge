@@ -30,6 +30,9 @@ async function nearbyPlaces(input: { lat: number; lng: number; category: string;
   const lat = Number(input.lat), lng = Number(input.lng);
   if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) throw new Error("INVALID_SEARCH_COORDINATES");
   const categories: Record<string, string[]> = {
+    hospital: ['["amenity"="hospital"]'],
+    police: ['["amenity"="police"]'],
+    pharmacy: ['["amenity"="pharmacy"]'],
     attraction: ['["tourism"~"attraction|museum|viewpoint|artwork|gallery|theme_park|zoo|aquarium"]'],
     culture: ['["tourism"~"museum|gallery|artwork"]', '["amenity"~"theatre|arts_centre|cinema"]', '["historic"]'],
     heritage: ['["historic"]', '["heritage"]'],
