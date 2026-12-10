@@ -61,6 +61,21 @@ async function nearbyPlaces(input: { lat: number; lng: number; category: string;
     : lng < -30 && lat < -15 ? "https://ovp.dresel.systems/api-sa/interpreter"
     : lng >= 110 && lat < -5 ? "https://ovp.dresel.systems/api-oc/interpreter" : undefined;
   const endpoints = Array.from(new Set([regionalEndpoint, "https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter", "https://maps.vk.com/osm/tools/overpass/api/interpreter"].filter((value): value is string => Boolean(value))));
+  const discoverFromWikipedia = async () => {
+    const url = new URL("https://en.wikipedia.org/w/api.php");
+    url.searchParams.set("action", "query");
+    url.searchParams.set("list", "geosearch");
+    url.searchParams.set("gscoord", `${lat}|${lng}`);
+    url.searchParams.set("gsradius", String(Math.min(radius, 10000)));
+    url.searchParams.set("gslimit", "50");
+    url.searchParams.set("format", "json");
+    url.searchParams.set("origin", "*");
+    const response = await fetch(url, { headers: { "User-Agent": "TripsForge/1.0 (https://www.tripsforge.com; contact: support@tripsforge.com)" }, signal: AbortSignal.timeout(7000) });
+    if (!response.ok) throw new Error("WIKIPEDIA_GEOSEARCH_HTTP_" + response.status);
+    const payload = await response.json() as { query?: { geosearch?: Array<{ pageid: number; title: string; lat: number; lon: number; dist: number }> } };
+    const rows = payload.query?.geosearch ?? [];
+    return rows.map(item => ({ id: `wiki-${item.pageid}`, name: item.title, category: input.category, kind: input.category, address: "", location: { lat: item.lat, lng: item.lon }, website: `https://en.wikipedia.org/?curid=${item.pageid}`, openingHours: "", phone: "", source: "Wikipedia", priceStatus: "not_listed", description: "A nearby place with an English-language reference page.", distanceFromDestinationKm: Math.round(item.dist) / 1000 }));
+  };
   const providerAttempts = endpoints.map(async endpoint => {
     const host = new URL(endpoint).host;
     const response = await fetch(endpoint, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded", "User-Agent": "TripsForge/1.0 (https://www.tripsforge.com; global experiences discovery)" }, body: new URLSearchParams({ data: query }), signal: AbortSignal.timeout(16000) });
@@ -74,8 +89,15 @@ async function nearbyPlaces(input: { lat: number; lng: number; category: string;
   let data: { elements?: OverpassElement[] };
   try { data = await Promise.any(providerAttempts); }
   catch (error) {
+    try {
+      const places = await discoverFromWikipedia();
+      if (places.length) {
+        nearbyPlaceCache.set(cacheKey, { value: places, expiresAt: Date.now() + 30 * 60_000 });
+        return places;
+      }
+    } catch { /* report the original map-data failure if the independent fallback also fails */ }
     const reasons = error instanceof AggregateError ? error.errors.map(item => item instanceof Error ? item.message : "provider failed") : ["all providers failed"];
-    throw new Error("OVERPASS_UNAVAILABLE: " + reasons.join("; "));
+    throw new Error("PLACE_DISCOVERY_UNAVAILABLE: " + reasons.join("; "));
   }
   const seen = new Set<string>();
   const places = (data.elements ?? []).flatMap(element => {
