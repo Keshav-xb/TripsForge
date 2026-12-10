@@ -78,7 +78,7 @@ async function nearbyPlaces(input: { lat: number; lng: number; category: string;
   };
   const providerAttempts = endpoints.map(async endpoint => {
     const host = new URL(endpoint).host;
-    const response = await fetch(endpoint, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded", "User-Agent": "TripsForge/1.0 (https://www.tripsforge.com; global experiences discovery)" }, body: new URLSearchParams({ data: query }), signal: AbortSignal.timeout(16000) });
+    const response = await fetch(endpoint, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded", "User-Agent": "TripsForge/1.0 (https://www.tripsforge.com; global experiences discovery)" }, body: new URLSearchParams({ data: query }), signal: AbortSignal.timeout(6000) });
     if (!response.ok) throw new Error(host + ": HTTP " + response.status);
     const body = await response.text();
     if (!body.trimStart().startsWith("{")) throw new Error(host + ": non-JSON response");
