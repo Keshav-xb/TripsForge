@@ -14,29 +14,29 @@ const ROUTES_TO_SHOW = [FEATURED_ROUTE, ...INTERNATIONAL_ROUTES.filter(
 )].filter(Boolean).slice(0, 3);
 
 const primaryLink =
-  "inline-flex min-h-12 items-center justify-center gap-3 bg-[#123a35] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#1d514a] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#e6651b]";
+  "inline-flex min-h-12 items-center justify-center gap-3 rounded-full bg-[#174b45] px-6 py-3.5 text-sm font-bold text-white shadow-[0_8px_22px_rgba(23,75,69,.16)] transition-all hover:-translate-y-0.5 hover:bg-[#23645b] hover:shadow-[0_12px_26px_rgba(23,75,69,.2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#e6651b]";
 const textLink =
   "inline-flex min-h-12 items-center justify-center gap-2 text-sm font-semibold text-[#123a35] transition-colors hover:text-[#a84c1b] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#e6651b]";
 
 export default function Home() {
   return (
-    <div className="min-h-screen bg-[#fffdf8] text-[#123a35]">
+    <div className="min-h-screen bg-[#f8f6ef] text-[#183b3a]">
       <SiteHeader />
       <main>
-        <section className="px-5 pb-10 pt-6 sm:px-8 sm:pb-12 sm:pt-8 lg:px-10 lg:pb-16 lg:pt-10">
-          <div className="mx-auto max-w-[1320px]">
-            <div className="grid gap-10 min-[900px]:grid-cols-[.95fr_1.05fr] min-[900px]:items-center min-[900px]:gap-8 xl:gap-16">
+        <section className="relative overflow-hidden px-5 pb-12 pt-8 sm:px-8 sm:pb-16 sm:pt-10 lg:px-10 lg:pb-20 lg:pt-14">
+          <div className="relative z-10 mx-auto max-w-[1320px]">
+            <div className="grid gap-12 min-[900px]:grid-cols-[.95fr_1.05fr] min-[900px]:items-center min-[900px]:gap-10 xl:gap-16">
               <div className="max-w-[650px]">
-                <p className="atlas-label text-[#a84c1b]">TripsForge · Make room for the journey</p>
+                <p className="atlas-label inline-flex items-center rounded-full border border-[#2f7770]/25 bg-[#dcebe5]/65 px-3 py-2 text-[#2f7770]">TripsForge · Make room for the journey</p>
                 <h1 className="mt-4 max-w-[15ch] font-display text-[clamp(2.35rem,5.8vw,5.2rem)] leading-[1.01] tracking-[-.065em] sm:mt-5 sm:max-w-[12ch] sm:text-[clamp(2.65rem,6.2vw,5.2rem)] sm:leading-[.98] min-[900px]:max-w-[12ch] min-[900px]:text-[clamp(2.7rem,4.6vw,4.5rem)]">
                   Start with the places. We’ll help you connect them.
                 </h1>
-                <p className="mt-5 max-w-[420px] text-sm leading-6 text-[#5d7771] sm:text-base">
+                <p className="mt-6 max-w-[440px] text-[15px] leading-7 text-[#647873] sm:text-[17px] sm:leading-8">
                   Plan multi-stop journeys. Compare ways to travel. Keep every stop in one place.
                 </p>
-                <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 sm:mt-8 sm:gap-x-6 sm:gap-y-3">
+                <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 sm:mt-9">
                   <Link href="/planner" className={primaryLink}>
-                    Build my trip <ArrowRight className="h-4 w-4 text-[#ffb34b]" />
+                    Build my trip <ArrowRight className="h-4 w-4 text-[#d9bd87]" />
                   </Link>
                   <Link href="/routes" className={textLink}>
                     Browse routes
@@ -44,7 +44,7 @@ export default function Home() {
                 </div>
               </div>
 
-              <div className="min-w-0 border-t border-[#123a35]/15 pt-6 min-[900px]:border-l min-[900px]:border-t-0 min-[900px]:pl-8 min-[900px]:pt-0 xl:pl-10">
+              <div className="min-w-0 rounded-[1.75rem] border border-[#183b3a]/10 bg-[#fffefa] p-5 shadow-[0_22px_70px_rgba(24,59,58,.07)] sm:p-7 min-[900px]:pl-8 xl:p-8">
                 <div className="mb-5 flex items-center justify-between gap-3">
                   <div>
                     <p className="atlas-label text-[#a84c1b]">Explore routes</p>
@@ -54,8 +54,8 @@ export default function Home() {
                 </div>
                 <div className="grid grid-cols-1 gap-3">
                   {ROUTES_TO_SHOW.map((route) => (
-                    <Link key={route.slug} href={"/routes/" + route.slug} className="group flex min-w-0 items-center gap-4 border-b border-[#123a35]/12 pb-4 text-left last:border-0 last:pb-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e6651b]">
-                      <div className="relative h-[96px] w-[128px] shrink-0 overflow-hidden bg-[#e8e1d4] sm:h-[104px] sm:w-[140px] xl:h-[112px] xl:w-[150px]">
+                    <Link key={route.slug} href={"/routes/" + route.slug} className="group -mx-2 flex min-w-0 items-center gap-4 rounded-xl border-b border-[#183b3a]/10 px-2 pb-4 pt-2 text-left transition-colors hover:bg-[#f5f7f1] last:border-0 last:pb-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2f7770]">
+                      <div className="relative h-[96px] w-[128px] shrink-0 overflow-hidden rounded-xl bg-[#e8e1d4] sm:h-[104px] sm:w-[140px] xl:h-[112px] xl:w-[150px]">
                         <img src={route.photoUrl} alt={route.name} loading="lazy" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
                       </div>
                       <div className="min-w-0 flex-1">
@@ -73,7 +73,7 @@ export default function Home() {
 
         <ExploreHomeSection />
 
-        <section className="border-y border-[#123a35]/12 bg-[#f4f0e6] px-5 py-12 sm:px-8 lg:px-10 lg:py-16">
+        <section className="border-y border-[#123a35]/12 bg-[#e9eee8] px-5 py-12 sm:px-8 lg:px-10 lg:py-16">
           <div className="mx-auto grid max-w-[1320px] gap-8 md:grid-cols-[.7fr_1.3fr] md:items-start">
             <div>
               <p className="atlas-label text-[#a84c1b]">A better way to plan</p>
@@ -97,7 +97,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="bg-[#e9e3d6] px-5 py-12 sm:px-8 lg:px-10 lg:py-16">
+        <section className="bg-[#dcebe5] px-5 py-12 sm:px-8 lg:px-10 lg:py-16">
           <div className="mx-auto flex max-w-[1320px] flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <p className="atlas-label text-[#a84c1b]">Your trip starts somewhere</p>
