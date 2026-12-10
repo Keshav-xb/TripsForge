@@ -216,9 +216,23 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
         throw new Error(response.status === 401 || response.status === 403 ? "HOTEL_PROVIDER_AUTH_FAILED" : providerMessage ? "HOTEL_PROVIDER_SEARCH_FAILED" : `HOTEL_PROVIDER_HTTP_${response.status}`);
       }
       const rawHotels = Array.isArray(payload.data) ? payload.data : [];
+      const hotelIds = rawHotels.slice(0, 30).map((item: any) => String(item?.hotelId ?? "")).filter(Boolean);
       const hotelMetadata = new Map<string, any>();
       for (const entry of [...(Array.isArray(payload.hotels) ? payload.hotels : []), ...(Array.isArray(payload.hotelData) ? payload.hotelData : [])]) {
         if (entry && typeof entry === "object") hotelMetadata.set(String(entry.id ?? entry.hotelId ?? ""), entry);
+      }
+      if (hotelIds.length) {
+        try {
+          const metadataResponse = await fetch(`https://api.liteapi.travel/v3.0/data/hotels?hotelIds=${encodeURIComponent(hotelIds.join(","))}&limit=30`, {
+            headers: { "accept": "application/json", "X-API-Key": apiKey },
+            signal: AbortSignal.timeout(8000),
+          });
+          if (metadataResponse.ok) {
+            const metadataPayload = await metadataResponse.json() as Record<string, unknown>;
+            const metadataRows = Array.isArray(metadataPayload.data) ? metadataPayload.data : [];
+            for (const entry of metadataRows) if (entry && typeof entry === "object") hotelMetadata.set(String((entry as any).id ?? (entry as any).hotelId ?? ""), entry);
+          }
+        } catch { /* keep live rate results even if supplemental hotel photos time out */ }
       }
       const hotels = rawHotels.slice(0, 30).flatMap((item: any) => {
         if (!item || typeof item !== "object") return [];
