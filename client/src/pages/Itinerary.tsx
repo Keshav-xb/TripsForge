@@ -217,7 +217,13 @@ export default function Itinerary() {
     if (researchStartedRef.current) return;
     researchStartedRef.current = true;
     let active = true;
+    let researchTimedOut = false;
     const controller = new AbortController();
+    // External geocoding/Overpass calls must never leave the planner spinning forever.
+    const researchTimeout = window.setTimeout(() => {
+      researchTimedOut = true;
+      controller.abort();
+    }, 30000);
     const runResearch = async () => {
       setStage(0);
       setResearchError(null);
@@ -315,17 +321,20 @@ export default function Itinerary() {
         });
         toast.success(`Researched ${places.length} named places for your itinerary`);
       } catch (error) {
-        if (active && !controller.signal.aborted) {
-          const message = error instanceof Error ? error.message : "Destination research failed. No sample itinerary was substituted.";
+        if (active && (!controller.signal.aborted || researchTimedOut)) {
+          const message = researchTimedOut
+            ? "Destination research is taking too long. The place-data provider did not respond within 30 seconds. Please retry."
+            : error instanceof Error ? error.message : "Destination research failed. No sample itinerary was substituted.";
           setResearchError(message);
           toast.error(message);
         }
       } finally {
+        window.clearTimeout(researchTimeout);
         if (active) finishGeneration();
       }
     };
     void runResearch();
-    return () => { active = false; controller.abort(); };
+    return () => { active = false; window.clearTimeout(researchTimeout); controller.abort(); };
   }, [isGenerating, finishGeneration, trip, updateTrip]);
   const day = itineraryDays[activeDay] ?? itineraryDays[0] ?? {
     day: 1,
