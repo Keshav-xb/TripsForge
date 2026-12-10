@@ -311,7 +311,7 @@ export default function Itinerary() {
           return {
             day: dayIndex + 1,
             title: `Day ${dayIndex + 1} · ${trip.destination.name}`,
-            subtitle: `${assigned.length} named places sourced from OpenStreetMap. Opening hours and admission prices may be missing.`,
+            subtitle: `${assigned.length} places selected for this day. Check venue hours and admission details before visiting.`,
             activities: assigned.map((place: any, index: number) => ({
               id: `osm-${place.id}`,
               time: "",
