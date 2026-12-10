@@ -9,6 +9,7 @@ import { ThemeProvider } from "./contexts/ThemeContext";
 import { TripProvider } from "./contexts/TripContext";
 import Explore from "./pages/Explore";
 import Flights from "./pages/Flights";
+import Hotels from "./pages/Hotels";
 import TransportSearch from "./pages/TransportSearch";
 import TransportOptions from "./pages/TransportOptions";
 import Transportation from "./pages/Transportation";
@@ -50,6 +51,7 @@ function Router() {
     <Route path="/guardian" component={Guardian} />
     <Route path="/explore" component={Explore} />
     <Route path="/flights" component={Flights} />
+    <Route path="/hotels" component={Hotels} />
     <Route path="/transport" component={TransportOptions} />
     <Route path="/transportation" component={Transportation} />
     <Route path="/transport/:mode" component={TransportSearch} />

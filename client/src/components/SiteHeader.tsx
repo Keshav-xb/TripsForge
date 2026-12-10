@@ -9,6 +9,7 @@ const links = [
   { label: "Explore", href: "/explore" },
   { label: "Travel guides", href: "/guides" },
   { label: "Flights", href: "/flights" },
+  { label: "Hotels", href: "/hotels" },
   { label: "Explore routes", href: "/routes" },
   { label: "My itinerary", href: "/itinerary" },
 ];
