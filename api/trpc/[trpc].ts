@@ -206,7 +206,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       const response = await fetch("https://api.liteapi.travel/v3.0/hotels/rates", {
         method: "POST",
         headers: { "accept": "application/json", "content-type": "application/json", "X-API-Key": apiKey },
-        body: JSON.stringify({ cityName, countryCode, checkin, checkout, currency, guestNationality, occupancies: [occupancy], limit: 30, maxRatesPerHotel: 1, timeout: 10 }),
+        body: JSON.stringify({ cityName, countryCode, checkin, checkout, currency, guestNationality, occupancies: [occupancy], limit: 30, maxRatesPerHotel: 1, timeout: 10, roomMapping: true }),
         signal: AbortSignal.timeout(12000),
       });
       if (response.status === 204) return send(req, res, 200, trpcData({ status: "no_availability", hotels: [], provider: "Nuitée Connect" }));
@@ -216,20 +216,24 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
         throw new Error(response.status === 401 || response.status === 403 ? "HOTEL_PROVIDER_AUTH_FAILED" : providerMessage ? "HOTEL_PROVIDER_SEARCH_FAILED" : `HOTEL_PROVIDER_HTTP_${response.status}`);
       }
       const rawHotels = Array.isArray(payload.data) ? payload.data : [];
+      const hotelMetadata = new Map<string, any>();
+      for (const entry of [...(Array.isArray(payload.hotels) ? payload.hotels : []), ...(Array.isArray(payload.hotelData) ? payload.hotelData : [])]) {
+        if (entry && typeof entry === "object") hotelMetadata.set(String(entry.id ?? entry.hotelId ?? ""), entry);
+      }
       const hotels = rawHotels.slice(0, 30).flatMap((item: any) => {
         if (!item || typeof item !== "object") return [];
-        const hotel = item.hotel ?? item.hotelData ?? {};
+        const hotel = item.hotel ?? item.hotelData ?? item.hotelDetails ?? hotelMetadata.get(String(item.hotelId ?? "")) ?? {};
         const roomTypes = Array.isArray(item.roomTypes) ? item.roomTypes : [];
         const rates = roomTypes.flatMap((room: any) => Array.isArray(room.rates) ? room.rates : []).filter((rate: any) => rate && typeof rate === "object");
         const rate = rates[0];
-        const amount = Number(rate?.price ?? rate?.retailRate?.total?.[0]?.amount ?? rate?.total ?? rate?.amount);
-        const rateCurrency = String(rate?.currency ?? rate?.retailRate?.total?.[0]?.currency ?? currency).toUpperCase();
+        const amount = Number(item.offerRetailRate?.amount ?? rate?.retailRate?.total?.[0]?.amount ?? rate?.price ?? rate?.total ?? rate?.amount);
+        const rateCurrency = String(item.offerRetailRate?.currency ?? rate?.retailRate?.total?.[0]?.currency ?? rate?.currency ?? currency).toUpperCase();
         return [{
           hotelId: String(item.hotelId ?? hotel.hotelId ?? ""),
-          name: String(hotel.name ?? item.name ?? "Hotel"),
-          address: String(hotel.address ?? item.address ?? ""),
-          image: String(hotel.main_photo ?? hotel.mainPhoto ?? hotel.thumbnail ?? ""),
-          rating: Number(hotel.rating ?? hotel.starRating ?? 0) || null,
+          name: String(hotel.name ?? hotel.hotelName ?? item.name ?? "Hotel"),
+          address: String(hotel.address ?? hotel.hotelAddress ?? item.address ?? ""),
+          image: String(hotel.main_photo ?? hotel.mainPhoto ?? hotel.thumbnail ?? hotel.hotelImages?.find?.((photo: any) => photo?.defaultImage)?.url ?? hotel.hotelImages?.[0]?.url ?? ""),
+          rating: Number(hotel.stars ?? hotel.rating ?? hotel.starRating ?? 0) || null,
           reviewScore: Number(hotel.rating ?? hotel.reviewScore ?? 0) || null,
           price: Number.isFinite(amount) && amount > 0 ? amount : null,
           currency: rateCurrency,
