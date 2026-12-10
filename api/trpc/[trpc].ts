@@ -100,7 +100,7 @@ async function nearbyPlaces(input: { lat: number; lng: number; category: string;
     const point = element.center ?? (element.lat !== undefined && element.lon !== undefined ? { lat: element.lat, lon: element.lon } : undefined);
     if (!point) return [];
     const tags = element.tags ?? {};
-    const name = tags.name ?? tags["name:en"] ?? tags.official_name;
+    const name = tags["name:en"] ?? tags.official_name ?? tags.name;
     if (!name) return [];
     const id = `${element.type}-${element.id}`;
     if (seen.has(id)) return [];
