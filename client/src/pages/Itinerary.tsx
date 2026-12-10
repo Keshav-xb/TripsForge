@@ -141,6 +141,7 @@ export default function Itinerary() {
   } | null>(null);
   const restoredTripId = useRef<string | null>(null);
   const dayRefs = useRef<Array<HTMLElement | null>>([]);
+  const researchStartedRef = useRef(false);
   useEffect(() => {
     let alive = true;
     if (authLoading) return;
@@ -208,7 +209,12 @@ export default function Itinerary() {
   };
   const saveTrip = () => void persistTrip(trip);
   useEffect(() => {
-    if (!isGenerating) return;
+    if (!isGenerating) {
+      researchStartedRef.current = false;
+      return;
+    }
+    if (researchStartedRef.current) return;
+    researchStartedRef.current = true;
     let active = true;
     const controller = new AbortController();
     const runResearch = async () => {
