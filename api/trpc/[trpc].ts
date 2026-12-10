@@ -52,9 +52,24 @@ async function nearbyPlaces(input: { lat: number; lng: number; category: string;
   const clauses = filters.flatMap(filter => ["node", "way", "relation"].map(type => `${type}${filter}(around:${radius},${lat},${lng});`)).join("");
   const query = `[out:json][timeout:20];(${clauses});out center tags;`;
   // Use independent global Overpass mirrors; the main FOSSGIS endpoint has been returning sustained 502s.
+  const regionalEndpoint = lng >= 25 && lng < 180 && lat >= -15 && lat <= 82
+    ? "https://ovp.dresel.systems/api-as/interpreter"
+    : lng >= -25 && lng < 60 && lat > 30 && lat <= 82
+      ? "https://ovp.dresel.systems/api/interpreter"
+      : lng >= -25 && lng < 60 && lat >= -40 && lat <= 37
+        ? "https://ovp.dresel.systems/api-af/interpreter"
+        : lng < -30 && lat >= -60 && lat <= 85
+          ? "https://ovp.dresel.systems/api-na/interpreter"
+          : lng < -30 && lat < -15
+            ? "https://ovp.dresel.systems/api-sa/interpreter"
+            : lng >= 110 && lat < -5
+              ? "https://ovp.dresel.systems/api-oc/interpreter"
+              : undefined;
   const endpoints = [
+    ...(regionalEndpoint ? [regionalEndpoint] : []),
     "https://overpass.private.coffee/api/interpreter",
     "https://maps.vk.com/osm/tools/overpass/api/interpreter",
+    "https://overpass-api.de/api/interpreter",
   ];
   let data: { elements?: OverpassElement[] } | undefined;
   const providerFailures: string[] = [];
