@@ -1037,6 +1037,7 @@ export default function Itinerary() {
               mode={routeMode}
               onModeChange={setRouteMode}
             />
+            <TransitSchedule route={liveRoute.data} />
             <BudgetSummary trip={trip} />
             <TripSummary
               trip={trip}
@@ -1059,6 +1060,30 @@ export default function Itinerary() {
   );
 }
 
+function TransitSchedule({ route }: { route?: { available?: boolean; legs?: Array<{ fromStopId?: string | null; toStopId?: string | null; durationSeconds?: number; duration?: string }>; resolvedStops?: Array<{ id?: string; title: string }> } }) {
+  if (!route?.available || !route.legs?.length) return null;
+  let elapsedMinutes = 9 * 60;
+  return (
+    <section className="mt-5 rounded-[1.5rem] border border-[#123a35]/10 bg-[#fffdf8] p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div><p className="atlas-label text-[#e6651b]">Day flow</p><h3 className="mt-1 font-display text-2xl tracking-[-.04em]">Transit timeline</h3></div>
+        <span className="text-[11px] font-semibold text-[#6a837c]">Illustrative 9:00 start</span>
+      </div>
+      <p className="mt-2 text-xs leading-5 text-[#6a837c]">Travel-only arrival estimates. Includes a 15-minute transfer buffer between route legs; time at each venue is excluded because visit durations are not verified.</p>
+      <ol className="mt-4 divide-y divide-[#123a35]/10">
+        {route.legs.map((leg, index) => {
+          if (index > 0) elapsedMinutes += 15;
+          if (typeof leg.durationSeconds === "number") elapsedMinutes += Math.max(1, Math.round(leg.durationSeconds / 60));
+          const hour = Math.floor(elapsedMinutes / 60) % 24;
+          const minute = elapsedMinutes % 60;
+          const arrival = `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+          const stop = route.resolvedStops?.find(item => item.id === leg.toStopId);
+          return <li key={`${leg.fromStopId ?? index}-${leg.toStopId ?? index}`} className="flex items-center justify-between gap-3 py-3 text-sm"><span className="min-w-0 font-semibold text-[#23463e]">{stop?.title ?? `Stop ${index + 1}`}</span><span className="shrink-0 text-right"><strong className="tabular-nums text-[#123a35]">{arrival}</strong><span className="ml-2 text-xs text-[#6a837c]">{leg.duration ?? "Travel time unavailable"}</span></span></li>;
+        })}
+      </ol>
+    </section>
+  );
+}
 function Metric({
   label,
   value,
@@ -1234,7 +1259,7 @@ function ActivityCard({
       </div>
       <div className="flex items-start justify-between gap-2 sm:flex-col sm:items-end">
         <p className="text-sm font-bold text-[#e6651b]">
-          {activity.cost ? formatInr(activity.cost) : "Free"}
+          {activity.priceStatus === "not_listed" ? "Price not listed" : activity.cost ? formatInr(activity.cost) : "Free"}
         </p>
         <div className="flex gap-1">
           <button
