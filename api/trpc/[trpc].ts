@@ -699,7 +699,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       url.searchParams.set("steps", "false");
       const response = await fetch(url, { signal: AbortSignal.timeout(20000) });
       if (!response.ok) throw new Error(`OSRM_HTTP_${response.status}`);
-      const result = await response.json() as { code: string; routes?: Array<{ distance: number; duration: number; geometry: string }>; waypoints?: Array<{ waypoint_index: number }> };
+      const result = await response.json() as { code: string; routes?: Array<{ distance: number; duration: number; geometry: string; legs?: Array<{ distance: number; duration: number; summary?: string }> }>; waypoints?: Array<{ waypoint_index: number }> };
       const route = result.routes?.[0];
       if (result.code !== "Ok" || !route) return send(req, res, 200, trpcData({ available: false, provider: "OpenStreetMap routing", status: result.code, resolvedStops: stops }));
       const hours = Math.floor(route.duration / 3600);
@@ -709,7 +709,9 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
         mode, distanceKm: Math.round(route.distance / 100) / 10,
         duration: hours ? `${hours}h ${minutes}m` : `${minutes}m`,
         durationSeconds: route.duration, warnings: [], summary: "Road-network route estimate",
-        geometry: route.geometry, waypointOrder: (result.waypoints ?? []).map(point => point.waypoint_index), alternatives: [],
+        geometry: route.geometry,
+        legs: (route.legs ?? []).map((leg, index) => ({ fromStopId: stops[index]?.id ?? null, toStopId: stops[index + 1]?.id ?? null, distanceKm: Math.round(leg.distance / 100) / 10, durationSeconds: leg.duration, duration: Math.floor(leg.duration / 3600) ? String(Math.floor(leg.duration / 3600)) + "h " + String(Math.round((leg.duration % 3600) / 60)) + "m" : String(Math.round(leg.duration / 60)) + "m", summary: leg.summary ?? null })),
+        waypointOrder: (result.waypoints ?? []).map(point => point.waypoint_index), alternatives: [],
         resolvedStops: stops,
       }));
     }
