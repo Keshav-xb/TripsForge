@@ -78,7 +78,7 @@ export default function ExperienceCategoryPage() {
     days[0] = { ...days[0], activities: [...days[0].activities, { ...activity, marker: days[0].activities.length + 1 }] };
     updateTrip({ ...base, days }); toast.success("Added to your itinerary");
   };
-  const features = useMemo(() => places.length ? [...new Set(places.map(place => place.kind).filter(Boolean))].slice(0, 4) : [], [places]);
+  const features = useMemo(() => places.length ? Array.from(new Set(places.map(place => place.kind).filter(Boolean))).slice(0, 4) : [], [places]);
   return <div className="min-h-screen bg-[#f7f4eb] text-[#173c34]"><SiteHeader /><main>
     <section className="relative isolate min-h-[340px] overflow-hidden sm:min-h-[430px]"><img src={info.image} alt="" className="absolute inset-0 -z-20 h-full w-full object-cover" /><div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#071d19]/90 via-[#071d19]/55 to-[#071d19]/15" /><div className="mx-auto flex min-h-[340px] max-w-[1440px] flex-col justify-end px-5 pb-10 pt-24 sm:min-h-[430px] sm:px-10 sm:pb-14"><button onClick={() => navigate(`/itinerary`)} className="mb-auto inline-flex w-fit items-center gap-2 rounded-full border border-white/30 px-4 py-2 text-sm font-semibold text-white"><ArrowLeft className="h-4 w-4" /> Back to itinerary</button><p className="text-xs font-bold uppercase tracking-[.2em] text-white/75">Explore {destination}</p><h1 className="mt-3 max-w-3xl font-display text-4xl tracking-[-.05em] text-white sm:text-6xl">{info.title}</h1><p className="mt-3 max-w-xl text-sm leading-6 text-white/85 sm:text-base">{info.intro}</p></div></section>
     <section className="mx-auto max-w-[1440px] px-5 py-10 sm:px-10 sm:py-14">
