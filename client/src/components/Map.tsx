@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 
 type Point = { lat: number; lng: number };
 const EMPTY_MARKERS: MapMarker[] = [];
-export type MapMarker = { id: string; label: string; position: Point; description?: string };
+export type MapMarker = { id: string; label: string; position: Point; description?: string; dayNumber?: number; activeDay?: boolean };
 
 type LeafletMap = {
   setView: (center: [number, number], zoom: number) => LeafletMap;
@@ -103,7 +103,7 @@ export function MapView({
       const activeMap = L.map(element, { scrollWheelZoom: false, zoomControl: true }).setView([initialCenter.lat, initialCenter.lng], initialZoom);
       map = activeMap;
       mapRef.current = activeMap;
-      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}{r}.png", {
         maxZoom: 19,
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
       }).addTo(activeMap);
@@ -123,7 +123,7 @@ export function MapView({
           radius: selected ? 10 : 8,
           color: "#fffdf8",
           weight: 3,
-          fillColor: selected ? "#123a35" : "#e6651b",
+          fillColor: selected || marker.activeDay ? "#123a35" : "#e6651b",
           fillOpacity: 1,
         }).addTo(activeMap);
         pin.bindPopup(`<strong>${index + 1}. ${marker.label.replace(/[&<>"]/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[char] ?? char))}</strong>${marker.description ? `<br/>${marker.description.replace(/[&<>"]/g, "")}` : ""}`);
