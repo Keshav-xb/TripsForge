@@ -47,7 +47,7 @@ async function nearbyPlaces(input: { lat: number; lng: number; category: string;
     photo: ['["tourism"~"viewpoint|attraction"]', '["natural"~"peak|waterfall"]'],
   };
   const filters = categories[input.category];
-  if (!filters) throw new Error("INVALID_EXPERIENCE_CATEGORY");
+  if (!filters) throw new Error("INVALID_PLACE_CATEGORY");
   const radius = Math.min(15000, Math.max(500, Number(input.radius) || 5000));
   const clauses = filters.flatMap(filter => ["node", "way", "relation"].map(type => `${type}${filter}(around:${radius},${lat},${lng});`)).join("");
   const query = `[out:json][timeout:20];(${clauses});out center tags;`;
