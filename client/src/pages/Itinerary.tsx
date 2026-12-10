@@ -209,21 +209,99 @@ export default function Itinerary() {
   const saveTrip = () => void persistTrip(trip);
   useEffect(() => {
     if (!isGenerating) return;
-    setStage(0);
-    const timer = window.setInterval(
-      () =>
-        setStage(current => {
-          if (current >= stages.length - 1) {
-            window.clearInterval(timer);
-            window.setTimeout(finishGeneration, 650);
-            return current;
-          }
-          return current + 1;
-        }),
-      830
-    );
-    return () => window.clearInterval(timer);
-  }, [isGenerating, finishGeneration]);
+    let active = true;
+    const controller = new AbortController();
+    const runResearch = async () => {
+      setStage(0);
+      try {
+        let destinationPoint = trip.plan.destinationLocation ?? trip.destination.location;
+        if (!destinationPoint || (!destinationPoint.lat && !destinationPoint.lng)) {
+          const searchResponse = await fetch(`/api/trpc/location.search?input=${encodeURIComponent(JSON.stringify({ json: { query: trip.plan.destination } }))}`, { signal: controller.signal });
+          if (!searchResponse.ok) throw new Error("Destination lookup failed.");
+          const searchPayload = await searchResponse.json();
+          const candidate = searchPayload?.result?.data?.json?.results?.[0];
+          if (!candidate?.placeId) throw new Error("Could not verify the destination location. Choose it again from location suggestions.");
+          const resolveResponse = await fetch(`/api/trpc/location.resolve?input=${encodeURIComponent(JSON.stringify({ json: { placeId: candidate.placeId, query: candidate.description } }))}`, { signal: controller.signal });
+          if (!resolveResponse.ok) throw new Error("Destination coordinates could not be verified.");
+          const resolved = await resolveResponse.json();
+          destinationPoint = resolved?.result?.data?.json?.location;
+        }
+        if (!destinationPoint || !Number.isFinite(destinationPoint.lat) || !Number.isFinite(destinationPoint.lng)) {
+          throw new Error("Verified destination coordinates are unavailable.");
+        }
+        if (!active) return;
+        setStage(1);
+        const categoryMap: Record<string, string> = {
+          Nature: "nature", Food: "food", History: "heritage", Adventure: "adventure",
+          Shopping: "shopping", Nightlife: "nightlife", Photography: "photo",
+          Culture: "culture", Beaches: "beach", Architecture: "heritage", Family: "family",
+        };
+        const selected = trip.plan.interests.length ? trip.plan.interests : ["Nature", "Culture", "Food", "History"];
+        const categories = [...new Set(selected.map(item => categoryMap[item]).filter(Boolean))];
+        const results = await Promise.all(categories.map(async category => {
+          const response = await fetch(`/api/trpc/places.nearby?input=${encodeURIComponent(JSON.stringify({ json: { lat: destinationPoint.lat, lng: destinationPoint.lng, category, radius: 12000 } }))}`, { signal: controller.signal });
+          if (!response.ok) return [];
+          const payload = await response.json();
+          return Array.isArray(payload?.result?.data?.json?.places) ? payload.result.data.json.places : [];
+        }));
+        if (!active) return;
+        setStage(2);
+        const unique = new Map<string, any>();
+        results.flat().forEach((place: any) => {
+          if (place?.id && place?.name && Number.isFinite(place?.location?.lat) && Number.isFinite(place?.location?.lng)) unique.set(String(place.id), place);
+        });
+        const places = [...unique.values()].slice(0, Math.max(8, Math.min(30, (Math.ceil((new Date(trip.plan.endDate + "T12:00:00").getTime() - new Date(trip.plan.startDate + "T12:00:00").getTime()) / 86400000) || 3) * 4)));
+        if (!places.length) throw new Error("No named places were returned for this destination. TripsForge has not filled your itinerary with invented attractions.");
+        const dayCount = Math.max(1, Math.min(5, Math.round((new Date(trip.plan.endDate + "T12:00:00").getTime() - new Date(trip.plan.startDate + "T12:00:00").getTime()) / 86400000) || 1));
+        const interestForCategory: Record<string, Activity["category"]> = {
+          nature: "Nature", food: "Food", heritage: "History", adventure: "Adventure",
+          shopping: "Shopping", nightlife: "Nightlife", photo: "Photography",
+          culture: "Culture", beach: "Beaches", family: "Family",
+        };
+        const dayPlans = Array.from({ length: dayCount }, (_, dayIndex) => {
+          const assigned = places.filter((_: any, index: number) => index % dayCount === dayIndex).slice(0, 6);
+          return {
+            day: dayIndex + 1,
+            title: `Day ${dayIndex + 1} · ${trip.destination.name}`,
+            subtitle: `${assigned.length} named places sourced from OpenStreetMap. Opening hours and admission prices may be missing.`,
+            activities: assigned.map((place: any, index: number) => ({
+              id: `osm-${place.id}`,
+              time: "",
+              title: String(place.name),
+              description: [place.address, place.website, place.openingHours ? `Listed hours: ${place.openingHours}` : "Opening hours not listed", "Admission price not listed; confirm with the venue."].filter(Boolean).join(" · "),
+              category: interestForCategory[String(place.category)] ?? "Local pick",
+              cost: 0,
+              duration: "Not verified",
+              distance: "Not calculated",
+              marker: index + 1,
+              location: { lat: place.location.lat, lng: place.location.lng },
+            })),
+          };
+        });
+        if (!active) return;
+        setStage(3);
+        updateTrip({
+          ...trip,
+          destination: { ...trip.destination, location: destinationPoint },
+          plan: { ...trip.plan, destinationLocation: destinationPoint },
+          days: dayPlans,
+          totalDistance: 0,
+          travelTime: "Not calculated",
+          score: 0,
+          budget: { transportation: 0, hotels: 0, food: 0, activities: 0, miscellaneous: 0, total: 0 },
+        });
+        toast.success(`Researched ${places.length} named places for your itinerary`);
+      } catch (error) {
+        if (active && !controller.signal.aborted) {
+          toast.error(error instanceof Error ? error.message : "Destination research failed. No sample itinerary was substituted.");
+        }
+      } finally {
+        if (active) finishGeneration();
+      }
+    };
+    void runResearch();
+    return () => { active = false; controller.abort(); };
+  }, [isGenerating, finishGeneration, trip, updateTrip]);
   const day = itineraryDays[activeDay] ?? itineraryDays[0] ?? {
     day: 1,
     title: "Your day plan",
