@@ -255,9 +255,20 @@ export default function Itinerary() {
           return places;
         }));
         if (!active) return;
+        let researchedPlaces = results.flat();
+        if (researchedPlaces.length === 0) {
+          // Interest-specific OSM tags can be sparse in some cities. Broaden once
+          // to the provider's general attraction layer before reporting no data.
+          const fallbackResponse = await fetch(`/api/trpc/places.nearby?input=${encodeURIComponent(JSON.stringify({ json: { lat: destinationPoint.lat, lng: destinationPoint.lng, category: "attraction", radius: 15000 } }))}`, { signal: controller.signal });
+          if (!fallbackResponse.ok) throw new Error(`General destination discovery failed (HTTP ${fallbackResponse.status}).`);
+          const fallbackPayload = await fallbackResponse.json();
+          const fallbackPlaces = fallbackPayload?.result?.data?.json?.places;
+          if (!Array.isArray(fallbackPlaces)) throw new Error("General destination discovery returned an invalid response.");
+          researchedPlaces = fallbackPlaces;
+        }
         setStage(2);
         const unique = new Map<string, any>();
-        results.flat().forEach((place: any) => {
+        researchedPlaces.forEach((place: any) => {
           if (place?.id && place?.name && Number.isFinite(place?.location?.lat) && Number.isFinite(place?.location?.lng)) unique.set(String(place.id), place);
         });
         const places = [...unique.values()].slice(0, Math.max(8, Math.min(30, (Math.ceil((new Date(trip.plan.endDate + "T12:00:00").getTime() - new Date(trip.plan.startDate + "T12:00:00").getTime()) / 86400000) || 3) * 4)));
