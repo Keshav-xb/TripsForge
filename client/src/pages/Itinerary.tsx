@@ -373,9 +373,9 @@ export default function Itinerary() {
         id: activity.id,
         title: activity.title,
         location: activity.location,
-        geocode: true,
+        geocode: !activity.location,
       })),
-      { id: "trip-destination", title: trip.destination.name, location: trip.destination.location },
+      { id: "trip-destination", title: trip.destination.name, location: trip.destination.location, geocode: false },
     ],
     [
       day.activities,
