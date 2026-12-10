@@ -46,12 +46,12 @@ async function nearbyPlaces(input: { lat: number; lng: number; category: string;
     wellness: ['["leisure"~"spa|fitness_centre"]', '["amenity"="public_bath"]'],
     photo: ['["tourism"~"viewpoint|attraction"]', '["natural"~"peak|waterfall"]'],
   };
-  const filters = categories[input.category];
+  const filters = input.category === "all" ? Array.from(new Set(Object.values(categories).flat())) : categories[input.category];
   if (!filters) throw new Error("INVALID_PLACE_CATEGORY");
-  // Keep public Overpass queries bounded; large 15 km multi-category scans overload shared instances.
-  const radius = Math.min(8000, Math.max(500, Number(input.radius) || 4000));
+  // One broad-area lookup replaces multiple category-specific round trips.
+  const radius = Math.min(25000, Math.max(500, Number(input.radius) || 20000));
   const clauses = filters.flatMap(filter => ["node", "way"].map(type => `${type}${filter}(around:${radius},${lat},${lng});`)).join("");
-  const query = `[out:json][timeout:8];(${clauses});out center tags 80;`;
+  const query = `[out:json][timeout:12];(${clauses});out center tags 120;`;
   // Use independent global Overpass mirrors; the main FOSSGIS endpoint has been returning sustained 502s.
   const regionalEndpoint = lng >= 25 && lng < 180 && lat >= -15 && lat <= 82
     ? "https://ovp.dresel.systems/api-as/interpreter"
@@ -100,7 +100,7 @@ async function nearbyPlaces(input: { lat: number; lng: number; category: string;
     const point = element.center ?? (element.lat !== undefined && element.lon !== undefined ? { lat: element.lat, lon: element.lon } : undefined);
     if (!point) return [];
     const tags = element.tags ?? {};
-    const name = tags["name:en"] ?? tags.official_name ?? tags.name;
+    const name = tags["name:en"] ?? tags["official_name:en"] ?? tags.int_name ?? tags.official_name ?? tags.name;
     if (!name) return [];
     const id = `${element.type}-${element.id}`;
     if (seen.has(id)) return [];
