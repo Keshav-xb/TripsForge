@@ -246,34 +246,14 @@ export default function Itinerary() {
         }
         if (!active) return;
         setStage(1);
-        const categoryMap: Record<string, string> = {
-          Nature: "nature", Food: "food", History: "heritage", Adventure: "adventure",
-          Shopping: "shopping", Nightlife: "nightlife", Photography: "photo",
-          Culture: "culture", Beaches: "beach", Architecture: "heritage", Family: "family",
-        };
-        const selected = trip.plan.interests.length ? trip.plan.interests : ["Nature", "Culture", "Food", "History"];
-        const categories = Array.from(new Set(selected.map(item => categoryMap[item]).filter(Boolean)));
-        const categoryResults = await Promise.allSettled(categories.map(async category => {
-          const response = await fetch(`/api/trpc/places.nearby?input=${encodeURIComponent(JSON.stringify({ json: { lat: destinationPoint.lat, lng: destinationPoint.lng, category, radius: 15000 } }))}`, { signal: controller.signal });
-          if (!response.ok) throw new Error(`Place research failed for ${category} (HTTP ${response.status}).`);
-          const payload = await response.json();
-          const places = payload?.result?.data?.json?.places;
-          if (!Array.isArray(places)) throw new Error(`Place research returned an invalid response for ${category}.`);
-          return places;
-        }));
+        // One broad-area discovery call replaces one request per selected interest.
+        const searchInput = encodeURIComponent(JSON.stringify({ json: { lat: destinationPoint.lat, lng: destinationPoint.lng, category: "all", radius: 25000 } }));
+        const searchResponse = await fetch(`/api/trpc/places.nearby?input=${searchInput}`, { signal: controller.signal });
+        if (!searchResponse.ok) throw new Error(`Destination discovery failed (HTTP ${searchResponse.status}).`);
+        const searchPayload = await searchResponse.json();
+        let researchedPlaces = searchPayload?.result?.data?.json?.places;
+        if (!Array.isArray(researchedPlaces)) throw new Error("Destination discovery returned an invalid response.");
         if (!active) return;
-        // One sparse or unavailable category must not discard successful searches.
-        let researchedPlaces = categoryResults.flatMap(result => result.status === "fulfilled" ? result.value : []);
-        if (researchedPlaces.length === 0) {
-          // Interest-specific OSM tags can be sparse in some cities. Broaden once
-          // to the provider's general attraction layer before reporting no data.
-          const fallbackResponse = await fetch(`/api/trpc/places.nearby?input=${encodeURIComponent(JSON.stringify({ json: { lat: destinationPoint.lat, lng: destinationPoint.lng, category: "attraction", radius: 15000 } }))}`, { signal: controller.signal });
-          if (!fallbackResponse.ok) throw new Error(`General destination discovery failed (HTTP ${fallbackResponse.status}).`);
-          const fallbackPayload = await fallbackResponse.json();
-          const fallbackPlaces = fallbackPayload?.result?.data?.json?.places;
-          if (!Array.isArray(fallbackPlaces)) throw new Error("General destination discovery returned an invalid response.");
-          researchedPlaces = fallbackPlaces;
-        }
         setStage(2);
         const unique = new Map<string, any>();
         researchedPlaces.forEach((place: any) => {
