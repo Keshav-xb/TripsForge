@@ -112,12 +112,10 @@ export default function LocationSearch({
 
   const choose = (item: { description: string; placeId: string; placeType?: string; name?: string; location?: { lat: number; lng: number } }) => {
     setResolveError("");
+    // Geocoders classify the same valid settlement differently (city, locality,
+    // administrative area, PPLA, etc.). Coordinates are the deciding signal here.
+    // Rejecting provider labels made valid top suggestions appear unclickable.
     const placeType = String(item.placeType ?? "").toLowerCase();
-    const knownNonCity = placeType && !(["city", "town", "village", "municipality", "city-state"].includes(placeType) || placeType.startsWith("ppl") || placeType === "unknown");
-    if (knownNonCity) {
-      setResolveError("City Guides are organised around cities. Please choose a city or town within this region.");
-      return;
-    }
     if (!item.location || !Number.isFinite(item.location.lat) || !Number.isFinite(item.location.lng)) {
       setResolveError("We could not resolve that place. Select another result or try again.");
       return;
@@ -170,7 +168,7 @@ export default function LocationSearch({
         ) : null}
       </div>
       {open && ((value.trim().length >= 2 && search.trim() === value.trim()) || (suggestionType === "destination" && value.trim().length === 0)) ? (
-        <div className={`absolute inset-x-0 ${variant === "editorial" ? "top-[5.2rem]" : "top-[4.8rem]"} z-[45] max-h-80 overflow-y-auto rounded-2xl border border-[#123a35]/12 bg-[#fffdf8] shadow-[0_20px_40px_-24px_rgba(18,58,53,.6)]` }>
+        <div className={`absolute inset-x-0 ${variant === "editorial" ? "top-[5.2rem]" : "top-[4.8rem]"} z-[100] pointer-events-auto max-h-80 overflow-y-auto rounded-2xl border border-[#123a35]/12 bg-[#fffdf8] shadow-[0_20px_40px_-24px_rgba(18,58,53,.6)]` }>
           {value.trim().length === 0 ? (
             <>
               <p className="px-4 pb-2 pt-3 text-[10px] font-black uppercase tracking-[.14em] text-[#e6651b]">Explore destinations</p>
