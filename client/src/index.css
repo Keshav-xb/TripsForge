@@ -4,17 +4,41 @@
 
 @theme inline { --font-display: "DM Serif Display", Georgia, serif; --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif; --color-background: var(--background); --color-foreground: var(--foreground); --color-card: var(--card); --color-card-foreground: var(--card-foreground); --color-popover: var(--popover); --color-popover-foreground: var(--popover-foreground); --color-primary: var(--primary); --color-primary-foreground: var(--primary-foreground); --color-muted: var(--muted); --color-muted-foreground: var(--muted-foreground); --color-border: var(--border); --color-input: var(--input); --color-ring: var(--ring); --radius-sm: calc(var(--radius) - 4px); --radius-md: calc(var(--radius) - 2px); --radius-lg: var(--radius); --radius-xl: calc(var(--radius) + 4px); }
 
-:root { --radius: 0.55rem; --background: #faf9f6; --foreground: #202b28; --card: #fdfcf9; --card-foreground: #202b28; --popover: #fdfcf9; --popover-foreground: #202b28; --primary: #243b35; --primary-foreground: #faf9f6; --muted: #efeee8; --muted-foreground: #68736e; --border: rgba(32,43,40,.14); --input: rgba(32,43,40,.18); --ring: #65766d; }
+/* Core semantic tokens carry the new palette through the whole interface, not just legacy accents. */
+:root {
+  --radius: 0.55rem;
+  --background: #f8f6ef;
+  --foreground: #183b3a;
+  --card: #fffefa;
+  --card-foreground: #183b3a;
+  --popover: #fffefa;
+  --popover-foreground: #183b3a;
+  --primary: #174b45;
+  --primary-foreground: #f8f6ef;
+  --muted: #e9eee8;
+  --muted-foreground: #647873;
+  --border: rgba(24,59,58,.16);
+  --input: rgba(24,59,58,.22);
+  --ring: #4f8980;
+}
 
-@layer base { * { @apply border-border outline-ring/50; } html { scroll-behavior: smooth; } body { @apply bg-background text-foreground font-sans; } button:not(:disabled), [role="button"]:not([aria-disabled="true"]), [type="button"]:not(:disabled), [type="submit"]:not(:disabled), [type="reset"]:not(:disabled), a[href], select:not(:disabled), input:not(:disabled) { @apply cursor-pointer; } ::selection { background: #dce3dd; color: #202b28; } }
+@layer base {
+  * { @apply border-border outline-ring/50; }
+  html { scroll-behavior: smooth; }
+  body { @apply bg-background text-foreground font-sans; }
+  button:not(:disabled), [role="button"]:not([aria-disabled="true"]), [type="button"]:not(:disabled), [type="submit"]:not(:disabled), [type="reset"]:not(:disabled), a[href], select:not(:disabled), input:not(:disabled) { @apply cursor-pointer; }
+  ::selection { background: #dcebe5; color: #183b3a; }
+}
 
-@layer components { .atlas-label { font-family: "Manrope", ui-sans-serif, system-ui, sans-serif; font-size: .65rem; line-height: 1; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; } .route-thread { border-left: 2px dashed #e6651b; transform: rotate(-28deg); } .brand-wordmark { font-family: "Bodoni Moda", "DM Serif Display", Georgia, serif; font-size: 1.46rem; font-optical-sizing: auto; font-weight: 700; letter-spacing: -.075em; line-height: .9; white-space: nowrap; display: inline-block; text-rendering: geometricPrecision; -webkit-font-smoothing: antialiased; } }
+@layer components {
+  .atlas-label { font-family: "Manrope", ui-sans-serif, system-ui, sans-serif; font-size: .65rem; line-height: 1; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+  .route-thread { border-left: 2px dashed #b58a4d; transform: rotate(-28deg); }
+  .brand-wordmark { font-family: "Bodoni Moda", "DM Serif Display", Georgia, serif; font-size: 1.46rem; font-optical-sizing: auto; font-weight: 700; letter-spacing: -.075em; line-height: .9; white-space: nowrap; display: inline-block; text-rendering: geometricPrecision; -webkit-font-smoothing: antialiased; }
+}
 @media (max-width: 639px) { .brand-wordmark { font-size: 1.32rem; letter-spacing: -.065em; } }
 
 @media (prefers-reduced-motion: no-preference) { .route-thread { animation: route-sway 6s ease-in-out infinite; } }
 @keyframes route-sway { 0%, 100% { transform: rotate(-28deg) translateY(0); } 50% { transform: rotate(-24deg) translateY(-4px); } }
-
-
 
 /* TripsForge colour direction: botanical jade, mineral blue, warm ivory and restrained brass. */
 :root {
@@ -36,7 +60,7 @@
 [class*="text-[#e65d16]"] { color: var(--tf-accent) !important; }
 
 [class*="bg-[#ffb34b]"], [class*="bg-[#ffbd70]"], [class*="bg-[#ffc56f]"],
-[class*="bg-[#e6651b]"], [class*="bg-[#d97843]"] { background-color: var(--tf-accent) !important; }
+[class*="bg-[#e6651b]"], [class*="bg-[#d97843]"] { background-color: var(--tf-forest) !important; }
 
 [class*="border-[#e7c8b6]"], [class*="border-[#c76b35]"], [class*="border-[#d97843]"],
 [class*="border-[#e6651b]"] { border-color: var(--tf-line) !important; }
@@ -53,10 +77,10 @@
 [class*="from-orange-"], [class*="via-orange-"], [class*="to-orange-"],
 [class*="from-amber-"], [class*="via-amber-"], [class*="to-amber-"] {
   --tw-gradient-from: #dcebe5 var(--tw-gradient-from-position) !important;
-  --tw-gradient-to: rgb(220 235 229 / 0) var(--tw-gradient-to-position) !important;
-  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to) !important;
+  --tw-gradient-via: #e9eee8 var(--tw-gradient-via-position) !important;
+  --tw-gradient-to: #f8f6ef var(--tw-gradient-to-position) !important;
+  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-via), var(--tw-gradient-to) !important;
 }
 
 /* Focus and selection states use the same calm colour family. */
-:root { --ring: #4f8980; }
 ::selection { background: #dcebe5; color: #183b3a; }
