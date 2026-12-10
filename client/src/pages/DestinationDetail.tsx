@@ -8,6 +8,7 @@ import { useTrip } from "@/contexts/TripContext";
 import { defaultPlan } from "@/lib/tripData";
 import { setPageSEO } from "@/lib/seo";
 import { userFacingError } from "@/lib/userFacingError";
+import GlobalExperiences from "@/components/GlobalExperiences";
 
 type Place = {
   id: string;
@@ -84,6 +85,7 @@ export default function DestinationDetail() {
             </div>
           </div>
         </section>
+        <GlobalExperiences destination={name} lat={lat} lng={lng} />
         <section className="mx-auto grid max-w-[1440px] gap-6 px-5 py-8 lg:grid-cols-[minmax(0,1.3fr)_minmax(320px,.7fr)] lg:px-10 lg:py-12">
           <div className="overflow-hidden rounded-[1.7rem] border border-[#123a35]/10 bg-white">
             <div className="flex items-center justify-between border-b border-[#123a35]/10 px-4 py-4"><h2 className="flex items-center gap-2 font-bold"><MapPin className="h-4 w-4 text-[#e6651b]" /> Destination map</h2><span className="text-[10px] font-bold uppercase tracking-wider text-[#71857e]">OpenStreetMap</span></div>
