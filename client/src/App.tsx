@@ -20,6 +20,7 @@ import PrivacyPolicy from "./pages/PrivacyPolicy";
 import TermsAndConditions from "./pages/TermsAndConditions";
 import Home from "./pages/Home";
 import Itinerary from "./pages/Itinerary";
+import ExperienceCategoryPage from "./pages/ExperienceCategoryPage";
 import JourneyStudio from "./pages/JourneyStudio";
 import CustomBudget from "./pages/CustomBudget";
 import Guardian from "./pages/Guardian";
@@ -47,6 +48,7 @@ function Router() {
     <Route path="/custom-budget" component={CustomBudget} />
     <Route path="/journey" component={JourneyStudio} />
     <Route path="/itinerary" component={Itinerary} />
+    <Route path="/experiences/:category" component={ExperienceCategoryPage} />
     <Route path="/simulator" component={Simulator} />
     <Route path="/guardian" component={Guardian} />
     <Route path="/explore" component={Explore} />
