@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+
 import { ArrowRight, Compass } from "lucide-react";
 import { useLocation } from "wouter";
 
 type ExperienceCategory = "attraction" | "culture" | "heritage" | "nature" | "adventure" | "food" | "nightlife" | "shopping" | "family" | "beach" | "wellness" | "photo";
 const categories: Array<{ id: ExperienceCategory; label: string; intro: string; image: string; count: string }> = [
-  { id: "attraction", label: "Top attractions", intro: "Landmarks, signature sights and must-see places.", image: "https://images.unsplash.com/photo-1540959733332-eab4de8f0f1b?auto=format&fit=crop&w=1000&q=85", count: "Iconic places" },
-  { id: "culture", label: "Culture & arts", intro: "Museums, galleries, performance and local creativity.", image: "https://images.unsplash.com/photo-1577083552431-6e5fd01aa342?auto=format&fit=crop&w=1000&q=85", count: "Art & culture" },
+  { id: "attraction", label: "Top attractions", intro: "Landmarks, signature sights and must-see places.", image: "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1000&q=85", count: "Iconic places" },
+  { id: "culture", label: "Culture & arts", intro: "Museums, galleries, performance and local creativity.", image: "https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5?auto=format&fit=crop&w=1000&q=85", count: "Art & culture" },
   { id: "heritage", label: "History & heritage", intro: "Historic districts, monuments and stories of the city.", image: "https://images.unsplash.com/photo-1511818966892-d7d671e672a2?auto=format&fit=crop&w=1000&q=85", count: "Historic places" },
   { id: "nature", label: "Nature & outdoors", intro: "Gardens, trails, viewpoints and open-air escapes.", image: "https://images.unsplash.com/photo-1472396961693-142e6e269027?auto=format&fit=crop&w=1000&q=85", count: "Outdoor escapes" },
   { id: "adventure", label: "Adventure & sport", intro: "Active days, outdoor challenges and sport.", image: "https://images.unsplash.com/photo-1551632811-561732d1e306?auto=format&fit=crop&w=1000&q=85", count: "Active experiences" },
