@@ -1009,7 +1009,8 @@ export default function Itinerary() {
           <aside className="xl:sticky xl:top-24 xl:h-fit">
             <LiveRouteMap
               destination={trip.destination}
-              activities={day.activities}
+              activities={itineraryDays.flatMap((item, index) => item.activities.map(activity => ({ ...activity, dayNumber: index + 1 })))}
+              activeDay={activeDay + 1}
               selectedId={selectedId}
               onSelect={setSelectedId}
               onPlacesDiscovered={applyDiscoveredPlaces}
