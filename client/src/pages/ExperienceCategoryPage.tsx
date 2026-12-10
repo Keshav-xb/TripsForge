@@ -28,28 +28,34 @@ export default function ExperienceCategoryPage() {
   const [, navigate] = useLocation();
   const category = params?.category ?? "attraction";
   const info = catalog[category] ?? catalog.attraction;
-  const destination = new URLSearchParams(window.location.search).get("destination") ?? "your destination";
+  const searchParams = new URLSearchParams(window.location.search);
+  const destination = searchParams.get("destination") ?? "your destination";
+  const destinationLat = Number(searchParams.get("lat"));
+  const destinationLng = Number(searchParams.get("lng"));
   const [places, setPlaces] = useState<Place[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const { trip, updateTrip } = useTrip();
-  useEffect(() => { setPageSEO({ title: `${info.title} in ${destination} | TripsForge`, description: info.intro, path: `/experiences/${category}` }); }, [category, destination, info]);
   useEffect(() => {
     let active = true;
     const load = async () => {
       setLoading(true); setError("");
       try {
-        const search = await fetch(`/api/trpc/location.search?input=${encodeURIComponent(JSON.stringify({ json: { query: destination } }))}`);
-        if (!search.ok) throw new Error("We could not locate this destination right now.");
-        const searchData = await search.json();
-        const candidate = searchData?.result?.data?.json?.results?.[0];
-        if (!candidate?.placeId) throw new Error("Choose a recognised destination to explore places.");
-        const resolvedResponse = await fetch(`/api/trpc/location.resolve?input=${encodeURIComponent(JSON.stringify({ json: { placeId: candidate.placeId, query: candidate.description } }))}`);
-        if (!resolvedResponse.ok) throw new Error("Destination coordinates are unavailable.");
-        const resolved = await resolvedResponse.json();
-        const point = resolved?.result?.data?.json?.location;
+        let point = Number.isFinite(destinationLat) && Number.isFinite(destinationLng) && Math.abs(destinationLat) <= 90 && Math.abs(destinationLng) <= 180
+          ? { lat: destinationLat, lng: destinationLng } : null;
+        if (!point) {
+          const search = await fetch(`/api/trpc/location.search?input=${encodeURIComponent(JSON.stringify({ json: { query: destination } }))}`);
+          if (!search.ok) throw new Error("We could not locate this destination right now.");
+          const searchData = await search.json();
+          const candidate = searchData?.result?.data?.json?.results?.[0];
+          if (!candidate?.placeId) throw new Error("Choose a recognised destination to explore places.");
+          const resolvedResponse = await fetch(`/api/trpc/location.resolve?input=${encodeURIComponent(JSON.stringify({ json: { placeId: candidate.placeId, query: candidate.description } }))}`);
+          if (!resolvedResponse.ok) throw new Error("Destination coordinates are unavailable.");
+          const resolved = await resolvedResponse.json();
+          point = resolved?.result?.data?.json?.location;
+        }
         if (!point || !Number.isFinite(point.lat) || !Number.isFinite(point.lng)) throw new Error("Destination coordinates are unavailable.");
-        const input = encodeURIComponent(JSON.stringify({ json: { lat: point.lat, lng: point.lng, category, radius: 8000 } }));
+        const input = encodeURIComponent(JSON.stringify({ json: { lat: point.lat, lng: point.lng, category, radius: 25000 } }));
         const response = await fetch(`/api/trpc/places.nearby?input=${input}`);
         if (!response.ok) throw new Error("Places are temporarily unavailable. Please try again.");
         const payload = await response.json();
@@ -61,7 +67,7 @@ export default function ExperienceCategoryPage() {
     };
     void load();
     return () => { active = false; };
-  }, [category, destination]);
+  }, [category, destination, destinationLat, destinationLng]);
   const addPlace = (place: Place) => {
     const matching = trip.destination.name.trim().toLowerCase() === destination.trim().toLowerCase();
     const base = matching ? trip : buildTrip({ ...defaultPlan, destination });
