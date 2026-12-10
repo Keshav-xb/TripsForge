@@ -34,7 +34,7 @@ export default function GlobalExperiences({ destination, lat, lng }: { destinati
   const load = useCallback(async () => {
     setLoading(true); setError("");
     try {
-      const input = encodeURIComponent(JSON.stringify({ json: { lat, lng, category, radius: 12000 } }));
+      const input = encodeURIComponent(JSON.stringify({ json: { lat, lng, category, radius: 15000 } }));
       const response = await fetch(`/api/trpc/places.nearby?input=${input}`);
       if (!response.ok) throw new Error("EXPERIENCES_UNAVAILABLE");
       const payload = await response.json();
@@ -60,7 +60,7 @@ export default function GlobalExperiences({ destination, lat, lng }: { destinati
         place.openingHours ? `Opening hours: ${place.openingHours}` : "Check opening hours before visiting",
         "Admission or activity price is not listed by the map source. Confirm directly with the venue.",
       ].join(" · "),
-      category: selected?.interest ?? "Culture", cost: 0,
+      category: selected?.interest ?? "Culture", cost: 0, priceStatus: "not_listed",
       duration: "1-2 hr (planning estimate)", distance: "To be routed",
       marker: 1, location: place.location,
     };
