@@ -13,7 +13,10 @@ type HotelSearchResponse = { status: string; hotels: HotelOffer[]; provider: str
 const today = new Date().toISOString().slice(0, 10);
 const addDays = (date: string, days: number) => { const value = new Date(date + "T00:00:00"); value.setDate(value.getDate() + days); return value.toISOString().slice(0, 10); };
 const countryCodes: Record<string,string> = { "india":"IN", "united states":"US", "usa":"US", "united kingdom":"GB", "uk":"GB", "united arab emirates":"AE", "france":"FR", "italy":"IT", "spain":"ES", "thailand":"TH", "japan":"JP", "singapore":"SG", "indonesia":"ID", "australia":"AU", "canada":"CA", "germany":"DE", "switzerland":"CH", "nepal":"NP", "sri lanka":"LK", "maldives":"MV", "south africa":"ZA", "new zealand":"NZ", "turkey":"TR", "turkiye":"TR" };
-const getCountryCode = (place: string) => { const parts = place.split(/[·,]/).map(part=>part.trim().toLowerCase()).filter(Boolean); return countryCodes[parts[parts.length-1] ?? ""] ?? ""; };
+const getPlaceParts = (place: string) => place.split(/[·,]/).map(part=>part.trim()).filter(Boolean);
+const getCityName = (place: string) => getPlaceParts(place)[0] ?? place.trim();
+const getCountryCode = (place: string) => { const parts = getPlaceParts(place).map(part=>part.toLowerCase()); return countryCodes[parts[parts.length-1] ?? ""] ?? ""; };
+const countryNames: Record<string,string> = { IN:"India", JP:"Japan", US:"United States", GB:"United Kingdom", AE:"United Arab Emirates", FR:"France", IT:"Italy", ES:"Spain", TH:"Thailand", SG:"Singapore", ID:"Indonesia", AU:"Australia", CA:"Canada", DE:"Germany", CH:"Switzerland", NP:"Nepal", LK:"Sri Lanka", MV:"Maldives", ZA:"South Africa", NZ:"New Zealand", TR:"Türkiye" };
 function StayDateField({ label, value, min, onChange }: { label:string; value:string; min?:string; onChange:(value:string)=>void }) {
  const [open,setOpen]=useState(false); const selected = value ? new Date(value + "T12:00:00") : undefined; const minimum = min ? new Date(min + "T00:00:00") : undefined;
  return <div className="min-w-0"><span className="mb-2 block text-[10px] font-bold uppercase tracking-[.14em] text-[#718078]">{label}</span><Popover open={open} onOpenChange={setOpen}><PopoverTrigger asChild><button type="button" className="flex h-12 w-full items-center gap-2 border-b border-[#123a35]/20 text-left hover:border-[#a85b32]"><CalendarDays className="h-4 w-4 shrink-0 text-[#a85b32]"/><span className="min-w-0 flex-1 truncate text-sm font-semibold text-[#123a35]">{selected ? selected.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"}) : "Choose date"}</span></button></PopoverTrigger><PopoverContent align="start" className="z-[1400] w-[min(21rem,calc(100vw-2rem))] rounded-xl border-[#123a35]/10 bg-[#fffdf8] p-2 shadow-xl"><Calendar mode="single" selected={selected} onSelect={date=>{if(date){onChange(new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,10));setOpen(false);}}} disabled={date=>!!minimum&&date<minimum} initialFocus className="mx-auto [--cell-size:2.35rem]"/></PopoverContent></Popover></div>;
@@ -47,7 +50,9 @@ export default function Hotels() {
     event.preventDefault(); setError(""); setResult(null); setImageFailures([]); setLoading(true);
     try {
       const resolvedCountryCode = getCountryCode(cityName) || countryCode;
-      const query = new URLSearchParams({ input: JSON.stringify({ json: { cityName, countryCode: resolvedCountryCode, checkin, checkout, adults, children, currency, guestNationality: "IN" } }) });
+      const resolvedCityName = getCityName(cityName);
+      if (!resolvedCountryCode) throw new Error("Choose a destination from the location suggestions so we can identify its country.");
+      const query = new URLSearchParams({ input: JSON.stringify({ json: { cityName: resolvedCityName, countryCode: resolvedCountryCode, checkin, checkout, adults, children, currency, guestNationality: "IN" } }) });
       const response = await fetch(`/api/trpc/hotels.search?${query.toString()}`);
       const body = await response.json();
       const data = body.result?.data?.json as HotelSearchResponse | undefined;
@@ -56,7 +61,7 @@ export default function Hotels() {
       setResult(data);
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : "Hotel search could not be completed.";
-      setError(message === "HOTEL_PROVIDER_NOT_CONFIGURED" ? "Hotel search is not configured on this deployment yet." : message === "HOTEL_PROVIDER_AUTH_FAILED" ? "Nuitée rejected the API key. Check the NUTIEE_API_KEY environment variable." : message === "INVALID_HOTEL_DATES" ? "Choose a valid check-in and check-out date." : "Nuitée could not return hotel rates right now. Try again in a moment.");
+      setError(message === "HOTEL_PROVIDER_NOT_CONFIGURED" ? "Hotel search is not configured on this deployment yet." : message === "HOTEL_PROVIDER_AUTH_FAILED" ? "Nuitée rejected the API key. Check the NUTIEE_API_KEY environment variable." : message === "INVALID_HOTEL_DATES" ? "Choose a valid check-in and check-out date." : message.startsWith("Choose a destination") ? message : "Nuitée could not return hotel rates right now. Try again in a moment.");
     } finally { setLoading(false); }
   };
   const continuePlanning = () => {
@@ -81,7 +86,7 @@ export default function Hotels() {
       </section>
       <form onSubmit={search} className="relative z-10 border-y border-[#123a35]/15 bg-[#fffdf8] p-4 sm:p-6">
         <div className="grid gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-12 lg:items-end">
-          <div className="sm:col-span-2 lg:col-span-5"><LocationSearch label="Destination" value={cityName} placeholder="Search city or country" onChange={value=>{setCityName(value);setResult(null);}} onSelect={place=>{setCityName(place.label);setCountryCode(getCountryCode(place.label));setResult(null);}} required minLength={2}/></div>
+          <div className="sm:col-span-2 lg:col-span-5"><LocationSearch label="Destination" value={cityName} placeholder="Search city or country" onChange={value=>{setCityName(value);setResult(null);}} onSelect={place=>{setCityName(getCityName(place.label));setCountryCode(getCountryCode(place.label));setResult(null);}} required minLength={2}/></div>
           <div className="lg:col-span-2"><StayDateField label="Check in" value={checkin} min={today} onChange={value=>{setCheckin(value);if(checkout<=value)setCheckout(addDays(value,1));}}/></div>
           <div className="lg:col-span-2"><StayDateField label="Check out" value={checkout} min={addDays(checkin,1)} onChange={setCheckout}/></div>
           <div className="grid grid-cols-2 gap-4 sm:col-span-2 lg:col-span-3">
@@ -90,7 +95,7 @@ export default function Hotels() {
           </div>
           <div className="flex items-end gap-3 sm:col-span-2 lg:col-span-12"><label className="grid w-28 gap-2 text-[10px] font-bold uppercase tracking-[.14em] text-[#718078]">Currency<select value={currency} onChange={e=>setCurrency(e.target.value)} className="h-11 border-b border-[#123a35]/25 bg-transparent text-sm font-semibold text-[#123a35] outline-none"><option>INR</option><option>USD</option><option>EUR</option><option>GBP</option><option>AED</option></select></label><button disabled={loading} className="inline-flex h-11 flex-1 items-center justify-center gap-2 bg-[#123a35] px-6 text-sm font-bold text-white transition hover:bg-[#24584f] disabled:opacity-60 sm:flex-none">{loading ? "Finding available stays…" : <><Search className="h-4 w-4"/> Find stays</>}</button></div>
         </div>
-        <p className="mt-4 text-[11px] text-[#819087]">{nights} night{nights===1?"":"s"} · {adults+children} guest{adults+children===1?"":"s"} · Prices shown in {currency}</p>
+        <p className="mt-4 text-[11px] text-[#819087]">{countryNames[countryCode] ? `Searching in ${countryNames[countryCode]} · ` : ""}{nights} night{nights===1?"":"s"} · {adults+children} guest{adults+children===1?"":"s"} · Prices shown in {currency}</p>
       </form>
       {error && <p role="alert" className="mt-6 border-l-2 border-red-600 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>}
       {result && <section className="mt-10">
