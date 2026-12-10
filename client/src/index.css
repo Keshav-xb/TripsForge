@@ -4,7 +4,7 @@
 
 @theme inline { --font-display: "DM Serif Display", Georgia, serif; --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif; --color-background: var(--background); --color-foreground: var(--foreground); --color-card: var(--card); --color-card-foreground: var(--card-foreground); --color-popover: var(--popover); --color-popover-foreground: var(--popover-foreground); --color-primary: var(--primary); --color-primary-foreground: var(--primary-foreground); --color-muted: var(--muted); --color-muted-foreground: var(--muted-foreground); --color-border: var(--border); --color-input: var(--input); --color-ring: var(--ring); --radius-sm: calc(var(--radius) - 4px); --radius-md: calc(var(--radius) - 2px); --radius-lg: var(--radius); --radius-xl: calc(var(--radius) + 4px); }
 
-:root { --radius: 0.55rem; --background: #faf9f6; --foreground: #202b28; --card: #fdfcf9; --card-foreground: #202b28; --popover: #fdfcf9; --popover-foreground: #202b28; --primary: #243b35; --primary-foreground: #faf9f6; --muted: #efeee8; --muted-foreground: #68736e; --border: rgba(32,43,40,.14); --input: rgba(32,43,40,.18); --ring: #65766d; }
+:root { --radius: 0.55rem; --background: #faf9f6; --foreground: #202b28; --card: #fdfcf9; --card-foreground: #202b28; --popover: #fdfcf9; --popover-foreground: #202b28; --primary: #243b35; --primary-foreground: #faf9f6; --muted: #efeee8; --muted-foreground: #4b5b53; --border: rgba(32,43,40,.14); --input: rgba(32,43,40,.18); --ring: #65766d; }
 
 @layer base { * { @apply border-border outline-ring/50; } html { scroll-behavior: smooth; } body { @apply bg-background text-foreground font-sans; } button:not(:disabled), [role="button"]:not([aria-disabled="true"]), [type="button"]:not(:disabled), [type="submit"]:not(:disabled), [type="reset"]:not(:disabled), a[href], select:not(:disabled), input:not(:disabled) { @apply cursor-pointer; } ::selection { background: #dce3dd; color: #202b28; } }
 
@@ -22,7 +22,7 @@
   --tf-forest: #263d36;
   --tf-paper: #faf9f6;
   --tf-stone: #efeee8;
-  --tf-muted: #68736e;
+  --tf-muted: #4b5b53;
   --tf-line: rgba(32,43,40,.14);
   --tf-accent: #65766d;
 }
