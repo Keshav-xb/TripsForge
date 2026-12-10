@@ -24,6 +24,7 @@ import { Link, useLocation } from "wouter";
 import { useAuth } from "@/_core/hooks/useAuth";
 import SiteHeader from "@/components/SiteHeader";
 import LiveRouteMap from "@/components/LiveRouteMap";
+import GlobalExperiences from "@/components/GlobalExperiences";
 import {
   Dialog,
   DialogContent,
@@ -866,6 +867,15 @@ export default function Itinerary() {
             Open Travel Guardian <ShieldAlert className="h-4 w-4" />
           </Link>
         </section>
+        {trip.destination.location && Number.isFinite(trip.destination.location.lat) && Number.isFinite(trip.destination.location.lng) && (trip.destination.location.lat !== 0 || trip.destination.location.lng !== 0) && (
+          <div className="mt-10 -mx-5 lg:-mx-10">
+            <GlobalExperiences
+              destination={trip.destination.name}
+              lat={trip.destination.location.lat}
+              lng={trip.destination.location.lng}
+            />
+          </div>
+        )}
         <section className="mt-10 grid gap-8 xl:grid-cols-[minmax(0,1fr)_460px]">
           <div>
             <div className="flex flex-wrap items-end justify-between gap-4">
