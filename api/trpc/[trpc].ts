@@ -181,6 +181,68 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   }
   try {
     const { input } = requestData(req);
+    if (path === "hotels.search") {
+      const apiKey = process.env.NUTIEE_API_KEY;
+      if (!apiKey) throw new Error("HOTEL_PROVIDER_NOT_CONFIGURED");
+      const cityName = String(input.cityName ?? "").trim();
+      const countryCode = String(input.countryCode ?? "").trim().toUpperCase();
+      const checkin = String(input.checkin ?? "");
+      const checkout = String(input.checkout ?? "");
+      const currency = String(input.currency ?? "INR").trim().toUpperCase();
+      const guestNationality = String(input.guestNationality ?? "IN").trim().toUpperCase();
+      const adults = Math.min(9, Math.max(1, Math.floor(Number(input.adults ?? 1))));
+      const children = Math.min(6, Math.max(0, Math.floor(Number(input.children ?? 0))));
+      const datePattern = /^\\d{4}-\\d{2}-\\d{2}$/;
+      const validDate = (value: string) => {
+        if (!datePattern.test(value)) return false;
+        const date = new Date(value + "T00:00:00Z");
+        return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+      };
+      if (cityName.length < 2 || cityName.length > 100 || !/^[A-Z]{2}$/.test(countryCode)) throw new Error("INVALID_HOTEL_DESTINATION");
+      if (!validDate(checkin) || !validDate(checkout) || checkout <= checkin) throw new Error("INVALID_HOTEL_DATES");
+      if (!/^[A-Z]{3}$/.test(currency) || !/^[A-Z]{2}$/.test(guestNationality)) throw new Error("INVALID_HOTEL_CURRENCY_OR_NATIONALITY");
+      const childrenAges = Array.isArray(input.childrenAges) ? input.childrenAges.slice(0, children).map((age: unknown) => Math.min(17, Math.max(0, Math.floor(Number(age))))) : [];
+      const occupancy = { adults, ...(children > 0 ? { children: childrenAges.length === children ? childrenAges : Array.from({ length: children }, () => 8) } : {}) };
+      const response = await fetch("https://api.liteapi.travel/v3.0/hotels/rates", {
+        method: "POST",
+        headers: { "accept": "application/json", "content-type": "application/json", "X-API-Key": apiKey },
+        body: JSON.stringify({ cityName, countryCode, checkin, checkout, currency, guestNationality, occupancies: [occupancy], limit: 30, maxRatesPerHotel: 1, timeout: 10 }),
+        signal: AbortSignal.timeout(12000),
+      });
+      if (response.status === 204) return send(req, res, 200, trpcData({ status: "no_availability", hotels: [], provider: "Nuitée Connect" }));
+      const payload = await response.json() as Record<string, unknown>;
+      if (!response.ok) {
+        const providerMessage = typeof payload.message === "string" ? payload.message : typeof payload.error === "string" ? payload.error : "";
+        throw new Error(response.status === 401 || response.status === 403 ? "HOTEL_PROVIDER_AUTH_FAILED" : providerMessage ? "HOTEL_PROVIDER_SEARCH_FAILED" : `HOTEL_PROVIDER_HTTP_${response.status}`);
+      }
+      const rawHotels = Array.isArray(payload.data) ? payload.data : [];
+      const hotels = rawHotels.slice(0, 30).flatMap((item: any) => {
+        if (!item || typeof item !== "object") return [];
+        const hotel = item.hotel ?? item.hotelData ?? {};
+        const roomTypes = Array.isArray(item.roomTypes) ? item.roomTypes : [];
+        const rates = roomTypes.flatMap((room: any) => Array.isArray(room.rates) ? room.rates : []).filter((rate: any) => rate && typeof rate === "object");
+        const rate = rates[0];
+        const amount = Number(rate?.price ?? rate?.retailRate?.total?.[0]?.amount ?? rate?.total ?? rate?.amount);
+        const rateCurrency = String(rate?.currency ?? rate?.retailRate?.total?.[0]?.currency ?? currency).toUpperCase();
+        return [{
+          hotelId: String(item.hotelId ?? hotel.hotelId ?? ""),
+          name: String(hotel.name ?? item.name ?? "Hotel"),
+          address: String(hotel.address ?? item.address ?? ""),
+          image: String(hotel.main_photo ?? hotel.mainPhoto ?? hotel.thumbnail ?? ""),
+          rating: Number(hotel.rating ?? hotel.starRating ?? 0) || null,
+          reviewScore: Number(hotel.rating ?? hotel.reviewScore ?? 0) || null,
+          price: Number.isFinite(amount) && amount > 0 ? amount : null,
+          currency: rateCurrency,
+          roomName: String(rate?.name ?? rate?.roomName ?? roomTypes[0]?.name ?? ""),
+          boardType: String(rate?.boardType ?? ""),
+          refundable: Boolean(rate?.cancellationPolicies?.refundableTag === "RFN" || rate?.refundable),
+          rateId: typeof rate?.rateId === "string" ? rate.rateId : undefined,
+          supplier: String(rate?.supplier ?? "Nuitée"),
+        }];
+      });
+      res.setHeader("cache-control", "private, max-age=60");
+      return send(req, res, 200, trpcData({ status: hotels.length ? "offers_found" : "no_availability", hotels, provider: "Nuitée Connect", retrievedAt: new Date().toISOString(), checkin, checkout, currency }));
+    }
     if (path === "cityGuide.research") {
       const result = await researchCityGuide(input.city, input.placeType);
       return send(req, res, 200, trpcData(result));
