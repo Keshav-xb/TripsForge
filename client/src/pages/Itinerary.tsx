@@ -246,8 +246,8 @@ export default function Itinerary() {
         };
         const selected = trip.plan.interests.length ? trip.plan.interests : ["Nature", "Culture", "Food", "History"];
         const categories = [...new Set(selected.map(item => categoryMap[item]).filter(Boolean))];
-        const results = await Promise.all(categories.map(async category => {
-          const response = await fetch(`/api/trpc/places.nearby?input=${encodeURIComponent(JSON.stringify({ json: { lat: destinationPoint.lat, lng: destinationPoint.lng, category, radius: 12000 } }))}`, { signal: controller.signal });
+        const categoryResults = await Promise.allSettled(categories.map(async category => {
+          const response = await fetch(`/api/trpc/places.nearby?input=${encodeURIComponent(JSON.stringify({ json: { lat: destinationPoint.lat, lng: destinationPoint.lng, category, radius: 15000 } }))}`, { signal: controller.signal });
           if (!response.ok) throw new Error(`Place research failed for ${category} (HTTP ${response.status}).`);
           const payload = await response.json();
           const places = payload?.result?.data?.json?.places;
@@ -255,7 +255,8 @@ export default function Itinerary() {
           return places;
         }));
         if (!active) return;
-        let researchedPlaces = results.flat();
+        // One sparse or unavailable category must not discard successful searches.
+        let researchedPlaces = categoryResults.flatMap(result => result.status === "fulfilled" ? result.value : []);
         if (researchedPlaces.length === 0) {
           // Interest-specific OSM tags can be sparse in some cities. Broaden once
           // to the provider's general attraction layer before reporting no data.
