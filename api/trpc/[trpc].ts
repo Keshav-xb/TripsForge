@@ -26,77 +26,59 @@ type OverpassElement = {
   tags?: Record<string, string>;
 };
 
+const nearbyPlaceCache = new Map<string, { expiresAt: number; value: unknown[] }>();
 async function nearbyPlaces(input: { lat: number; lng: number; category: string; radius?: number }) {
   const lat = Number(input.lat), lng = Number(input.lng);
   if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) throw new Error("INVALID_SEARCH_COORDINATES");
   const categories: Record<string, string[]> = {
-    hospital: ['["amenity"="hospital"]'],
-    police: ['["amenity"="police"]'],
-    pharmacy: ['["amenity"="pharmacy"]'],
+    hospital: ['["amenity"="hospital"]'], police: ['["amenity"="police"]'], pharmacy: ['["amenity"="pharmacy"]'],
     attraction: ['["tourism"~"attraction|museum|viewpoint|artwork|gallery|theme_park|zoo|aquarium"]'],
     culture: ['["tourism"~"museum|gallery|artwork"]', '["amenity"~"theatre|arts_centre|cinema"]', '["historic"]'],
     heritage: ['["historic"]', '["heritage"]'],
     nature: ['["leisure"~"park|nature_reserve|garden"]', '["natural"~"beach|waterfall|cave|peak"]'],
     adventure: ['["sport"]', '["leisure"~"sports_centre|water_park"]', '["tourism"~"viewpoint|theme_park"]'],
-    food: ['["amenity"~"restaurant|cafe|food_court|ice_cream"]'],
-    nightlife: ['["amenity"~"bar|pub|nightclub|music_venue"]'],
+    food: ['["amenity"~"restaurant|cafe|food_court|ice_cream"]'], nightlife: ['["amenity"~"bar|pub|nightclub|music_venue"]'],
     shopping: ['["shop"~"mall|marketplace|department_store|craft"]'],
     family: ['["tourism"~"zoo|aquarium|theme_park"]', '["leisure"~"playground|water_park"]'],
     beach: ['["natural"="beach"]', '["leisure"="beach_resort"]'],
     wellness: ['["leisure"~"spa|fitness_centre"]', '["amenity"="public_bath"]'],
     photo: ['["tourism"~"viewpoint|attraction"]', '["natural"~"peak|waterfall"]'],
   };
-  const filters = input.category === "all" ? Array.from(new Set(Object.values(categories).flat())) : categories[input.category];
+  const allFilters = ['["tourism"~"attraction|museum|viewpoint|artwork|gallery|theme_park|zoo|aquarium"]', '["historic"]', '["leisure"~"park|nature_reserve|garden"]', '["natural"~"beach|waterfall|cave|peak"]', '["amenity"~"restaurant|cafe|theatre|arts_centre"]', '["shop"~"mall|marketplace|craft"]'];
+  const filters = input.category === "all" ? allFilters : categories[input.category];
   if (!filters) throw new Error("INVALID_PLACE_CATEGORY");
-  // One broad-area lookup replaces multiple category-specific round trips.
-  const radius = Math.min(25000, Math.max(500, Number(input.radius) || 20000));
+  const radius = Math.min(15000, Math.max(500, Number(input.radius) || 10000));
+  const cacheKey = [lat.toFixed(3), lng.toFixed(3), input.category, radius].join(":");
+  const cached = nearbyPlaceCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) return cached.value;
   const clauses = filters.flatMap(filter => ["node", "way"].map(type => `${type}${filter}(around:${radius},${lat},${lng});`)).join("");
-  const query = `[out:json][timeout:12];(${clauses});out center tags 120;`;
-  // Use independent global Overpass mirrors; the main FOSSGIS endpoint has been returning sustained 502s.
+  const query = `[out:json][timeout:20];(${clauses});out center tags 60;`;
   const regionalEndpoint = lng >= 25 && lng < 180 && lat >= -15 && lat <= 82
     ? "https://ovp.dresel.systems/api-as/interpreter"
-    : lng >= -25 && lng < 60 && lat > 30 && lat <= 82
-      ? "https://ovp.dresel.systems/api/interpreter"
-      : lng >= -25 && lng < 60 && lat >= -40 && lat <= 37
-        ? "https://ovp.dresel.systems/api-af/interpreter"
-        : lng < -30 && lat >= -60 && lat <= 85
-          ? "https://ovp.dresel.systems/api-na/interpreter"
-          : lng < -30 && lat < -15
-            ? "https://ovp.dresel.systems/api-sa/interpreter"
-            : lng >= 110 && lat < -5
-              ? "https://ovp.dresel.systems/api-oc/interpreter"
-              : undefined;
-  const endpoints = Array.from(new Set([
-    regionalEndpoint,
-    "https://overpass.private.coffee/api/interpreter",
-    "https://maps.vk.com/osm/tools/overpass/api/interpreter",
-  ].filter((value): value is string => Boolean(value))));
+    : lng >= -25 && lng < 60 && lat > 30 && lat <= 82 ? "https://ovp.dresel.systems/api/interpreter"
+    : lng >= -25 && lng < 60 && lat >= -40 && lat <= 37 ? "https://ovp.dresel.systems/api-af/interpreter"
+    : lng < -30 && lat >= -60 && lat <= 85 ? "https://ovp.dresel.systems/api-na/interpreter"
+    : lng < -30 && lat < -15 ? "https://ovp.dresel.systems/api-sa/interpreter"
+    : lng >= 110 && lat < -5 ? "https://ovp.dresel.systems/api-oc/interpreter" : undefined;
+  const endpoints = Array.from(new Set([regionalEndpoint, "https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter", "https://maps.vk.com/osm/tools/overpass/api/interpreter"].filter((value): value is string => Boolean(value))));
   const providerAttempts = endpoints.map(async endpoint => {
     const host = new URL(endpoint).host;
-    const response = await fetch(endpoint, {
-      method: "POST",
-      headers: {
-        "content-type": "application/x-www-form-urlencoded",
-        "User-Agent": "TripsForge/1.0 (https://www.tripsforge.com; global experiences discovery)",
-      },
-      body: new URLSearchParams({ data: query }),
-      signal: AbortSignal.timeout(7000),
-    });
+    const response = await fetch(endpoint, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded", "User-Agent": "TripsForge/1.0 (https://www.tripsforge.com; global experiences discovery)" }, body: new URLSearchParams({ data: query }), signal: AbortSignal.timeout(16000) });
     if (!response.ok) throw new Error(host + ": HTTP " + response.status);
-    const payload = await response.json() as { elements?: OverpassElement[] };
+    const body = await response.text();
+    if (!body.trimStart().startsWith("{")) throw new Error(host + ": non-JSON response");
+    const payload = JSON.parse(body) as { elements?: OverpassElement[] };
     if (!Array.isArray(payload.elements)) throw new Error(host + ": invalid response");
     return payload;
   });
   let data: { elements?: OverpassElement[] };
-  try {
-    // Race mirrors rather than waiting 10 seconds for each one in sequence.
-    data = await Promise.any(providerAttempts);
-  } catch (error) {
+  try { data = await Promise.any(providerAttempts); }
+  catch (error) {
     const reasons = error instanceof AggregateError ? error.errors.map(item => item instanceof Error ? item.message : "provider failed") : ["all providers failed"];
     throw new Error("OVERPASS_UNAVAILABLE: " + reasons.join("; "));
   }
   const seen = new Set<string>();
-  return (data.elements ?? []).flatMap(element => {
+  const places = (data.elements ?? []).flatMap(element => {
     const point = element.center ?? (element.lat !== undefined && element.lon !== undefined ? { lat: element.lat, lon: element.lon } : undefined);
     if (!point) return [];
     const tags = element.tags ?? {};
@@ -106,17 +88,11 @@ async function nearbyPlaces(input: { lat: number; lng: number; category: string;
     if (seen.has(id)) return [];
     seen.add(id);
     const address = [tags["addr:street"], tags["addr:city"] ?? tags["addr:town"], tags["addr:country"]].filter(Boolean).join(", ");
-    const website = tags.website ?? tags["contact:website"] ?? "";
-    const openingHours = tags.opening_hours ?? "";
-    const phone = tags.phone ?? tags["contact:phone"] ?? "";
-    const kind = tags.tourism ?? tags.amenity ?? tags.leisure ?? tags.historic ?? tags.natural ?? tags.shop ?? tags.sport ?? input.category;
-    return [{
-      id, name, category: input.category, kind, address,
-      location: { lat: point.lat, lng: point.lon },
-      website, openingHours, phone, source: "OpenStreetMap",
-      priceStatus: "not_listed",
-    }];
-  }).slice(0, 80);
+    return [{ id, name, category: input.category, kind: tags.tourism ?? tags.amenity ?? tags.leisure ?? tags.historic ?? tags.natural ?? tags.shop ?? tags.sport ?? input.category, address, location: { lat: point.lat, lng: point.lon }, website: tags.website ?? tags["contact:website"] ?? "", openingHours: tags.opening_hours ?? "", phone: tags.phone ?? tags["contact:phone"] ?? "", source: "OpenStreetMap", priceStatus: "not_listed" }];
+  }).slice(0, 60);
+  nearbyPlaceCache.set(cacheKey, { value: places, expiresAt: Date.now() + 10 * 60_000 });
+  if (nearbyPlaceCache.size > 300) nearbyPlaceCache.delete(nearbyPlaceCache.keys().next().value!);
+  return places;
 }
 function requestData(req: IncomingMessage) {
   const params = new URL(req.url ?? "", "https://tripsforge.local").searchParams;
