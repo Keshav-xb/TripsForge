@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowUpRight, CalendarDays, Hotel, MapPin, Search, Users } from "lucide-react";
+import { ArrowUpRight, Hotel, MapPin, Search } from "lucide-react";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import { setPageSEO } from "@/lib/seo";
