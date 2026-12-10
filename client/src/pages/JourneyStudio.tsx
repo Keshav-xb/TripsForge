@@ -61,8 +61,8 @@ export default function JourneyStudio() {
   const [draft, setDraft] = useState<PlanInputs>(() => ({
     ...blankPlan,
     ...plan,
-    currency: "USD",
-    adults: 1,
+    currency: params.get("currency") ?? "INR",
+    adults: Math.max(1, Number(params.get("adults") ?? 1)),
     children: 0,
     infants: 0,
     rooms: 1,
@@ -73,11 +73,9 @@ export default function JourneyStudio() {
     startLocationPoint: undefined,
     startDate: params.get("startDate") ?? dateOffset(30),
     endDate: params.get("endDate") ?? dateOffset(33),
-    adults: Math.max(1, Number(params.get("adults") ?? 1)),
-    currency: params.get("currency") ?? "INR",
   }));
   const [error, setError] = useState("");
-  const [travellerCountInput, setTravellerCountInput] = useState("1");
+  const [travellerCountInput, setTravellerCountInput] = useState(String(Math.max(1, Number(params.get("adults") ?? 1))));
   const [budgetInput, setBudgetInput] = useState("");
   const [transportLegs, setTransportLegs] = useState<TransportLeg[]>([]);
   const transportTotal = getTransportLegTotal(transportLegs);
