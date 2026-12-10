@@ -48,9 +48,10 @@ async function nearbyPlaces(input: { lat: number; lng: number; category: string;
   };
   const filters = categories[input.category];
   if (!filters) throw new Error("INVALID_PLACE_CATEGORY");
-  const radius = Math.min(15000, Math.max(500, Number(input.radius) || 5000));
-  const clauses = filters.flatMap(filter => ["node", "way", "relation"].map(type => `${type}${filter}(around:${radius},${lat},${lng});`)).join("");
-  const query = `[out:json][timeout:20];(${clauses});out center tags;`;
+  // Keep public Overpass queries bounded; large 15 km multi-category scans overload shared instances.
+  const radius = Math.min(8000, Math.max(500, Number(input.radius) || 4000));
+  const clauses = filters.flatMap(filter => ["node", "way"].map(type => `${type}${filter}(around:${radius},${lat},${lng});`)).join("");
+  const query = `[out:json][timeout:8];(${clauses});out center tags 80;`;
   // Use independent global Overpass mirrors; the main FOSSGIS endpoint has been returning sustained 502s.
   const regionalEndpoint = lng >= 25 && lng < 180 && lat >= -15 && lat <= 82
     ? "https://ovp.dresel.systems/api-as/interpreter"
@@ -65,47 +66,35 @@ async function nearbyPlaces(input: { lat: number; lng: number; category: string;
             : lng >= 110 && lat < -5
               ? "https://ovp.dresel.systems/api-oc/interpreter"
               : undefined;
-  const endpoints = [
-    ...(regionalEndpoint ? [regionalEndpoint] : []),
+  const endpoints = Array.from(new Set([
+    regionalEndpoint,
     "https://overpass.private.coffee/api/interpreter",
     "https://maps.vk.com/osm/tools/overpass/api/interpreter",
-    "https://overpass-api.de/api/interpreter",
-  ];
-  let data: { elements?: OverpassElement[] } | undefined;
-  const providerFailures: string[] = [];
-  for (const endpoint of endpoints) {
+  ].filter((value): value is string => Boolean(value)));
+  const providerAttempts = endpoints.map(async endpoint => {
     const host = new URL(endpoint).host;
-    try {
-      const response = await fetch(endpoint, {
-        method: "POST",
-        headers: {
-          "content-type": "application/x-www-form-urlencoded",
-          "User-Agent": "TripsForge/1.0 (https://www.tripsforge.com; global experiences discovery)",
-        },
-        body: new URLSearchParams({ data: query }),
-        signal: AbortSignal.timeout(10000),
-      });
-      if (!response.ok) {
-        providerFailures.push(host + ": HTTP " + response.status);
-        if (response.status >= 400 && response.status < 500 && response.status !== 408 && response.status !== 429) {
-          throw new Error("OVERPASS_QUERY_REJECTED_" + response.status);
-        }
-        continue;
-      }
-      data = await response.json() as { elements?: OverpassElement[] };
-      if (!Array.isArray(data.elements)) {
-        providerFailures.push(host + ": invalid response");
-        data = undefined;
-        continue;
-      }
-      break;
-    } catch (error) {
-      if (error instanceof Error && error.message.startsWith("OVERPASS_QUERY_REJECTED_")) throw error;
-      const detail = error instanceof Error ? (error.name === "TimeoutError" ? "timeout" : error.message) : "request failed";
-      providerFailures.push(host + ": " + detail);
-    }
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "content-type": "application/x-www-form-urlencoded",
+        "User-Agent": "TripsForge/1.0 (https://www.tripsforge.com; global experiences discovery)",
+      },
+      body: new URLSearchParams({ data: query }),
+      signal: AbortSignal.timeout(7000),
+    });
+    if (!response.ok) throw new Error(host + ": HTTP " + response.status);
+    const payload = await response.json() as { elements?: OverpassElement[] };
+    if (!Array.isArray(payload.elements)) throw new Error(host + ": invalid response");
+    return payload;
+  });
+  let data: { elements?: OverpassElement[] };
+  try {
+    // Race mirrors rather than waiting 10 seconds for each one in sequence.
+    data = await Promise.any(providerAttempts);
+  } catch (error) {
+    const reasons = error instanceof AggregateError ? error.errors.map(item => item instanceof Error ? item.message : "provider failed") : ["all providers failed"];
+    throw new Error("OVERPASS_UNAVAILABLE: " + reasons.join("; "));
   }
-  if (!data) throw new Error("OVERPASS_UNAVAILABLE: " + providerFailures.join("; "));
   const seen = new Set<string>();
   return (data.elements ?? []).flatMap(element => {
     const point = element.center ?? (element.lat !== undefined && element.lon !== undefined ? { lat: element.lat, lon: element.lon } : undefined);
