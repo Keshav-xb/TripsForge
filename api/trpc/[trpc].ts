@@ -206,7 +206,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       const response = await fetch("https://api.liteapi.travel/v3.0/hotels/rates", {
         method: "POST",
         headers: { "accept": "application/json", "content-type": "application/json", "X-API-Key": apiKey },
-        body: JSON.stringify({ cityName, countryCode, checkin, checkout, currency, guestNationality, occupancies: [occupancy], limit: 30, maxRatesPerHotel: 1, timeout: 10, roomMapping: true }),
+        body: JSON.stringify({ cityName, countryCode, checkin, checkout, currency, guestNationality, occupancies: [occupancy], limit: 30, maxRatesPerHotel: 1, timeout: 10, roomMapping: true, includeHotelData: true }),
         signal: AbortSignal.timeout(12000),
       });
       if (response.status === 204) return send(req, res, 200, trpcData({ status: "no_availability", hotels: [], provider: "Nuitée Connect" }));
