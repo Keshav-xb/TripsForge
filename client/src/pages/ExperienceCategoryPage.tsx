@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, ArrowUpRight, Clock3, Compass, MapPin, Plus, RefreshCw, ShieldCheck } from "lucide-react";
-import { Link, useLocation, useRoute } from "wouter";
+import { ArrowLeft, ArrowUpRight, Clock3, MapPin, Plus, ShieldCheck } from "lucide-react";
+import { useLocation, useRoute } from "wouter";
 import { toast } from "sonner";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
