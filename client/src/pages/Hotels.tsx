@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowUpRight, CalendarDays, Hotel, MapPin, Search, Users } from "lucide-react";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
@@ -10,7 +10,7 @@ const today = new Date().toISOString().slice(0, 10);
 const addDays = (date: string, days: number) => { const value = new Date(date + "T00:00:00"); value.setDate(value.getDate() + days); return value.toISOString().slice(0, 10); };
 
 export default function Hotels() {
-  useMemo(() => setPageSEO({ title: "Hotels | TripsForge", description: "Search live hotel availability and rates for your destination.", path: "/hotels", indexable: false }), []);
+  useEffect(() => setPageSEO({ title: "Hotels | TripsForge", description: "Search live hotel availability and rates for your destination.", path: "/hotels", indexable: false }), []);
   const [cityName, setCityName] = useState("");
   const [countryCode, setCountryCode] = useState("IN");
   const [checkin, setCheckin] = useState(addDays(today, 14));
