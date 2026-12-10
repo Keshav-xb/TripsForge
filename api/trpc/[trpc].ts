@@ -192,7 +192,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       const guestNationality = String(input.guestNationality ?? "IN").trim().toUpperCase();
       const adults = Math.min(9, Math.max(1, Math.floor(Number(input.adults ?? 1))));
       const children = Math.min(6, Math.max(0, Math.floor(Number(input.children ?? 0))));
-      const datePattern = /^\\d{4}-\\d{2}-\\d{2}$/;
+      const datePattern = /^\d{4}-\d{2}-\d{2}$/;
       const validDate = (value: string) => {
         if (!datePattern.test(value)) return false;
         const date = new Date(value + "T00:00:00Z");
