@@ -246,9 +246,11 @@ export default function Itinerary() {
         const categories = [...new Set(selected.map(item => categoryMap[item]).filter(Boolean))];
         const results = await Promise.all(categories.map(async category => {
           const response = await fetch(`/api/trpc/places.nearby?input=${encodeURIComponent(JSON.stringify({ json: { lat: destinationPoint.lat, lng: destinationPoint.lng, category, radius: 12000 } }))}`, { signal: controller.signal });
-          if (!response.ok) return [];
+          if (!response.ok) throw new Error(`Place research failed for ${category} (HTTP ${response.status}).`);
           const payload = await response.json();
-          return Array.isArray(payload?.result?.data?.json?.places) ? payload.result.data.json.places : [];
+          const places = payload?.result?.data?.json?.places;
+          if (!Array.isArray(places)) throw new Error(`Place research returned an invalid response for ${category}.`);
+          return places;
         }));
         if (!active) return;
         setStage(2);
@@ -277,6 +279,7 @@ export default function Itinerary() {
               description: [place.address, place.website, place.openingHours ? `Listed hours: ${place.openingHours}` : "Opening hours not listed", "Admission price not listed; confirm with the venue."].filter(Boolean).join(" · "),
               category: interestForCategory[String(place.category)] ?? "Local pick",
               cost: 0,
+              priceStatus: "not_listed",
               duration: "Not verified",
               distance: "Not calculated",
               marker: index + 1,
@@ -519,7 +522,7 @@ export default function Itinerary() {
     const days = itineraryDays
       .map(
         item =>
-          `<section><h2>Day ${item.day}: ${escape(item.title)}</h2><p>${escape(item.subtitle)}</p><ol>${item.activities.map(activity => `<li><strong>${escape(activity.time)} — ${escape(activity.title)}</strong><br>${escape(activity.description)}<br><small>${escape(activity.duration)} · ${escape(activity.distance)} · ${activity.cost ? formatInr(activity.cost) : "Free"}</small></li>`).join("")}</ol></section>`
+          `<section><h2>Day ${item.day}: ${escape(item.title)}</h2><p>${escape(item.subtitle)}</p><ol>${item.activities.map(activity => `<li><strong>${escape(activity.time)} — ${escape(activity.title)}</strong><br>${escape(activity.description)}<br><small>${escape(activity.duration)} · ${escape(activity.distance)} · ${activity.priceStatus === "not_listed" ? "Price not listed" : activity.cost ? formatInr(activity.cost) : "Free"}</small></li>`).join("")}</ol></section>`
       )
       .join("");
     const documentHtml = `<!doctype html><html><head><meta charset="utf-8"><title>${escape(trip.destination.name)} itinerary — TripsForge</title><style>body{font-family:Arial,sans-serif;max-width:760px;margin:48px auto;padding:0 24px;color:#123a35;line-height:1.55}h1,h2{font-family:Georgia,serif}h1{font-size:44px;margin-bottom:6px}h2{margin-top:36px;border-bottom:2px solid #e6651b;padding-bottom:8px}li{margin:16px 0}small,p{color:#486962}.meta{padding:14px 16px;background:#f2eddf;border-radius:12px}</style></head><body><p>TRIPSFORGE ITINERARY</p><h1>${escape(trip.destination.name)}</h1><p class="meta">${escape(formatDateRange(trip.plan.startDate, trip.plan.endDate))} · ${travellers} travellers · ${escape(formatInr(trip.budget.total))} estimate</p>${transport ? `<section><h2>Journey transport</h2><ol>${transport}</ol></section>` : ""}${days}</body></html>`;
