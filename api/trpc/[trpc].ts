@@ -28,45 +28,57 @@ type OverpassElement = {
 
 async function nearbyPlaces(input: { lat: number; lng: number; category: string; radius?: number }) {
   const lat = Number(input.lat), lng = Number(input.lng);
-  if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
-    throw new Error("INVALID_SEARCH_COORDINATES");
-  }
-  if (!["hospital", "police", "pharmacy", "attraction"].includes(input.category)) throw new Error("INVALID_PLACE_CATEGORY");
-  const radius = Math.min(10000, Math.max(500, Number(input.radius) || 5000));
-  const filters: Record<string, string> = {
-    hospital: '["amenity"="hospital"]',
-    police: '["amenity"="police"]',
-    pharmacy: '["amenity"="pharmacy"]',
-    attraction: '["tourism"~"attraction|museum|viewpoint"]',
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) throw new Error("INVALID_SEARCH_COORDINATES");
+  const categories: Record<string, string[]> = {
+    attraction: ['["tourism"~"attraction|museum|viewpoint|artwork|gallery|theme_park|zoo|aquarium"]'],
+    culture: ['["tourism"~"museum|gallery|artwork"]', '["amenity"~"theatre|arts_centre|cinema"]', '["historic"]'],
+    heritage: ['["historic"]', '["heritage"]'],
+    nature: ['["leisure"~"park|nature_reserve|garden"]', '["natural"~"beach|waterfall|cave|peak"]'],
+    adventure: ['["sport"]', '["leisure"~"sports_centre|water_park"]', '["tourism"~"viewpoint|theme_park"]'],
+    food: ['["amenity"~"restaurant|cafe|food_court|ice_cream"]'],
+    nightlife: ['["amenity"~"bar|pub|nightclub|music_venue"]'],
+    shopping: ['["shop"~"mall|marketplace|department_store|craft"]'],
+    family: ['["tourism"~"zoo|aquarium|theme_park"]', '["leisure"~"playground|water_park"]'],
+    beach: ['["natural"="beach"]', '["leisure"="beach_resort"]'],
+    wellness: ['["leisure"~"spa|fitness_centre"]', '["amenity"="public_bath"]'],
+    photo: ['["tourism"~"viewpoint|attraction"]', '["natural"~"peak|waterfall"]'],
   };
-  const filter = filters[input.category] ?? filters.hospital;
-  const query = `[out:json][timeout:20];(node${filter}(around:${radius},${lat},${lng});way${filter}(around:${radius},${lat},${lng});relation${filter}(around:${radius},${lat},${lng}););out center tags;`;
+  const filters = categories[input.category];
+  if (!filters) throw new Error("INVALID_EXPERIENCE_CATEGORY");
+  const radius = Math.min(15000, Math.max(500, Number(input.radius) || 5000));
+  const clauses = filters.flatMap(filter => ["node", "way", "relation"].map(type => `${type}${filter}(around:${radius},${lat},${lng});`)).join("");
+  const query = `[out:json][timeout:20];(${clauses});out center tags;`;
   const response = await fetch("https://overpass-api.de/api/interpreter", {
     method: "POST",
-    headers: { "content-type": "application/x-www-form-urlencoded", "User-Agent": "TripsForge/1.0 (travel planning MVP)" },
+    headers: { "content-type": "application/x-www-form-urlencoded", "User-Agent": "TripsForge/1.0 (global experiences discovery)" },
     body: new URLSearchParams({ data: query }),
     signal: AbortSignal.timeout(25000),
   });
   if (!response.ok) throw new Error(`OVERPASS_HTTP_${response.status}`);
   const data = await response.json() as { elements?: OverpassElement[] };
+  const seen = new Set<string>();
   return (data.elements ?? []).flatMap(element => {
     const point = element.center ?? (element.lat !== undefined && element.lon !== undefined ? { lat: element.lat, lon: element.lon } : undefined);
     if (!point) return [];
     const tags = element.tags ?? {};
     const name = tags.name ?? tags["name:en"] ?? tags.official_name;
     if (!name) return [];
-    const address = [tags["addr:street"], tags["addr:city"] ?? tags["addr:town"]].filter(Boolean).join(", ");
+    const id = `${element.type}-${element.id}`;
+    if (seen.has(id)) return [];
+    seen.add(id);
+    const address = [tags["addr:street"], tags["addr:city"] ?? tags["addr:town"], tags["addr:country"]].filter(Boolean).join(", ");
+    const website = tags.website ?? tags["contact:website"] ?? "";
+    const openingHours = tags.opening_hours ?? "";
+    const phone = tags.phone ?? tags["contact:phone"] ?? "";
+    const kind = tags.tourism ?? tags.amenity ?? tags.leisure ?? tags.historic ?? tags.natural ?? tags.shop ?? tags.sport ?? input.category;
     return [{
-      id: `${element.type}-${element.id}`,
-      name,
-      category: input.category,
-      address,
+      id, name, category: input.category, kind, address,
       location: { lat: point.lat, lng: point.lon },
-      source: "OpenStreetMap",
+      website, openingHours, phone, source: "OpenStreetMap",
+      priceStatus: "not_listed",
     }];
-  }).slice(0, 50);
+  }).slice(0, 80);
 }
-
 function requestData(req: IncomingMessage) {
   const params = new URL(req.url ?? "", "https://tripsforge.local").searchParams;
   const raw = params.get("input");
