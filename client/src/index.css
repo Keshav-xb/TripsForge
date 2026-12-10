@@ -84,3 +84,19 @@
 
 /* Focus and selection states use the same calm colour family. */
 ::selection { background: #dcebe5; color: #183b3a; }
+
+
+/* Final polish: quiet surfaces, clearer focus, and consistent motion. */
+@layer base {
+  body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+  :focus-visible { outline: 2px solid #2f7770; outline-offset: 3px; }
+  a, button { -webkit-tap-highlight-color: transparent; }
+  button, a { transition-duration: 180ms; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+/* Retire leftover utility orange in shared controls and labels. */
+[class*="text-orange-"], [class*="text-amber-"], [class*="text-[#e96b24]"], [class*="text-[#e65d16]"] { color: #2f7770 !important; }
+[class*="border-orange-"], [class*="border-amber-"] { border-color: rgba(47,119,112,.35) !important; }
+[class*="ring-orange-"], [class*="ring-amber-"] { --tw-ring-color: #2f7770 !important; }
