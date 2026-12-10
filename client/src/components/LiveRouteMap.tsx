@@ -10,9 +10,10 @@ type LiveRouteMapProps = {
   onSelect: (activityId: string) => void;
   onPlacesDiscovered?: (places: DiscoveredPlace[]) => void;
   route?: { available: boolean; distanceKm?: number; duration?: string; geometry?: string | null; mode?: "driving" | "walking" | "bicycling";
-  activeDay?: number; legs?: Array<{ fromStopId?: string; toStopId?: string; distanceKm?: number; durationSeconds?: number; duration?: string; summary?: string }>; resolvedStops?: Array<{ id?: string; title: string; location?: { lat: number; lng: number }; geocoded?: boolean; formattedAddress?: string }> };
+  legs?: Array<{ fromStopId?: string; toStopId?: string; distanceKm?: number; durationSeconds?: number; duration?: string; summary?: string }>; resolvedStops?: Array<{ id?: string; title: string; location?: { lat: number; lng: number }; geocoded?: boolean; formattedAddress?: string }> };
   mode?: "driving" | "walking" | "bicycling";
   onModeChange?: (mode: "driving" | "walking" | "bicycling") => void;
+  activeDay?: number;
 };
 
 export default function LiveRouteMap({ destination, activities, selectedId, onSelect, route, mode = "driving", onModeChange, activeDay = 1 }: LiveRouteMapProps) {
@@ -27,7 +28,7 @@ export default function LiveRouteMap({ destination, activities, selectedId, onSe
       dayNumber: activity.dayNumber ?? activeDay,
       activeDay: (activity.dayNumber ?? activeDay) === activeDay,
     }] : [];
-  }), [activities, route?.resolvedStops]);
+  }), [activities, route?.resolvedStops, activeDay]);
   const handleMarkerClick = useCallback((id: string) => onSelect(id), [onSelect]);
 
   return (
