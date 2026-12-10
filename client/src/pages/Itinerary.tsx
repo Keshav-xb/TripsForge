@@ -252,7 +252,7 @@ export default function Itinerary() {
           Culture: "culture", Beaches: "beach", Architecture: "heritage", Family: "family",
         };
         const selected = trip.plan.interests.length ? trip.plan.interests : ["Nature", "Culture", "Food", "History"];
-        const categories = [...new Set(selected.map(item => categoryMap[item]).filter(Boolean))];
+        const categories = Array.from(new Set(selected.map(item => categoryMap[item]).filter(Boolean)));
         const categoryResults = await Promise.allSettled(categories.map(async category => {
           const response = await fetch(`/api/trpc/places.nearby?input=${encodeURIComponent(JSON.stringify({ json: { lat: destinationPoint.lat, lng: destinationPoint.lng, category, radius: 15000 } }))}`, { signal: controller.signal });
           if (!response.ok) throw new Error(`Place research failed for ${category} (HTTP ${response.status}).`);
@@ -279,7 +279,7 @@ export default function Itinerary() {
         researchedPlaces.forEach((place: any) => {
           if (place?.id && place?.name && Number.isFinite(place?.location?.lat) && Number.isFinite(place?.location?.lng)) unique.set(String(place.id), place);
         });
-        const places = [...unique.values()].slice(0, Math.max(8, Math.min(30, (Math.ceil((new Date(trip.plan.endDate + "T12:00:00").getTime() - new Date(trip.plan.startDate + "T12:00:00").getTime()) / 86400000) || 3) * 4)));
+        const places = Array.from(unique.values()).slice(0, Math.max(8, Math.min(30, (Math.ceil((new Date(trip.plan.endDate + "T12:00:00").getTime() - new Date(trip.plan.startDate + "T12:00:00").getTime()) / 86400000) || 3) * 4)));
         if (!places.length) throw new Error("No named places were returned for this destination. TripsForge has not filled your itinerary with invented attractions.");
         const dayCount = Math.max(1, Math.min(5, Math.round((new Date(trip.plan.endDate + "T12:00:00").getTime() - new Date(trip.plan.startDate + "T12:00:00").getTime()) / 86400000) || 1));
         const interestForCategory: Record<string, Activity["category"]> = {
@@ -300,7 +300,7 @@ export default function Itinerary() {
               description: [place.address, place.website, place.openingHours ? `Listed hours: ${place.openingHours}` : "Opening hours not listed", "Admission price not listed; confirm with the venue."].filter(Boolean).join(" · "),
               category: interestForCategory[String(place.category)] ?? "Local pick",
               cost: 0,
-              priceStatus: "not_listed",
+              priceStatus: "not_listed" as const,
               duration: "Not verified",
               distance: "Not calculated",
               marker: index + 1,
