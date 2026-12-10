@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowUpRight, CalendarDays, Hotel, MapPin, Minus, Plus, Search, SlidersHorizontal, Star, Users } from "lucide-react";
+import { ArrowUpRight, CalendarDays, Hotel, MapPin, Minus, Plus, Search, SlidersHorizontal, Star } from "lucide-react";
 import { useLocation } from "wouter";
 import SiteHeader from "@/components/SiteHeader";
 import LocationSearch from "@/components/LocationSearch";
@@ -13,7 +13,7 @@ type HotelSearchResponse = { status: string; hotels: HotelOffer[]; provider: str
 const today = new Date().toISOString().slice(0, 10);
 const addDays = (date: string, days: number) => { const value = new Date(date + "T00:00:00"); value.setDate(value.getDate() + days); return value.toISOString().slice(0, 10); };
 const countryCodes: Record<string,string> = { "india":"IN", "united states":"US", "usa":"US", "united kingdom":"GB", "uk":"GB", "united arab emirates":"AE", "france":"FR", "italy":"IT", "spain":"ES", "thailand":"TH", "japan":"JP", "singapore":"SG", "indonesia":"ID", "australia":"AU", "canada":"CA", "germany":"DE", "switzerland":"CH", "nepal":"NP", "sri lanka":"LK", "maldives":"MV", "south africa":"ZA", "new zealand":"NZ", "turkey":"TR", "turkiye":"TR" };
-const getCountryCode = (place: string) => { const parts = place.split(/[·,]/).map(part=>part.trim().toLowerCase()).filter(Boolean); return countryCodes[parts[parts.length-1] ?? ""] ?? "IN"; };
+const getCountryCode = (place: string) => { const parts = place.split(/[·,]/).map(part=>part.trim().toLowerCase()).filter(Boolean); return countryCodes[parts[parts.length-1] ?? ""] ?? ""; };
 function StayDateField({ label, value, min, onChange }: { label:string; value:string; min?:string; onChange:(value:string)=>void }) {
  const [open,setOpen]=useState(false); const selected = value ? new Date(value + "T12:00:00") : undefined; const minimum = min ? new Date(min + "T00:00:00") : undefined;
  return <div className="min-w-0"><span className="mb-2 block text-[10px] font-bold uppercase tracking-[.14em] text-[#718078]">{label}</span><Popover open={open} onOpenChange={setOpen}><PopoverTrigger asChild><button type="button" className="flex h-12 w-full items-center gap-2 border-b border-[#123a35]/20 text-left hover:border-[#a85b32]"><CalendarDays className="h-4 w-4 shrink-0 text-[#a85b32]"/><span className="min-w-0 flex-1 truncate text-sm font-semibold text-[#123a35]">{selected ? selected.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"}) : "Choose date"}</span></button></PopoverTrigger><PopoverContent align="start" className="z-[1400] w-[min(21rem,calc(100vw-2rem))] rounded-xl border-[#123a35]/10 bg-[#fffdf8] p-2 shadow-xl"><Calendar mode="single" selected={selected} onSelect={date=>{if(date){onChange(new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,10));setOpen(false);}}} disabled={date=>!!minimum&&date<minimum} initialFocus className="mx-auto [--cell-size:2.35rem]"/></PopoverContent></Popover></div>;
