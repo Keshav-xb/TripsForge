@@ -68,7 +68,7 @@ async function nearbyPlaces(input: { lat: number; lng: number; category: string;
           "User-Agent": "TripsForge/1.0 (https://www.tripsforge.com; global experiences discovery)",
         },
         body: new URLSearchParams({ data: query }),
-        signal: AbortSignal.timeout(18000),
+        signal: AbortSignal.timeout(10000),
       });
       if (!response.ok) {
         providerFailures.push(host + ": HTTP " + response.status);
