@@ -39,3 +39,48 @@
 /* De-emphasise common template gradients and neon accents where legacy utilities remain. */
 [class*="from-orange-"], [class*="via-orange-"], [class*="to-orange-"],
 [class*="from-amber-"], [class*="via-amber-"], [class*="to-amber-"] { --tw-gradient-from: #e7e8e1 var(--tw-gradient-from-position) !important; --tw-gradient-to: rgb(231 232 225 / 0) var(--tw-gradient-to-position) !important; --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to) !important; }
+
+
+/* Global colour contract: orange is not a body-text colour. Keep semantic
+   error/success states intact; use botanical ink for navigation and labels. */
+:root {
+  --accent: #e9eee7;
+  --accent-foreground: #263d36;
+  --tf-text: #263d36;
+  --tf-subtext: #52645b;
+  --tf-soft-text: #66766e;
+  --tf-focus: #65766d;
+}
+
+/* Legacy orange/amber text utilities were leaking into newly opened routes. */
+[class*="text-orange-"],
+[class*="text-amber-"],
+[class*="text-[#a84c1b]"],
+[class*="text-[#a85b32]"],
+[class*="text-[#e6651b]"],
+[class*="text-[#e65d16]"],
+[class*="text-[#c76b35]"],
+[class*="text-[#b76a3c]"],
+[class*="text-[#d97843]"],
+[class*="text-[#ffbd70]"],
+[class*="text-[#ffb34b]"],
+[class*="text-[#ffc56f]"] {
+  color: var(--tf-text) !important;
+}
+
+/* Match orange hover/focus text to the same palette without changing layout. */
+[class*="hover\\:text-orange-"]:hover,
+[class*="hover\\:text-amber-"]:hover,
+[class*="hover\\:text-[#a84c1b]"]:hover,
+[class*="hover\\:text-[#a85b32]"]:hover,
+[class*="hover\\:text-[#e6651b]"]:hover,
+[class*="hover\\:text-[#e65d16]"]:hover {
+  color: var(--tf-forest) !important;
+}
+
+/* Remove orange as decoration while retaining clear action hierarchy. */
+[class*="decoration-[#a84c1b]"],
+[class*="decoration-[#a85b32]"],
+[class*="decoration-[#e6651b]"] {
+  text-decoration-color: rgba(38, 61, 54, .32) !important;
+}
