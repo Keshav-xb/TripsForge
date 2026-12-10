@@ -70,7 +70,7 @@ async function nearbyPlaces(input: { lat: number; lng: number; category: string;
     regionalEndpoint,
     "https://overpass.private.coffee/api/interpreter",
     "https://maps.vk.com/osm/tools/overpass/api/interpreter",
-  ].filter((value): value is string => Boolean(value)));
+  ].filter((value): value is string => Boolean(value))));
   const providerAttempts = endpoints.map(async endpoint => {
     const host = new URL(endpoint).host;
     const response = await fetch(endpoint, {
