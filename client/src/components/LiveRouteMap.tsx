@@ -5,16 +5,17 @@ import type { Activity, Destination, DiscoveredPlace } from "@/lib/tripData";
 
 type LiveRouteMapProps = {
   destination: Destination;
-  activities: Activity[];
+  activities: Array<Activity & { dayNumber?: number }>;
   selectedId?: string;
   onSelect: (activityId: string) => void;
   onPlacesDiscovered?: (places: DiscoveredPlace[]) => void;
-  route?: { available: boolean; distanceKm?: number; duration?: string; geometry?: string | null; mode?: "driving" | "walking" | "bicycling"; legs?: Array<{ fromStopId?: string; toStopId?: string; distanceKm?: number; durationSeconds?: number; duration?: string; summary?: string }>; resolvedStops?: Array<{ id?: string; title: string; location?: { lat: number; lng: number }; geocoded?: boolean; formattedAddress?: string }> };
+  route?: { available: boolean; distanceKm?: number; duration?: string; geometry?: string | null; mode?: "driving" | "walking" | "bicycling";
+  activeDay?: number; legs?: Array<{ fromStopId?: string; toStopId?: string; distanceKm?: number; durationSeconds?: number; duration?: string; summary?: string }>; resolvedStops?: Array<{ id?: string; title: string; location?: { lat: number; lng: number }; geocoded?: boolean; formattedAddress?: string }> };
   mode?: "driving" | "walking" | "bicycling";
   onModeChange?: (mode: "driving" | "walking" | "bicycling") => void;
 };
 
-export default function LiveRouteMap({ destination, activities, selectedId, onSelect, route, mode = "driving", onModeChange }: LiveRouteMapProps) {
+export default function LiveRouteMap({ destination, activities, selectedId, onSelect, route, mode = "driving", onModeChange, activeDay = 1 }: LiveRouteMapProps) {
   const markers = useMemo<MapMarker[]>(() => activities.flatMap(activity => {
     const resolved = route?.resolvedStops?.find(stop => stop.id === activity.id || (!stop.id && stop.title === activity.title));
     const position = resolved?.location ?? activity.location;
@@ -22,7 +23,9 @@ export default function LiveRouteMap({ destination, activities, selectedId, onSe
       id: activity.id,
       label: activity.title,
       position,
-      description: [activity.time, activity.description, resolved?.formattedAddress].filter(Boolean).join(" · "),
+      description: [`Day ${activity.dayNumber ?? activeDay}`, activity.time, activity.description, resolved?.formattedAddress].filter(Boolean).join(" · "),
+      dayNumber: activity.dayNumber ?? activeDay,
+      activeDay: (activity.dayNumber ?? activeDay) === activeDay,
     }] : [];
   }), [activities, route?.resolvedStops]);
   const handleMarkerClick = useCallback((id: string) => onSelect(id), [onSelect]);
