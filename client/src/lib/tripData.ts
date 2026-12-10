@@ -19,6 +19,7 @@ export type Activity = {
   description: string;
   category: Interest | "Local pick";
   cost: number;
+  priceStatus?: "known" | "not_listed";
   duration: string;
   distance: string;
   marker: number;
