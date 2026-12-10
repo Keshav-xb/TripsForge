@@ -57,7 +57,7 @@ export default function JourneyStudio() {
   // A regular "Plan a trip" visit starts with two empty location fields.
   const isCuratedRoute = params.get("route") === "explore";
   const routeOrigin = isCuratedRoute ? (params.get("origin") ?? "") : "";
-  const routeDestination = isCuratedRoute ? (params.get("destination") ?? "") : "";
+  const routeDestination = isCuratedRoute ? (params.get("destination") ?? "") : (params.get("destination") ?? "");
   const [draft, setDraft] = useState<PlanInputs>(() => ({
     ...blankPlan,
     ...plan,
@@ -71,8 +71,10 @@ export default function JourneyStudio() {
     startLocation: routeOrigin,
     destinationLocation: undefined,
     startLocationPoint: undefined,
-    startDate: dateOffset(30),
-    endDate: dateOffset(33),
+    startDate: params.get("startDate") ?? dateOffset(30),
+    endDate: params.get("endDate") ?? dateOffset(33),
+    adults: Math.max(1, Number(params.get("adults") ?? 1)),
+    currency: params.get("currency") ?? "INR",
   }));
   const [error, setError] = useState("");
   const [travellerCountInput, setTravellerCountInput] = useState("1");
@@ -675,8 +677,9 @@ export default function JourneyStudio() {
             <nav aria-label="Trip planning sections" className="mt-7 flex flex-wrap gap-x-5 gap-y-3 text-xs font-semibold text-white">
               <a href="#trip-details" className="border-b border-[#f4b77e] pb-1">01 Route</a>
               <a href="#transport-plan" className="border-b border-white/35 pb-1 hover:border-[#f4b77e]">02 Transport</a>
-              <a href="#trip-budget" className="border-b border-white/35 pb-1 hover:border-[#f4b77e]">03 Budget</a>
-              <a href="#trip-interests" className="border-b border-white/35 pb-1 hover:border-[#f4b77e]">04 Experiences</a>
+              <a href="#trip-stays" className="border-b border-white/35 pb-1 hover:border-[#f4b77e]">03 Stay</a>
+              <a href="#trip-budget" className="border-b border-white/35 pb-1 hover:border-[#f4b77e]">04 Budget</a>
+              <a href="#trip-interests" className="border-b border-white/35 pb-1 hover:border-[#f4b77e]">05 Experiences</a>
             </nav>
           </div>
         </section>
@@ -750,6 +753,24 @@ export default function JourneyStudio() {
                   <span className="text-[#71857e]">{draft.startDate ? new Date(draft.startDate + "T12:00:00").toLocaleDateString(undefined, {month:"short",day:"numeric",year:"numeric"}) : "Travel date not set"}</span>
                 </div>
               </section>
+            </section>
+            <section id="trip-stays" className="scroll-mt-6 border-b border-[#123a35]/12 py-7">
+              <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+                <div className="max-w-2xl">
+                  <p className="text-[10px] font-black uppercase tracking-[.16em] text-[#e6651b]">03 · Where you stay</p>
+                  <h2 className="mt-2 font-display text-2xl sm:text-3xl">Find your stay</h2>
+                  <p className="mt-2 text-sm leading-6 text-[#71857e]">Search real hotel availability for the destination and dates in this trip. Your stay belongs alongside the route and transport, not in a separate discovery corner.</p>
+                  <p className="mt-3 text-xs font-semibold text-[#45645b]">{draft.destination || "Choose a destination first"} <span className="px-1 text-[#a0afa6]">·</span> {draft.startDate} to {draft.endDate} <span className="px-1 text-[#a0afa6]">·</span> {draft.adults} traveller{draft.adults===1?"":"s"}</p>
+                </div>
+                <button type="button" disabled={!draft.destination.trim()} onClick={() => {
+                  const query = new URLSearchParams({ destination: draft.destination, checkin: draft.startDate, checkout: draft.endDate, adults: String(draft.adults), children: String(draft.children), currency: draft.currency });
+                  const country = draft.destination.toLowerCase().includes("india") || /jammu|manali|jaipur|goa|delhi|mumbai|srinagar|leh|bangalore|bengaluru/i.test(draft.destination) ? "IN" : "";
+                  if (country) query.set("countryCode", country);
+                  navigate("/hotels?" + query.toString());
+                }} className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 bg-[#123a35] px-6 py-3 text-sm font-extrabold text-white transition hover:bg-[#1d514a] disabled:cursor-not-allowed disabled:opacity-45">
+                  Search hotels <ArrowRight className="h-4 w-4"/>
+                </button>
+              </div>
             </section>
             <section id="trip-budget" className="scroll-mt-6 border-y border-[#123a35]/12 py-7">
               <div className="flex flex-wrap items-start justify-between gap-4">
