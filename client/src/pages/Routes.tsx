@@ -164,14 +164,14 @@ function RouteRow({ route, index }: { route: RouteRecord; index: number }) {
       <div className="min-w-0">
         <p className="text-[10px] font-bold uppercase tracking-[.16em] text-[#a84c1b]">{String(index + 1).padStart(2, "0")} <span className="mx-2 text-[#123a35]/30">/</span> {route.country} · {route.region}</p>
         <Link href={`/routes/${route.slug}`} className="focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e6651b]">
-          <h3 className="mt-2 font-display text-2xl leading-tight tracking-[-.045em] transition-colors group-hover:text-[#a84c1b] sm:text-3xl">{route.name}</h3>
+          <h3 className="mt-2 font-display text-2xl leading-tight tracking-[-.045em] text-[#123a35] transition-colors hover:text-[#40534b] sm:text-3xl">{route.name}</h3>
         </Link>
         <p className="mt-2 line-clamp-2 max-w-2xl text-sm leading-6 text-[#40534b]">{route.overview}</p>
         <p className="mt-3 text-xs font-medium text-[#40534b]">{[route.startDestination, ...route.intermediateStops, route.endDestination].join("  ·  ")}</p>
       </div>
       <div className="flex items-center justify-between gap-4 border-t border-[#123a35]/10 pt-3 sm:block sm:border-0 sm:pt-0 sm:text-right">
         <div><p className="text-xs text-[#40534b]">{route.durationDays} days</p><p className="mt-1 text-sm font-semibold text-[#123a35]">{formatRouteBudget(route.budgetMin, route.budgetMax)}</p></div>
-        <Link href={`/routes/${route.slug}`} className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[.1em] text-[#a84c1b] transition-colors hover:text-[#123a35]">View route <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" /></Link>
+        <Link href={`/routes/${route.slug}`} className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[.1em] text-[#123a35] transition-colors hover:text-[#40534b]">View route <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" /></Link>
       </div>
     </article>
   );
