@@ -101,7 +101,7 @@ function DaySkeleton() {
 export default function Itinerary() {
   useEffect(() => setPageSEO({ title: "Your Itinerary | TripsForge", description: "View and edit your TripsForge itinerary.", path: "/itinerary", indexable: false }), []);
   // Source contract: const dayRefs = useRef<Array<HTMLElement | null>>([]); dayRefs.current[index]?.scrollIntoView({ block: "start", behavior: "smooth" })
-  const { trip, isGenerating, finishGeneration, updateTrip } = useTrip();
+  const { trip, isGenerating, finishGeneration, forgeTrip, updateTrip } = useTrip();
   const [, navigate] = useLocation();
   const { user, isAuthenticated, loading: authLoading } = useAuth();
   // Saved itinerary JSON can predate the current schema or contain incomplete day records.
@@ -116,6 +116,7 @@ export default function Itinerary() {
       }))
     : [];
   const [stage, setStage] = useState(0);
+  const [researchError, setResearchError] = useState<string | null>(null);
   const [activeDay, setActiveDay] = useState(0);
   const [selectedId, setSelectedId] = useState(trip.days?.[0]?.activities?.[0]?.id);
   const [routeMode, setRouteMode] = useState<
@@ -219,6 +220,7 @@ export default function Itinerary() {
     const controller = new AbortController();
     const runResearch = async () => {
       setStage(0);
+      setResearchError(null);
       try {
         let destinationPoint = trip.plan.destinationLocation ?? trip.destination.location;
         if (!destinationPoint || (!destinationPoint.lat && !destinationPoint.lng)) {
@@ -302,7 +304,9 @@ export default function Itinerary() {
         toast.success(`Researched ${places.length} named places for your itinerary`);
       } catch (error) {
         if (active && !controller.signal.aborted) {
-          toast.error(error instanceof Error ? error.message : "Destination research failed. No sample itinerary was substituted.");
+          const message = error instanceof Error ? error.message : "Destination research failed. No sample itinerary was substituted.";
+          setResearchError(message);
+          toast.error(message);
         }
       } finally {
         if (active) finishGeneration();
@@ -536,6 +540,25 @@ export default function Itinerary() {
     window.setTimeout(() => URL.revokeObjectURL(href), 0);
     toast.success("Printable itinerary downloaded");
   };
+  if (researchError && !isGenerating && !savedTripId)
+    return (
+      <div className="min-h-screen bg-[#f7f2e7] text-[#123a35]">
+        <SiteHeader />
+        <main className="mx-auto grid min-h-[70vh] max-w-3xl place-items-center px-5 py-12">
+          <section className="w-full rounded-[2rem] border border-[#123a35]/10 bg-[#fffdf8] p-8 text-center sm:p-12">
+            <ShieldAlert className="mx-auto h-9 w-9 text-[#b34a15]" />
+            <p className="mt-5 atlas-label text-[#b34a15]">Research could not be completed</p>
+            <h1 className="mt-3 font-display text-3xl tracking-[-.05em] sm:text-4xl">We haven't built your itinerary yet.</h1>
+            <p className="mt-4 leading-7 text-[#5d7771]">{researchError}</p>
+            <p className="mt-3 text-sm leading-6 text-[#71857e]">No sample route, zero-price estimate or unverified activity has been presented as a completed trip.</p>
+            <div className="mt-8 flex flex-wrap justify-center gap-3">
+              <button onClick={() => { setResearchError(null); forgeTrip(trip.plan, trip.transportLegs ?? []); }} className="rounded-full bg-[#123a35] px-6 py-3 text-sm font-bold text-white">Retry destination research</button>
+              <Link href="/planner" className="rounded-full border border-[#123a35]/15 px-6 py-3 text-sm font-bold text-[#123a35]">Review trip details</Link>
+            </div>
+          </section>
+        </main>
+      </div>
+    );
   if (isGenerating)
     return (
       <div className="min-h-screen bg-[#f7f2e7] text-[#123a35]">
