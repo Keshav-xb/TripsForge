@@ -23,49 +23,33 @@ export default function Home() {
     <div className="min-h-screen bg-[#f8f6ef] text-[#183b3a]">
       <SiteHeader />
       <main>
-        <section className="relative overflow-hidden px-5 pb-12 pt-8 sm:px-8 sm:pb-16 sm:pt-10 lg:px-10 lg:pb-20 lg:pt-14">
-          <div className="relative z-10 mx-auto max-w-[1320px]">
-            <div className="grid gap-12 min-[900px]:grid-cols-[.95fr_1.05fr] min-[900px]:items-center min-[900px]:gap-10 xl:gap-16">
-              <div className="max-w-[650px]">
-                <p className="atlas-label inline-flex items-center rounded-full border border-[#2f7770]/25 bg-[#dcebe5]/65 px-3 py-2 text-[#2f7770]">TripsForge · Make room for the journey</p>
-                <h1 className="mt-4 max-w-[15ch] font-display text-[clamp(2.35rem,5.8vw,5.2rem)] leading-[1.01] tracking-[-.065em] sm:mt-5 sm:max-w-[12ch] sm:text-[clamp(2.65rem,6.2vw,5.2rem)] sm:leading-[.98] min-[900px]:max-w-[12ch] min-[900px]:text-[clamp(2.7rem,4.6vw,4.5rem)]">
-                  Start with the places. We’ll help you connect them.
-                </h1>
-                <p className="mt-6 max-w-[440px] text-[15px] leading-7 text-[#647873] sm:text-[17px] sm:leading-8">
-                  Plan multi-stop journeys. Compare ways to travel. Keep every stop in one place.
-                </p>
-                <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 sm:mt-9">
-                  <Link href="/planner" className={primaryLink}>
-                    Build my trip <ArrowRight className="h-4 w-4 text-[#d9bd87]" />
-                  </Link>
-                  <Link href="/routes" className={textLink}>
-                    Browse routes
-                  </Link>
+        <section className="relative overflow-hidden bg-[#f8f6ef] px-5 pb-14 pt-10 sm:px-8 lg:px-10 lg:pb-20 lg:pt-14">
+          <div className="mx-auto max-w-[1320px]">
+            <div className="grid gap-9 lg:grid-cols-[.88fr_1.12fr] lg:items-center lg:gap-12">
+              <div className="relative z-10 py-3">
+                <p className="atlas-label text-[#2f7770]">TripsForge / The art of going further</p>
+                <h1 className="mt-6 max-w-[11ch] font-display text-[clamp(3.5rem,8vw,7.2rem)] leading-[.91] tracking-[-.07em]">The journey<br/><span className="text-[#2f7770]">is yours</span><br/>to shape.</h1>
+                <p className="mt-7 max-w-[390px] text-[15px] leading-7 text-[#647873] sm:text-base sm:leading-8">Bring every stop, every connection and every way to get there into one thoughtful travel plan.</p>
+                <div className="mt-8 flex flex-wrap items-center gap-x-7 gap-y-3">
+                  <Link href="/planner" className="inline-flex min-h-12 items-center gap-3 border-b-2 border-[#174b45] pb-1 text-sm font-extrabold text-[#174b45] transition-colors hover:border-[#2f7770] hover:text-[#2f7770]">Build your journey <ArrowRight className="h-4 w-4"/></Link>
+                  <Link href="/routes" className="inline-flex min-h-12 items-center gap-2 text-sm font-semibold text-[#647873] transition-colors hover:text-[#174b45]">Explore route ideas</Link>
+                </div>
+                <div className="mt-12 flex flex-wrap gap-x-8 gap-y-3 border-t border-[#183b3a]/15 pt-5">
+                  <span className="text-[10px] font-bold uppercase tracking-[.13em] text-[#718780]">01 / Discover places</span>
+                  <span className="text-[10px] font-bold uppercase tracking-[.13em] text-[#718780]">02 / Connect the route</span>
+                  <span className="text-[10px] font-bold uppercase tracking-[.13em] text-[#718780]">03 / Make it yours</span>
                 </div>
               </div>
-
-              <div className="min-w-0 rounded-[1.75rem] border border-[#183b3a]/10 bg-[#fffefa] p-5 shadow-[0_22px_70px_rgba(24,59,58,.07)] sm:p-7 min-[900px]:pl-8 xl:p-8">
-                <div className="mb-5 flex items-center justify-between gap-3">
-                  <div>
-                    <p className="atlas-label text-[#a84c1b]">Explore routes</p>
-                    <h2 className="mt-2 font-display text-2xl tracking-[-.045em] sm:text-3xl">Where could you go?</h2>
-                  </div>
-                  <Link href="/routes" className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-[#a84c1b] hover:underline">All routes <ArrowRight className="h-3.5 w-3.5" /></Link>
+              <div className="relative min-h-[420px] overflow-hidden bg-[#d7d8cd] sm:min-h-[570px]">
+                <img src={FEATURED_ROUTE.photoUrl} alt={FEATURED_ROUTE.name} className="absolute inset-0 h-full w-full object-cover" fetchPriority="high"/>
+                <div className="absolute inset-0 bg-gradient-to-t from-[#102d29]/75 via-transparent to-[#102d29]/10"/>
+                <div className="absolute left-5 top-5 flex items-center gap-3 text-white sm:left-8 sm:top-8"><span className="h-px w-8 bg-white/75"/><span className="text-[10px] font-bold uppercase tracking-[.18em]">A journey to begin with</span></div>
+                <div className="absolute bottom-6 left-6 right-6 text-white sm:bottom-9 sm:left-9">
+                  <p className="text-[10px] font-bold uppercase tracking-[.16em] text-white/75">{FEATURED_ROUTE.country} / {FEATURED_ROUTE.durationDays} days</p>
+                  <h2 className="mt-2 max-w-[12ch] font-display text-4xl leading-[.98] tracking-[-.05em] sm:text-6xl">{FEATURED_ROUTE.name}</h2>
+                  <Link href={"/routes/" + FEATURED_ROUTE.slug} className="mt-5 inline-flex items-center gap-2 border-b border-white/65 pb-1 text-xs font-bold">See the route <ArrowRight className="h-3.5 w-3.5"/></Link>
                 </div>
-                <div className="grid grid-cols-1 gap-3">
-                  {ROUTES_TO_SHOW.map((route) => (
-                    <Link key={route.slug} href={"/routes/" + route.slug} className="group -mx-2 flex min-w-0 items-center gap-4 rounded-xl border-b border-[#183b3a]/10 px-2 pb-4 pt-2 text-left transition-colors hover:bg-[#f5f7f1] last:border-0 last:pb-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2f7770]">
-                      <div className="relative h-[96px] w-[128px] shrink-0 overflow-hidden rounded-xl bg-[#e8e1d4] sm:h-[104px] sm:w-[140px] xl:h-[112px] xl:w-[150px]">
-                        <img src={route.photoUrl} alt={route.name} loading="lazy" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-[10px] font-bold uppercase tracking-[.13em] text-[#a84c1b]">{route.country} · {route.durationDays} days</p>
-                        <h3 className="mt-1 font-display text-lg leading-tight tracking-[-.03em] xl:text-xl">{route.name}</h3>
-                        <span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#5d7771] group-hover:text-[#a84c1b]">View route <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-1" /></span>
-                      </div>
-                    </Link>
-                  ))}
-                </div>
+                <span className="absolute bottom-7 right-7 hidden font-mono text-[10px] tracking-[.15em] text-white/65 sm:block">TF / 001</span>
               </div>
             </div>
           </div>
