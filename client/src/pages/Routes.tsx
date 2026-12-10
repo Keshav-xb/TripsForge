@@ -67,7 +67,7 @@ export default function Routes() {
             <div className="mt-5 grid gap-6 md:grid-cols-[1.2fr_.8fr] md:items-end">
               <h1 className="max-w-3xl font-display text-5xl leading-[.96] tracking-[-.065em] sm:text-6xl lg:text-7xl">The long way can be the <em>right</em> way.</h1>
               <div className="md:pb-1">
-                <p className="max-w-md text-sm leading-7 text-[#5d7771] sm:text-base">Thoughtful multi-stop journeys across the world. Find a route that fits your time, then make it your own.</p>
+                <p className="max-w-md text-sm leading-7 text-[#40534b] sm:text-base">Thoughtful multi-stop journeys across the world. Find a route that fits your time, then make it your own.</p>
                 <p className="mt-4 text-xs font-semibold uppercase tracking-[.13em] text-[#a84c1b]">{routes.length} route ideas <span className="mx-2 text-[#123a35]/30">/</span> {source === "supabase" ? "Live catalogue" : "Curated starter collection"}</p>
               </div>
             </div>
@@ -88,37 +88,37 @@ export default function Routes() {
             </div>
 
             {filtersOpen && <div className="grid gap-x-8 gap-y-5 border-b border-[#123a35]/15 bg-[#f8f5ed] px-1 py-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-              <label className="grid gap-2 text-xs font-semibold text-[#6a817a]">Continent
+              <label className="grid gap-2 text-xs font-semibold text-[#40534b]">Continent
                 <Select value={continent} onValueChange={(value) => { setContinent(value); setCountry("All countries"); setRegion("All regions"); }}>
                   <SelectTrigger className={selectTriggerClass}><SelectValue /></SelectTrigger>
                   <SelectContent className="z-[1300] bg-white text-[#123a35]"><SelectItem value="All continents">All continents</SelectItem>{values(routes, "continent").map(item => <SelectItem key={item} value={item}>{item}</SelectItem>)}</SelectContent>
                 </Select>
               </label>
-              <label className="grid gap-2 text-xs font-semibold text-[#6a817a]">Country
+              <label className="grid gap-2 text-xs font-semibold text-[#40534b]">Country
                 <Select value={country} onValueChange={setCountry}>
                   <SelectTrigger className={selectTriggerClass}><SelectValue /></SelectTrigger>
                   <SelectContent className="z-[1300] bg-white text-[#123a35]"><SelectItem value="All countries">All countries</SelectItem>{values(routes.filter(route => continent === "All continents" || route.continent === continent), "country").map(item => <SelectItem key={item} value={item}>{item}</SelectItem>)}</SelectContent>
                 </Select>
               </label>
-              <label className="grid gap-2 text-xs font-semibold text-[#6a817a]">State / region
+              <label className="grid gap-2 text-xs font-semibold text-[#40534b]">State / region
                 <Select value={region} onValueChange={setRegion}>
                   <SelectTrigger className={selectTriggerClass}><SelectValue /></SelectTrigger>
                   <SelectContent className="z-[1300] bg-white text-[#123a35]"><SelectItem value="All regions">All regions</SelectItem>{values(routes.filter(route => (continent === "All continents" || route.continent === continent) && (country === "All countries" || route.country === country)), "region").map(item => <SelectItem key={item} value={item}>{item}</SelectItem>)}</SelectContent>
                 </Select>
               </label>
-              <label className="grid gap-2 text-xs font-semibold text-[#6a817a]">Budget
+              <label className="grid gap-2 text-xs font-semibold text-[#40534b]">Budget
                 <Select value={budget} onValueChange={setBudget}>
                   <SelectTrigger className={selectTriggerClass}><SelectValue /></SelectTrigger>
                   <SelectContent className="z-[1300] bg-white text-[#123a35]">{["Any budget","Under ₹50k","₹50k–₹1.5L","₹1.5L+"].map(item => <SelectItem key={item} value={item}>{item}</SelectItem>)}</SelectContent>
                 </Select>
               </label>
-              <label className="grid gap-2 text-xs font-semibold text-[#6a817a]">Duration
+              <label className="grid gap-2 text-xs font-semibold text-[#40534b]">Duration
                 <Select value={duration} onValueChange={setDuration}>
                   <SelectTrigger className={selectTriggerClass}><SelectValue /></SelectTrigger>
                   <SelectContent className="z-[1300] bg-white text-[#123a35]">{["Any duration","1 week or less","8–10 days","11+ days"].map(item => <SelectItem key={item} value={item}>{item}</SelectItem>)}</SelectContent>
                 </Select>
               </label>
-              <label className="grid gap-2 text-xs font-semibold text-[#6a817a]">Travel style
+              <label className="grid gap-2 text-xs font-semibold text-[#40534b]">Travel style
                 <Select value={style} onValueChange={setStyle}>
                   <SelectTrigger className={selectTriggerClass}><SelectValue /></SelectTrigger>
                   <SelectContent className="z-[1300] bg-white text-[#123a35]">{["All styles","Cultural","Food","Nature","Romantic","Adventure","Road trip"].map(item => <SelectItem key={item} value={item}>{item}</SelectItem>)}</SelectContent>
@@ -127,7 +127,7 @@ export default function Routes() {
               {activeFilters > 0 && <button onClick={reset} className="justify-self-start text-xs font-bold text-[#a84c1b] underline underline-offset-4">Clear all filters</button>}
             </div>}
 
-            {loading ? <div className="py-20 text-sm text-[#6a817a]">Loading route collection…</div> : filtered.length ? (
+            {loading ? <div className="py-20 text-sm text-[#40534b]">Loading route collection…</div> : filtered.length ? (
               <div className="divide-y divide-[#123a35]/15">
                 {filtered.map((route, index) => <RouteRow key={route.slug} route={route} index={index} />)}
               </div>
@@ -144,7 +144,7 @@ export default function Routes() {
         <section className="border-t border-[#123a35]/15 bg-[#f4f0e6] px-5 py-12 sm:px-8 lg:px-10 lg:py-16">
           <div className="mx-auto grid max-w-[1240px] gap-6 md:grid-cols-[.7fr_1.3fr]">
             <div><p className="atlas-label text-[#a84c1b]">A better way to travel</p><h2 className="mt-3 max-w-sm font-display text-3xl leading-tight tracking-[-.05em] sm:text-4xl">Make the journey part of the story.</h2></div>
-            <p className="max-w-2xl text-sm leading-7 text-[#5d7771] sm:text-base">A good multi-stop trip is about more than collecting destinations. Choose a sensible order, allow time for connections and leave room to experience each place. These routes are starting points, not fixed packages. Adjust the stops, pace and travel dates to suit the journey you want to take.</p>
+            <p className="max-w-2xl text-sm leading-7 text-[#40534b] sm:text-base">A good multi-stop trip is about more than collecting destinations. Choose a sensible order, allow time for connections and leave room to experience each place. These routes are starting points, not fixed packages. Adjust the stops, pace and travel dates to suit the journey you want to take.</p>
           </div>
         </section>
       </main>
@@ -166,11 +166,11 @@ function RouteRow({ route, index }: { route: RouteRecord; index: number }) {
         <Link href={`/routes/${route.slug}`} className="focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e6651b]">
           <h3 className="mt-2 font-display text-2xl leading-tight tracking-[-.045em] transition-colors group-hover:text-[#a84c1b] sm:text-3xl">{route.name}</h3>
         </Link>
-        <p className="mt-2 line-clamp-2 max-w-2xl text-sm leading-6 text-[#6a817a]">{route.overview}</p>
-        <p className="mt-3 text-xs font-medium text-[#5d7771]">{[route.startDestination, ...route.intermediateStops, route.endDestination].join("  ·  ")}</p>
+        <p className="mt-2 line-clamp-2 max-w-2xl text-sm leading-6 text-[#40534b]">{route.overview}</p>
+        <p className="mt-3 text-xs font-medium text-[#40534b]">{[route.startDestination, ...route.intermediateStops, route.endDestination].join("  ·  ")}</p>
       </div>
       <div className="flex items-center justify-between gap-4 border-t border-[#123a35]/10 pt-3 sm:block sm:border-0 sm:pt-0 sm:text-right">
-        <div><p className="text-xs text-[#718780]">{route.durationDays} days</p><p className="mt-1 text-sm font-semibold text-[#123a35]">{formatRouteBudget(route.budgetMin, route.budgetMax)}</p></div>
+        <div><p className="text-xs text-[#40534b]">{route.durationDays} days</p><p className="mt-1 text-sm font-semibold text-[#123a35]">{formatRouteBudget(route.budgetMin, route.budgetMax)}</p></div>
         <Link href={`/routes/${route.slug}`} className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[.1em] text-[#a84c1b] transition-colors hover:text-[#123a35]">View route <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" /></Link>
       </div>
     </article>
