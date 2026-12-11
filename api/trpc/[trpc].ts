@@ -79,7 +79,8 @@ async function nearbyPlaces(input: { lat: number; lng: number; category: string;
     const payload = await response.json() as { query?: { pages?: Record<string, { pageid: number; title: string; coordinates?: Array<{ lat: number; lon: number }>; thumbnail?: { source: string }; extract?: string; fullurl?: string }> } };
     const rows = Object.values(payload.query?.pages ?? {});
     return rows.flatMap(item => {
-      const coordinate = item.coordinates?.[0];\n      if (!coordinate || !Number.isFinite(coordinate.lat) || !Number.isFinite(coordinate.lon)) return [];
+      const coordinate = item.coordinates?.[0];
+      if (!coordinate || !Number.isFinite(coordinate.lat) || !Number.isFinite(coordinate.lon)) return [];
       const description = String(item.extract ?? "").replace(/\\s+/g, " ").trim();
       if (description.length < 90) return [];
       return [{ id: `wiki-${item.pageid}`, name: item.title, category: input.category, kind: input.category, address: "", location: { lat: coordinate.lat, lng: coordinate.lon }, website: item.fullurl ?? `https://en.wikipedia.org/?curid=${item.pageid}`, sourceUrl: item.fullurl ?? `https://en.wikipedia.org/?curid=${item.pageid}`, imageUrl: item.thumbnail?.source ?? "", description: description.slice(0, 700), openingHours: "", phone: "", source: "Wikipedia", priceStatus: "not_listed", distanceFromDestinationKm: 0 }];
