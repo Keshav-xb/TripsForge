@@ -1205,6 +1205,24 @@ function ActivityCard({ activity, selected, saved, onSelect, onSave, onReplace }
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [research, setResearch] = useState<{ title: string; description: string; sourceUrl: string; images: Array<{ url: string; caption?: string; sourceUrl?: string }>; researchedAt: string; researchStatus: string } | null>(null);
   const [researchLoading, setResearchLoading] = useState(false);
+  const guideHistoryEntry = useRef(false);
+  useEffect(() => {
+    if (!detailsOpen) return;
+    window.history.pushState({ ...(window.history.state ?? {}), tripsForgePlaceGuide: true }, "");
+    guideHistoryEntry.current = true;
+    const handleGuideBack = () => {
+      guideHistoryEntry.current = false;
+      setDetailsOpen(false);
+    };
+    window.addEventListener("popstate", handleGuideBack);
+    return () => {
+      window.removeEventListener("popstate", handleGuideBack);
+      if (guideHistoryEntry.current && window.history.state?.tripsForgePlaceGuide) {
+        guideHistoryEntry.current = false;
+        window.history.back();
+      }
+    };
+  }, [detailsOpen]);
   useEffect(() => {
     if (!detailsOpen || !activity.location || research) return;
     const controller = new AbortController();
@@ -1232,6 +1250,12 @@ function ActivityCard({ activity, selected, saved, onSelect, onSave, onReplace }
       <span className="flex items-start justify-between gap-2 sm:flex-col sm:items-end"><span className="text-xs font-bold text-[#536e63]">{activity.priceStatus === "not_listed" ? "Price unverified" : activity.cost ? formatInr(activity.cost) : "Free entry"}</span><span className="flex gap-2"><span role="button" tabIndex={0} onClick={event => { event.stopPropagation(); onSave(); }} className="grid h-8 w-8 place-items-center rounded-full border border-[#123a35]/15 bg-white"><Heart className={"h-3.5 w-3.5 " + (saved ? "fill-current text-[#a85b2d]" : "")} /></span><span role="button" tabIndex={0} onClick={event => { event.stopPropagation(); onReplace(); }} className="grid h-8 w-8 place-items-center rounded-full border border-[#123a35]/15 bg-white"><PencilLine className="h-3.5 w-3.5" /></span></span></span>
     </button>
     <Dialog open={detailsOpen} onOpenChange={setDetailsOpen}><DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto border-[#123a35]/10 bg-[#fffdf8] p-0 text-[#173c34]">
+      <div className="sticky top-0 z-20 flex items-center justify-between border-b border-[#123a35]/10 bg-[#fffdf8] px-4 py-3 sm:px-6">
+        <button type="button" onClick={() => setDetailsOpen(false)} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#123a35]/15 px-4 text-sm font-bold text-[#173c34] transition-colors hover:bg-[#edf1e9]">
+          <ArrowLeft className="h-4 w-4" /> Back to itinerary
+        </button>
+        <span className="text-[10px] font-bold uppercase tracking-[.16em] text-[#718279]">Place guide</span>
+      </div>
       {gallery.length > 0 ? <div className="grid grid-cols-2 gap-1 bg-[#e9eee7]">{gallery.slice(0,4).map((photo,index) => <img key={photo.url} src={photo.url} alt={photo.caption || activity.title} className={"w-full object-cover " + (index === 0 ? "col-span-2 h-64 sm:h-80" : "h-32 sm:h-40")} loading="lazy" />)}</div> : <div className="grid h-40 place-items-center bg-[#e9eee7] text-sm text-[#63786e]">No verified photo available for this place</div>}
       <div className="p-5 sm:p-7"><p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#a85b2d]">{activity.category} · Place guide</p><DialogHeader className="mt-2"><DialogTitle className="font-display text-3xl">{activity.title}</DialogTitle><DialogDescription>Visitor information, practical details and research sources.</DialogDescription></DialogHeader>
         {researchLoading && <p className="mt-4 text-sm text-[#718279]">Researching additional place information…</p>}
