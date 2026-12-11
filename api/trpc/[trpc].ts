@@ -80,25 +80,25 @@ async function nearbyPlaces(input: { lat: number; lng: number; category: string;
     const payload = await response.json() as { query?: { pages?: Record<string, { pageid: number; title: string; coordinates?: Array<{ lat: number; lon: number }>; thumbnail?: { source: string }; extract?: string; fullurl?: string }> } };
     const rows = Object.values(payload.query?.pages ?? {});
     const categoryTerms: Record<string, RegExp> = {
-      attraction: /\\b(attraction|landmark|monument|tower|palace|cathedral|basilica|museum|viewpoint|park|zoo|aquarium)\\b/i,
-      culture: /\\b(museum|gallery|art|theatre|theater|opera|concert|cultural|cinema|library)\\b/i,
-      heritage: /\\b(historic|history|heritage|medieval|ancient|monument|memorial|palace|castle|fort|cathedral)\\b/i,
-      nature: /\\b(park|garden|forest|nature|reserve|lake|river|waterfall|mountain|beach|island|botanical)\\b/i,
-      adventure: /\\b(climbing|hiking|ski|sport|stadium|adventure|trail|cycling|water.?sport)\\b/i,
-      food: /\\b(market|food|restaurant|cuisine|bakery|wine|brewery|culinary)\\b/i,
-      nightlife: /\\b(nightclub|music|jazz|bar|pub|concert|cabaret|venue)\\b/i,
-      shopping: /\\b(market|shopping|department store|boutique|mall|bazaar)\\b/i,
-      family: /\\b(zoo|aquarium|theme park|amusement|playground|science museum|children)\\b/i,
-      beach: /\\b(beach|seaside|coast|waterfront|island)\\b/i,
-      wellness: /\\b(spa|thermal bath|hot spring|wellness|sauna|bathhouse)\\b/i,
-      photo: /\\b(viewpoint|panorama|lookout|observation|scenic|tower|belvedere)\\b/i,
+      attraction: /\b(attraction|landmark|monument|tower|palace|cathedral|basilica|museum|viewpoint|park|zoo|aquarium)\b/i,
+      culture: /\b(museum|gallery|art|theatre|theater|opera|concert|cultural|cinema|library)\b/i,
+      heritage: /\b(historic|history|heritage|medieval|ancient|monument|memorial|palace|castle|fort|cathedral)\b/i,
+      nature: /\b(park|garden|forest|nature|reserve|lake|river|waterfall|mountain|beach|island|botanical)\b/i,
+      adventure: /\b(climbing|hiking|ski|sport|stadium|adventure|trail|cycling|water.?sport)\b/i,
+      food: /\b(market|food|restaurant|cuisine|bakery|wine|brewery|culinary)\b/i,
+      nightlife: /\b(nightclub|music|jazz|bar|pub|concert|cabaret|venue)\b/i,
+      shopping: /\b(market|shopping|department store|boutique|mall|bazaar)\b/i,
+      family: /\b(zoo|aquarium|theme park|amusement|playground|science museum|children)\b/i,
+      beach: /\b(beach|seaside|coast|waterfront|island)\b/i,
+      wellness: /\b(spa|thermal bath|hot spring|wellness|sauna|bathhouse)\b/i,
+      photo: /\b(viewpoint|panorama|lookout|observation|scenic|tower|belvedere)\b/i,
       all: /.+/i,
     };
     const matcher = categoryTerms[input.category];
     return rows.flatMap(item => {
       const coordinate = item.coordinates?.[0];
       if (!coordinate || !Number.isFinite(coordinate.lat) || !Number.isFinite(coordinate.lon)) return [];
-      const description = String(item.extract ?? "").replace(/\\s+/g, " ").trim();
+      const description = String(item.extract ?? "").replace(/\s+/g, " ").trim();
       if (description.length < 90 || !matcher?.test(item.title + " " + description)) return [];
       return [{ id: "wiki-" + item.pageid, name: item.title, category: input.category, kind: input.category, address: "", location: { lat: coordinate.lat, lng: coordinate.lon }, website: item.fullurl ?? "https://en.wikipedia.org/?curid=" + item.pageid, sourceUrl: item.fullurl ?? "https://en.wikipedia.org/?curid=" + item.pageid, imageUrl: item.thumbnail?.source ?? "", description: description.slice(0, 700), openingHours: "", phone: "", source: "Wikipedia", priceStatus: "not_listed", distanceFromDestinationKm: 0 }];
     });
@@ -429,7 +429,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       const wanted = normalize(title);
       const candidates = Object.values(payload.query?.pages ?? {}).map(page => ({ page, score: normalize(page.title) === wanted ? 4 : normalize(page.title).includes(wanted) || wanted.includes(normalize(page.title)) ? 2 : 0 })).filter(item => item.score > 0 && String(item.page.extract ?? "").length > 100).sort((a,b) => b.score-a.score);
       const match = candidates[0]?.page;
-      const value = match ? { title: match.title, description: String(match.extract ?? "").replace(/\\s+/g, " ").trim().slice(0, 1800), sourceUrl: match.fullurl ?? "https://en.wikipedia.org/?curid=" + match.pageid, images: match.thumbnail?.source ? [{ url: match.thumbnail.source, caption: match.title, sourceUrl: match.fullurl ?? "" }] : [], researchedAt: new Date().toISOString(), researchStatus: "article_match" } : { title, description: "", sourceUrl: "", images: [], researchedAt: new Date().toISOString(), researchStatus: "no_reliable_article_match" };
+      const value = match ? { title: match.title, description: String(match.extract ?? "").replace(/\s+/g, " ").trim().slice(0, 1800), sourceUrl: match.fullurl ?? "https://en.wikipedia.org/?curid=" + match.pageid, images: match.thumbnail?.source ? [{ url: match.thumbnail.source, caption: match.title, sourceUrl: match.fullurl ?? "" }] : [], researchedAt: new Date().toISOString(), researchStatus: "article_match" } : { title, description: "", sourceUrl: "", images: [], researchedAt: new Date().toISOString(), researchStatus: "no_reliable_article_match" };
       placeDetailsCache.set(cacheKey, { expiresAt: Date.now() + 21600000, value });
       return send(req, res, 200, trpcData(value));
     }
