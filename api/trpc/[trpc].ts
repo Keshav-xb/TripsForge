@@ -68,7 +68,7 @@ async function nearbyPlaces(input: { lat: number; lng: number; category: string;
     url.searchParams.set("ggscoord", `${lat}|${lng}`);
     url.searchParams.set("ggsradius", String(Math.min(radius, 10000)));
     url.searchParams.set("ggslimit", "50");
-    url.searchParams.set("prop", "pageimages|extracts|info");
+    url.searchParams.set("prop", "coordinates|pageimages|extracts|info");
     url.searchParams.set("exintro", "1");
     url.searchParams.set("explaintext", "1");
     url.searchParams.set("inprop", "url");
@@ -76,13 +76,13 @@ async function nearbyPlaces(input: { lat: number; lng: number; category: string;
     url.searchParams.set("format", "json");
     const response = await fetch(url, { headers: { "User-Agent": "TripsForge/1.0 (https://www.tripsforge.com; contact: support@tripsforge.com)" }, signal: AbortSignal.timeout(7000) });
     if (!response.ok) throw new Error("WIKIPEDIA_GEOSEARCH_HTTP_" + response.status);
-    const payload = await response.json() as { query?: { pages?: Record<string, { pageid: number; title: string; lat?: number; lon?: number; thumbnail?: { source: string }; extract?: string; fullurl?: string }> } };
+    const payload = await response.json() as { query?: { pages?: Record<string, { pageid: number; title: string; coordinates?: Array<{ lat: number; lon: number }>; thumbnail?: { source: string }; extract?: string; fullurl?: string }> } };
     const rows = Object.values(payload.query?.pages ?? {});
     return rows.flatMap(item => {
-      if (!Number.isFinite(item.lat) || !Number.isFinite(item.lon)) return [];
+      const coordinate = item.coordinates?.[0];\n      if (!coordinate || !Number.isFinite(coordinate.lat) || !Number.isFinite(coordinate.lon)) return [];
       const description = String(item.extract ?? "").replace(/\\s+/g, " ").trim();
       if (description.length < 90) return [];
-      return [{ id: `wiki-${item.pageid}`, name: item.title, category: input.category, kind: input.category, address: "", location: { lat: item.lat!, lng: item.lon! }, website: item.fullurl ?? `https://en.wikipedia.org/?curid=${item.pageid}`, sourceUrl: item.fullurl ?? `https://en.wikipedia.org/?curid=${item.pageid}`, imageUrl: item.thumbnail?.source ?? "", description: description.slice(0, 700), openingHours: "", phone: "", source: "Wikipedia", priceStatus: "not_listed", distanceFromDestinationKm: 0 }];
+      return [{ id: `wiki-${item.pageid}`, name: item.title, category: input.category, kind: input.category, address: "", location: { lat: coordinate.lat, lng: coordinate.lon }, website: item.fullurl ?? `https://en.wikipedia.org/?curid=${item.pageid}`, sourceUrl: item.fullurl ?? `https://en.wikipedia.org/?curid=${item.pageid}`, imageUrl: item.thumbnail?.source ?? "", description: description.slice(0, 700), openingHours: "", phone: "", source: "Wikipedia", priceStatus: "not_listed", distanceFromDestinationKm: 0 }];
     });
   };
   const providerAttempts = endpoints.map(async endpoint => {
