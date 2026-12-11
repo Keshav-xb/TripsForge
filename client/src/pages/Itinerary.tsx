@@ -296,7 +296,7 @@ export default function Itinerary() {
               id: `osm-${place.id}`,
               time: "",
               title: String(place.name),
-              description: [place.address, place.website, place.openingHours ? `Listed hours: ${place.openingHours}` : "Opening hours not listed", "Admission price not listed; confirm with the venue."].filter(Boolean).join(" · "),
+              description: String(place.description || "").trim() || "A mapped place. Detailed visitor information has not yet been verified.",
               category: interestForCategory[String(place.category)] ?? "Local pick",
               cost: 0,
               priceStatus: "not_listed" as const,
@@ -304,6 +304,10 @@ export default function Itinerary() {
               distance: "Not calculated",
               marker: index + 1,
               location: { lat: place.location.lat, lng: place.location.lng },
+              imageUrl: typeof place.imageUrl === "string" ? place.imageUrl : undefined,
+              sourceUrl: typeof place.sourceUrl === "string" ? place.sourceUrl : typeof place.website === "string" ? place.website : undefined,
+              openingHours: typeof place.openingHours === "string" ? place.openingHours : undefined,
+              practicalInfo: "Check current opening hours, entry rules and ticket availability with the venue before travelling. Ticket price has not been verified.",
             })),
           };
         });
@@ -1197,76 +1201,23 @@ function OptimizationPreview({
   );
 }
 
-function ActivityCard({
-  activity,
-  selected,
-  saved,
-  onSelect,
-  onSave,
-  onReplace,
-}: {
-  activity: Activity;
-  selected: boolean;
-  saved: boolean;
-  onSelect: () => void;
-  onSave: () => void;
-  onReplace: () => void;
-}) {
-  return (
-    <div
-      onClick={onSelect}
-      className={`grid cursor-pointer gap-3 py-4 transition-colors sm:grid-cols-[52px_1fr_auto] ${selected ? "rounded-xl bg-[#f4f0e6] px-3 sm:px-4" : "px-1 sm:px-2"}`}
-    >
-      <span className="font-mono text-xs font-bold text-[#68837c] sm:pt-1">
-        {activity.time}
-      </span>
-      <div>
-        <div className="flex flex-wrap items-center gap-2">
-          <p className="font-bold">{activity.title}</p>
-          <span
-            className={`rounded-full px-2 py-1 text-[10px] font-black ${hues[activity.category] ?? hues["Local pick"]}`}
-          >
-            {activity.category}
-          </span>
-        </div>
-        <p className="mt-1 text-sm leading-6 text-[#627d75]">
-          {activity.description}
-        </p>
-        <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs font-semibold text-[#69827c]">
-          <span>{activity.duration}</span>
-          <span>•</span>
-          <span>{activity.distance} from last stop</span>
-        </div>
-      </div>
-      <div className="flex items-start justify-between gap-2 sm:flex-col sm:items-end">
-        <p className="text-sm font-bold text-[#e6651b]">
-          {activity.priceStatus === "not_listed" ? "Price not listed" : activity.cost ? formatInr(activity.cost) : "Free"}
-        </p>
-        <div className="flex gap-1">
-          <button
-            onClick={event => {
-              event.stopPropagation();
-              onSave();
-            }}
-            className={`grid h-8 w-8 place-items-center rounded-full border transition-colors ${saved ? "border-[#e6651b] bg-[#e6651b] text-white" : "border-[#123a35]/12 bg-white text-[#53716a] hover:text-[#e6651b]"}`}
-            aria-label="Save activity"
-          >
-            <Heart className={`h-3.5 w-3.5 ${saved ? "fill-current" : ""}`} />
-          </button>
-          <button
-            onClick={event => {
-              event.stopPropagation();
-              onReplace();
-            }}
-            className="grid h-8 w-8 place-items-center rounded-full border border-[#123a35]/12 bg-white text-[#53716a] hover:text-[#e6651b]"
-            aria-label="Replace activity"
-          >
-            <PencilLine className="h-3.5 w-3.5" />
-          </button>
-        </div>
-      </div>
-    </div>
-  );
+function ActivityCard({ activity, selected, saved, onSelect, onSave, onReplace }: { activity: Activity; selected: boolean; saved: boolean; onSelect: () => void; onSave: () => void; onReplace: () => void }) {
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  return <>
+    <button type="button" onClick={() => { onSelect(); setDetailsOpen(true); }} className={'grid w-full gap-3 border-b border-[#123a35]/10 py-5 text-left sm:grid-cols-[54px_1fr_auto] ' + (selected ? 'bg-[#edf1e9] px-3' : 'px-1 hover:bg-[#f6f4ec]')}>
+      <span className="pt-1 font-mono text-xs font-bold text-[#8a7965]">{activity.time || String(activity.marker).padStart(2, '0')}</span>
+      <span className="min-w-0"><span className="flex flex-wrap items-center gap-2"><span className="font-display text-xl font-semibold text-[#173c34]">{activity.title}</span><span className="text-[10px] font-bold uppercase tracking-wider text-[#9b6842]">{activity.category}</span></span><span className="mt-2 block line-clamp-2 text-sm leading-6 text-[#62766e]">{activity.description}</span><span className="mt-2 block text-xs font-semibold text-[#7a8980]">{activity.duration} · {activity.distance}</span><span className="mt-3 block text-xs font-bold text-[#a85b2d]">Open place guide ↗</span></span>
+      <span className="flex items-start justify-between gap-2 sm:flex-col sm:items-end"><span className="text-xs font-bold text-[#536e63]">{activity.priceStatus === 'not_listed' ? 'Price unverified' : activity.cost ? formatInr(activity.cost) : 'Free entry'}</span><span className="flex gap-2"><span role="button" tabIndex={0} onClick={event => { event.stopPropagation(); onSave(); }} className="grid h-8 w-8 place-items-center rounded-full border border-[#123a35]/15 bg-white"><Heart className={'h-3.5 w-3.5 ' + (saved ? 'fill-current text-[#a85b2d]' : '')} /></span><span role="button" tabIndex={0} onClick={event => { event.stopPropagation(); onReplace(); }} className="grid h-8 w-8 place-items-center rounded-full border border-[#123a35]/15 bg-white"><PencilLine className="h-3.5 w-3.5" /></span></span></span>
+    </button>
+    <Dialog open={detailsOpen} onOpenChange={setDetailsOpen}><DialogContent className="max-h-[88vh] max-w-2xl overflow-y-auto border-[#123a35]/10 bg-[#fffdf8] p-0 text-[#173c34]">
+      {activity.imageUrl ? <img src={activity.imageUrl} alt={activity.title} className="h-56 w-full object-cover sm:h-72" /> : <div className="grid h-36 place-items-center bg-[#e9eee7] text-sm text-[#63786e]">No verified photo available</div>}
+      <div className="p-5 sm:p-7"><p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#a85b2d]">{activity.category} · Place guide</p><DialogHeader className="mt-2"><DialogTitle className="font-display text-3xl">{activity.title}</DialogTitle><DialogDescription>Visitor information and planning notes.</DialogDescription></DialogHeader>
+        <section className="mt-5"><h4 className="font-bold">About this place</h4><p className="mt-1 text-sm leading-6 text-[#5f756c]">{activity.description}</p></section>
+        <section className="mt-4"><h4 className="font-bold">Before you go</h4><p className="mt-1 text-sm leading-6 text-[#5f756c]">{activity.practicalInfo || 'Confirm opening hours, access restrictions, dress rules and photography policies with the venue.'}</p></section>
+        <div className="mt-5 grid gap-3 border-y border-[#123a35]/10 py-4 sm:grid-cols-2"><div><p className="text-[10px] font-bold uppercase tracking-wider text-[#8b7965]">Ticket price</p><p className="mt-1 text-sm font-semibold">{activity.priceStatus === 'not_listed' ? 'Not verified. Check the official venue source.' : activity.cost ? formatInr(activity.cost) : 'Free entry (source-confirmed)'}</p></div><div><p className="text-[10px] font-bold uppercase tracking-wider text-[#8b7965]">Opening hours</p><p className="mt-1 text-sm font-semibold">{activity.openingHours || 'Not listed. Confirm before visiting.'}</p></div></div>
+        <div className="mt-4 flex flex-wrap gap-4">{activity.sourceUrl && <a href={activity.sourceUrl} target="_blank" rel="noreferrer" className="text-sm font-bold text-[#a85b2d] underline">Source and more information</a>}{activity.location && <a href={'https://www.openstreetmap.org/?mlat=' + activity.location.lat + '&mlon=' + activity.location.lng} target="_blank" rel="noreferrer" className="text-sm font-bold text-[#a85b2d] underline">Open map</a>}</div>
+      </div></DialogContent></Dialog>
+  </>;
 }
 function BudgetSummary({ trip }: { trip: ForgedTrip }) {
   const rows = [
