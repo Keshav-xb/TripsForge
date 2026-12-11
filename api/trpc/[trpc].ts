@@ -27,6 +27,7 @@ type OverpassElement = {
 };
 
 const nearbyPlaceCache = new Map<string, { expiresAt: number; value: unknown[] }>();
+const placeDetailsCache = new Map<string, { expiresAt: number; value: unknown }>();
 async function nearbyPlaces(input: { lat: number; lng: number; category: string; radius?: number }) {
   const lat = Number(input.lat), lng = Number(input.lng);
   if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) throw new Error("INVALID_SEARCH_COORDINATES");
@@ -390,6 +391,29 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
         countryCode: "",
         types: [p.type ?? "place"],
       }));
+    }
+    if (path === "places.details") {
+      const title = String(input.title ?? "").trim();
+      const lat = Number(input.lat), lng = Number(input.lng);
+      if (title.length < 2 || title.length > 180 || !Number.isFinite(lat) || !Number.isFinite(lng)) throw new Error("INVALID_PLACE_DETAILS_INPUT");
+      const cacheKey = title.toLowerCase() + ":" + lat.toFixed(3) + ":" + lng.toFixed(3);
+      const cached = placeDetailsCache.get(cacheKey);
+      if (cached && cached.expiresAt > Date.now()) return send(req, res, 200, trpcData(cached.value));
+      const url = new URL("https://en.wikipedia.org/w/api.php");
+      url.searchParams.set("action", "query"); url.searchParams.set("generator", "geosearch");
+      url.searchParams.set("ggscoord", lat + "|" + lng); url.searchParams.set("ggsradius", "1000"); url.searchParams.set("ggslimit", "30");
+      url.searchParams.set("prop", "coordinates|pageimages|extracts|info"); url.searchParams.set("exintro", "1");
+      url.searchParams.set("explaintext", "1"); url.searchParams.set("inprop", "url"); url.searchParams.set("pithumbsize", "1600"); url.searchParams.set("format", "json");
+      const response = await fetch(url, { headers: { "User-Agent": "TripsForge/1.0 (https://www.tripsforge.com; place guide)" }, signal: AbortSignal.timeout(7000) });
+      if (!response.ok) throw new Error("PLACE_GUIDE_RESEARCH_HTTP_" + response.status);
+      const payload = await response.json() as { query?: { pages?: Record<string, { pageid: number; title: string; coordinates?: Array<{ lat: number; lon: number }>; thumbnail?: { source: string }; extract?: string; fullurl?: string }> } };
+      const normalize = (value: string) => value.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, " ").trim();
+      const wanted = normalize(title);
+      const candidates = Object.values(payload.query?.pages ?? {}).map(page => ({ page, score: normalize(page.title) === wanted ? 4 : normalize(page.title).includes(wanted) || wanted.includes(normalize(page.title)) ? 2 : 0 })).filter(item => item.score > 0 && String(item.page.extract ?? "").length > 100).sort((a,b) => b.score-a.score);
+      const match = candidates[0]?.page;
+      const value = match ? { title: match.title, description: String(match.extract ?? "").replace(/\\s+/g, " ").trim().slice(0, 1800), sourceUrl: match.fullurl ?? "https://en.wikipedia.org/?curid=" + match.pageid, images: match.thumbnail?.source ? [{ url: match.thumbnail.source, caption: match.title, sourceUrl: match.fullurl ?? "" }] : [], researchedAt: new Date().toISOString(), researchStatus: "article_match" } : { title, description: "", sourceUrl: "", images: [], researchedAt: new Date().toISOString(), researchStatus: "no_reliable_article_match" };
+      placeDetailsCache.set(cacheKey, { expiresAt: Date.now() + 21600000, value });
+      return send(req, res, 200, trpcData(value));
     }
     if (path === "places.nearby") {
       const places = await nearbyPlaces(input as { lat: number; lng: number; category: string; radius?: number });
