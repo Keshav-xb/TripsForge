@@ -61,7 +61,7 @@ async function nearbyPlaces(input: { lat: number; lng: number; category: string;
     : lng < -30 && lat >= -60 && lat <= 85 ? "https://ovp.dresel.systems/api-na/interpreter"
     : lng < -30 && lat < -15 ? "https://ovp.dresel.systems/api-sa/interpreter"
     : lng >= 110 && lat < -5 ? "https://ovp.dresel.systems/api-oc/interpreter" : undefined;
-  const endpoints = Array.from(new Set([regionalEndpoint, "https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter", "https://maps.vk.com/osm/tools/overpass/api/interpreter"].filter((value): value is string => Boolean(value))));
+  const endpoints = Array.from(new Set([regionalEndpoint, "https://overpass.private.coffee/api/interpreter", "https://maps.vk.com/osm/tools/overpass/api/interpreter", "https://overpass-api.de/api/interpreter"].filter((value): value is string => Boolean(value))));
   const discoverFromWikipedia = async () => {
     const url = new URL("https://en.wikipedia.org/w/api.php");
     url.searchParams.set("action", "query");
@@ -99,8 +99,12 @@ async function nearbyPlaces(input: { lat: number; lng: number; category: string;
       const coordinate = item.coordinates?.[0];
       if (!coordinate || !Number.isFinite(coordinate.lat) || !Number.isFinite(coordinate.lon)) return [];
       const description = String(item.extract ?? "").replace(/\s+/g, " ").trim();
-      if (description.length < 90 || !matcher?.test(item.title + " " + description)) return [];
-      return [{ id: "wiki-" + item.pageid, name: item.title, category: input.category, kind: input.category, address: "", location: { lat: coordinate.lat, lng: coordinate.lon }, website: item.fullurl ?? "https://en.wikipedia.org/?curid=" + item.pageid, sourceUrl: item.fullurl ?? "https://en.wikipedia.org/?curid=" + item.pageid, imageUrl: item.thumbnail?.source ?? "", description: description.slice(0, 700), openingHours: "", phone: "", source: "Wikipedia", priceStatus: "not_listed", distanceFromDestinationKm: 0 }];
+      if (!matcher?.test(item.title + " " + description)) return [];
+      const deltaLat = (coordinate.lat - lat) * 111;
+      const deltaLng = (coordinate.lon - lng) * 111 * Math.cos(lat * Math.PI / 180);
+      const distanceKm = Math.sqrt(deltaLat * deltaLat + deltaLng * deltaLng);
+      if (distanceKm > radius / 1000 * 1.15) return [];
+      return [{ id: "wiki-" + item.pageid, name: item.title, category: input.category, kind: input.category, address: "", location: { lat: coordinate.lat, lng: coordinate.lon }, website: item.fullurl ?? "https://en.wikipedia.org/?curid=" + item.pageid, sourceUrl: item.fullurl ?? "https://en.wikipedia.org/?curid=" + item.pageid, imageUrl: item.thumbnail?.source ?? "", description: description.slice(0, 700), openingHours: "", phone: "", source: "Wikipedia", priceStatus: "not_listed", distanceFromDestinationKm: Math.round(distanceKm * 10) / 10 }];
     });
   };
   const providerAttempts = endpoints.map(async endpoint => {
@@ -151,9 +155,11 @@ async function nearbyPlaces(input: { lat: number; lng: number; category: string;
     seen.add("name:" + name);
     return true;
   });
-  if (!merged.length && providerFailure) throw new Error("PLACE_DISCOVERY_UNAVAILABLE: " + providerFailure);
+  // A temporary map-provider outage is a degraded discovery result, not an API
+  // gateway failure. Return any independently researched Wikipedia places; when
+  // neither source has results, let the UI show a truthful empty state and retry.
   const places = merged.slice(0, 60);
-  nearbyPlaceCache.set(cacheKey, { value: places, expiresAt: Date.now() + (editorialPlaces.length ? 30 : 10) * 60_000 });
+  nearbyPlaceCache.set(cacheKey, { value: places, expiresAt: Date.now() + (places.length ? 20 : 1) * 60_000 });
   if (nearbyPlaceCache.size > 300) nearbyPlaceCache.delete(nearbyPlaceCache.keys().next().value!);
   return places;
 }
