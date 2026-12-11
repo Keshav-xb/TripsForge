@@ -742,7 +742,11 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       url.searchParams.set("geometries", "polyline");
       url.searchParams.set("steps", "false");
       const response = await fetch(url, { signal: AbortSignal.timeout(20000) });
-      if (!response.ok) throw new Error(`OSRM_HTTP_${response.status}`);
+      if (!response.ok) {
+        const providerMessage = (await response.text()).slice(0, 240);
+        console.warn("[TripsForge route provider]", { status: response.status, message: providerMessage });
+        return send(req, res, 200, trpcData({ available: false, provider: "OpenStreetMap routing", status: "ROUTE_PROVIDER_UNAVAILABLE", message: "The public routing service rejected this route request. Your places are still available; try a shorter route or another travel mode.", resolvedStops: stops }));
+      }
       const result = await response.json() as { code: string; routes?: Array<{ distance: number; duration: number; geometry: string; legs?: Array<{ distance: number; duration: number; summary?: string }> }>; waypoints?: Array<{ waypoint_index: number }> };
       const route = result.routes?.[0];
       if (result.code !== "Ok" || !route) return send(req, res, 200, trpcData({ available: false, provider: "OpenStreetMap routing", status: result.code, resolvedStops: stops }));
