@@ -67,7 +67,7 @@ async function nearbyPlaces(input: { lat: number; lng: number; category: string;
     url.searchParams.set("action", "query");
     url.searchParams.set("generator", "geosearch");
     url.searchParams.set("ggscoord", `${lat}|${lng}`);
-    url.searchParams.set("ggsradius", String(Math.min(radius, 10000)));
+    url.searchParams.set("ggsradius", String(Math.min(Math.max(radius, 15000), 25000)));
     url.searchParams.set("ggslimit", "50");
     url.searchParams.set("prop", "coordinates|pageimages|extracts|info");
     url.searchParams.set("exintro", "1");
@@ -113,21 +113,15 @@ async function nearbyPlaces(input: { lat: number; lng: number; category: string;
     if (!Array.isArray(payload.elements)) throw new Error(host + ": invalid response");
     return payload;
   });
-  let data: { elements?: OverpassElement[] };
+  let data: { elements?: OverpassElement[] } = { elements: [] };
+  let providerFailure = "";
   try { data = await Promise.any(providerAttempts); }
   catch (error) {
-    try {
-      const places = await discoverFromWikipedia();
-      if (places.length) {
-        nearbyPlaceCache.set(cacheKey, { value: places, expiresAt: Date.now() + 30 * 60_000 });
-        return places;
-      }
-    } catch { /* report the original map-data failure if the independent fallback also fails */ }
     const reasons = error instanceof AggregateError ? error.errors.map(item => item instanceof Error ? item.message : "provider failed") : ["all providers failed"];
-    throw new Error("PLACE_DISCOVERY_UNAVAILABLE: " + reasons.join("; "));
+    providerFailure = reasons.join("; ");
   }
   const seen = new Set<string>();
-  const places = (data.elements ?? []).flatMap(element => {
+  const osmPlaces = (data.elements ?? []).flatMap(element => {
     const point = element.center ?? (element.lat !== undefined && element.lon !== undefined ? { lat: element.lat, lon: element.lon } : undefined);
     if (!point) return [];
     const tags = element.tags ?? {};
@@ -141,7 +135,20 @@ async function nearbyPlaces(input: { lat: number; lng: number; category: string;
     const imageUrl = tags.image ?? (commons.startsWith("File:") ? "https://commons.wikimedia.org/wiki/Special:FilePath/" + encodeURIComponent(commons.slice(5)) : "");
     return [{ id, name, category: input.category, kind: tags.tourism ?? tags.amenity ?? tags.leisure ?? tags.historic ?? tags.natural ?? tags.shop ?? tags.sport ?? input.category, address, location: { lat: point.lat, lng: point.lon }, website: tags.website ?? tags["contact:website"] ?? "", openingHours: tags.opening_hours ?? "", phone: tags.phone ?? tags["contact:phone"] ?? "", imageUrl, source: "OpenStreetMap", priceStatus: "not_listed" }];
   }).slice(0, 60);
-  nearbyPlaceCache.set(cacheKey, { value: places, expiresAt: Date.now() + 10 * 60_000 });
+  // Always supplement map data with editorial geosearch. A successful but sparse
+  // Overpass response must not suppress independent discovery sources.
+  let editorialPlaces: any[] = [];
+  try { editorialPlaces = await discoverFromWikipedia(); } catch { /* keep valid map results if editorial search is unavailable */ }
+  const normalizedName = (value: unknown) => String(value ?? "").normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const merged = [...osmPlaces, ...editorialPlaces].filter(place => {
+    const name = normalizedName((place as any).name);
+    if (!name || seen.has("name:" + name)) return false;
+    seen.add("name:" + name);
+    return true;
+  });
+  if (!merged.length && providerFailure) throw new Error("PLACE_DISCOVERY_UNAVAILABLE: " + providerFailure);
+  const places = merged.slice(0, 60);
+  nearbyPlaceCache.set(cacheKey, { value: places, expiresAt: Date.now() + (editorialPlaces.length ? 30 : 10) * 60_000 });
   if (nearbyPlaceCache.size > 300) nearbyPlaceCache.delete(nearbyPlaceCache.keys().next().value!);
   return places;
 }
