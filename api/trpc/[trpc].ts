@@ -34,7 +34,7 @@ async function nearbyPlaces(input: { lat: number; lng: number; category: string;
   const categories: Record<string, string[]> = {
     hospital: ['["amenity"="hospital"]'], police: ['["amenity"="police"]'], pharmacy: ['["amenity"="pharmacy"]'],
     attraction: ['["tourism"~"attraction|museum|viewpoint|artwork|gallery|theme_park|zoo|aquarium"]'],
-    culture: ['["tourism"~"museum|gallery|artwork"]', '["amenity"~"theatre|arts_centre|cinema"]', '["historic"]'],
+    culture: ['["tourism"~"museum|gallery|artwork"]', '["amenity"~"theatre|arts_centre|cinema"]'],
     heritage: ['["historic"]', '["heritage"]'],
     nature: ['["leisure"~"park|nature_reserve|garden"]', '["natural"~"beach|waterfall|cave|peak"]'],
     adventure: ['["sport"]', '["leisure"~"sports_centre|water_park"]', '["tourism"~"viewpoint|theme_park"]'],
@@ -121,7 +121,9 @@ async function nearbyPlaces(input: { lat: number; lng: number; category: string;
     if (seen.has(id)) return [];
     seen.add(id);
     const address = [tags["addr:street"], tags["addr:city"] ?? tags["addr:town"], tags["addr:country"]].filter(Boolean).join(", ");
-    return [{ id, name, category: input.category, kind: tags.tourism ?? tags.amenity ?? tags.leisure ?? tags.historic ?? tags.natural ?? tags.shop ?? tags.sport ?? input.category, address, location: { lat: point.lat, lng: point.lon }, website: tags.website ?? tags["contact:website"] ?? "", openingHours: tags.opening_hours ?? "", phone: tags.phone ?? tags["contact:phone"] ?? "", source: "OpenStreetMap", priceStatus: "not_listed" }];
+    const commons = String(tags.wikimedia_commons ?? "");
+    const imageUrl = tags.image ?? (commons.startsWith("File:") ? "https://commons.wikimedia.org/wiki/Special:FilePath/" + encodeURIComponent(commons.slice(5)) : "");
+    return [{ id, name, category: input.category, kind: tags.tourism ?? tags.amenity ?? tags.leisure ?? tags.historic ?? tags.natural ?? tags.shop ?? tags.sport ?? input.category, address, location: { lat: point.lat, lng: point.lon }, website: tags.website ?? tags["contact:website"] ?? "", openingHours: tags.opening_hours ?? "", phone: tags.phone ?? tags["contact:phone"] ?? "", imageUrl, source: "OpenStreetMap", priceStatus: "not_listed" }];
   }).slice(0, 60);
   nearbyPlaceCache.set(cacheKey, { value: places, expiresAt: Date.now() + 10 * 60_000 });
   if (nearbyPlaceCache.size > 300) nearbyPlaceCache.delete(nearbyPlaceCache.keys().next().value!);
