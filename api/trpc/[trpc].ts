@@ -113,13 +113,19 @@ async function nearbyPlaces(input: { lat: number; lng: number; category: string;
     if (!Array.isArray(payload.elements)) throw new Error(host + ": invalid response");
     return payload;
   });
-  let data: { elements?: OverpassElement[] } = { elements: [] };
-  let providerFailure = "";
-  try { data = await Promise.any(providerAttempts); }
-  catch (error) {
-    const reasons = error instanceof AggregateError ? error.errors.map(item => item instanceof Error ? item.message : "provider failed") : ["all providers failed"];
-    providerFailure = reasons.join("; ");
-  }
+  // Start the independent editorial fallback at the same time as map discovery.
+  // Sequential fallback could exceed the serverless execution window: Overpass can
+  // consume 6s, then Wikipedia another 7s, turning a recoverable provider issue into 502.
+  const [mapResult, editorialResult] = await Promise.allSettled([
+    Promise.any(providerAttempts),
+    discoverFromWikipedia(),
+  ]);
+  const data: { elements?: OverpassElement[] } = mapResult.status === "fulfilled" ? mapResult.value : { elements: [] };
+  const providerFailure = mapResult.status === "rejected"
+    ? (mapResult.reason instanceof AggregateError
+      ? mapResult.reason.errors.map((item: unknown) => item instanceof Error ? item.message : "provider failed").join("; ")
+      : "all map providers failed")
+    : "";
   const seen = new Set<string>();
   const osmPlaces = (data.elements ?? []).flatMap(element => {
     const point = element.center ?? (element.lat !== undefined && element.lon !== undefined ? { lat: element.lat, lon: element.lon } : undefined);
@@ -137,8 +143,7 @@ async function nearbyPlaces(input: { lat: number; lng: number; category: string;
   }).slice(0, 60);
   // Always supplement map data with editorial geosearch. A successful but sparse
   // Overpass response must not suppress independent discovery sources.
-  let editorialPlaces: any[] = [];
-  try { editorialPlaces = await discoverFromWikipedia(); } catch { /* keep valid map results if editorial search is unavailable */ }
+  const editorialPlaces: any[] = editorialResult.status === "fulfilled" ? editorialResult.value : [];
   const normalizedName = (value: unknown) => String(value ?? "").normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
   const merged = [...osmPlaces, ...editorialPlaces].filter(place => {
     const name = normalizedName((place as any).name);
