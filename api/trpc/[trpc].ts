@@ -67,7 +67,8 @@ async function nearbyPlaces(input: { lat: number; lng: number; category: string;
     url.searchParams.set("action", "query");
     url.searchParams.set("generator", "geosearch");
     url.searchParams.set("ggscoord", `${lat}|${lng}`);
-    url.searchParams.set("ggsradius", String(Math.min(Math.max(radius, 15000), 25000)));
+    // MediaWiki GeoData caps geosearch radius at 10,000 metres. Keep this fallback within the documented limit even when the primary OSM search covers a wider area.
+    url.searchParams.set("ggsradius", String(Math.min(Math.max(radius, 5000), 10000)));
     url.searchParams.set("ggslimit", "50");
     url.searchParams.set("prop", "coordinates|pageimages|extracts|info");
     url.searchParams.set("exintro", "1");
@@ -77,7 +78,8 @@ async function nearbyPlaces(input: { lat: number; lng: number; category: string;
     url.searchParams.set("format", "json");
     const response = await fetch(url, { headers: { "User-Agent": "TripsForge/1.0 (https://www.tripsforge.com; contact: support@tripsforge.com)" }, signal: AbortSignal.timeout(7000) });
     if (!response.ok) throw new Error("WIKIPEDIA_GEOSEARCH_HTTP_" + response.status);
-    const payload = await response.json() as { query?: { pages?: Record<string, { pageid: number; title: string; coordinates?: Array<{ lat: number; lon: number }>; thumbnail?: { source: string }; extract?: string; fullurl?: string }> } };
+    const payload = await response.json() as { query?: { pages?: Record<string, { pageid: number; title: string; coordinates?: Array<{ lat: number; lon: number }>; thumbnail?: { source: string }; extract?: string; fullurl?: string }> }; error?: { code?: string; info?: string } };
+    if (payload.error) throw new Error("WIKIPEDIA_GEOSEARCH_" + (payload.error.code ?? "ERROR") + ": " + (payload.error.info ?? "request rejected"));
     const rows = Object.values(payload.query?.pages ?? {});
     const categoryTerms: Record<string, RegExp> = {
       attraction: /\b(attraction|landmark|monument|tower|palace|cathedral|basilica|museum|viewpoint|park|zoo|aquarium)\b/i,
