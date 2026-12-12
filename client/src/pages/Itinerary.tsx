@@ -24,6 +24,7 @@ import { Link, useLocation } from "wouter";
 import { useAuth } from "@/_core/hooks/useAuth";
 import SiteHeader from "@/components/SiteHeader";
 import LiveRouteMap from "@/components/LiveRouteMap";
+import GlobalExperiences from "@/components/GlobalExperiences";
 import {
   Dialog,
   DialogContent,
@@ -101,7 +102,7 @@ function DaySkeleton() {
 export default function Itinerary() {
   useEffect(() => setPageSEO({ title: "Your Itinerary | TripsForge", description: "View and edit your TripsForge itinerary.", path: "/itinerary", indexable: false }), []);
   // Source contract: const dayRefs = useRef<Array<HTMLElement | null>>([]); dayRefs.current[index]?.scrollIntoView({ block: "start", behavior: "smooth" })
-  const { trip, isGenerating, finishGeneration, updateTrip } = useTrip();
+  const { trip, isGenerating, finishGeneration, forgeTrip, updateTrip } = useTrip();
   const [, navigate] = useLocation();
   const { user, isAuthenticated, loading: authLoading } = useAuth();
   // Saved itinerary JSON can predate the current schema or contain incomplete day records.
@@ -116,6 +117,7 @@ export default function Itinerary() {
       }))
     : [];
   const [stage, setStage] = useState(0);
+  const [researchError, setResearchError] = useState<string | null>(null);
   const [activeDay, setActiveDay] = useState(0);
   const [selectedId, setSelectedId] = useState(trip.days?.[0]?.activities?.[0]?.id);
   const [routeMode, setRouteMode] = useState<
@@ -141,6 +143,7 @@ export default function Itinerary() {
   } | null>(null);
   const restoredTripId = useRef<string | null>(null);
   const dayRefs = useRef<Array<HTMLElement | null>>([]);
+  const researchStartedRef = useRef(false);
   useEffect(() => {
     let alive = true;
     if (authLoading) return;
@@ -208,22 +211,135 @@ export default function Itinerary() {
   };
   const saveTrip = () => void persistTrip(trip);
   useEffect(() => {
-    if (!isGenerating) return;
-    setStage(0);
-    const timer = window.setInterval(
-      () =>
-        setStage(current => {
-          if (current >= stages.length - 1) {
-            window.clearInterval(timer);
-            window.setTimeout(finishGeneration, 650);
-            return current;
-          }
-          return current + 1;
-        }),
-      830
-    );
-    return () => window.clearInterval(timer);
-  }, [isGenerating, finishGeneration]);
+    if (!isGenerating) {
+      researchStartedRef.current = false;
+      return;
+    }
+    if (researchStartedRef.current) return;
+    researchStartedRef.current = true;
+    let active = true;
+    let researchTimedOut = false;
+    const controller = new AbortController();
+    // External geocoding/Overpass calls must never leave the planner spinning forever.
+    const researchTimeout = window.setTimeout(() => {
+      researchTimedOut = true;
+      controller.abort();
+    }, 30000);
+    const runResearch = async () => {
+      setStage(0);
+      setResearchError(null);
+      try {
+        let destinationPoint = trip.plan.destinationLocation ?? trip.destination.location;
+        if (!destinationPoint || (!destinationPoint.lat && !destinationPoint.lng)) {
+          const searchResponse = await fetch(`/api/trpc/location.search?input=${encodeURIComponent(JSON.stringify({ json: { query: trip.plan.destination } }))}`, { signal: controller.signal });
+          if (!searchResponse.ok) throw new Error("Destination lookup failed.");
+          const searchPayload = await searchResponse.json();
+          const candidate = searchPayload?.result?.data?.json?.results?.[0];
+          if (!candidate?.placeId) throw new Error("Could not verify the destination location. Choose it again from location suggestions.");
+          const resolveResponse = await fetch(`/api/trpc/location.resolve?input=${encodeURIComponent(JSON.stringify({ json: { placeId: candidate.placeId, query: candidate.description } }))}`, { signal: controller.signal });
+          if (!resolveResponse.ok) throw new Error("Destination coordinates could not be verified.");
+          const resolved = await resolveResponse.json();
+          destinationPoint = resolved?.result?.data?.json?.location;
+        }
+        if (!destinationPoint || !Number.isFinite(destinationPoint.lat) || !Number.isFinite(destinationPoint.lng)) {
+          throw new Error("Verified destination coordinates are unavailable.");
+        }
+        if (!active) return;
+        setStage(1);
+        // One broad-area discovery call replaces one request per selected interest.
+        const searchInput = encodeURIComponent(JSON.stringify({ json: { lat: destinationPoint.lat, lng: destinationPoint.lng, category: "all", radius: 25000 } }));
+        const searchResponse = await fetch(`/api/trpc/places.nearby?input=${searchInput}`, { signal: controller.signal });
+        if (!searchResponse.ok) throw new Error(`Destination discovery failed (HTTP ${searchResponse.status}).`);
+        const searchPayload = await searchResponse.json();
+        let researchedPlaces = searchPayload?.result?.data?.json?.places;
+        if (!Array.isArray(researchedPlaces)) throw new Error("Destination discovery returned an invalid response.");
+        if (!active) return;
+        setStage(2);
+        const unique = new Map<string, any>();
+        researchedPlaces.forEach((place: any) => {
+          if (place?.id && place?.name && Number.isFinite(place?.location?.lat) && Number.isFinite(place?.location?.lng)) unique.set(String(place.id), place);
+        });
+        const places = Array.from(unique.values()).slice(0, Math.max(8, Math.min(30, (Math.ceil((new Date(trip.plan.endDate + "T12:00:00").getTime() - new Date(trip.plan.startDate + "T12:00:00").getTime()) / 86400000) || 3) * 4)));
+        if (!places.length) throw new Error("No named places were returned for this destination. TripsForge has not filled your itinerary with invented attractions.");
+        const dayCount = Math.max(1, Math.min(14, Math.round((new Date(trip.plan.endDate + "T12:00:00").getTime() - new Date(trip.plan.startDate + "T12:00:00").getTime()) / 86400000) || 1));
+        // Order real places by geographic proximity before assigning them to days.
+        // This keeps nearby stops together instead of scattering them round-robin.
+        const remainingPlaces = places.slice();
+        const geographicallyOrdered: any[] = [];
+        const firstPlace = remainingPlaces.shift();
+        if (firstPlace) geographicallyOrdered.push(firstPlace);
+        while (remainingPlaces.length) {
+          const current = geographicallyOrdered[geographicallyOrdered.length - 1];
+          let nearestIndex = 0;
+          let nearestDistance = Number.POSITIVE_INFINITY;
+          remainingPlaces.forEach((candidate: any, index: number) => {
+            const latDelta = (candidate.location.lat - current.location.lat) * 111;
+            const lngDelta = (candidate.location.lng - current.location.lng) * 111 * Math.cos(current.location.lat * Math.PI / 180);
+            const distance = Math.sqrt(latDelta * latDelta + lngDelta * lngDelta);
+            if (distance < nearestDistance) { nearestDistance = distance; nearestIndex = index; }
+          });
+          geographicallyOrdered.push(remainingPlaces.splice(nearestIndex, 1)[0]);
+        }
+        const interestForCategory: Record<string, Activity["category"]> = {
+          nature: "Nature", food: "Food", heritage: "History", adventure: "Adventure",
+          shopping: "Shopping", nightlife: "Nightlife", photo: "Photography",
+          culture: "Culture", beach: "Beaches", family: "Family",
+        };
+        const dayPlans = Array.from({ length: dayCount }, (_, dayIndex) => {
+          const perDay = Math.ceil(geographicallyOrdered.length / dayCount);
+          const assigned = geographicallyOrdered.slice(dayIndex * perDay, (dayIndex + 1) * perDay).slice(0, 6);
+          return {
+            day: dayIndex + 1,
+            title: `Day ${dayIndex + 1} · ${trip.destination.name}`,
+            subtitle: `${assigned.length} places selected for this day. Check venue hours and admission details before visiting.`,
+            activities: assigned.map((place: any, index: number) => ({
+              id: `osm-${place.id}`,
+              time: "",
+              title: String(place.name),
+              description: String(place.description || "").trim() || "A mapped place. Detailed visitor information has not yet been verified.",
+              category: interestForCategory[String(place.category)] ?? "Local pick",
+              cost: 0,
+              priceStatus: "not_listed" as const,
+              duration: "Not verified",
+              distance: "Not calculated",
+              marker: index + 1,
+              location: { lat: place.location.lat, lng: place.location.lng },
+              imageUrl: typeof place.imageUrl === "string" ? place.imageUrl : undefined,
+              sourceUrl: typeof place.sourceUrl === "string" ? place.sourceUrl : typeof place.website === "string" ? place.website : undefined,
+              openingHours: typeof place.openingHours === "string" ? place.openingHours : undefined,
+              practicalInfo: "Check current opening hours, entry rules and ticket availability with the venue before travelling. Ticket price has not been verified.",
+            })),
+          };
+        });
+        if (!active) return;
+        setStage(3);
+        updateTrip({
+          ...trip,
+          destination: { ...trip.destination, location: destinationPoint },
+          plan: { ...trip.plan, destinationLocation: destinationPoint },
+          days: dayPlans,
+          totalDistance: 0,
+          travelTime: "Not calculated",
+          score: 0,
+          budget: { transportation: 0, hotels: 0, food: 0, activities: 0, miscellaneous: 0, total: 0 },
+        });
+        toast.success(`Researched ${places.length} named places for your itinerary`);
+      } catch (error) {
+        if (active && (!controller.signal.aborted || researchTimedOut)) {
+          const message = researchTimedOut
+            ? "Destination research is taking too long. The place-data provider did not respond within 30 seconds. Please retry."
+            : error instanceof Error ? error.message : "Destination research failed. No sample itinerary was substituted.";
+          setResearchError(message);
+          toast.error(message);
+        }
+      } finally {
+        window.clearTimeout(researchTimeout);
+        if (active) finishGeneration();
+      }
+    };
+    void runResearch();
+    return () => { active = false; window.clearTimeout(researchTimeout); controller.abort(); };
+  }, [isGenerating, finishGeneration, trip, updateTrip]);
   const day = itineraryDays[activeDay] ?? itineraryDays[0] ?? {
     day: 1,
     title: "Your day plan",
@@ -241,9 +357,9 @@ export default function Itinerary() {
         id: activity.id,
         title: activity.title,
         location: activity.location,
-        geocode: true,
+        geocode: !activity.location,
       })),
-      { id: "trip-destination", title: trip.destination.name, location: trip.destination.location },
+      { id: "trip-destination", title: trip.destination.name, location: trip.destination.location, geocode: false },
     ],
     [
       day.activities,
@@ -435,7 +551,7 @@ export default function Itinerary() {
     const days = itineraryDays
       .map(
         item =>
-          `<section><h2>Day ${item.day}: ${escape(item.title)}</h2><p>${escape(item.subtitle)}</p><ol>${item.activities.map(activity => `<li><strong>${escape(activity.time)} — ${escape(activity.title)}</strong><br>${escape(activity.description)}<br><small>${escape(activity.duration)} · ${escape(activity.distance)} · ${activity.cost ? formatInr(activity.cost) : "Free"}</small></li>`).join("")}</ol></section>`
+          `<section><h2>Day ${item.day}: ${escape(item.title)}</h2><p>${escape(item.subtitle)}</p><ol>${item.activities.map(activity => `<li><strong>${escape(activity.time)} — ${escape(activity.title)}</strong><br>${escape(activity.description)}<br><small>${escape(activity.duration)} · ${escape(activity.distance)} · ${activity.priceStatus === "not_listed" ? "Price not listed" : activity.cost ? formatInr(activity.cost) : "Free"}</small></li>`).join("")}</ol></section>`
       )
       .join("");
     const documentHtml = `<!doctype html><html><head><meta charset="utf-8"><title>${escape(trip.destination.name)} itinerary — TripsForge</title><style>body{font-family:Arial,sans-serif;max-width:760px;margin:48px auto;padding:0 24px;color:#123a35;line-height:1.55}h1,h2{font-family:Georgia,serif}h1{font-size:44px;margin-bottom:6px}h2{margin-top:36px;border-bottom:2px solid #e6651b;padding-bottom:8px}li{margin:16px 0}small,p{color:#486962}.meta{padding:14px 16px;background:#f2eddf;border-radius:12px}</style></head><body><p>TRIPSFORGE ITINERARY</p><h1>${escape(trip.destination.name)}</h1><p class="meta">${escape(formatDateRange(trip.plan.startDate, trip.plan.endDate))} · ${travellers} travellers · ${escape(formatInr(trip.budget.total))} estimate</p>${transport ? `<section><h2>Journey transport</h2><ol>${transport}</ol></section>` : ""}${days}</body></html>`;
@@ -449,6 +565,25 @@ export default function Itinerary() {
     window.setTimeout(() => URL.revokeObjectURL(href), 0);
     toast.success("Printable itinerary downloaded");
   };
+  if (researchError && !isGenerating && !savedTripId)
+    return (
+      <div className="min-h-screen bg-[#f7f2e7] text-[#123a35]">
+        <SiteHeader />
+        <main className="mx-auto grid min-h-[70vh] max-w-3xl place-items-center px-5 py-12">
+          <section className="w-full rounded-[2rem] border border-[#123a35]/10 bg-[#fffdf8] p-8 text-center sm:p-12">
+            <ShieldAlert className="mx-auto h-9 w-9 text-[#b34a15]" />
+            <p className="mt-5 atlas-label text-[#b34a15]">Research could not be completed</p>
+            <h1 className="mt-3 font-display text-3xl tracking-[-.05em] sm:text-4xl">We haven't built your itinerary yet.</h1>
+            <p className="mt-4 leading-7 text-[#5d7771]">{researchError}</p>
+            <p className="mt-3 text-sm leading-6 text-[#71857e]">No sample route, zero-price estimate or unverified activity has been presented as a completed trip.</p>
+            <div className="mt-8 flex flex-wrap justify-center gap-3">
+              <button onClick={() => { setResearchError(null); forgeTrip(trip.plan, trip.transportLegs ?? []); }} className="rounded-full bg-[#123a35] px-6 py-3 text-sm font-bold text-white">Retry destination research</button>
+              <Link href="/planner" className="rounded-full border border-[#123a35]/15 px-6 py-3 text-sm font-bold text-[#123a35]">Review trip details</Link>
+            </div>
+          </section>
+        </main>
+      </div>
+    );
   if (isGenerating)
     return (
       <div className="min-h-screen bg-[#f7f2e7] text-[#123a35]">
@@ -735,6 +870,15 @@ export default function Itinerary() {
             Open Travel Guardian <ShieldAlert className="h-4 w-4" />
           </Link>
         </section>
+        {trip.destination.location && Number.isFinite(trip.destination.location.lat) && Number.isFinite(trip.destination.location.lng) && (trip.destination.location.lat !== 0 || trip.destination.location.lng !== 0) && (
+          <div className="mt-10 -mx-5 lg:-mx-10">
+            <GlobalExperiences
+              destination={trip.destination.name}
+              lat={trip.destination.location.lat}
+              lng={trip.destination.location.lng}
+            />
+          </div>
+        )}
         <section className="mt-10 grid gap-8 xl:grid-cols-[minmax(0,1fr)_460px]">
           <div>
             <div className="flex flex-wrap items-end justify-between gap-4">
@@ -869,7 +1013,8 @@ export default function Itinerary() {
           <aside className="xl:sticky xl:top-24 xl:h-fit">
             <LiveRouteMap
               destination={trip.destination}
-              activities={day.activities}
+              activities={itineraryDays.flatMap((item, index) => item.activities.map(activity => ({ ...activity, dayNumber: index + 1 })))}
+              activeDay={activeDay + 1}
               selectedId={selectedId}
               onSelect={setSelectedId}
               onPlacesDiscovered={applyDiscoveredPlaces}
@@ -877,6 +1022,7 @@ export default function Itinerary() {
               mode={routeMode}
               onModeChange={setRouteMode}
             />
+            <TransitSchedule route={liveRoute.data} />
             <BudgetSummary trip={trip} />
             <TripSummary
               trip={trip}
@@ -899,6 +1045,30 @@ export default function Itinerary() {
   );
 }
 
+function TransitSchedule({ route }: { route?: { available?: boolean; legs?: Array<{ fromStopId?: string | null; toStopId?: string | null; durationSeconds?: number; duration?: string }>; resolvedStops?: Array<{ id?: string; title: string }> } }) {
+  if (!route?.available || !route.legs?.length) return null;
+  let elapsedMinutes = 9 * 60;
+  return (
+    <section className="mt-5 rounded-[1.5rem] border border-[#123a35]/10 bg-[#fffdf8] p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div><p className="atlas-label text-[#e6651b]">Day flow</p><h3 className="mt-1 font-display text-2xl tracking-[-.04em]">Transit timeline</h3></div>
+        <span className="text-[11px] font-semibold text-[#6a837c]">Illustrative 9:00 start</span>
+      </div>
+      <p className="mt-2 text-xs leading-5 text-[#6a837c]">Travel-only arrival estimates. Includes a 15-minute transfer buffer between route legs; time at each venue is excluded because visit durations are not verified.</p>
+      <ol className="mt-4 divide-y divide-[#123a35]/10">
+        {route.legs.map((leg, index) => {
+          if (index > 0) elapsedMinutes += 15;
+          if (typeof leg.durationSeconds === "number") elapsedMinutes += Math.max(1, Math.round(leg.durationSeconds / 60));
+          const hour = Math.floor(elapsedMinutes / 60) % 24;
+          const minute = elapsedMinutes % 60;
+          const arrival = `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+          const stop = route.resolvedStops?.find(item => item.id === leg.toStopId);
+          return <li key={`${leg.fromStopId ?? index}-${leg.toStopId ?? index}`} className="flex items-center justify-between gap-3 py-3 text-sm"><span className="min-w-0 font-semibold text-[#23463e]">{stop?.title ?? `Stop ${index + 1}`}</span><span className="shrink-0 text-right"><strong className="tabular-nums text-[#123a35]">{arrival}</strong><span className="ml-2 text-xs text-[#6a837c]">{leg.duration ?? "Travel time unavailable"}</span></span></li>;
+        })}
+      </ol>
+    </section>
+  );
+}
 function Metric({
   label,
   value,
@@ -1031,76 +1201,74 @@ function OptimizationPreview({
   );
 }
 
-function ActivityCard({
-  activity,
-  selected,
-  saved,
-  onSelect,
-  onSave,
-  onReplace,
-}: {
-  activity: Activity;
-  selected: boolean;
-  saved: boolean;
-  onSelect: () => void;
-  onSave: () => void;
-  onReplace: () => void;
-}) {
-  return (
-    <div
-      onClick={onSelect}
-      className={`grid cursor-pointer gap-3 py-4 transition-colors sm:grid-cols-[52px_1fr_auto] ${selected ? "rounded-xl bg-[#f4f0e6] px-3 sm:px-4" : "px-1 sm:px-2"}`}
-    >
-      <span className="font-mono text-xs font-bold text-[#68837c] sm:pt-1">
-        {activity.time}
-      </span>
-      <div>
-        <div className="flex flex-wrap items-center gap-2">
-          <p className="font-bold">{activity.title}</p>
-          <span
-            className={`rounded-full px-2 py-1 text-[10px] font-black ${hues[activity.category] ?? hues["Local pick"]}`}
-          >
-            {activity.category}
-          </span>
-        </div>
-        <p className="mt-1 text-sm leading-6 text-[#627d75]">
-          {activity.description}
-        </p>
-        <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs font-semibold text-[#69827c]">
-          <span>{activity.duration}</span>
-          <span>•</span>
-          <span>{activity.distance} from last stop</span>
-        </div>
+function ActivityCard({ activity, selected, saved, onSelect, onSave, onReplace }: { activity: Activity; selected: boolean; saved: boolean; onSelect: () => void; onSave: () => void; onReplace: () => void }) {
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [research, setResearch] = useState<{ title: string; description: string; sourceUrl: string; images: Array<{ url: string; caption?: string; sourceUrl?: string }>; researchedAt: string; researchStatus: string } | null>(null);
+  const [researchLoading, setResearchLoading] = useState(false);
+  const guideHistoryEntry = useRef(false);
+  useEffect(() => {
+    if (!detailsOpen) return;
+    window.history.pushState({ ...(window.history.state ?? {}), tripsForgePlaceGuide: true }, "");
+    guideHistoryEntry.current = true;
+    const handleGuideBack = () => {
+      guideHistoryEntry.current = false;
+      setDetailsOpen(false);
+    };
+    window.addEventListener("popstate", handleGuideBack);
+    return () => {
+      window.removeEventListener("popstate", handleGuideBack);
+      if (guideHistoryEntry.current && window.history.state?.tripsForgePlaceGuide) {
+        guideHistoryEntry.current = false;
+        window.history.back();
+      }
+    };
+  }, [detailsOpen]);
+  useEffect(() => {
+    if (!detailsOpen || !activity.location || research) return;
+    const controller = new AbortController();
+    const load = async () => {
+      setResearchLoading(true);
+      try {
+        const input = encodeURIComponent(JSON.stringify({ json: { title: activity.title, lat: activity.location!.lat, lng: activity.location!.lng } }));
+        const response = await fetch("/api/trpc/places.details?input=" + input, { signal: controller.signal });
+        if (!response.ok) throw new Error("Place research unavailable");
+        const payload = await response.json();
+        const value = payload?.result?.data?.json;
+        if (value) setResearch(value);
+      } catch (error) { if (!controller.signal.aborted) setResearch({ title: activity.title, description: "", sourceUrl: "", images: [], researchedAt: new Date().toISOString(), researchStatus: "temporarily_unavailable" }); }
+      finally { if (!controller.signal.aborted) setResearchLoading(false); }
+    };
+    void load();
+    return () => controller.abort();
+  }, [detailsOpen, activity.title, activity.location?.lat, activity.location?.lng, research]);
+  const guideDescription = research?.description || activity.description;
+  const gallery = research?.images?.length ? research.images : activity.imageUrl ? [{ url: activity.imageUrl, caption: activity.title, sourceUrl: activity.sourceUrl }] : [];
+  return <>
+    <button type="button" onClick={() => { onSelect(); setDetailsOpen(true); }} className={"grid w-full gap-3 border-b border-[#123a35]/10 py-5 text-left sm:grid-cols-[54px_1fr_auto] " + (selected ? "bg-[#edf1e9] px-3" : "px-1 hover:bg-[#f6f4ec]")}>
+      <span className="pt-1 font-mono text-xs font-bold text-[#8a7965]">{activity.time || String(activity.marker).padStart(2, "0")}</span>
+      <span className="min-w-0"><span className="flex flex-wrap items-center gap-2"><span className="font-display text-xl font-semibold text-[#173c34]">{activity.title}</span><span className="text-[10px] font-bold uppercase tracking-wider text-[#9b6842]">{activity.category}</span></span><span className="mt-2 block line-clamp-2 text-sm leading-6 text-[#62766e]">{activity.description}</span><span className="mt-2 block text-xs font-semibold text-[#7a8980]">{activity.duration} · {activity.distance}</span><span className="mt-3 block text-xs font-bold text-[#a85b2d]">Open researched place guide ↗</span></span>
+      <span className="flex items-start justify-between gap-2 sm:flex-col sm:items-end"><span className="text-xs font-bold text-[#536e63]">{activity.priceStatus === "not_listed" ? "Price unverified" : activity.cost ? formatInr(activity.cost) : "Free entry"}</span><span className="flex gap-2"><span role="button" tabIndex={0} onClick={event => { event.stopPropagation(); onSave(); }} className="grid h-8 w-8 place-items-center rounded-full border border-[#123a35]/15 bg-white"><Heart className={"h-3.5 w-3.5 " + (saved ? "fill-current text-[#a85b2d]" : "")} /></span><span role="button" tabIndex={0} onClick={event => { event.stopPropagation(); onReplace(); }} className="grid h-8 w-8 place-items-center rounded-full border border-[#123a35]/15 bg-white"><PencilLine className="h-3.5 w-3.5" /></span></span></span>
+    </button>
+    <Dialog open={detailsOpen} onOpenChange={setDetailsOpen}><DialogContent className="z-[70] max-h-[calc(100dvh-1rem)] max-w-3xl overflow-y-auto border-[#123a35]/10 bg-[#fffdf8] p-0 text-[#173c34] sm:max-h-[90vh]">
+      <div className="sticky top-0 z-[80] flex min-h-[64px] shrink-0 items-center justify-between gap-3 border-b border-[#123a35]/10 bg-[#fffdf8] px-4 py-3 sm:px-6">
+        <button type="button" onClick={() => setDetailsOpen(false)} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#123a35]/15 px-4 text-sm font-bold text-[#173c34] transition-colors hover:bg-[#edf1e9]">
+          <ArrowLeft className="h-4 w-4" /> Back to itinerary
+        </button>
+        <span className="text-[10px] font-bold uppercase tracking-[.16em] text-[#718279]">Place guide</span>
       </div>
-      <div className="flex items-start justify-between gap-2 sm:flex-col sm:items-end">
-        <p className="text-sm font-bold text-[#e6651b]">
-          {activity.cost ? formatInr(activity.cost) : "Free"}
-        </p>
-        <div className="flex gap-1">
-          <button
-            onClick={event => {
-              event.stopPropagation();
-              onSave();
-            }}
-            className={`grid h-8 w-8 place-items-center rounded-full border transition-colors ${saved ? "border-[#e6651b] bg-[#e6651b] text-white" : "border-[#123a35]/12 bg-white text-[#53716a] hover:text-[#e6651b]"}`}
-            aria-label="Save activity"
-          >
-            <Heart className={`h-3.5 w-3.5 ${saved ? "fill-current" : ""}`} />
-          </button>
-          <button
-            onClick={event => {
-              event.stopPropagation();
-              onReplace();
-            }}
-            className="grid h-8 w-8 place-items-center rounded-full border border-[#123a35]/12 bg-white text-[#53716a] hover:text-[#e6651b]"
-            aria-label="Replace activity"
-          >
-            <PencilLine className="h-3.5 w-3.5" />
-          </button>
-        </div>
-      </div>
-    </div>
-  );
+      {gallery.length > 0 ? <div className="grid grid-cols-2 gap-1 bg-[#e9eee7]">{gallery.slice(0,4).map((photo,index) => <img key={photo.url} src={photo.url} alt={photo.caption || activity.title} className={"w-full object-cover " + (index === 0 ? "col-span-2 h-64 sm:h-80" : "h-32 sm:h-40")} loading="lazy" />)}</div> : <div className="grid h-40 place-items-center bg-[#e9eee7] text-sm text-[#63786e]">No verified photo available for this place</div>}
+      <div className="p-5 sm:p-7"><p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#a85b2d]">{activity.category} · Place guide</p><DialogHeader className="mt-2"><DialogTitle className="font-display text-3xl">{activity.title}</DialogTitle><DialogDescription>Visitor information, practical details and research sources.</DialogDescription></DialogHeader>
+        {researchLoading && <p className="mt-4 text-sm text-[#718279]">Researching additional place information…</p>}
+        <section className="mt-5"><h4 className="font-bold">About this place</h4><p className="mt-1 whitespace-pre-line text-sm leading-6 text-[#5f756c]">{guideDescription || "A detailed independent description is not currently available."}</p></section>
+        <section className="mt-4"><h4 className="font-bold">Visitor instructions</h4><p className="mt-1 text-sm leading-6 text-[#5f756c]">{activity.practicalInfo || "Before travelling, confirm visitor access, entry requirements, photography rules, accessibility and any temporary closures with the venue."}</p></section>
+        <div className="mt-5 grid gap-3 border-y border-[#123a35]/10 py-4 sm:grid-cols-2"><div><p className="text-[10px] font-bold uppercase tracking-wider text-[#8b7965]">Ticket price</p><p className="mt-1 text-sm font-semibold">{activity.priceStatus === "not_listed" ? "Not independently verified. Check the venue before visiting." : activity.cost ? formatInr(activity.cost) : "Free entry (source-confirmed)"}</p></div><div><p className="text-[10px] font-bold uppercase tracking-wider text-[#8b7965]">Opening hours</p><p className="mt-1 text-sm font-semibold">{activity.openingHours || "Not confirmed. Check the venue before visiting."}</p></div></div>
+        <div className="mt-4 grid gap-2 text-sm sm:grid-cols-2"><div><span className="text-xs text-[#8b7965]">Visit duration</span><p className="font-semibold">{activity.duration}</p></div><div><span className="text-xs text-[#8b7965]">Location</span><p className="font-semibold">{activity.location ? activity.location.lat.toFixed(4) + ", " + activity.location.lng.toFixed(4) : "Not available"}</p></div></div>
+        <div className="mt-5 flex flex-wrap gap-4">{(research?.sourceUrl || activity.sourceUrl) && <a href={research?.sourceUrl || activity.sourceUrl} target="_blank" rel="noreferrer" className="text-sm font-bold text-[#a85b2d] underline">Read research source</a>}{activity.location && <a href={"https://www.openstreetmap.org/?mlat=" + activity.location.lat + "&mlon=" + activity.location.lng} target="_blank" rel="noreferrer" className="text-sm font-bold text-[#a85b2d] underline">Open map and directions</a>}</div>
+        {research?.researchedAt && <p className="mt-4 text-[10px] text-[#8b968e]">Research checked {new Date(research.researchedAt).toLocaleString("en", { dateStyle: "medium", timeStyle: "short" })}. Details may change; confirm directly before travel.</p>}
+        {research?.researchStatus === "no_reliable_article_match" && <p className="mt-3 text-xs text-[#8b7965]">No matching independent article was found for this exact place. We have not substituted information about a different attraction.</p>}
+        {research?.researchStatus === "temporarily_unavailable" && <p className="mt-3 text-xs text-[#8b7965]">Additional research is temporarily unavailable. The saved place information remains visible.</p>}
+      </div></DialogContent></Dialog>
+  </>;
 }
 function BudgetSummary({ trip }: { trip: ForgedTrip }) {
   const rows = [

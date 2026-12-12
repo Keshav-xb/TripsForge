@@ -43,7 +43,18 @@ export function TripProvider({ children }: { children: ReactNode }) {
       const selected = (current.transportLegs ?? []).filter(leg => leg.selectedOption);
       const incomingKeys = new Set(transportLegs.map(leg => leg.selectedOption?.key).filter(Boolean));
       const preserved = selected.filter(leg => !incomingKeys.has(leg.selectedOption?.key));
-      return { ...buildTrip(nextPlan), transportLegs: prioritizeTransportLegs([...transportLegs, ...preserved]) };
+      const draftTrip = buildTrip(nextPlan);
+      // A newly forged trip is a research shell, not a fabricated itinerary.
+      // Real activities are inserted only after destination-place research returns.
+      return {
+        ...draftTrip,
+        days: [],
+        budget: { transportation: 0, hotels: 0, food: 0, activities: 0, miscellaneous: 0, total: 0 },
+        totalDistance: 0,
+        travelTime: "Not researched",
+        score: 0,
+        transportLegs: prioritizeTransportLegs([...transportLegs, ...preserved]),
+      };
     });
     setIsGenerating(true);
   }, []);

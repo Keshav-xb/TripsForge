@@ -26,61 +26,144 @@ type OverpassElement = {
   tags?: Record<string, string>;
 };
 
+const nearbyPlaceCache = new Map<string, { expiresAt: number; value: unknown[] }>();
+const placeDetailsCache = new Map<string, { expiresAt: number; value: unknown }>();
 async function nearbyPlaces(input: { lat: number; lng: number; category: string; radius?: number }) {
   const lat = Number(input.lat), lng = Number(input.lng);
   if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) throw new Error("INVALID_SEARCH_COORDINATES");
   const categories: Record<string, string[]> = {
-    hospital: ['["amenity"="hospital"]'],
-    police: ['["amenity"="police"]'],
-    pharmacy: ['["amenity"="pharmacy"]'],
+    hospital: ['["amenity"="hospital"]'], police: ['["amenity"="police"]'], pharmacy: ['["amenity"="pharmacy"]'],
     attraction: ['["tourism"~"attraction|museum|viewpoint|artwork|gallery|theme_park|zoo|aquarium"]'],
-    culture: ['["tourism"~"museum|gallery|artwork"]', '["amenity"~"theatre|arts_centre|cinema"]', '["historic"]'],
+    culture: ['["tourism"~"museum|gallery|artwork"]', '["amenity"~"theatre|arts_centre|cinema"]'],
     heritage: ['["historic"]', '["heritage"]'],
     nature: ['["leisure"~"park|nature_reserve|garden"]', '["natural"~"beach|waterfall|cave|peak"]'],
     adventure: ['["sport"]', '["leisure"~"sports_centre|water_park"]', '["tourism"~"viewpoint|theme_park"]'],
-    food: ['["amenity"~"restaurant|cafe|food_court|ice_cream"]'],
-    nightlife: ['["amenity"~"bar|pub|nightclub|music_venue"]'],
+    food: ['["amenity"~"restaurant|cafe|food_court|ice_cream"]'], nightlife: ['["amenity"~"bar|pub|nightclub|music_venue"]'],
     shopping: ['["shop"~"mall|marketplace|department_store|craft"]'],
     family: ['["tourism"~"zoo|aquarium|theme_park"]', '["leisure"~"playground|water_park"]'],
     beach: ['["natural"="beach"]', '["leisure"="beach_resort"]'],
     wellness: ['["leisure"~"spa|fitness_centre"]', '["amenity"="public_bath"]'],
     photo: ['["tourism"~"viewpoint|attraction"]', '["natural"~"peak|waterfall"]'],
   };
-  const filters = categories[input.category];
+  const allFilters = ['["tourism"~"attraction|museum|viewpoint|artwork|gallery|theme_park|zoo|aquarium"]', '["historic"]', '["leisure"~"park|nature_reserve|garden"]', '["natural"~"beach|waterfall|cave|peak"]', '["amenity"~"restaurant|cafe|theatre|arts_centre"]', '["shop"~"mall|marketplace|craft"]'];
+  const filters = input.category === "all" ? allFilters : categories[input.category];
   if (!filters) throw new Error("INVALID_PLACE_CATEGORY");
-  const radius = Math.min(15000, Math.max(500, Number(input.radius) || 5000));
-  const clauses = filters.flatMap(filter => ["node", "way", "relation"].map(type => `${type}${filter}(around:${radius},${lat},${lng});`)).join("");
-  const query = `[out:json][timeout:20];(${clauses});out center tags;`;
-  const response = await fetch("https://overpass-api.de/api/interpreter", {
-    method: "POST",
-    headers: { "content-type": "application/x-www-form-urlencoded", "User-Agent": "TripsForge/1.0 (global experiences discovery)" },
-    body: new URLSearchParams({ data: query }),
-    signal: AbortSignal.timeout(25000),
+  const radius = Math.min(15000, Math.max(500, Number(input.radius) || 10000));
+  const cacheKey = [lat.toFixed(3), lng.toFixed(3), input.category, radius].join(":");
+  const cached = nearbyPlaceCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) return cached.value;
+  const clauses = filters.flatMap(filter => ["node", "way"].map(type => `${type}${filter}(around:${radius},${lat},${lng});`)).join("");
+  const query = `[out:json][timeout:20];(${clauses});out center tags 60;`;
+  const regionalEndpoint = lng >= 25 && lng < 180 && lat >= -15 && lat <= 82
+    ? "https://ovp.dresel.systems/api-as/interpreter"
+    : lng >= -25 && lng < 60 && lat > 30 && lat <= 82 ? "https://ovp.dresel.systems/api/interpreter"
+    : lng >= -25 && lng < 60 && lat >= -40 && lat <= 37 ? "https://ovp.dresel.systems/api-af/interpreter"
+    : lng < -30 && lat >= -60 && lat <= 85 ? "https://ovp.dresel.systems/api-na/interpreter"
+    : lng < -30 && lat < -15 ? "https://ovp.dresel.systems/api-sa/interpreter"
+    : lng >= 110 && lat < -5 ? "https://ovp.dresel.systems/api-oc/interpreter" : undefined;
+  const endpoints = Array.from(new Set([regionalEndpoint, "https://overpass.private.coffee/api/interpreter", "https://maps.vk.com/osm/tools/overpass/api/interpreter", "https://overpass-api.de/api/interpreter"].filter((value): value is string => Boolean(value))));
+  const discoverFromWikipedia = async () => {
+    const url = new URL("https://en.wikipedia.org/w/api.php");
+    url.searchParams.set("action", "query");
+    url.searchParams.set("generator", "geosearch");
+    url.searchParams.set("ggscoord", `${lat}|${lng}`);
+    // MediaWiki GeoData caps geosearch radius at 10,000 metres. Keep this fallback within the documented limit even when the primary OSM search covers a wider area.
+    url.searchParams.set("ggsradius", String(Math.min(Math.max(radius, 5000), 10000)));
+    url.searchParams.set("ggslimit", "50");
+    url.searchParams.set("prop", "coordinates|pageimages|extracts|info");
+    url.searchParams.set("exintro", "1");
+    url.searchParams.set("explaintext", "1");
+    url.searchParams.set("inprop", "url");
+    url.searchParams.set("pithumbsize", "1400");
+    url.searchParams.set("format", "json");
+    const response = await fetch(url, { headers: { "User-Agent": "TripsForge/1.0 (https://www.tripsforge.com; contact: support@tripsforge.com)" }, signal: AbortSignal.timeout(7000) });
+    if (!response.ok) throw new Error("WIKIPEDIA_GEOSEARCH_HTTP_" + response.status);
+    const payload = await response.json() as { query?: { pages?: Record<string, { pageid: number; title: string; coordinates?: Array<{ lat: number; lon: number }>; thumbnail?: { source: string }; extract?: string; fullurl?: string }> }; error?: { code?: string; info?: string } };
+    if (payload.error) throw new Error("WIKIPEDIA_GEOSEARCH_" + (payload.error.code ?? "ERROR") + ": " + (payload.error.info ?? "request rejected"));
+    const rows = Object.values(payload.query?.pages ?? {});
+    const categoryTerms: Record<string, RegExp> = {
+      attraction: /\b(attraction|landmark|monument|tower|palace|cathedral|basilica|museum|viewpoint|park|zoo|aquarium)\b/i,
+      culture: /\b(museum|gallery|art|theatre|theater|opera|concert|cultural|cinema|library)\b/i,
+      heritage: /\b(historic|history|heritage|medieval|ancient|monument|memorial|palace|castle|fort|cathedral)\b/i,
+      nature: /\b(park|garden|forest|nature|reserve|lake|river|waterfall|mountain|beach|island|botanical)\b/i,
+      adventure: /\b(climbing|hiking|ski|sport|stadium|adventure|trail|cycling|water.?sport)\b/i,
+      food: /\b(market|food|restaurant|cuisine|bakery|wine|brewery|culinary)\b/i,
+      nightlife: /\b(nightclub|music|jazz|bar|pub|concert|cabaret|venue)\b/i,
+      shopping: /\b(market|shopping|department store|boutique|mall|bazaar)\b/i,
+      family: /\b(zoo|aquarium|theme park|amusement|playground|science museum|children)\b/i,
+      beach: /\b(beach|seaside|coast|waterfront|island)\b/i,
+      wellness: /\b(spa|thermal bath|hot spring|wellness|sauna|bathhouse)\b/i,
+      photo: /\b(viewpoint|panorama|lookout|observation|scenic|tower|belvedere)\b/i,
+      all: /.+/i,
+    };
+    const matcher = categoryTerms[input.category];
+    return rows.flatMap(item => {
+      const coordinate = item.coordinates?.[0];
+      if (!coordinate || !Number.isFinite(coordinate.lat) || !Number.isFinite(coordinate.lon)) return [];
+      const description = String(item.extract ?? "").replace(/\s+/g, " ").trim();
+      if (!matcher?.test(item.title + " " + description)) return [];
+      const deltaLat = (coordinate.lat - lat) * 111;
+      const deltaLng = (coordinate.lon - lng) * 111 * Math.cos(lat * Math.PI / 180);
+      const distanceKm = Math.sqrt(deltaLat * deltaLat + deltaLng * deltaLng);
+      if (distanceKm > radius / 1000 * 1.15) return [];
+      return [{ id: "wiki-" + item.pageid, name: item.title, category: input.category, kind: input.category, address: "", location: { lat: coordinate.lat, lng: coordinate.lon }, website: item.fullurl ?? "https://en.wikipedia.org/?curid=" + item.pageid, sourceUrl: item.fullurl ?? "https://en.wikipedia.org/?curid=" + item.pageid, imageUrl: item.thumbnail?.source ?? "", description: description.slice(0, 700), openingHours: "", phone: "", source: "Wikipedia", priceStatus: "not_listed", distanceFromDestinationKm: Math.round(distanceKm * 10) / 10 }];
+    });
+  };
+  const providerAttempts = endpoints.map(async endpoint => {
+    const host = new URL(endpoint).host;
+    const response = await fetch(endpoint, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded", "User-Agent": "TripsForge/1.0 (https://www.tripsforge.com; global experiences discovery)" }, body: new URLSearchParams({ data: query }), signal: AbortSignal.timeout(6000) });
+    if (!response.ok) throw new Error(host + ": HTTP " + response.status);
+    const body = await response.text();
+    if (!body.trimStart().startsWith("{")) throw new Error(host + ": non-JSON response");
+    const payload = JSON.parse(body) as { elements?: OverpassElement[] };
+    if (!Array.isArray(payload.elements)) throw new Error(host + ": invalid response");
+    return payload;
   });
-  if (!response.ok) throw new Error(`OVERPASS_HTTP_${response.status}`);
-  const data = await response.json() as { elements?: OverpassElement[] };
+  // Start the independent editorial fallback at the same time as map discovery.
+  // Sequential fallback could exceed the serverless execution window: Overpass can
+  // consume 6s, then Wikipedia another 7s, turning a recoverable provider issue into 502.
+  const [mapResult, editorialResult] = await Promise.allSettled([
+    Promise.any(providerAttempts),
+    discoverFromWikipedia(),
+  ]);
+  const data: { elements?: OverpassElement[] } = mapResult.status === "fulfilled" ? mapResult.value : { elements: [] };
+  const providerFailure = mapResult.status === "rejected"
+    ? (mapResult.reason instanceof AggregateError
+      ? mapResult.reason.errors.map((item: unknown) => item instanceof Error ? item.message : "provider failed").join("; ")
+      : "all map providers failed")
+    : "";
   const seen = new Set<string>();
-  return (data.elements ?? []).flatMap(element => {
+  const osmPlaces = (data.elements ?? []).flatMap(element => {
     const point = element.center ?? (element.lat !== undefined && element.lon !== undefined ? { lat: element.lat, lon: element.lon } : undefined);
     if (!point) return [];
     const tags = element.tags ?? {};
-    const name = tags.name ?? tags["name:en"] ?? tags.official_name;
+    const name = tags["name:en"] ?? tags["official_name:en"] ?? tags.int_name ?? tags.official_name ?? tags.name;
     if (!name) return [];
     const id = `${element.type}-${element.id}`;
     if (seen.has(id)) return [];
     seen.add(id);
     const address = [tags["addr:street"], tags["addr:city"] ?? tags["addr:town"], tags["addr:country"]].filter(Boolean).join(", ");
-    const website = tags.website ?? tags["contact:website"] ?? "";
-    const openingHours = tags.opening_hours ?? "";
-    const phone = tags.phone ?? tags["contact:phone"] ?? "";
-    const kind = tags.tourism ?? tags.amenity ?? tags.leisure ?? tags.historic ?? tags.natural ?? tags.shop ?? tags.sport ?? input.category;
-    return [{
-      id, name, category: input.category, kind, address,
-      location: { lat: point.lat, lng: point.lon },
-      website, openingHours, phone, source: "OpenStreetMap",
-      priceStatus: "not_listed",
-    }];
-  }).slice(0, 80);
+    const commons = String(tags.wikimedia_commons ?? "");
+    const imageUrl = tags.image ?? (commons.startsWith("File:") ? "https://commons.wikimedia.org/wiki/Special:FilePath/" + encodeURIComponent(commons.slice(5)) : "");
+    return [{ id, name, category: input.category, kind: tags.tourism ?? tags.amenity ?? tags.leisure ?? tags.historic ?? tags.natural ?? tags.shop ?? tags.sport ?? input.category, address, location: { lat: point.lat, lng: point.lon }, website: tags.website ?? tags["contact:website"] ?? "", openingHours: tags.opening_hours ?? "", phone: tags.phone ?? tags["contact:phone"] ?? "", imageUrl, source: "OpenStreetMap", priceStatus: "not_listed" }];
+  }).slice(0, 60);
+  // Always supplement map data with editorial geosearch. A successful but sparse
+  // Overpass response must not suppress independent discovery sources.
+  const editorialPlaces: any[] = editorialResult.status === "fulfilled" ? editorialResult.value : [];
+  const normalizedName = (value: unknown) => String(value ?? "").normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const merged = [...osmPlaces, ...editorialPlaces].filter(place => {
+    const name = normalizedName((place as any).name);
+    if (!name || seen.has("name:" + name)) return false;
+    seen.add("name:" + name);
+    return true;
+  });
+  // A temporary map-provider outage is a degraded discovery result, not an API
+  // gateway failure. Return any independently researched Wikipedia places; when
+  // neither source has results, let the UI show a truthful empty state and retry.
+  const places = merged.slice(0, 60);
+  nearbyPlaceCache.set(cacheKey, { value: places, expiresAt: Date.now() + (places.length ? 20 : 1) * 60_000 });
+  if (nearbyPlaceCache.size > 300) nearbyPlaceCache.delete(nearbyPlaceCache.keys().next().value!);
+  return places;
 }
 function requestData(req: IncomingMessage) {
   const params = new URL(req.url ?? "", "https://tripsforge.local").searchParams;
@@ -346,6 +429,29 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
         countryCode: "",
         types: [p.type ?? "place"],
       }));
+    }
+    if (path === "places.details") {
+      const title = String(input.title ?? "").trim();
+      const lat = Number(input.lat), lng = Number(input.lng);
+      if (title.length < 2 || title.length > 180 || !Number.isFinite(lat) || !Number.isFinite(lng)) throw new Error("INVALID_PLACE_DETAILS_INPUT");
+      const cacheKey = title.toLowerCase() + ":" + lat.toFixed(3) + ":" + lng.toFixed(3);
+      const cached = placeDetailsCache.get(cacheKey);
+      if (cached && cached.expiresAt > Date.now()) return send(req, res, 200, trpcData(cached.value));
+      const url = new URL("https://en.wikipedia.org/w/api.php");
+      url.searchParams.set("action", "query"); url.searchParams.set("generator", "geosearch");
+      url.searchParams.set("ggscoord", lat + "|" + lng); url.searchParams.set("ggsradius", "1000"); url.searchParams.set("ggslimit", "30");
+      url.searchParams.set("prop", "coordinates|pageimages|extracts|info"); url.searchParams.set("exintro", "1");
+      url.searchParams.set("explaintext", "1"); url.searchParams.set("inprop", "url"); url.searchParams.set("pithumbsize", "1600"); url.searchParams.set("format", "json");
+      const response = await fetch(url, { headers: { "User-Agent": "TripsForge/1.0 (https://www.tripsforge.com; place guide)" }, signal: AbortSignal.timeout(7000) });
+      if (!response.ok) throw new Error("PLACE_GUIDE_RESEARCH_HTTP_" + response.status);
+      const payload = await response.json() as { query?: { pages?: Record<string, { pageid: number; title: string; coordinates?: Array<{ lat: number; lon: number }>; thumbnail?: { source: string }; extract?: string; fullurl?: string }> } };
+      const normalize = (value: string) => value.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, " ").trim();
+      const wanted = normalize(title);
+      const candidates = Object.values(payload.query?.pages ?? {}).map(page => ({ page, score: normalize(page.title) === wanted ? 4 : normalize(page.title).includes(wanted) || wanted.includes(normalize(page.title)) ? 2 : 0 })).filter(item => item.score > 0 && String(item.page.extract ?? "").length > 100).sort((a,b) => b.score-a.score);
+      const match = candidates[0]?.page;
+      const value = match ? { title: match.title, description: String(match.extract ?? "").replace(/\s+/g, " ").trim().slice(0, 1800), sourceUrl: match.fullurl ?? "https://en.wikipedia.org/?curid=" + match.pageid, images: match.thumbnail?.source ? [{ url: match.thumbnail.source, caption: match.title, sourceUrl: match.fullurl ?? "" }] : [], researchedAt: new Date().toISOString(), researchStatus: "article_match" } : { title, description: "", sourceUrl: "", images: [], researchedAt: new Date().toISOString(), researchStatus: "no_reliable_article_match" };
+      placeDetailsCache.set(cacheKey, { expiresAt: Date.now() + 21600000, value });
+      return send(req, res, 200, trpcData(value));
     }
     if (path === "places.nearby") {
       const places = await nearbyPlaces(input as { lat: number; lng: number; category: string; radius?: number });
@@ -698,8 +804,12 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       url.searchParams.set("geometries", "polyline");
       url.searchParams.set("steps", "false");
       const response = await fetch(url, { signal: AbortSignal.timeout(20000) });
-      if (!response.ok) throw new Error(`OSRM_HTTP_${response.status}`);
-      const result = await response.json() as { code: string; routes?: Array<{ distance: number; duration: number; geometry: string }>; waypoints?: Array<{ waypoint_index: number }> };
+      if (!response.ok) {
+        const providerMessage = (await response.text()).slice(0, 240);
+        console.warn("[TripsForge route provider]", { status: response.status, message: providerMessage });
+        return send(req, res, 200, trpcData({ available: false, provider: "OpenStreetMap routing", status: "ROUTE_PROVIDER_UNAVAILABLE", message: "The public routing service rejected this route request. Your places are still available; try a shorter route or another travel mode.", resolvedStops: stops }));
+      }
+      const result = await response.json() as { code: string; routes?: Array<{ distance: number; duration: number; geometry: string; legs?: Array<{ distance: number; duration: number; summary?: string }> }>; waypoints?: Array<{ waypoint_index: number }> };
       const route = result.routes?.[0];
       if (result.code !== "Ok" || !route) return send(req, res, 200, trpcData({ available: false, provider: "OpenStreetMap routing", status: result.code, resolvedStops: stops }));
       const hours = Math.floor(route.duration / 3600);
@@ -709,7 +819,9 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
         mode, distanceKm: Math.round(route.distance / 100) / 10,
         duration: hours ? `${hours}h ${minutes}m` : `${minutes}m`,
         durationSeconds: route.duration, warnings: [], summary: "Road-network route estimate",
-        geometry: route.geometry, waypointOrder: (result.waypoints ?? []).map(point => point.waypoint_index), alternatives: [],
+        geometry: route.geometry,
+        legs: (route.legs ?? []).map((leg, index) => ({ fromStopId: stops[index]?.id ?? null, toStopId: stops[index + 1]?.id ?? null, distanceKm: Math.round(leg.distance / 100) / 10, durationSeconds: leg.duration, duration: Math.floor(leg.duration / 3600) ? String(Math.floor(leg.duration / 3600)) + "h " + String(Math.round((leg.duration % 3600) / 60)) + "m" : String(Math.round(leg.duration / 60)) + "m", summary: leg.summary ?? null })),
+        waypointOrder: (result.waypoints ?? []).map(point => point.waypoint_index), alternatives: [],
         resolvedStops: stops,
       }));
     }

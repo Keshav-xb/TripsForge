@@ -19,10 +19,15 @@ export type Activity = {
   description: string;
   category: Interest | "Local pick";
   cost: number;
+  priceStatus?: "known" | "not_listed";
   duration: string;
   distance: string;
   marker: number;
   location?: { lat: number; lng: number };
+  imageUrl?: string;
+  sourceUrl?: string;
+  openingHours?: string;
+  practicalInfo?: string;
 };
 
 export type PlanInputs = {
