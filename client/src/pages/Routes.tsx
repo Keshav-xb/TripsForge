@@ -106,7 +106,7 @@ export default function Routes() {
                   <SelectContent className="z-[1300] bg-white text-[#123a35]"><SelectItem value="All regions">All regions</SelectItem>{values(routes.filter(route => (continent === "All continents" || route.continent === continent) && (country === "All countries" || route.country === country)), "region").map(item => <SelectItem key={item} value={item}>{item}</SelectItem>)}</SelectContent>
                 </Select>
               </label>
-              <label className="grid gap-2 text-xs font-semibold text-[#40534b]">Budget
+              <label className="grid gap-2 text-xs font-semibold text-[#40534b]">Budget (INR)
                 <Select value={budget} onValueChange={setBudget}>
                   <SelectTrigger className={selectTriggerClass}><SelectValue /></SelectTrigger>
                   <SelectContent className="z-[1300] bg-white text-[#123a35]">{["Any budget","Under ₹50k","₹50k–₹1.5L","₹1.5L+"].map(item => <SelectItem key={item} value={item}>{item}</SelectItem>)}</SelectContent>
@@ -170,7 +170,7 @@ function RouteRow({ route, index }: { route: RouteRecord; index: number }) {
         <p className="mt-3 text-xs font-medium text-[#40534b]">{[route.startDestination, ...route.intermediateStops, route.endDestination].join("  ·  ")}</p>
       </div>
       <div className="flex items-center justify-between gap-4 border-t border-[#123a35]/10 pt-3 sm:block sm:border-0 sm:pt-0 sm:text-right">
-        <div><p className="text-xs text-[#40534b]">{route.durationDays} days</p><p className="mt-1 text-sm font-semibold text-[#123a35]">{formatRouteBudget(route.budgetMin, route.budgetMax)}</p></div>
+        <div><p className="text-xs text-[#40534b]">{route.durationDays} days</p><p className="mt-1 text-sm font-semibold text-[#123a35]">{formatRouteBudget(route.budgetMin, route.budgetMax)}</p><p className="mt-1 text-[10px] text-[#71857e]">Estimated INR</p></div>
         <Link href={`/routes/${route.slug}`} className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[.1em] text-[#123a35] transition-colors hover:text-[#40534b]">View route <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" /></Link>
       </div>
     </article>
