@@ -5,12 +5,9 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { userFacingError } from "@/lib/userFacingError";
 
 const links = [
-  { label: "How it works", href: "/#how-it-works" },
   { label: "Explore", href: "/explore" },
-  { label: "Travel guides", href: "/guides" },
-  { label: "Flights", href: "/flights" },
-  { label: "Hotels", href: "/hotels" },
-  { label: "Explore routes", href: "/routes" },
+  { label: "Guides", href: "/guides" },
+  { label: "Routes", href: "/routes" },
   { label: "My itinerary", href: "/itinerary" },
 ];
 const accountLinks = [
