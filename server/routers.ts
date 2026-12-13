@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { makeRequest, type DirectionsResult, type GeocodingResult } from "./_core/map";
 import { ENV } from "./_core/env";
+import { convertFlightPrice } from "./lib/transport/currencyConversion";
 import { invokeLLM } from "./_core/llm";
 import { publicProcedure, router } from "./_core/trpc";
 
@@ -325,6 +326,36 @@ export const appRouter = router({
           )
         );
       }),
+  }),
+  currency: router({
+    convertRanges: publicProcedure
+      .input(z.object({
+        displayCurrency: z.string().regex(/^[A-Z]{3}$/),
+        ranges: z.array(z.object({
+          id: z.string().min(1).max(180),
+          min: z.number().finite().nonnegative(),
+          max: z.number().finite().nonnegative(),
+          sourceCurrency: z.string().regex(/^[A-Z]{3}$/),
+        })).max(100),
+      }))
+      .query(async ({ input }) => Promise.all(input.ranges.map(async range => {
+        const [min, max] = await Promise.all([
+          convertFlightPrice(String(range.min), range.sourceCurrency, input.displayCurrency),
+          convertFlightPrice(String(range.max), range.sourceCurrency, input.displayCurrency),
+        ]);
+        const converted = min.displayAmount !== undefined && max.displayAmount !== undefined &&
+          min.displayCurrency === input.displayCurrency && max.displayCurrency === input.displayCurrency;
+        return {
+          id: range.id,
+          min: converted ? Number(min.displayAmount) : range.min,
+          max: converted ? Number(max.displayAmount) : range.max,
+          currency: converted ? input.displayCurrency : range.sourceCurrency,
+          sourceCurrency: range.sourceCurrency,
+          conversionStatus: converted ? (min.conversionStatus === "same_currency" ? "same_currency" : "converted") : "rate_unavailable",
+          rateUpdatedAt: min.rateUpdatedAt ?? max.rateUpdatedAt ?? null,
+        };
+      })),
+      ),
   }),
   route: router({
     preview: publicProcedure
