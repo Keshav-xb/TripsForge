@@ -7,6 +7,20 @@ import { vitePluginManusRuntime as vitePluginHostedRuntime } from "vite-plugin-m
 
 const plugins = [react(), tailwindcss(), jsxLocPlugin(), vitePluginHostedRuntime()];
 
+function manualChunks(id: string) {
+  if (!id.includes("node_modules")) return;
+
+  const packagePath = id.split("node_modules/").pop() ?? "";
+
+  if (/^(react|react-dom|scheduler)(\/|$)/.test(packagePath)) return "react-vendor";
+  if (/^(@radix-ui|@floating-ui)(\/|$)/.test(packagePath)) return "ui-primitives";
+  if (/^(recharts|d3-)(\/|$)/.test(packagePath)) return "charts-vendor";
+  if (/^(framer-motion|motion|motion-dom|motion-utils)(\/|$)/.test(packagePath)) return "motion-vendor";
+  if (/^(@supabase|@tanstack|@trpc|superjson)(\/|$)/.test(packagePath)) return "data-vendor";
+  if (/^(date-fns|react-day-picker)(\/|$)/.test(packagePath)) return "date-vendor";
+  if (/^lucide-react(\/|$)/.test(packagePath)) return "icons-vendor";
+}
+
 export default defineConfig({
   plugins,
   resolve: {
@@ -22,6 +36,11 @@ export default defineConfig({
   build: {
     outDir: path.resolve(import.meta.dirname, "dist/public"),
     emptyOutDir: true,
+    rollupOptions: {
+      output: {
+        manualChunks,
+      },
+    },
   },
   server: {
     host: true,
