@@ -109,7 +109,7 @@ export default function RouteDetail() {
                 </div>
                 <div className="mt-7">
                   <p className="atlas-label text-[#a84c1b]">A note before you go</p>
-                  <p className="mt-3 text-sm leading-7 text-[#5d7771]">Treat this route as a starting point, not a fixed package. Check current transport schedules, local conditions, entry requirements and prices for your travel dates before making plans.</p>
+                  <p className="mt-3 text-sm leading-7 text-[#5d7771]">Treat this route as a starting point, not a fixed package. Check current transport schedules, local conditions, entry requirements and prices for your travel dates before making plans.</p>{route.slug === "japan-city-and-temple-loop" && <Link href="/guides/tokyo-japan" className="mt-5 inline-flex text-sm font-bold text-[#a84c1b] underline underline-offset-4">Read the Tokyo city handbook</Link>}
                 </div>
               </aside>
             </section>

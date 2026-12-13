@@ -44,8 +44,7 @@ const editorialGuides = [
     copy: "Weather changes the experience. Check regional conditions before locking dates or mountain journeys.",
     tag: "When to go",
     icon: Sun,
-    href: "https://www.incredibleindia.gov.in/en/plan-your-trip/weather",
-    external: true,
+    href: "/guides",
   },
   {
     number: "03",
@@ -53,8 +52,7 @@ const editorialGuides = [
     copy: "Pair major landmarks with local food, neighbourhood walks and time to understand a place.",
     tag: "Travel better",
     icon: BookOpen,
-    href: "https://www.incredibleindia.gov.in/",
-    external: true,
+    href: "/blog",
   },
 ];
 
@@ -143,8 +141,8 @@ export default function ExploreHomeSection() {
           <div className="grid gap-0 sm:grid-cols-3">
             {editorialGuides.map(guide => {
               const Icon = guide.icon;
-              const content = <><span className="flex items-center justify-between"><span className="text-[10px] font-bold uppercase tracking-[.16em] text-[#ffb34b]">{guide.tag}</span><Icon className="h-4 w-4 text-[#ffb34b]" /></span><span className="mt-4 block font-display text-xl leading-tight">{guide.title}</span><span className="mt-2 block text-xs leading-5 text-white/60">{guide.copy}</span><span className="mt-4 inline-flex items-center gap-2 text-xs font-bold text-[#ffb34b]">Read guide <ArrowRight className="h-3 w-3" /></span></>;
-              return guide.external ? <a key={guide.number} href={guide.href} target="_blank" rel="noreferrer" className="border-t border-white/15 py-5 transition hover:bg-white/5 sm:ml-5 sm:border-l sm:border-t-0 sm:pl-5 sm:first:ml-0 sm:first:pl-0">{content}</a> : <Link key={guide.number} href={guide.href} className="border-t border-white/15 py-5 transition hover:bg-white/5 sm:ml-5 sm:border-l sm:border-t-0 sm:pl-5 sm:first:ml-0 sm:first:pl-0">{content}</Link>;
+              const content = <><span className="flex items-center justify-between"><span className="text-[10px] font-bold uppercase tracking-[.16em] text-[#ffb34b]">{guide.tag}</span><Icon className="h-4 w-4 text-[#ffb34b]" /></span><span className="mt-4 block font-display text-xl leading-tight">{guide.title}</span><span className="mt-2 block text-xs leading-5 text-[#f3ede0]">{guide.copy}</span><span className="mt-4 inline-flex items-center gap-2 text-xs font-bold text-[#ffb34b]">Read guide <ArrowRight className="h-3 w-3" /></span></>;
+              return <Link key={guide.number} href={guide.href} className="border-t border-white/15 py-5 transition hover:bg-white/5 sm:ml-5 sm:border-l sm:border-t-0 sm:pl-5 sm:first:ml-0 sm:first:pl-0">{content}</Link>;
             })}
           </div>
         </div>

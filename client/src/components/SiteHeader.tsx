@@ -3,14 +3,12 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { userFacingError } from "@/lib/userFacingError";
+import { getPreferredCurrency, setPreferredCurrency, type SupportedCurrency } from "@/lib/currency";
 
 const links = [
-  { label: "How it works", href: "/#how-it-works" },
   { label: "Explore", href: "/explore" },
-  { label: "Travel guides", href: "/guides" },
-  { label: "Flights", href: "/flights" },
-  { label: "Hotels", href: "/hotels" },
-  { label: "Explore routes", href: "/routes" },
+  { label: "Guides", href: "/guides" },
+  { label: "Routes", href: "/routes" },
   { label: "My itinerary", href: "/itinerary" },
 ];
 const accountLinks = [
@@ -45,6 +43,8 @@ export default function SiteHeader() {
   const [open, setOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const [currency, setCurrency] = useState<SupportedCurrency>(() => getPreferredCurrency());
+  useEffect(() => { const sync = (event: Event) => setCurrency((event as CustomEvent<SupportedCurrency>).detail || getPreferredCurrency()); window.addEventListener("tripsforge:currency-change", sync); return () => window.removeEventListener("tripsforge:currency-change", sync); }, []);
   const { user, isAuthenticated, loading, logout } = useAuth();
   const closeMenus = () => { setOpen(false); setAccountOpen(false); };
 
@@ -100,6 +100,7 @@ export default function SiteHeader() {
       </nav>
 
       <div className="ml-auto hidden shrink-0 items-center gap-2 lg:flex">
+        {location !== "/planner" && location !== "/journey" && <><label className="sr-only" htmlFor="site-currency">Display currency</label><select id="site-currency" aria-label="Display currency" value={currency} onChange={event => { const next = event.target.value as SupportedCurrency; setCurrency(next); setPreferredCurrency(next); }} className="h-9 rounded-full border border-[#173e3a]/15 bg-transparent px-2 text-[11px] font-bold text-[#355752]"><option value="INR">INR ₹</option><option value="USD">USD $</option><option value="EUR">EUR €</option><option value="GBP">GBP £</option></select></>}
         {!loading && (isAuthenticated ? <div className="relative">
           <button type="button" onClick={() => setAccountOpen(v => !v)} aria-haspopup="menu" aria-expanded={accountOpen} className="whitespace-nowrap rounded-full border border-[#173e3a]/15 px-3 py-2.5 text-xs font-bold text-[#355752] transition hover:border-[#e6651b] hover:text-[#e6651b] xl:px-3.5">My account <span aria-hidden="true" className="ml-1">{accountOpen ? "−" : "+"}</span></button>
           {accountOpen && <div role="menu" className="absolute right-0 top-full mt-3 w-60 overflow-hidden rounded-2xl border border-[#173e3a]/10 bg-[#fffdf8] p-2 shadow-[0_20px_55px_-24px_rgba(18,58,53,.35)]">
@@ -123,6 +124,7 @@ export default function SiteHeader() {
     <button type="button" aria-label="Close navigation" onClick={closeMenus} className="fixed inset-x-0 top-[64px] bottom-0 z-[50] bg-[#123a35]/25 lg:hidden" />
     <div className="fixed inset-x-0 top-[64px] bottom-0 z-[55] overflow-y-auto overscroll-contain border-t border-[#173e3a]/10 bg-[#fffdf8] px-4 pb-[env(safe-area-inset-bottom)] pt-4 sm:px-6 lg:hidden">
       <nav aria-label="Mobile navigation" className="mx-auto grid max-w-5xl gap-1">
+        {location !== "/planner" && location !== "/journey" && <><label className="px-3 pt-2 text-[11px] font-semibold uppercase tracking-wider text-[#71877f]" htmlFor="mobile-site-currency">Display currency</label><select id="mobile-site-currency" value={currency} onChange={event => { const next = event.target.value as SupportedCurrency; setCurrency(next); setPreferredCurrency(next); }} className="mx-3 mb-2 h-10 rounded-lg border border-[#173e3a]/15 bg-white px-3 text-sm font-bold text-[#355752]"><option value="INR">INR ₹</option><option value="USD">USD $</option><option value="EUR">EUR €</option><option value="GBP">GBP £</option></select></>}
         {links.map(link => <Link onClick={closeMenus} key={link.label} href={link.href} className="rounded-xl px-3 py-3 text-sm font-semibold text-[#123a35] hover:bg-[#f3eee3]">{link.label}</Link>)}
         <div className="my-2 border-t border-[#173e3a]/10" />
         {isAuthenticated ? <>

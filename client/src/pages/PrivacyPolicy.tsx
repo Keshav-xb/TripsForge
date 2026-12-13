@@ -1,12 +1,13 @@
 import { Link } from "wouter";
 import { useEffect } from "react";
 import { setPageSEO } from "@/lib/seo";
-import { BrandMark } from "@/components/SiteHeader";
+import SiteHeader from "@/components/SiteHeader";
+import SiteFooter from "@/components/SiteFooter";
 
 export default function PrivacyPolicy() {
   useEffect(() => setPageSEO({ title: "Privacy Policy | TripsForge", description: "How TripsForge handles account and trip information.", path: "/privacy", indexable: true }), []);
-  return <div className="min-h-screen bg-[#f7f2e7] px-4 py-6 text-[#123a35] sm:px-6">
-    <header className="mx-auto flex max-w-4xl items-center justify-between gap-4"><Link href="/" className="flex items-center gap-2.5"><BrandMark /><span className="brand-wordmark">TripsForge</span></Link><Link href="/account" className="text-sm font-semibold text-[#55716a] hover:text-[#e6651b]">Account</Link></header>
+  return <div className="min-h-screen bg-[#f7f2e7] text-[#123a35]">
+    <SiteHeader />
     <main className="mx-auto mt-8 max-w-4xl rounded-3xl border border-[#123a35]/10 bg-[#fffdf8] p-6 sm:mt-12 sm:p-10">
       <p className="atlas-label text-[#e6651b]">Last updated: 2 December 2026</p>
       <h1 className="mt-3 font-display text-4xl tracking-[-.06em] sm:text-5xl">Privacy Policy</h1>
@@ -22,5 +23,6 @@ export default function PrivacyPolicy() {
       </div>
       <div className="mt-9 border-t border-[#123a35]/10 pt-5 text-sm"><Link href="/terms" className="font-semibold text-[#e6651b] hover:underline">Read Terms and Conditions →</Link></div>
     </main>
+    <SiteFooter />
   </div>;
 }

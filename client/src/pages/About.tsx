@@ -1,0 +1,10 @@
+import { useEffect } from "react";
+import SiteHeader from "@/components/SiteHeader";
+import SiteFooter from "@/components/SiteFooter";
+import { setPageSEO } from "@/lib/seo";
+import { Link } from "wouter";
+
+export default function About() {
+  useEffect(() => setPageSEO({ title: "About TripsForge | Thoughtful Multi-stop Travel Planning", description: "TripsForge helps travellers shape connected, realistic multi-stop journeys with transparent route and transport research.", path: "/about" }), []);
+  return <div className="min-h-screen bg-[#fffdf8] text-[#123a35]"><SiteHeader /><main className="mx-auto max-w-5xl px-5 py-16 sm:py-24"><p className="atlas-label text-[#a84c1b]">Why TripsForge exists</p><h1 className="mt-5 max-w-3xl font-display text-5xl leading-[1.02] tracking-[-.06em] sm:text-7xl">A journey is more than the places on a list.</h1><p className="mt-7 max-w-2xl text-lg leading-8 text-[#5d7771]">TripsForge is being built to help people plan thoughtful multi-stop journeys: choosing places, understanding the connections between them, and keeping the practical details together.</p><div className="mt-12 grid gap-8 border-t border-[#123a35]/15 pt-8 sm:grid-cols-2"><section><h2 className="font-display text-2xl">Plan with context</h2><p className="mt-3 text-sm leading-7 text-[#637e76]">A useful trip plan considers the whole route, not just isolated destinations. We bring route ideas, transport research and itinerary planning into one workspace.</p></section><section><h2 className="font-display text-2xl">Be clear about evidence</h2><p className="mt-3 text-sm leading-7 text-[#637e76]">We aim to distinguish sourced information, estimates and unknowns. TripsForge does not invent hotel prices, flight availability, venue hours or customer testimonials.</p></section></div><Link href="/planner" className="mt-10 inline-flex bg-[#123a35] px-5 py-3 text-sm font-bold text-white">Plan a journey</Link></main><SiteFooter /></div>;
+}
