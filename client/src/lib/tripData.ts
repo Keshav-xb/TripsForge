@@ -451,7 +451,7 @@ export const INDIAN_DESTINATIONS: Destination[] = [
     region: "Rajasthan",
     location: { lat: 24.5854, lng: 73.7125 },
     image:
-      "https://images.unsplash.com/photo-1606293926075-69a00dbac0d5?auto=format&fit=crop&w=1000&q=85",
+      "https://commons.wikimedia.org/wiki/Special:FilePath/City%20Palace%20on%20Lake%20Pichola%20Udaipur.jpg",
     price: 12700,
     bestTime: "Oct — Mar",
     category: "Romantic lakes",
