@@ -18,7 +18,7 @@ import type { JourneyPriority } from "../../../server/lib/transport/journeyGraph
 import { isIndiaRoute, isInternationalRoute } from "@/lib/routeCountry";
 import { userFacingError } from "@/lib/userFacingError";
 import { estimateDestinationBudget, getDestinationBudgetCurrency } from "@/lib/budgetEstimate";
-import { getPreferredCurrency, type SupportedCurrency } from "@/lib/currency";
+import { getPreferredCurrency, setPreferredCurrency } from "@/lib/currency";
 
 const interests: Interest[] = ["Nature", "Food", "History", "Adventure", "Shopping", "Nightlife", "Photography", "Culture", "Beaches", "Architecture", "Family"];
 const budgetDefaults: Array<{ category: BudgetCategory; label: string; rule: BudgetQuantityRule }> = [
@@ -63,7 +63,7 @@ export default function JourneyStudio() {
     ...blankPlan,
     currency: getPreferredCurrency(),
     ...plan,
-    currency: params.get("currency") ?? "INR",
+    currency: params.get("currency") ?? getPreferredCurrency(),
     adults: Math.max(1, Number(params.get("adults") ?? 1)),
     children: 0,
     infants: 0,
@@ -785,6 +785,7 @@ export default function JourneyStudio() {
                   <label className="block text-[10px] font-bold uppercase tracking-[.14em] text-[#71857e]">Display currency</label>
                   <Select value={draft.currency} onValueChange={async currency => {
                     const previousCurrency = draft.currency;
+                    setPreferredCurrency(currency as "INR" | "USD" | "EUR" | "GBP");
                     if (currency === previousCurrency) return;
                     const pricedItems = budgetItems.filter(item => item.unitCost > 0);
                     const hasCustomLimit = draft.budget > 0;
