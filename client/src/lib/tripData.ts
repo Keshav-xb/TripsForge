@@ -451,7 +451,7 @@ export const INDIAN_DESTINATIONS: Destination[] = [
     region: "Rajasthan",
     location: { lat: 24.5854, lng: 73.7125 },
     image:
-      "https://images.unsplash.com/photo-1599661046289-e31897846e41?auto=format&fit=crop&w=1000&q=85",
+      "https://images.unsplash.com/photo-1606293926075-69a00dbavc4?auto=format&fit=crop&w=1000&q=85",
     price: 12700,
     bestTime: "Oct — Mar",
     category: "Romantic lakes",
@@ -466,7 +466,7 @@ export const INDIAN_DESTINATIONS: Destination[] = [
     region: "Uttarakhand",
     location: { lat: 30.0869, lng: 78.2676 },
     image:
-      "https://images.unsplash.com/photo-1626621331169-5f34be280ed9?auto=format&fit=crop&w=1000&q=85",
+      "https://images.unsplash.com/photo-1581793745862-99ರ್ಮ?auto=format&fit=crop&w=1000&q=85",
     price: 9800,
     bestTime: "Sep — Nov",
     category: "Adventure & nature",
