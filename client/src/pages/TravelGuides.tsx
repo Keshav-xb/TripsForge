@@ -124,7 +124,7 @@ export default function TravelGuides() {
     <SiteHeader />
     <main>
       <section className="bg-[#f2eddf] px-5 pb-12 pt-12 sm:px-8 sm:pb-16 sm:pt-16 lg:px-10">
-        <div className="mx-auto max-w-[1280px]">
+        <div className="mx-auto grid max-w-[1280px] gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(360px,.82fr)] lg:items-center">
           <p className="text-[10px] font-black uppercase tracking-[.2em] text-[#a84c1b] sm:text-xs">TripsForge Journal <span className="px-2 text-[#c8a98f]">/</span> The city handbook</p>
           <h1 className="mt-5 max-w-4xl font-display text-[clamp(2.8rem,7vw,6.4rem)] leading-[.94] tracking-[-.07em]">Arrive informed.<br/><em>Travel deeper.</em></h1>
           <p className="mt-5 max-w-2xl text-base leading-7 text-[#5d7771] sm:text-lg sm:leading-8">A considered handbook for the whole trip: from choosing your dates and planning your days to the first journey from the airport and the small details that make a city easier to navigate.</p>
@@ -133,6 +133,17 @@ export default function TravelGuides() {
             <button type="button" onClick={() => void loadGuide()} disabled={!city || loading} className="mt-4 inline-flex min-h-12 w-full items-center justify-center bg-[#123a35] px-7 text-sm font-bold text-white transition hover:bg-[#1d514a] disabled:cursor-not-allowed disabled:opacity-45 sm:w-auto sm:min-w-52">{loading ? "Researching your handbook…" : "Create city handbook"}</button>
             {city && <p className="mt-3 text-xs text-[#637e76]">Selected destination: <span className="font-semibold text-[#244a43]">{city.label}</span></p>}
           </div>
+          <aside className="hidden lg:block">
+            <p className="text-[10px] font-black uppercase tracking-[.18em] text-[#a84c1b]">Featured city handbooks</p>
+            <div className="mt-4 grid grid-cols-2 gap-3">
+              {[
+                {name:"Udaipur",country:"India",slug:"udaipur-india",image:"https://images.unsplash.com/photo-1606293926075-69a00dbac0d5?auto=format&fit=crop&w=800&q=80"},
+                {name:"Rishikesh",country:"India",slug:"rishikesh-india",image:"https://images.unsplash.com/photo-1626621331169-5f34be280ed9?auto=format&fit=crop&w=800&q=80"},
+                {name:"Tokyo",country:"Japan",slug:"tokyo-japan",image:"https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=800&q=80"},
+                {name:"Paris",country:"France",slug:"paris-france",image:"https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=800&q=80"}
+              ].map(item=><a key={item.slug} href={"/guides/"+item.slug} className="group relative min-h-36 overflow-hidden rounded-xl bg-[#123a35]"><img src={item.image} alt={item.name+" city view"} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105"/><span className="absolute inset-0 bg-gradient-to-t from-[#102d29]/90 via-transparent to-transparent"/><span className="absolute bottom-3 left-3 text-white"><span className="block text-[10px] font-semibold uppercase tracking-wider text-white/75">{item.country}</span><span className="mt-0.5 block font-display text-xl">{item.name}</span></span></a>)}
+            </div>
+          </aside>
         </div>
       </section>
 
