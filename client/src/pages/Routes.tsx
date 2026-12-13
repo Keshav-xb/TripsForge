@@ -165,7 +165,7 @@ export default function Routes() {
   );
 }
 
-function RouteRow({ route, index, budgetMin, budgetMax, budgetCurrency }: { route: RouteRecord; index: number; budgetMin: number; budgetMax: number; budgetCurrency: string; displayCurrency: string }) {
+function RouteRow({ route, index, budgetMin, budgetMax, budgetCurrency, displayCurrency }: { route: RouteRecord; index: number; budgetMin: number; budgetMax: number; budgetCurrency: string; displayCurrency: string }) {
   return (
     <article className="group grid gap-4 py-5 sm:grid-cols-[minmax(150px,250px)_1fr_auto] sm:items-center sm:gap-6 sm:py-6 lg:grid-cols-[280px_1fr_190px] lg:gap-9">
       <Link href={`/routes/${route.slug}`} className="block overflow-hidden bg-[#e8e1d4] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#e6651b]">
