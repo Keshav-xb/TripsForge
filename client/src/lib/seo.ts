@@ -119,6 +119,10 @@ export function setPageSEO({ title, description, path, indexable = true }: PageS
   upsertMeta("property", "og:description", description);
   upsertMeta("property", "og:url", canonicalUrl);
   upsertMeta("property", "og:type", "website");
+  upsertMeta("property", "og:site_name", "TripsForge");
+  upsertMeta("property", "og:image", "https://www.tripsforge.com/og/tripsforge-cover.jpg");
+  upsertMeta("name", "twitter:card", "summary_large_image");
+  upsertMeta("name", "twitter:image", "https://www.tripsforge.com/og/tripsforge-cover.jpg");
   upsertMeta("name", "twitter:title", title);
   upsertMeta("name", "twitter:description", description);
   upsertMeta("name", "twitter:url", canonicalUrl);
