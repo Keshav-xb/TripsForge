@@ -1,0 +1,11 @@
+import { useEffect, useState } from "react";
+import SiteHeader from "@/components/SiteHeader";
+import SiteFooter from "@/components/SiteFooter";
+import { setPageSEO } from "@/lib/seo";
+
+export default function Contact() {
+  const [name,setName]=useState(""); const [email,setEmail]=useState(""); const [message,setMessage]=useState("");
+  useEffect(() => setPageSEO({ title: "Contact TripsForge", description: "Contact the TripsForge team with questions, feedback or product suggestions.", path: "/contact" }), []);
+  const href = "mailto:contact@tripsforge.com?subject="+encodeURIComponent("TripsForge enquiry")+"&body="+encodeURIComponent("Name: "+name+"\nEmail: "+email+"\n\n"+message);
+  return <div className="min-h-screen bg-[#fffdf8] text-[#123a35]"><SiteHeader /><main className="mx-auto max-w-3xl px-5 py-16 sm:py-24"><p className="atlas-label text-[#a84c1b]">Get in touch</p><h1 className="mt-5 font-display text-5xl tracking-[-.06em] sm:text-7xl">Talk to the people building TripsForge.</h1><p className="mt-6 text-base leading-7 text-[#5d7771]">Questions, feedback or a useful correction? Send a note to our team. This form opens your email app and does not submit data to a server.</p><form onSubmit={e=>{e.preventDefault();window.location.href=href;}} className="mt-10 grid gap-5"><label className="grid gap-2 text-sm font-bold">Name<input required value={name} onChange={e=>setName(e.target.value)} className="min-h-12 border border-[#123a35]/20 bg-white px-4 font-normal" /></label><label className="grid gap-2 text-sm font-bold">Email<input required type="email" value={email} onChange={e=>setEmail(e.target.value)} className="min-h-12 border border-[#123a35]/20 bg-white px-4 font-normal" /></label><label className="grid gap-2 text-sm font-bold">Message<textarea required rows={6} value={message} onChange={e=>setMessage(e.target.value)} className="border border-[#123a35]/20 bg-white px-4 py-3 font-normal" /></label><button type="submit" className="justify-self-start bg-[#123a35] px-6 py-3 text-sm font-bold text-white">Open email draft</button></form><p className="mt-6 text-sm text-[#637e76]">Or email <a className="font-bold underline" href="mailto:contact@tripsforge.com">contact@tripsforge.com</a>.</p></main><SiteFooter /></div>;
+}
