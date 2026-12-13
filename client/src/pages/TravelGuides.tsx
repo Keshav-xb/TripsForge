@@ -139,8 +139,8 @@ export default function TravelGuides() {
             <p className="text-[10px] font-black uppercase tracking-[.18em] text-[#a84c1b]">Featured city handbooks</p>
             <div className="mt-4 grid grid-cols-2 gap-3">
               {[
-                {name:"Udaipur",country:"India",slug:"udaipur-india",image:"https://images.unsplash.com/photo-1606293926075-69a00dbac0d5?auto=format&fit=crop&w=800&q=80"},
-                {name:"Rishikesh",country:"India",slug:"rishikesh-india",image:"https://images.unsplash.com/photo-1626621331169-5f34be280ed9?auto=format&fit=crop&w=800&q=80"},
+                {name:"Udaipur",country:"India",slug:"udaipur-india",image:"https://images.unsplash.com/photo-1589901164570-f9de6556e1c1?auto=format&fit=crop&w=800&q=80"},
+                {name:"Rishikesh",country:"India",slug:"rishikesh-india",image:"https://images.unsplash.com/photo-1793765321137-975858f3daed?auto=format&fit=crop&w=800&q=80"},
                 {name:"Tokyo",country:"Japan",slug:"tokyo-japan",image:"https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=800&q=80"},
                 {name:"Paris",country:"France",slug:"paris-france",image:"https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=800&q=80"}
               ].map(item=><a key={item.slug} href={"/guides/"+item.slug} className="group relative min-h-36 overflow-hidden rounded-xl bg-[#123a35]"><img src={item.image} alt={item.name+" city view"} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105"/><span className="absolute inset-0 bg-gradient-to-t from-[#102d29]/90 via-transparent to-transparent"/><span className="absolute bottom-3 left-3 text-white"><span className="block text-[10px] font-semibold uppercase tracking-wider text-white/75">{item.country}</span><span className="mt-0.5 block font-display text-xl">{item.name}</span></span></a>)}
