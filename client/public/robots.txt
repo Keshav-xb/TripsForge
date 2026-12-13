@@ -1,4 +1,14 @@
 User-agent: *
 Allow: /
+Disallow: /account
+Disallow: /my-account
+Disallow: /itinerary
+Disallow: /trips
+Disallow: /trip/
+Disallow: /admin
+Disallow: /planner
+Disallow: /journey
+Disallow: /guardian
+Disallow: /simulator
 
 Sitemap: https://www.tripsforge.com/sitemap.xml
