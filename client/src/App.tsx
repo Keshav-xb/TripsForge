@@ -35,6 +35,7 @@ import Admin from "./pages/Admin";
 import About from "./pages/About";
 import Pricing from "./pages/Pricing";
 import Contact from "./pages/Contact";
+import CityHandbook from "./pages/CityHandbook";
 
 function Router() {
   return <><RouteScrollRestoration /><Switch>
@@ -44,6 +45,7 @@ function Router() {
     <Route path="/about" component={About} />
     <Route path="/pricing" component={Pricing} />
     <Route path="/contact" component={Contact} />
+    <Route path="/guides/:citySlug" component={CityHandbook} />
     <Route path="/guides" component={TravelGuides} />
     <Route path="/account" component={Account} />
     <Route path="/my-account" component={MyAccount} />
