@@ -821,7 +821,7 @@ export default function JourneyStudio() {
                   }}>
                     <SelectTrigger aria-label="Budget currency" className="mt-2 h-11 w-full rounded-xl border border-[#123a35]/15 bg-white px-3 text-sm font-semibold text-[#123a35] shadow-none"><SelectValue /></SelectTrigger>
                     <SelectContent className="z-[1300] rounded-xl bg-white text-[#123a35] shadow-xl">
-                      {["USD","INR","EUR","GBP","AED","SGD","CAD","AUD","JPY","THB","IDR","VND","CHF","ZAR","TRY","NZD"].map(currency => <SelectItem key={currency} value={currency}>{currency}</SelectItem>)}
+                      {["INR","USD","EUR","GBP"].map(currency => <SelectItem key={currency} value={currency}>{currency}</SelectItem>)}
                     </SelectContent>
                   </Select>
                 </div>
