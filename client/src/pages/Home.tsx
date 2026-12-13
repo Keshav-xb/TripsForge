@@ -73,7 +73,7 @@ export default function Home() {
 
         <ExploreHomeSection />
 
-        <section className="border-y border-[#123a35]/12 bg-[#f4f0e6] px-5 py-12 sm:px-8 lg:px-10 lg:py-16">
+        <section id="how-it-works" className="scroll-mt-28 border-y border-[#123a35]/12 bg-[#f4f0e6] px-5 py-12 sm:px-8 lg:px-10 lg:py-16">
           <div className="mx-auto grid max-w-[1320px] gap-8 md:grid-cols-[.7fr_1.3fr] md:items-start">
             <div>
               <p className="atlas-label text-[#a84c1b]">A better way to plan</p>
@@ -106,7 +106,7 @@ export default function Home() {
               </h2>
             </div>
             <Link href="/planner" className={primaryLink}>
-              Build your itinerary <ArrowRight className="h-4 w-4 text-[#ffb34b]" />
+              Build your itinerary <ArrowRight className="h-4 w-4 text-[#faf7f0]" />
             </Link>
           </div>
         </section>
