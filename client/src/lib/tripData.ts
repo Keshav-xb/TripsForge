@@ -451,7 +451,7 @@ export const INDIAN_DESTINATIONS: Destination[] = [
     region: "Rajasthan",
     location: { lat: 24.5854, lng: 73.7125 },
     image:
-      "https://images.unsplash.com/photo-1606293926075-69a00dbavc4?auto=format&fit=crop&w=1000&q=85",
+      "https://images.unsplash.com/photo-1606293926075-69a00dbac0d5?auto=format&fit=crop&w=1000&q=85",
     price: 12700,
     bestTime: "Oct — Mar",
     category: "Romantic lakes",
@@ -563,7 +563,7 @@ const INTERNATIONAL_DESTINATIONS: Destination[] = [
     name: "Swiss Alps",
     region: "Switzerland",
     location: { lat: 46.8182, lng: 8.2275 },
-    image: "https://images.unsplash.com/photo-1531366936337-7c912a4589a7?auto=format&fit=crop&w=1200&q=85",
+    image: "https://commons.wikimedia.org/wiki/Special:FilePath/Swiss%20Alps.jpg",
     price: 0,
     bestTime: "Jun — Sep · Dec — Mar",
     category: "Mountain adventure",
