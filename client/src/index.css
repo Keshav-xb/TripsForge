@@ -84,3 +84,7 @@
 [class*="decoration-[#e6651b]"] {
   text-decoration-color: rgba(38, 61, 54, .32) !important;
 }
+
+/* Keep horizontally scrollable category rails usable without a visible browser scrollbar. */
+.scrollbar-hidden { scrollbar-width: none; -ms-overflow-style: none; }
+.scrollbar-hidden::-webkit-scrollbar { display: none; }
