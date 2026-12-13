@@ -61,7 +61,6 @@ export default function JourneyStudio() {
   const routeDestination = isCuratedRoute ? (params.get("destination") ?? "") : (params.get("destination") ?? "");
   const [draft, setDraft] = useState<PlanInputs>(() => ({
     ...blankPlan,
-    currency: getPreferredCurrency(),
     ...plan,
     currency: params.get("currency") ?? getPreferredCurrency(),
     adults: Math.max(1, Number(params.get("adults") ?? 1)),
