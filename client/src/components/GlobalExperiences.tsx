@@ -81,7 +81,7 @@ export default function GlobalExperiences({ destination, lat, lng }: { destinati
         <div><p className="text-xs font-bold uppercase tracking-[.16em] text-[#55736a]">Discover this destination</p><h2 className="mt-2 font-display text-3xl tracking-[-.04em] sm:text-4xl">Experiences in {destination}</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-[#637e76]">Real mapped places and things to do, grouped by what you want to experience.</p></div>
         <button type="button" onClick={() => void load()} disabled={loading} className="inline-flex items-center gap-2 border-b border-[#123a35]/20 py-2 text-sm font-semibold"><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} /> Refresh</button>
       </div>
-      <div className="mt-6 flex gap-2 overflow-x-auto pb-2">
+      <div className="mt-6 flex gap-2 overflow-x-auto overflow-y-hidden pb-2 scrollbar-hidden" style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}>
         {categories.map(item => <button key={item.id} type="button" onClick={() => setCategory(item.id)} aria-pressed={category === item.id} className={`shrink-0 border px-4 py-2.5 text-sm font-semibold transition ${category === item.id ? "border-[#244b40] bg-[#244b40] text-white" : "border-[#123a35]/15 bg-white text-[#38564d] hover:border-[#244b40]"}`}>{item.label}</button>)}
       </div>
       {loading && <p className="py-8 text-sm text-[#637e76]">Finding mapped experiences…</p>}
