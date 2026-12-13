@@ -15,9 +15,14 @@ describe("Explore Routes catalog", () => {
       expect(route.intermediateStops.length).toBeGreaterThan(0);
       expect(route.durationDays).toBeGreaterThan(0);
       expect(route.budgetMax).toBeGreaterThanOrEqual(route.budgetMin);
+      expect(route.budgetCurrency).toMatch(/^[A-Z]{3}$/);
       expect(route.photoUrl).toMatch(/^https:\/\//);
       expect(route.highlights.length).toBeGreaterThan(0);
     }
+  });
+
+  it("keeps each sample estimate in its declared source currency", () => {
+    expect(SAMPLE_ROUTES.map(route => route.budgetCurrency)).toEqual(["INR", "INR", "JPY", "EUR", "USD", "NZD"]);
   });
 
   it("formats an easy-to-scan budget range", () => {
