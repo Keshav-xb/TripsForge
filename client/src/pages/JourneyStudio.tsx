@@ -18,6 +18,7 @@ import type { JourneyPriority } from "../../../server/lib/transport/journeyGraph
 import { isIndiaRoute, isInternationalRoute } from "@/lib/routeCountry";
 import { userFacingError } from "@/lib/userFacingError";
 import { estimateDestinationBudget, getDestinationBudgetCurrency } from "@/lib/budgetEstimate";
+import { getPreferredCurrency, type SupportedCurrency } from "@/lib/currency";
 
 const interests: Interest[] = ["Nature", "Food", "History", "Adventure", "Shopping", "Nightlife", "Photography", "Culture", "Beaches", "Architecture", "Family"];
 const budgetDefaults: Array<{ category: BudgetCategory; label: string; rule: BudgetQuantityRule }> = [
@@ -60,6 +61,7 @@ export default function JourneyStudio() {
   const routeDestination = isCuratedRoute ? (params.get("destination") ?? "") : (params.get("destination") ?? "");
   const [draft, setDraft] = useState<PlanInputs>(() => ({
     ...blankPlan,
+    currency: getPreferredCurrency(),
     ...plan,
     currency: params.get("currency") ?? "INR",
     adults: Math.max(1, Number(params.get("adults") ?? 1)),
