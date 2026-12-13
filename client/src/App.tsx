@@ -1,4 +1,5 @@
 /** TripsForge app shell: editorial route navigation, client trip state, and account routes. */
+import { lazy, Suspense } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { isSupabaseConfigured } from "@/lib/supabase";
@@ -7,70 +8,92 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import RouteScrollRestoration from "./components/RouteScrollRestoration";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { TripProvider } from "./contexts/TripContext";
-import Explore from "./pages/Explore";
-import Flights from "./pages/Flights";
-import Hotels from "./pages/Hotels";
-import TransportSearch from "./pages/TransportSearch";
-import TransportOptions from "./pages/TransportOptions";
-import Transportation from "./pages/Transportation";
-import DestinationDetail from "./pages/DestinationDetail";
-import Account from "./pages/Account";
-import MyAccount from "./pages/MyAccount";
-import PrivacyPolicy from "./pages/PrivacyPolicy";
-import TermsAndConditions from "./pages/TermsAndConditions";
-import Home from "./pages/Home";
-import Itinerary from "./pages/Itinerary";
-import JourneyStudio from "./pages/JourneyStudio";
-import CustomBudget from "./pages/CustomBudget";
-import Guardian from "./pages/Guardian";
-import MyTrips from "./pages/MyTrips";
-import NotFound from "./pages/NotFound";
-import RouteDetail from "./pages/RouteDetail";
-import Routes from "./pages/Routes";
-import SharedTrip from "./pages/SharedTrip";
-import Simulator from "./pages/Simulator";
-import Blog from "./pages/Blog";
-import TravelGuides from "./pages/TravelGuides";
-import Admin from "./pages/Admin";
-import About from "./pages/About";
-import Pricing from "./pages/Pricing";
-import Contact from "./pages/Contact";
-import CityHandbook from "./pages/CityHandbook";
+
+// Keep route modules out of the initial bundle. Vite emits a separate chunk
+// for each page and loads it only when that route is visited.
+const Explore = lazy(() => import("./pages/Explore"));
+const Flights = lazy(() => import("./pages/Flights"));
+const Hotels = lazy(() => import("./pages/Hotels"));
+const TransportSearch = lazy(() => import("./pages/TransportSearch"));
+const TransportOptions = lazy(() => import("./pages/TransportOptions"));
+const Transportation = lazy(() => import("./pages/Transportation"));
+const DestinationDetail = lazy(() => import("./pages/DestinationDetail"));
+const Account = lazy(() => import("./pages/Account"));
+const MyAccount = lazy(() => import("./pages/MyAccount"));
+const PrivacyPolicy = lazy(() => import("./pages/PrivacyPolicy"));
+const TermsAndConditions = lazy(() => import("./pages/TermsAndConditions"));
+const Home = lazy(() => import("./pages/Home"));
+const Itinerary = lazy(() => import("./pages/Itinerary"));
+const JourneyStudio = lazy(() => import("./pages/JourneyStudio"));
+const CustomBudget = lazy(() => import("./pages/CustomBudget"));
+const Guardian = lazy(() => import("./pages/Guardian"));
+const MyTrips = lazy(() => import("./pages/MyTrips"));
+const NotFound = lazy(() => import("./pages/NotFound"));
+const RouteDetail = lazy(() => import("./pages/RouteDetail"));
+const Routes = lazy(() => import("./pages/Routes"));
+const SharedTrip = lazy(() => import("./pages/SharedTrip"));
+const Simulator = lazy(() => import("./pages/Simulator"));
+const Blog = lazy(() => import("./pages/Blog"));
+const TravelGuides = lazy(() => import("./pages/TravelGuides"));
+const Admin = lazy(() => import("./pages/Admin"));
+const About = lazy(() => import("./pages/About"));
+const Pricing = lazy(() => import("./pages/Pricing"));
+const Contact = lazy(() => import("./pages/Contact"));
+const CityHandbook = lazy(() => import("./pages/CityHandbook"));
+
+function RouteLoadingFallback() {
+  return (
+    <main
+      className="flex min-h-[55vh] items-center justify-center bg-[#faf7f0] px-6 text-[#123a35]"
+      role="status"
+      aria-live="polite"
+    >
+      <span className="text-sm tracking-wide">Loading your journey…</span>
+    </main>
+  );
+}
 
 function Router() {
-  return <><RouteScrollRestoration /><Switch>
-    <Route path="/" component={Home} />
-    <Route path="/admin" component={Admin} />
-    <Route path="/blog" component={Blog} />
-    <Route path="/about" component={About} />
-    <Route path="/pricing" component={Pricing} />
-    <Route path="/contact" component={Contact} />
-    <Route path="/guides/:citySlug" component={CityHandbook} />
-    <Route path="/guides" component={TravelGuides} />
-    <Route path="/account" component={Account} />
-    <Route path="/my-account" component={MyAccount} />
-    <Route path="/privacy" component={PrivacyPolicy} />
-    <Route path="/terms" component={TermsAndConditions} />
-    <Route path="/planner" component={JourneyStudio} />
-    <Route path="/custom-budget" component={CustomBudget} />
-    <Route path="/journey" component={JourneyStudio} />
-    <Route path="/itinerary" component={Itinerary} />
-    <Route path="/simulator" component={Simulator} />
-    <Route path="/guardian" component={Guardian} />
-    <Route path="/explore" component={Explore} />
-    <Route path="/flights" component={Flights} />
-    <Route path="/hotels" component={Hotels} />
-    <Route path="/transport" component={TransportOptions} />
-    <Route path="/transportation" component={Transportation} />
-    <Route path="/transport/:mode" component={TransportSearch} />
-    <Route path="/destination" component={DestinationDetail} />
-    <Route path="/routes/:slug" component={RouteDetail} />
-    <Route path="/routes" component={Routes} />
-    <Route path="/trips" component={MyTrips} />
-    <Route path="/trip/:shareCode" component={SharedTrip} />
-    <Route path="/404" component={NotFound} />
-    <Route component={NotFound} />
-  </Switch></>;
+  return (
+    <>
+      <RouteScrollRestoration />
+      <Suspense fallback={<RouteLoadingFallback />}>
+        <Switch>
+          <Route path="/" component={Home} />
+          <Route path="/admin" component={Admin} />
+          <Route path="/blog" component={Blog} />
+          <Route path="/about" component={About} />
+          <Route path="/pricing" component={Pricing} />
+          <Route path="/contact" component={Contact} />
+          <Route path="/guides/:citySlug" component={CityHandbook} />
+          <Route path="/guides" component={TravelGuides} />
+          <Route path="/account" component={Account} />
+          <Route path="/my-account" component={MyAccount} />
+          <Route path="/privacy" component={PrivacyPolicy} />
+          <Route path="/terms" component={TermsAndConditions} />
+          <Route path="/planner" component={JourneyStudio} />
+          <Route path="/custom-budget" component={CustomBudget} />
+          <Route path="/journey" component={JourneyStudio} />
+          <Route path="/itinerary" component={Itinerary} />
+          <Route path="/simulator" component={Simulator} />
+          <Route path="/guardian" component={Guardian} />
+          <Route path="/explore" component={Explore} />
+          <Route path="/flights" component={Flights} />
+          <Route path="/hotels" component={Hotels} />
+          <Route path="/transport" component={TransportOptions} />
+          <Route path="/transportation" component={Transportation} />
+          <Route path="/transport/:mode" component={TransportSearch} />
+          <Route path="/destination" component={DestinationDetail} />
+          <Route path="/routes/:slug" component={RouteDetail} />
+          <Route path="/routes" component={Routes} />
+          <Route path="/trips" component={MyTrips} />
+          <Route path="/trip/:shareCode" component={SharedTrip} />
+          <Route path="/404" component={NotFound} />
+          <Route component={NotFound} />
+        </Switch>
+      </Suspense>
+    </>
+  );
 }
 
 function SupabaseConfigurationNotice() {
