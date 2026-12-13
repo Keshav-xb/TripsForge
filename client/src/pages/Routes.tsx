@@ -28,7 +28,7 @@ export default function Routes() {
   const [duration, setDuration] = useState("Any duration");
   const [style, setStyle] = useState("All styles");
   const [currency, setCurrency] = useState<SupportedCurrency>(() => getPreferredCurrency());
-  useEffect(() => { const sync = (event: Event) => setCurrency((event as CustomEvent<SupportedCurrency>).detail || getPreferredCurrency()); window.addEventListener("tripsforge:currency-change", sync); return () => window.removeEventListener("tripsforge:currency-change", sync); }, []);
+  useEffect(() => { const sync = (event: Event) => { setCurrency((event as CustomEvent<SupportedCurrency>).detail || getPreferredCurrency()); setBudget("Any budget"); }; window.addEventListener("tripsforge:currency-change", sync); return () => window.removeEventListener("tripsforge:currency-change", sync); }, []);
   const budgetQuery = trpc.currency.convertRanges.useQuery({ displayCurrency: currency, ranges: routes.map(route => ({ id: route.id, min: route.budgetMin, max: route.budgetMax, sourceCurrency: route.budgetCurrency })) }, { enabled: routes.length > 0, staleTime: 15 * 60_000 });
   const convertedBudgets = useMemo(() => new Map((budgetQuery.data ?? []).map(item => [item.id, item])), [budgetQuery.data]);
   const [lowBudget, highBudget] = getBudgetBands(currency);
@@ -141,7 +141,7 @@ export default function Routes() {
 
             {loading ? <div className="py-20 text-sm text-[#40534b]">Loading route collection…</div> : filtered.length ? (
               <div className="divide-y divide-[#123a35]/15">
-                {filtered.map((route, index) => { const converted = convertedBudgets.get(route.id); const usable = converted && converted.currency === currency; return <RouteRow key={route.slug} route={route} index={index} budgetMin={usable ? converted.min : route.budgetMin} budgetMax={usable ? converted.max : route.budgetMax} budgetCurrency={usable ? converted.currency : route.budgetCurrency} />; })}
+                {filtered.map((route, index) => { const converted = convertedBudgets.get(route.id); const usable = converted && converted.currency === currency; return <RouteRow key={route.slug} route={route} index={index} budgetMin={usable ? converted.min : route.budgetMin} budgetMax={usable ? converted.max : route.budgetMax} budgetCurrency={usable ? converted.currency : route.budgetCurrency} displayCurrency={currency} />; })}
               </div>
             ) : (
               <div className="border-b border-[#123a35]/15 py-16">
@@ -165,7 +165,7 @@ export default function Routes() {
   );
 }
 
-function RouteRow({ route, index, budgetMin, budgetMax, budgetCurrency }: { route: RouteRecord; index: number; budgetMin: number; budgetMax: number; budgetCurrency: string }) {
+function RouteRow({ route, index, budgetMin, budgetMax, budgetCurrency }: { route: RouteRecord; index: number; budgetMin: number; budgetMax: number; budgetCurrency: string; displayCurrency: string }) {
   return (
     <article className="group grid gap-4 py-5 sm:grid-cols-[minmax(150px,250px)_1fr_auto] sm:items-center sm:gap-6 sm:py-6 lg:grid-cols-[280px_1fr_190px] lg:gap-9">
       <Link href={`/routes/${route.slug}`} className="block overflow-hidden bg-[#e8e1d4] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#e6651b]">
@@ -182,7 +182,7 @@ function RouteRow({ route, index, budgetMin, budgetMax, budgetCurrency }: { rout
         <p className="mt-3 text-xs font-medium text-[#40534b]">{[route.startDestination, ...route.intermediateStops, route.endDestination].join("  ·  ")}</p>
       </div>
       <div className="flex items-center justify-between gap-4 border-t border-[#123a35]/10 pt-3 sm:block sm:border-0 sm:pt-0 sm:text-right">
-        <div><p className="text-xs text-[#40534b]">{route.durationDays} days</p><p className="mt-1 text-sm font-semibold text-[#123a35]">{formatRouteBudget(budgetMin, budgetMax, budgetCurrency)}</p></div>
+        <div><p className="text-xs text-[#40534b]">{route.durationDays} days</p><p className="mt-1 text-sm font-semibold text-[#123a35]">{formatRouteBudget(budgetMin, budgetMax, budgetCurrency)}</p>{budgetCurrency !== displayCurrency && <p className="mt-1 text-[10px] text-[#71857e]">Original estimate · {budgetCurrency}</p>}</div>
         <Link href={`/routes/${route.slug}`} className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[.1em] text-[#123a35] transition-colors hover:text-[#40534b]">View route <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" /></Link>
       </div>
     </article>
