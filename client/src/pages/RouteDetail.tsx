@@ -103,7 +103,7 @@ export default function RouteDetail() {
                   <div className="mt-5 grid grid-cols-2 gap-y-6">
                     <div><p className="text-xs text-[#71857e]">Suggested duration</p><p className="mt-1 font-display text-2xl">{route.durationDays} days</p></div>
                     <div><p className="text-xs text-[#71857e]">Travel style</p><p className="mt-1 font-display text-xl">{route.travelCategory}</p></div>
-                    <div className="col-span-2 border-t border-[#123a35]/15 pt-5"><p className="text-xs text-[#71857e]">Estimated budget · per traveller</p><p className="mt-1 font-display text-2xl">{formatRouteBudget(route.budgetMin, route.budgetMax)}</p><p className="mt-2 text-xs leading-5 text-[#71857e]">Planning estimate only. Not a live fare or booking quote.</p></div>
+                    <div className="col-span-2 border-t border-[#123a35]/15 pt-5"><p className="text-xs text-[#71857e]">Estimated budget · per traveller (INR)</p><p className="mt-1 font-display text-2xl">{formatRouteBudget(route.budgetMin, route.budgetMax)}</p><p className="mt-2 text-xs leading-5 text-[#71857e]">Shown in INR. Planning estimate only, not a live fare or booking quote. Currency-selector changes do not convert this estimate yet.</p></div>
                   </div>
                   <Link href={`/journey?route=explore&origin=${encodeURIComponent(route.startDestination)}&destination=${encodeURIComponent(route.endDestination)}`} className="mt-7 inline-flex min-h-12 w-full items-center justify-between bg-[#123a35] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#1d514a]">Shape this route in TripsForge <ArrowRight className="h-4 w-4 text-[#ffb34b]" /></Link>
                 </div>
