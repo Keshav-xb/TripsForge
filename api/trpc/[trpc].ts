@@ -81,7 +81,7 @@ async function nearbyPlaces(input: { lat: number; lng: number; category: string;
     }
     if (!data) throw lastError instanceof Error ? lastError : new Error("OVERPASS_UNAVAILABLE");
   const seen = new Set<string>();
-  return (data.elements ?? []).flatMap(element => {
+  const places = (data.elements ?? []).flatMap(element => {
     const point = element.center ?? (element.lat !== undefined && element.lon !== undefined ? { lat: element.lat, lon: element.lon } : undefined);
     if (!point) return [];
     const tags = element.tags ?? {};
