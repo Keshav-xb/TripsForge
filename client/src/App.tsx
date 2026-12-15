@@ -44,11 +44,43 @@ const CityHandbook = lazy(() => import("./pages/CityHandbook"));
 function RouteLoadingFallback() {
   return (
     <main
-      className="flex min-h-[55vh] items-center justify-center bg-[#faf7f0] px-6 text-[#123a35]"
+      className="relative grid min-h-[70vh] place-items-center overflow-hidden bg-[#faf7f0] px-6 py-16 text-[#123a35]"
       role="status"
       aria-live="polite"
     >
-      <span className="text-sm tracking-wide">Loading your journey…</span>
+      <div className="pointer-events-none absolute inset-0 opacity-[.34]" aria-hidden="true">
+        <div className="absolute inset-x-0 top-1/2 h-px bg-[#d8dfd4]" />
+        <div className="absolute left-1/2 top-0 h-full w-px bg-[#d8dfd4]" />
+        <div className="absolute left-[14%] top-[22%] h-2 w-2 rounded-full bg-[#b9c9bc]" />
+        <div className="absolute right-[17%] top-[31%] h-1.5 w-1.5 rounded-full bg-[#b9c9bc]" />
+        <div className="absolute bottom-[19%] left-[27%] h-1.5 w-1.5 rounded-full bg-[#b9c9bc]" />
+        <div className="absolute bottom-[24%] right-[23%] h-2 w-2 rounded-full bg-[#b9c9bc]" />
+      </div>
+      <div className="relative z-10 flex w-full max-w-md flex-col items-center text-center">
+        <div className="relative mb-8 w-full max-w-[300px]">
+          <svg viewBox="0 0 320 164" role="img" aria-label="A route being traced between two destinations" className="h-auto w-full overflow-visible">
+            <path d="M38 118 C76 118 76 45 126 45 S190 128 238 91 S270 48 284 48" fill="none" stroke="#d5ddd3" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="4 8" />
+            <path d="M38 118 C76 118 76 45 126 45 S190 128 238 91 S270 48 284 48" fill="none" stroke="#b45d32" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="18 260" className="journey-route-draw" />
+            <circle cx="38" cy="118" r="8" fill="#faf7f0" stroke="#123a35" strokeWidth="2.5" />
+            <circle cx="38" cy="118" r="2.5" fill="#123a35" />
+            <circle cx="284" cy="48" r="8" fill="#faf7f0" stroke="#123a35" strokeWidth="2.5" />
+            <circle cx="284" cy="48" r="2.5" fill="#123a35" />
+            <circle cx="126" cy="45" r="4" fill="#faf7f0" stroke="#9eaa9f" strokeWidth="2" />
+            <circle cx="238" cy="91" r="4" fill="#faf7f0" stroke="#9eaa9f" strokeWidth="2" />
+            <circle r="5" fill="#b45d32" className="journey-route-marker">
+              <animateMotion dur="3.2s" repeatCount="indefinite" path="M38 118 C76 118 76 45 126 45 S190 128 238 91 S270 48 284 48" />
+            </circle>
+          </svg>
+        </div>
+        <p className="font-display text-2xl tracking-tight text-[#123a35] sm:text-3xl">Finding your way</p>
+        <p className="mt-2 max-w-xs text-sm leading-6 text-[#71857e]">Putting the details of your journey together.</p>
+        <div className="mt-7 flex items-center gap-2" aria-hidden="true">
+          <span className="h-1 w-1 rounded-full bg-[#b45d32] animate-pulse" />
+          <span className="h-1 w-1 rounded-full bg-[#b45d32] animate-pulse [animation-delay:180ms]" />
+          <span className="h-1 w-1 rounded-full bg-[#b45d32] animate-pulse [animation-delay:360ms]" />
+        </div>
+      </div>
+      <style>{`@keyframes journey-route-draw{0%{stroke-dasharray:0 320;stroke-dashoffset:0}70%,100%{stroke-dasharray:320 0;stroke-dashoffset:0}}.journey-route-draw{animation:journey-route-draw 2.8s ease-in-out infinite}@media(prefers-reduced-motion:reduce){.journey-route-draw,.journey-route-marker{animation:none!important}.journey-route-marker{display:none}}`}</style>
     </main>
   );
 }
