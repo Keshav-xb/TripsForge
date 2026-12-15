@@ -453,7 +453,30 @@ export async function researchCityGuide(cityValue: unknown, placeTypeValue?: unk
       const firstBrace = unfenced.indexOf("{");
       const lastBrace = unfenced.lastIndexOf("}");
       if (firstBrace < 0 || lastBrace <= firstBrace) throw new Error("CITY_GUIDE_SYNTHESIS_INVALID_JSON");
-      return JSON.parse(unfenced.slice(firstBrace, lastBrace + 1)) as EditorialGuideOutput;
+      let parsed: unknown;
+      try { parsed = JSON.parse(unfenced.slice(firstBrace, lastBrace + 1)); }
+      catch { throw new Error("CITY_GUIDE_SYNTHESIS_INVALID_JSON"); }
+      if (!parsed || typeof parsed !== "object" || !Array.isArray((parsed as { topics?: unknown }).topics)) {
+        throw new Error("CITY_GUIDE_SYNTHESIS_INVALID_SHAPE");
+      }
+      const topics = (parsed as { topics: unknown[] }).topics;
+      if (topics.length !== 8) throw new Error("CITY_GUIDE_SYNTHESIS_INCOMPLETE");
+      const allowedIds = new Set(["overview", "when-to-go", "places", "food-culture", "getting-around", "arrival", "money-connectivity", "practical"]);
+      const seenIds = new Set<string>();
+      for (const item of topics) {
+        if (!item || typeof item !== "object") throw new Error("CITY_GUIDE_SYNTHESIS_INVALID_TOPIC");
+        const topic = item as Record<string, unknown>;
+        if (typeof topic.id !== "string" || !allowedIds.has(topic.id) || seenIds.has(topic.id)) throw new Error("CITY_GUIDE_SYNTHESIS_INVALID_TOPIC_ID");
+        seenIds.add(topic.id);
+        const validSteps = Array.isArray(topic.steps) && topic.steps.some(step => !!step && typeof step === "object" &&
+          typeof (step as Record<string, unknown>).title === "string" && !!(step as Record<string, unknown>).title &&
+          typeof (step as Record<string, unknown>).detail === "string" && !!(step as Record<string, unknown>).detail);
+        if (typeof topic.summary !== "string" || !topic.summary.trim() ||
+            !Array.isArray(topic.takeaways) || topic.takeaways.filter(value => typeof value === "string" && value.trim()).length < 2 || !validSteps) {
+          throw new Error("CITY_GUIDE_SYNTHESIS_INCOMPLETE_TOPIC");
+        }
+      }
+      return parsed as EditorialGuideOutput;
     };
     let llm: Awaited<ReturnType<typeof invokeLLM>>;
     try {
