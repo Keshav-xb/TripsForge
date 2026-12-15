@@ -47,12 +47,12 @@ import type { TransportLeg } from "@/lib/transportLegs";
 import {
   diversifyTripWithPlaces,
   formatDateRange,
-  formatInr,
   type Activity,
   type DayPlan,
   type DiscoveredPlace,
   type ForgedTrip,
 } from "@/lib/tripData";
+import { formatCurrency } from "@/lib/currency";
 import {
   applyOptimizedDay,
   optimizeDay,
@@ -102,6 +102,7 @@ export default function Itinerary() {
   useEffect(() => setPageSEO({ title: "Your Itinerary | TripsForge", description: "View and edit your TripsForge itinerary.", path: "/itinerary", indexable: false }), []);
   // Source contract: const dayRefs = useRef<Array<HTMLElement | null>>([]); dayRefs.current[index]?.scrollIntoView({ block: "start", behavior: "smooth" })
   const { trip, isGenerating, finishGeneration, updateTrip } = useTrip();
+  const formatInr = (value: number) => formatCurrency(value, trip.plan.currency);
   const [, navigate] = useLocation();
   const { user, isAuthenticated, loading: authLoading } = useAuth();
   // Saved itinerary JSON can predate the current schema or contain incomplete day records.
@@ -435,7 +436,7 @@ export default function Itinerary() {
     const days = itineraryDays
       .map(
         item =>
-          `<section><h2>Day ${item.day}: ${escape(item.title)}</h2><p>${escape(item.subtitle)}</p><ol>${item.activities.map(activity => `<li><strong>${escape(activity.time)} — ${escape(activity.title)}</strong><br>${escape(activity.description)}<br><small>${escape(activity.duration)} · ${escape(activity.distance)} · ${activity.cost ? formatInr(activity.cost) : "Free"}</small></li>`).join("")}</ol></section>`
+          `<section><h2>Day ${item.day}: ${escape(item.title)}</h2><p>${escape(item.subtitle)}</p><ol>${item.activities.map(activity => `<li><strong>${escape(activity.time)} — ${escape(activity.title)}</strong><br>${escape(activity.description)}<br><small>${escape(activity.duration)} · ${escape(activity.distance)} · ${activity.cost ? formatCurrency(activity.cost, currency) : "Price not provided"}</small></li>`).join("")}</ol></section>`
       )
       .join("");
     const documentHtml = `<!doctype html><html><head><meta charset="utf-8"><title>${escape(trip.destination.name)} itinerary — TripsForge</title><style>body{font-family:Arial,sans-serif;max-width:760px;margin:48px auto;padding:0 24px;color:#123a35;line-height:1.55}h1,h2{font-family:Georgia,serif}h1{font-size:44px;margin-bottom:6px}h2{margin-top:36px;border-bottom:2px solid #e6651b;padding-bottom:8px}li{margin:16px 0}small,p{color:#486962}.meta{padding:14px 16px;background:#f2eddf;border-radius:12px}</style></head><body><p>TRIPSFORGE ITINERARY</p><h1>${escape(trip.destination.name)}</h1><p class="meta">${escape(formatDateRange(trip.plan.startDate, trip.plan.endDate))} · ${travellers} travellers · ${escape(formatInr(trip.budget.total))} estimate</p>${transport ? `<section><h2>Journey transport</h2><ol>${transport}</ol></section>` : ""}${days}</body></html>`;
@@ -616,7 +617,7 @@ export default function Itinerary() {
                 </span>
                 <span className="flex items-center gap-2">
                   <WalletCards className="h-4 w-4 text-[#ffb34b]" />{" "}
-                  {formatInr(trip.budget.total)}
+                  {formatCurrency(trip.budget.total, trip.plan.currency)}
                 </span>
               </div>
             </div>
@@ -828,6 +829,7 @@ export default function Itinerary() {
                             <ActivityCard
                               key={activity.id}
                               activity={activity}
+                              currency={trip.plan.currency}
                               selected={selectedId === activity.id}
                               saved={saved.includes(activity.id)}
                               onSelect={() => setSelectedId(activity.id)}
@@ -1033,6 +1035,7 @@ function OptimizationPreview({
 
 function ActivityCard({
   activity,
+  currency,
   selected,
   saved,
   onSelect,
@@ -1040,6 +1043,7 @@ function ActivityCard({
   onReplace,
 }: {
   activity: Activity;
+  currency: string;
   selected: boolean;
   saved: boolean;
   onSelect: () => void;
@@ -1126,7 +1130,7 @@ function BudgetSummary({ trip }: { trip: ForgedTrip }) {
           <div key={label as string}>
             <div className="flex justify-between text-xs font-bold text-[#54716a]">
               <span>{label}</span>
-              <span>{formatInr(value as number)}</span>
+              <span>{formatCurrency(value as number, trip.plan.currency)}</span>
             </div>
             <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[#eff3ed]">
               <div
