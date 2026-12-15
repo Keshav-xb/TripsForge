@@ -1,23 +1,46 @@
-export type SupportedCurrency = "INR" | "USD" | "EUR" | "GBP";
+export const SUPPORTED_CURRENCIES = ["INR", "USD", "EUR", "GBP", "JPY", "NZD", "AUD", "CAD", "CHF", "SGD", "AED"] as const;
+export type SupportedCurrency = typeof SUPPORTED_CURRENCIES[number];
 const STORAGE_KEY = "tripsforge:currency";
-const supported: SupportedCurrency[] = ["INR", "USD", "EUR", "GBP"];
+const supported: readonly string[] = SUPPORTED_CURRENCIES;
+const regionCurrency: Record<string, SupportedCurrency> = {
+  IN: "INR", US: "USD", GB: "GBP", IE: "EUR", DE: "EUR", FR: "EUR", IT: "EUR", ES: "EUR", PT: "EUR",
+  NL: "EUR", BE: "EUR", AT: "EUR", FI: "EUR", GR: "EUR", JP: "JPY", NZ: "NZD", AU: "AUD",
+  CA: "CAD", CH: "CHF", SG: "SGD", AE: "AED",
+};
 export function getDefaultCurrency(): SupportedCurrency {
   if (typeof Intl === "undefined") return "USD";
   const locale = Intl.DateTimeFormat().resolvedOptions().locale || "";
+  try {
+    const region = new Intl.Locale(locale).maximize().region;
+    if (region && regionCurrency[region]) return regionCurrency[region];
+  } catch { /* Older runtimes fall back to timezone detection. */ }
   const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
-  return /^en-IN/i.test(locale) || timezone === "Asia/Kolkata" ? "INR" : "USD";
+  if (timezone === "Asia/Kolkata") return "INR";
+  if (timezone === "Asia/Tokyo") return "JPY";
+  if (timezone === "Pacific/Auckland") return "NZD";
+  if (timezone === "Australia/Sydney") return "AUD";
+  if (timezone === "Europe/London") return "GBP";
+  return "USD";
 }
 export function getPreferredCurrency(): SupportedCurrency {
   if (typeof window === "undefined") return "USD";
   const saved = window.localStorage.getItem(STORAGE_KEY);
-  return supported.includes(saved as SupportedCurrency) ? saved as SupportedCurrency : getDefaultCurrency();
+  return supported.includes(saved ?? "") ? saved as SupportedCurrency : getDefaultCurrency();
 }
 export function setPreferredCurrency(currency: SupportedCurrency) {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined" || !supported.includes(currency)) return;
   window.localStorage.setItem(STORAGE_KEY, currency);
   window.dispatchEvent(new CustomEvent("tripsforge:currency-change", { detail: currency }));
 }
 export function formatCurrency(value: number, currency: string = getPreferredCurrency()) {
-  const safeCurrency = supported.includes(currency as SupportedCurrency) ? currency : "USD";
-  return new Intl.NumberFormat(safeCurrency === "INR" ? "en-IN" : "en", { style: "currency", currency: safeCurrency, maximumFractionDigits: 0 }).format(value);
+  const safeCurrency = supported.includes(currency) ? currency : "USD";
+  return new Intl.NumberFormat(undefined, { style: "currency", currency: safeCurrency, maximumFractionDigits: 0 }).format(value);
+}
+export function getBudgetBands(currency: SupportedCurrency) {
+  const bands: Record<SupportedCurrency, [number, number]> = {
+    INR: [50000, 150000], USD: [600, 1800], EUR: [550, 1650], GBP: [450, 1350],
+    JPY: [90000, 270000], NZD: [900, 2700], AUD: [900, 2700], CAD: [800, 2400],
+    CHF: [550, 1650], SGD: [800, 2400], AED: [2200, 6600],
+  };
+  return bands[currency];
 }

@@ -7,6 +7,7 @@ type ExchangeRateResponse = {
 
 type RateCacheEntry = { expiresAt: number; rates: Record<string, number>; updatedAt: string };
 const rateCache = new Map<string, RateCacheEntry>();
+const rateInFlight = new Map<string, Promise<RateCacheEntry | null>>();
 const CACHE_TTL_MS = 15 * 60 * 1000;
 
 export type ConvertedFlightPrice = {
@@ -23,20 +24,28 @@ export type ConvertedFlightPrice = {
 async function getRates(base: string): Promise<RateCacheEntry | null> {
   const cached = rateCache.get(base);
   if (cached && cached.expiresAt > Date.now()) return cached;
-  try {
-    const response = await fetch(`https://open.er-api.com/v6/latest/${encodeURIComponent(base)}`, {
-      headers: { accept: "application/json" },
-      signal: AbortSignal.timeout(5000),
-    });
-    if (!response.ok) return null;
-    const data = await response.json() as ExchangeRateResponse;
-    if (data.result !== "success" || !data.rates || !data.time_last_update_utc) return null;
-    const entry = { rates: data.rates, updatedAt: data.time_last_update_utc, expiresAt: Date.now() + CACHE_TTL_MS };
-    rateCache.set(base, entry);
-    return entry;
-  } catch {
-    return null;
-  }
+  const existing = rateInFlight.get(base);
+  if (existing) return existing;
+  const request = (async () => {
+    try {
+      const response = await fetch(`https://open.er-api.com/v6/latest/${encodeURIComponent(base)}`, {
+        headers: { accept: "application/json" },
+        signal: AbortSignal.timeout(5000),
+      });
+      if (!response.ok) return null;
+      const data = await response.json() as ExchangeRateResponse;
+      if (data.result !== "success" || !data.rates || !data.time_last_update_utc) return null;
+      const entry = { rates: data.rates, updatedAt: data.time_last_update_utc, expiresAt: Date.now() + CACHE_TTL_MS };
+      rateCache.set(base, entry);
+      return entry;
+    } catch {
+      return null;
+    } finally {
+      rateInFlight.delete(base);
+    }
+  })();
+  rateInFlight.set(base, request);
+  return request;
 }
 
 /** Converts only the displayed quote. The supplier amount/currency remain unchanged. */

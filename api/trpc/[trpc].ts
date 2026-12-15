@@ -196,6 +196,33 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   }
   try {
     const { input } = requestData(req);
+    if (path === "currency.convertRanges") {
+      const displayCurrency = String(input.displayCurrency ?? "").toUpperCase();
+      const ranges = Array.isArray(input.ranges) ? input.ranges : [];
+      if (!/^[A-Z]{3}$/.test(displayCurrency) || ranges.length > 100) throw new Error("INVALID_CURRENCY_CONVERSION_REQUEST");
+      const converted = await Promise.all(ranges.map(async (raw: any) => {
+        const id = String(raw?.id ?? "");
+        const sourceCurrency = String(raw?.sourceCurrency ?? "").toUpperCase();
+        const minValue = Number(raw?.min), maxValue = Number(raw?.max);
+        if (!id || id.length > 180 || !/^[A-Z]{3}$/.test(sourceCurrency) || !Number.isFinite(minValue) || !Number.isFinite(maxValue) || minValue < 0 || maxValue < minValue) throw new Error("INVALID_ROUTE_BUDGET_RANGE");
+        const [min, max] = await Promise.all([
+          convertFlightPrice(String(minValue), sourceCurrency, displayCurrency),
+          convertFlightPrice(String(maxValue), sourceCurrency, displayCurrency),
+        ]);
+        const usable = min.displayAmount !== undefined && max.displayAmount !== undefined && min.displayCurrency === displayCurrency && max.displayCurrency === displayCurrency;
+        return {
+          id,
+          min: usable ? Number(min.displayAmount) : minValue,
+          max: usable ? Number(max.displayAmount) : maxValue,
+          currency: usable ? displayCurrency : sourceCurrency,
+          sourceCurrency,
+          conversionStatus: usable ? (min.conversionStatus === "same_currency" ? "same_currency" : "converted") : "rate_unavailable",
+          rateUpdatedAt: min.rateUpdatedAt ?? max.rateUpdatedAt ?? null,
+        };
+      }));
+      res.setHeader("cache-control", "private, max-age=300");
+      return send(req, res, 200, trpcData(converted));
+    }
     if (path === "hotels.search") {
       const apiKey = process.env.NUTIEE_API_KEY;
       if (!apiKey) throw new Error("HOTEL_PROVIDER_NOT_CONFIGURED");

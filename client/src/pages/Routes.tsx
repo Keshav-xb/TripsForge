@@ -4,6 +4,8 @@ import { Link } from "wouter";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
 import { formatRouteBudget, type RouteRecord } from "@/lib/routeData";
+import { getBudgetBands, getPreferredCurrency, type SupportedCurrency } from "@/lib/currency";
+import { trpc } from "@/lib/trpc";
 import { listExploreRoutes } from "@/lib/supabaseRoutes";
 import { setPageSEO } from "@/lib/seo";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -25,6 +27,12 @@ export default function Routes() {
   const [budget, setBudget] = useState("Any budget");
   const [duration, setDuration] = useState("Any duration");
   const [style, setStyle] = useState("All styles");
+  const [currency, setCurrency] = useState<SupportedCurrency>(() => getPreferredCurrency());
+  useEffect(() => { const sync = (event: Event) => { setCurrency((event as CustomEvent<SupportedCurrency>).detail || getPreferredCurrency()); setBudget("Any budget"); }; window.addEventListener("tripsforge:currency-change", sync); return () => window.removeEventListener("tripsforge:currency-change", sync); }, []);
+  const budgetQuery = trpc.currency.convertRanges.useQuery({ displayCurrency: currency, ranges: routes.map(route => ({ id: route.id, min: route.budgetMin, max: route.budgetMax, sourceCurrency: route.budgetCurrency })) }, { enabled: routes.length > 0, staleTime: 15 * 60_000 });
+  const convertedBudgets = useMemo(() => new Map((budgetQuery.data ?? []).map(item => [item.id, item])), [budgetQuery.data]);
+  const [lowBudget, highBudget] = getBudgetBands(currency);
+  const budgetOptions = ["Any budget", `Under ${formatRouteBudget(0, lowBudget, currency).split("–")[1]}`, `${formatRouteBudget(lowBudget, highBudget, currency)}`, `${formatRouteBudget(highBudget, highBudget * 2, currency).split("–")[0]}+`];
 
   useEffect(() => {
     let active = true;
@@ -43,13 +51,17 @@ export default function Routes() {
   }, []);
 
   const filtered = useMemo(() => routes.filter((route) => {
-    const budgetMatch = budget === "Any budget" || (budget === "Under ₹50k" ? route.budgetMin < 50000 : budget === "₹50k–₹1.5L" ? route.budgetMin < 150000 && route.budgetMax >= 50000 : route.budgetMin >= 150000);
+    const converted = convertedBudgets.get(route.id);
+    const min = converted?.min ?? route.budgetMin;
+    const max = converted?.max ?? route.budgetMax;
+    const comparable = (converted?.currency ?? route.budgetCurrency) === currency;
+    const budgetMatch = budget === "Any budget" || (comparable && (budget === budgetOptions[1] ? min < lowBudget : budget === budgetOptions[2] ? min < highBudget && max >= lowBudget : min >= highBudget));
     const durationMatch = duration === "Any duration" || (duration === "1 week or less" ? route.durationDays <= 7 : duration === "8–10 days" ? route.durationDays >= 8 && route.durationDays <= 10 : route.durationDays > 10);
     const styleMatch = style === "All styles" || route.travelStyles.includes(style);
     return (continent === "All continents" || route.continent === continent) &&
       (country === "All countries" || route.country === country) &&
       (region === "All regions" || route.region === region) && budgetMatch && durationMatch && styleMatch;
-  }), [routes, continent, country, region, budget, duration, style]);
+  }), [routes, continent, country, region, budget, duration, style, convertedBudgets, currency, lowBudget, highBudget, budgetOptions]);
 
   const reset = () => {
     setContinent("All continents"); setCountry("All countries"); setRegion("All regions");
@@ -109,7 +121,7 @@ export default function Routes() {
               <label className="grid gap-2 text-xs font-semibold text-[#40534b]">Budget
                 <Select value={budget} onValueChange={setBudget}>
                   <SelectTrigger className={selectTriggerClass}><SelectValue /></SelectTrigger>
-                  <SelectContent className="z-[1300] bg-white text-[#123a35]">{["Any budget","Under ₹50k","₹50k–₹1.5L","₹1.5L+"].map(item => <SelectItem key={item} value={item}>{item}</SelectItem>)}</SelectContent>
+                  <SelectContent className="z-[1300] bg-white text-[#123a35]">{budgetOptions.map(item => <SelectItem key={item} value={item}>{item}</SelectItem>)}</SelectContent>
                 </Select>
               </label>
               <label className="grid gap-2 text-xs font-semibold text-[#40534b]">Duration
@@ -129,7 +141,7 @@ export default function Routes() {
 
             {loading ? <div className="py-20 text-sm text-[#40534b]">Loading route collection…</div> : filtered.length ? (
               <div className="divide-y divide-[#123a35]/15">
-                {filtered.map((route, index) => <RouteRow key={route.slug} route={route} index={index} />)}
+                {filtered.map((route, index) => { const converted = convertedBudgets.get(route.id); const usable = converted && converted.currency === currency; return <RouteRow key={route.slug} route={route} index={index} budgetMin={usable ? converted.min : route.budgetMin} budgetMax={usable ? converted.max : route.budgetMax} budgetCurrency={usable ? converted.currency : route.budgetCurrency} displayCurrency={currency} sourceCurrency={route.budgetCurrency} />; })}
               </div>
             ) : (
               <div className="border-b border-[#123a35]/15 py-16">
@@ -153,7 +165,7 @@ export default function Routes() {
   );
 }
 
-function RouteRow({ route, index }: { route: RouteRecord; index: number }) {
+function RouteRow({ route, index, budgetMin, budgetMax, budgetCurrency, displayCurrency, sourceCurrency }: { route: RouteRecord; index: number; budgetMin: number; budgetMax: number; budgetCurrency: string; displayCurrency: string; sourceCurrency: string }) {
   return (
     <article className="group grid gap-4 py-5 sm:grid-cols-[minmax(150px,250px)_1fr_auto] sm:items-center sm:gap-6 sm:py-6 lg:grid-cols-[280px_1fr_190px] lg:gap-9">
       <Link href={`/routes/${route.slug}`} className="block overflow-hidden bg-[#e8e1d4] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#e6651b]">
@@ -170,7 +182,7 @@ function RouteRow({ route, index }: { route: RouteRecord; index: number }) {
         <p className="mt-3 text-xs font-medium text-[#40534b]">{[route.startDestination, ...route.intermediateStops, route.endDestination].join("  ·  ")}</p>
       </div>
       <div className="flex items-center justify-between gap-4 border-t border-[#123a35]/10 pt-3 sm:block sm:border-0 sm:pt-0 sm:text-right">
-        <div><p className="text-xs text-[#40534b]">{route.durationDays} days</p><p className="mt-1 text-sm font-semibold text-[#123a35]">{formatRouteBudget(route.budgetMin, route.budgetMax)}</p></div>
+        <div><p className="text-xs text-[#40534b]">{route.durationDays} days</p><p className="mt-1 text-sm font-semibold text-[#123a35]">{formatRouteBudget(budgetMin, budgetMax, budgetCurrency)}</p>{budgetCurrency !== displayCurrency ? <p className="mt-1 text-[10px] text-[#71857e]">Original estimate · {budgetCurrency}</p> : sourceCurrency !== displayCurrency && <p className="mt-1 text-[10px] text-[#71857e]">Converted from {sourceCurrency}</p>}</div>
         <Link href={`/routes/${route.slug}`} className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[.1em] text-[#123a35] transition-colors hover:text-[#40534b]">View route <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" /></Link>
       </div>
     </article>

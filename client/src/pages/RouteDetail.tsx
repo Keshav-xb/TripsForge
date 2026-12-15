@@ -6,6 +6,8 @@ import SiteHeader from "@/components/SiteHeader";
 import { formatRouteBudget, SAMPLE_ROUTES, type RouteRecord } from "@/lib/routeData";
 import { getExploreRoute } from "@/lib/supabaseRoutes";
 import { setPageSEO } from "@/lib/seo";
+import { getPreferredCurrency, type SupportedCurrency } from "@/lib/currency";
+import { trpc } from "@/lib/trpc";
 
 const imageFallback = (route: RouteRecord) => {
   const key = `${route.slug} ${route.country}`.toLowerCase();
@@ -22,6 +24,11 @@ export default function RouteDetail() {
   const [route, setRoute] = useState<RouteRecord | null>(() => SAMPLE_ROUTES.find((item) => item.slug === params?.slug) ?? null);
   const [loading, setLoading] = useState(() => !SAMPLE_ROUTES.some((item) => item.slug === params?.slug));
   const [heroImage, setHeroImage] = useState("");
+  const [currency, setCurrency] = useState<SupportedCurrency>(() => getPreferredCurrency());
+  useEffect(() => { const sync = (event: Event) => setCurrency((event as CustomEvent<SupportedCurrency>).detail || getPreferredCurrency()); window.addEventListener("tripsforge:currency-change", sync); return () => window.removeEventListener("tripsforge:currency-change", sync); }, []);
+  const budgetQuery = trpc.currency.convertRanges.useQuery({ displayCurrency: currency, ranges: route ? [{ id: route.id, min: route.budgetMin, max: route.budgetMax, sourceCurrency: route.budgetCurrency }] : [] }, { enabled: Boolean(route), staleTime: 15 * 60_000 });
+  const convertedBudget = budgetQuery.data?.[0];
+  const budgetIsConverted = Boolean(convertedBudget && convertedBudget.currency === currency);
 
   useEffect(() => {
     let active = true;
@@ -103,7 +110,7 @@ export default function RouteDetail() {
                   <div className="mt-5 grid grid-cols-2 gap-y-6">
                     <div><p className="text-xs text-[#71857e]">Suggested duration</p><p className="mt-1 font-display text-2xl">{route.durationDays} days</p></div>
                     <div><p className="text-xs text-[#71857e]">Travel style</p><p className="mt-1 font-display text-xl">{route.travelCategory}</p></div>
-                    <div className="col-span-2 border-t border-[#123a35]/15 pt-5"><p className="text-xs text-[#71857e]">Estimated budget · per traveller</p><p className="mt-1 font-display text-2xl">{formatRouteBudget(route.budgetMin, route.budgetMax)}</p><p className="mt-2 text-xs leading-5 text-[#71857e]">Planning estimate only. Not a live fare or booking quote.</p></div>
+                    <div className="col-span-2 border-t border-[#123a35]/15 pt-5"><p className="text-xs text-[#71857e]">Estimated budget · per traveller</p><p className="mt-1 font-display text-2xl">{formatRouteBudget(budgetIsConverted ? convertedBudget!.min : route.budgetMin, budgetIsConverted ? convertedBudget!.max : route.budgetMax, budgetIsConverted ? currency : route.budgetCurrency)}</p>{budgetIsConverted && convertedBudget?.conversionStatus === "converted" && <p className="mt-1 text-[11px] text-[#71857e]">Converted from {route.budgetCurrency}{convertedBudget.rateUpdatedAt ? ` · rate updated ${new Date(convertedBudget.rateUpdatedAt).toLocaleDateString()}` : ""}</p>}{!budgetIsConverted && route.budgetCurrency !== currency && <p className="mt-1 text-[11px] text-[#a84c1b]">{budgetQuery.isFetching ? `Converting from ${route.budgetCurrency}…` : `Showing the original ${route.budgetCurrency} estimate because conversion is unavailable.`}</p>}<p className="mt-2 text-xs leading-5 text-[#71857e]">Planning estimate only. Not a live fare or booking quote.</p></div>
                   </div>
                   <Link href={`/journey?route=explore&origin=${encodeURIComponent(route.startDestination)}&destination=${encodeURIComponent(route.endDestination)}`} className="mt-7 inline-flex min-h-12 w-full items-center justify-between bg-[#123a35] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#1d514a]">Shape this route in TripsForge <ArrowRight className="h-4 w-4 text-[#ffb34b]" /></Link>
                 </div>
