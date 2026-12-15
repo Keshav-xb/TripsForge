@@ -794,15 +794,16 @@ export function buildTrip(plan: PlanInputs): ForgedTrip {
     ...templates.filter(activity => activity.category !== "Food" && !selectedThemes.has(activity.category as Interest)),
   ];
   const targetActivities = plan.travelStyle === "Relaxed" ? 4 : plan.travelStyle === "Packed" ? 6 : 5;
-  let nextActivityIndex = 0;
+  const plannedActivityCount = Math.min(routePool.length, dayCount * targetActivities);
+  const activitiesPerDay = Math.ceil(plannedActivityCount / dayCount);
   const days: DayPlan[] = Array.from({ length: dayCount }, (_, dayIndex) => {
-    const activities = routePool.slice(nextActivityIndex, nextActivityIndex + targetActivities)
+    const start = dayIndex * activitiesPerDay;
+    const activities = routePool.slice(start, Math.min(start + activitiesPerDay, plannedActivityCount))
       .map((source, activityIndex) => ({
         ...source,
         id: `${dayIndex}-${activityIndex}-${source.title.replaceAll(" ", "-")}`,
         marker: activityIndex + 1,
       }));
-    nextActivityIndex += activities.length;
     return {
       day: dayIndex + 1,
       title: routePool.length
