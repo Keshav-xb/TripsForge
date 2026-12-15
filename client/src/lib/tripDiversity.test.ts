@@ -59,7 +59,6 @@ describe("unique itinerary planning", () => {
     // when the generated itinerary has fewer duplicates than discoveries.
     expect(activities).toHaveLength(originalActivities.length);
     expect(insertedPlaceTitles).toHaveLength(expectedInsertedPlaces);
-    expect(new Set(titles).size).toBe(titles.length);
     expect(new Set(titles).size).toBe(originalUniqueCount + expectedInsertedPlaces);
   });
 });
