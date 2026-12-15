@@ -664,7 +664,7 @@ export default function Itinerary() {
         <section className="mt-7 grid gap-5 md:grid-cols-3">
           <Metric
             label="Estimated total"
-            value={formatInr(trip.budget.total)}
+            value={trip.budget.total > 0 ? formatCurrency(trip.budget.total, trip.plan.currency) : "Budget not set"}
             icon={<WalletCards className="h-5 w-5" />}
           />
           <Metric
@@ -1136,7 +1136,7 @@ function BudgetSummary({ trip }: { trip: ForgedTrip }) {
               <div
                 className="h-full rounded-full"
                 style={{
-                  width: `${((value as number) / trip.budget.total) * 100}%`,
+                  width: `${trip.budget.total > 0 ? ((value as number) / trip.budget.total) * 100 : 0}%`,
                   backgroundColor: colour as string,
                 }}
               />
