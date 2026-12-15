@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Link, useRoute } from "wouter";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
-import { formatRouteBudget, SAMPLE_ROUTES, type RouteRecord } from "@/lib/routeData";
+import { formatRouteBudget, type RouteRecord } from "@/lib/routeData";
 import { getExploreRoute } from "@/lib/supabaseRoutes";
 import { setPageSEO } from "@/lib/seo";
 import { getPreferredCurrency, type SupportedCurrency } from "@/lib/currency";
@@ -21,8 +21,8 @@ const imageFallback = (route: RouteRecord) => {
 
 export default function RouteDetail() {
   const [, params] = useRoute("/routes/:slug");
-  const [route, setRoute] = useState<RouteRecord | null>(() => SAMPLE_ROUTES.find((item) => item.slug === params?.slug) ?? null);
-  const [loading, setLoading] = useState(() => !SAMPLE_ROUTES.some((item) => item.slug === params?.slug));
+  const [route, setRoute] = useState<RouteRecord | null>(null);
+  const [loading, setLoading] = useState(true);
   const [heroImage, setHeroImage] = useState("");
   const [currency, setCurrency] = useState<SupportedCurrency>(() => getPreferredCurrency());
   useEffect(() => { const sync = (event: Event) => setCurrency((event as CustomEvent<SupportedCurrency>).detail || getPreferredCurrency()); window.addEventListener("tripsforge:currency-change", sync); return () => window.removeEventListener("tripsforge:currency-change", sync); }, []);

@@ -26,6 +26,9 @@ type OverpassElement = {
   tags?: Record<string, string>;
 };
 
+const nearbyPlacesCache = new Map<string, { expiresAt: number; value: unknown[] }>();
+const nearbyPlacesInFlight = new Map<string, Promise<unknown[]>>();
+
 async function nearbyPlaces(input: { lat: number; lng: number; category: string; radius?: number }) {
   const lat = Number(input.lat), lng = Number(input.lng);
   if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) throw new Error("INVALID_SEARCH_COORDINATES");
@@ -50,17 +53,35 @@ async function nearbyPlaces(input: { lat: number; lng: number; category: string;
   if (!filters) throw new Error("INVALID_PLACE_CATEGORY");
   const radius = Math.min(15000, Math.max(500, Number(input.radius) || 5000));
   const clauses = filters.flatMap(filter => ["node", "way", "relation"].map(type => `${type}${filter}(around:${radius},${lat},${lng});`)).join("");
-  const query = `[out:json][timeout:20];(${clauses});out center tags;`;
-  const response = await fetch("https://overpass-api.de/api/interpreter", {
-    method: "POST",
-    headers: { "content-type": "application/x-www-form-urlencoded", "User-Agent": "TripsForge/1.0 (global experiences discovery)" },
-    body: new URLSearchParams({ data: query }),
-    signal: AbortSignal.timeout(25000),
-  });
-  if (!response.ok) throw new Error(`OVERPASS_HTTP_${response.status}`);
-  const data = await response.json() as { elements?: OverpassElement[] };
+  const query = `[out:json][timeout:12];(${clauses});out center tags;`;
+  const cacheKey = `${lat.toFixed(4)}:${lng.toFixed(4)}:${input.category}:${radius}`;
+  const cached = nearbyPlacesCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) return cached.value;
+  const pending = nearbyPlacesInFlight.get(cacheKey);
+  if (pending) return pending;
+  const request = (async () => {
+    let data: { elements?: OverpassElement[] } | undefined;
+    let lastError: unknown;
+    for (const endpoint of ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]) {
+      try {
+        const response = await fetch(endpoint, {
+          method: "POST",
+          headers: { "content-type": "application/x-www-form-urlencoded", "User-Agent": "TripsForge/1.0 (global experiences discovery)" },
+          body: new URLSearchParams({ data: query }),
+          signal: AbortSignal.timeout(10000),
+        });
+        if (!response.ok) throw new Error(`OVERPASS_HTTP_${response.status}`);
+        data = await response.json() as { elements?: OverpassElement[] };
+        break;
+      } catch (error) {
+        lastError = error;
+        const message = error instanceof Error ? error.message : String(error);
+        if (message.includes("OVERPASS_HTTP_400") || message.includes("OVERPASS_HTTP_401") || message.includes("OVERPASS_HTTP_403")) throw error;
+      }
+    }
+    if (!data) throw lastError instanceof Error ? lastError : new Error("OVERPASS_UNAVAILABLE");
   const seen = new Set<string>();
-  return (data.elements ?? []).flatMap(element => {
+  const places = (data.elements ?? []).flatMap(element => {
     const point = element.center ?? (element.lat !== undefined && element.lon !== undefined ? { lat: element.lat, lon: element.lon } : undefined);
     if (!point) return [];
     const tags = element.tags ?? {};
@@ -80,7 +101,17 @@ async function nearbyPlaces(input: { lat: number; lng: number; category: string;
       website, openingHours, phone, source: "OpenStreetMap",
       priceStatus: "not_listed",
     }];
-  }).slice(0, 80);
+    }).slice(0, 80);
+    nearbyPlacesCache.set(cacheKey, { value: places, expiresAt: Date.now() + 5 * 60_000 });
+    if (nearbyPlacesCache.size > 150) {
+      const oldest = nearbyPlacesCache.keys().next().value;
+      if (oldest) nearbyPlacesCache.delete(oldest);
+    }
+    return places;
+  })();
+  nearbyPlacesInFlight.set(cacheKey, request);
+  try { return await request; }
+  finally { if (nearbyPlacesInFlight.get(cacheKey) === request) nearbyPlacesInFlight.delete(cacheKey); }
 }
 function requestData(req: IncomingMessage) {
   const params = new URL(req.url ?? "", "https://tripsforge.local").searchParams;

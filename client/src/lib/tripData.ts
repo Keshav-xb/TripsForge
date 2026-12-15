@@ -23,6 +23,7 @@ export type Activity = {
   distance: string;
   marker: number;
   location?: { lat: number; lng: number };
+  sourceUrl?: string;
 };
 
 export type PlanInputs = {
@@ -74,6 +75,7 @@ export type DiscoveredPlace = {
   priceLevel?: number;
   category: Interest | "Local pick";
   location: { lat: number; lng: number };
+  sourceUrl?: string;
 };
 
 export type Destination = {

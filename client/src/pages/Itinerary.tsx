@@ -45,7 +45,6 @@ import { getSupabaseErrorMessage } from "@/lib/supabase";
 import { shouldRestoreSavedTrip } from "@/lib/savedTripRestore";
 import type { TransportLeg } from "@/lib/transportLegs";
 import {
-  diversifyTripWithPlaces,
   formatDateRange,
   type Activity,
   type DayPlan,
@@ -254,14 +253,18 @@ export default function Itinerary() {
       trip.plan.startLocationPoint,
     ]
   );
+  const routableStops = routeStops.filter(
+    (stop): stop is typeof stop & { location: { lat: number; lng: number } } =>
+      Boolean(stop.location && Number.isFinite(stop.location.lat) && Number.isFinite(stop.location.lng))
+  );
   const liveRoute = trpc.route.preview.useQuery(
     {
       destination: trip.destination.name,
-      stops: routeStops,
+      stops: routableStops,
       mode: routeMode,
-      alternatives: true,
+      alternatives: false,
     },
-    { staleTime: 1000 * 60 * 30, retry: false }
+    { enabled: routableStops.length >= 2, staleTime: 1000 * 60 * 30, retry: false }
   );
   const travellers = trip.plan.adults + trip.plan.children;
   const activityCount = useMemo(
@@ -269,17 +272,36 @@ export default function Itinerary() {
     [itineraryDays]
   );
   const applyDiscoveredPlaces = (places: DiscoveredPlace[]) => {
-    const nextTrip = diversifyTripWithPlaces({ ...trip, days: itineraryDays }, places);
-    const changed = nextTrip.days.some((item, index) =>
-      item.activities.some(
-        (activity, activityIndex) =>
-          activity.id !== itineraryDays[index]?.activities[activityIndex]?.id
-      )
+    if (!places.length) return;
+    const currentDay = itineraryDays[activeDay];
+    if (!currentDay) return;
+    const existing = new Set(currentDay.activities.map(activity => activity.id));
+    const additions: Activity[] = places
+      .filter(place => !existing.has(`live-${place.id}`))
+      .map((place, index) => ({
+        id: `live-${place.id}`,
+        time: "",
+        title: place.name,
+        description: "Place discovered from OpenStreetMap. Check local details before visiting.",
+        category: place.category,
+        cost: 0,
+        duration: "Not specified",
+        distance: "Not calculated",
+        marker: currentDay.activities.length + index + 1,
+        location: place.location,
+        sourceUrl: place.sourceUrl,
+      }));
+    if (!additions.length) {
+      toast.info("Those places are already in this day");
+      return;
+    }
+    const nextDays = itineraryDays.map((item, index) =>
+      index === activeDay ? { ...item, activities: [...item.activities, ...additions] } : item
     );
-    if (!changed) return;
+    const nextTrip = { ...trip, days: nextDays };
     updateTrip(nextTrip);
     if (user) void persistTrip(nextTrip, false);
-    toast.success("Unique local places added across your days");
+    toast.success(`${additions.length} mapped place${additions.length === 1 ? "" : "s"} added to Day ${currentDay.day}`);
   };
   const selectDay = (index: number, firstActivityId?: string) => {
     setActiveDay(index);
