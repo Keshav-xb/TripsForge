@@ -2,19 +2,52 @@
  * Free, source-backed geographic services for TripsForge.
  *
  * Public endpoints are best-effort, not an SLA-backed production service.
- * Keep this module server-side, cache successful results, throttle requests,
- * and make the provider URLs configurable so we can migrate without a client release.
+ * This module uses a bounded per-process cache and per-provider request pacing.
+ * Serverless instances do not share state, so this is best-effort protection,
+ * not a global rate limiter or a substitute for a hosted cache.
  */
 const USER_AGENT = "TripsForge/1.0 (+https://www.tripsforge.com; contact: contact@tripsforge.com)";
 const timeoutMs = 12_000;
+const cacheTtlMs = 5 * 60_000;
+const maxCacheEntries = 300;
+const responseCache = new Map<string, { expiresAt: number; value: unknown }>();
+const nextProviderRequestAt = new Map<string, number>();
+
+async function waitForProviderSlot(host: string): Promise<void> {
+  const intervalMs = host.includes("nominatim.openstreetmap.org") ? 1_100
+    : host.includes("overpass-api.de") ? 1_000
+    : 250;
+  const now = Date.now();
+  const scheduledAt = Math.max(now, nextProviderRequestAt.get(host) ?? now);
+  nextProviderRequestAt.set(host, scheduledAt + intervalMs);
+  const waitMs = scheduledAt - now;
+  if (waitMs > 0) await new Promise(resolve => setTimeout(resolve, waitMs));
+}
 
 async function getJson<T>(url: URL): Promise<T> {
+  const key = url.toString();
+  const cached = responseCache.get(key);
+  if (cached && cached.expiresAt > Date.now()) return cached.value as T;
+  if (cached) responseCache.delete(key);
+
+  await waitForProviderSlot(url.hostname);
   const response = await fetch(url, {
     headers: { Accept: "application/json", "User-Agent": USER_AGENT },
     signal: AbortSignal.timeout(timeoutMs),
   });
   if (!response.ok) throw new Error(`GEO_PROVIDER_HTTP_${response.status}`);
-  return (await response.json()) as T;
+  const value = (await response.json()) as T;
+
+  for (const [cacheKey, entry] of responseCache) {
+    if (entry.expiresAt <= Date.now()) responseCache.delete(cacheKey);
+  }
+  while (responseCache.size >= maxCacheEntries) {
+    const oldestKey = responseCache.keys().next().value;
+    if (oldestKey === undefined) break;
+    responseCache.delete(oldestKey);
+  }
+  responseCache.set(key, { expiresAt: Date.now() + cacheTtlMs, value });
+  return value;
 }
 
 export type GeoPoint = { lat: number; lng: number };
