@@ -861,53 +861,38 @@ export function buildTrip(plan: PlanInputs): ForgedTrip {
         activities: [],
       };
   const dayCount = getTripDays(plan.startDate, plan.endDate);
-  const templates = destination.activities.length
-    ? [...destination.activities, ...fallbackActivities]
-    : fallbackActivities;
+  // Only use destination-authored activities. Generic fallback stops made
+  // unrelated cities look identical and falsely implied local research.
+  const templates = destination.activities;
   const selectedThemes = new Set(plan.interests);
-  const mealAndChosen = templates.filter(
-    activity =>
-      activity.category === "Food" ||
-      selectedThemes.has(activity.category as Interest)
-  );
   const routePool = [
-    ...mealAndChosen,
-    ...templates.filter(activity => !mealAndChosen.includes(activity)),
+    ...templates.filter(activity => activity.category === "Food" || selectedThemes.has(activity.category as Interest)),
+    ...templates.filter(activity => activity.category !== "Food" && !selectedThemes.has(activity.category as Interest)),
   ];
-  const targetActivities =
-    plan.travelStyle === "Relaxed" ? 4 : plan.travelStyle === "Packed" ? 6 : 5;
+  const targetActivities = plan.travelStyle === "Relaxed" ? 4 : plan.travelStyle === "Packed" ? 6 : 5;
   const usedTitles = new Set<string>();
   let generatedActivityIndex = 0;
   const days: DayPlan[] = Array.from({ length: dayCount }, (_, dayIndex) => {
-    const activities = Array.from(
-      { length: targetActivities },
-      (_, activityIndex) => {
-        const source =
-          routePool.find(candidate => !usedTitles.has(candidate.title)) ??
-          routePool[generatedActivityIndex % routePool.length];
-        usedTitles.add(source.title);
-        generatedActivityIndex += 1;
-        return {
-          ...source,
-          id: `${dayIndex}-${activityIndex}-${source.title.replaceAll(" ", "-")}`,
-          marker: activityIndex + 1,
-        };
-      }
-    );
-    const first = activities[0]?.category.toLowerCase() ?? "local";
+    const activities = routePool.length
+      ? Array.from({ length: Math.min(targetActivities, routePool.length) }, (_, activityIndex) => {
+          const source = routePool.find(candidate => !usedTitles.has(candidate.title)) ?? routePool[generatedActivityIndex % routePool.length];
+          usedTitles.add(source.title);
+          generatedActivityIndex += 1;
+          return { ...source, id: `${dayIndex}-${activityIndex}-${source.title.replaceAll(" ", "-")}`, marker: activityIndex + 1 };
+        })
+      : [];
     return {
       day: dayIndex + 1,
-      title:
-        dayIndex === 0
-          ? `Arrival & ${destination.mapLabel}`
-          : dayIndex === dayCount - 1
-            ? "A final unhurried chapter"
-            : `${first[0].toUpperCase()}${first.slice(1)} at a better pace`,
-      subtitle: `${activities.length} route moments • curated around ${plan.interests.slice(0, 2).join(" + ") || "your pace"}`,
+      title: routePool.length
+        ? dayIndex === 0 ? `Arrival & ${destination.mapLabel}` : dayIndex === dayCount - 1 ? "A final unhurried chapter" : `Explore ${destination.name}`
+        : dayIndex === 0 ? `Start exploring ${destination.name}` : `Discover more of ${destination.name}`,
+      subtitle: routePool.length
+        ? `${activities.length} destination-specific route moments • curated around ${plan.interests.slice(0, 2).join(" + ") || "your pace"}`
+        : "Draft day only. No verified local places are attached yet, so TripsForge has not invented stops.",
       activities,
     };
   });
-  const total = Math.max(8000, plan.budget);
+  const total = Math.max(0, plan.budget);
   const budget = {
     transportation: Math.round(total * 0.18),
     hotels: Math.round(total * 0.32),
