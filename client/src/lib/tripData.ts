@@ -811,7 +811,7 @@ export function buildTrip(plan: PlanInputs): ForgedTrip {
         : dayIndex === 0 ? `Start exploring ${destination.name}` : `Discover more of ${destination.name}`,
       subtitle: activities.length
         ? `Curated destination notes · ${activities.length} suggested ${activities.length === 1 ? "stop" : "stops"}. Confirm current venue details before visiting.`
-        : "No additional curated places are available for this day. Add places from live discovery to build the route.",
+        : "No verified local places are attached to this day. Add places from live discovery to build the route.",
       activities,
     };
   });
