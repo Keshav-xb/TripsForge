@@ -254,14 +254,18 @@ export default function Itinerary() {
       trip.plan.startLocationPoint,
     ]
   );
+  const routableStops = routeStops.filter(
+    (stop): stop is typeof stop & { location: { lat: number; lng: number } } =>
+      Boolean(stop.location && Number.isFinite(stop.location.lat) && Number.isFinite(stop.location.lng))
+  );
   const liveRoute = trpc.route.preview.useQuery(
     {
       destination: trip.destination.name,
-      stops: routeStops,
+      stops: routableStops,
       mode: routeMode,
-      alternatives: true,
+      alternatives: false,
     },
-    { staleTime: 1000 * 60 * 30, retry: false }
+    { enabled: routableStops.length >= 2, staleTime: 1000 * 60 * 30, retry: false }
   );
   const travellers = trip.plan.adults + trip.plan.children;
   const activityCount = useMemo(
