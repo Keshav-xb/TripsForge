@@ -5,8 +5,6 @@ import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
 import LocationSearch from "@/components/LocationSearch";
 import { MapView, type MapMarker } from "@/components/Map";
-import { useTrip } from "@/contexts/TripContext";
-import { defaultPlan } from "@/lib/tripData";
 import { setPageSEO } from "@/lib/seo";
 
 type SelectedPlace = {
@@ -35,7 +33,6 @@ export default function Explore() {
   const [searchValue, setSearchValue] = useState("");
   const [selectedPlace, setSelectedPlace] = useState<SelectedPlace | null>(null);
   const [mapError, setMapError] = useState(false);
-  const { forgeTrip } = useTrip();
   const [, setLocation] = useLocation();
 
   const markers = useMemo<MapMarker[]>(
@@ -58,12 +55,7 @@ export default function Explore() {
 
   const planDestination = () => {
     if (!selectedPlace) return;
-    forgeTrip({
-      ...defaultPlan,
-      destination: selectedPlace.label,
-      destinationLocation: { lat: selectedPlace.lat, lng: selectedPlace.lng },
-    });
-    setLocation(`/journey?name=${encodeURIComponent(selectedPlace.label)}&lat=${selectedPlace.lat}&lng=${selectedPlace.lng}`);
+    setLocation(`/journey?destination=${encodeURIComponent(selectedPlace.label)}&destinationLat=${selectedPlace.lat}&destinationLng=${selectedPlace.lng}`);
   };
 
   return (
