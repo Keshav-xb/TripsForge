@@ -14,8 +14,8 @@ const responseCache = new Map<string, { expiresAt: number; value: unknown }>();
 const nextProviderRequestAt = new Map<string, number>();
 
 async function waitForProviderSlot(host: string): Promise<void> {
-  const intervalMs = host.includes("nominatim.openstreetmap.org") ? 1_100
-    : host.includes("overpass-api.de") ? 1_000
+  const intervalMs = host === "nominatim.openstreetmap.org" ? 1_100
+    : host === "overpass-api.de" ? 1_000
     : 250;
   const now = Date.now();
   const scheduledAt = Math.max(now, nextProviderRequestAt.get(host) ?? now);
@@ -38,7 +38,7 @@ async function getJson<T>(url: URL): Promise<T> {
   if (!response.ok) throw new Error(`GEO_PROVIDER_HTTP_${response.status}`);
   const value = (await response.json()) as T;
 
-  for (const [cacheKey, entry] of responseCache) {
+  for (const [cacheKey, entry] of Array.from(responseCache.entries())) {
     if (entry.expiresAt <= Date.now()) responseCache.delete(cacheKey);
   }
   while (responseCache.size >= maxCacheEntries) {
