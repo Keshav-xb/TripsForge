@@ -310,9 +310,9 @@ const normalizeResponseFormat = ({
   };
 };
 
-const RETRY_MAX_RETRIES = 4;
+const RETRY_MAX_RETRIES = 2;
 const RETRY_BASE_DELAY_MS = 500;
-const RETRY_MAX_DELAY_MS = 30_000;
+const RETRY_MAX_DELAY_MS = 5_000;
 
 type FetchInit = NonNullable<Parameters<typeof fetch>[1]>;
 
@@ -354,8 +354,7 @@ const computeBackoffDelay = (
   return Math.min(Math.max(jittered, retryAfterMs ?? 0), RETRY_MAX_DELAY_MS);
 };
 
-// Retries non-2xx responses and network errors with exponential backoff, then
-// returns the final Response so callers keep their existing error handling.
+// Retry only transient upstream failures. Permanent 4xx responses fail immediately.
 const fetchWithBackoff = async (
   url: string,
   init: FetchInit
@@ -366,7 +365,9 @@ const fetchWithBackoff = async (
     if (init.signal?.aborted) throw new Error("LLM request timed out");
     try {
       const response = await fetch(url, init);
-      if (response.ok || attempt === RETRY_MAX_RETRIES) {
+      const retryableStatus = response.status === 408 || response.status === 425 ||
+        response.status === 429 || response.status >= 500;
+      if (!retryableStatus || attempt === RETRY_MAX_RETRIES) {
         return response;
       }
 
