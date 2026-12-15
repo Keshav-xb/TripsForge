@@ -1078,7 +1078,7 @@ function ActivityCard({
       </div>
       <div className="flex items-start justify-between gap-2 sm:flex-col sm:items-end">
         <p className="text-sm font-bold text-[#e6651b]">
-          {activity.cost ? formatInr(activity.cost) : "Free"}
+          {activity.cost ? formatCurrency(activity.cost, currency) : "Price not provided"}
         </p>
         <div className="flex gap-1">
           <button
@@ -1147,7 +1147,7 @@ function BudgetSummary({ trip }: { trip: ForgedTrip }) {
       <div className="mt-5 flex items-end justify-between border-t border-[#123a35]/10 pt-4">
         <span className="text-sm font-bold">Total estimate</span>
         <span className="font-display text-2xl tracking-[-.04em]">
-          {formatInr(trip.budget.total)}
+          {trip.budget.total > 0 ? formatCurrency(trip.budget.total, trip.plan.currency) : "Budget not set"}
         </span>
       </div>
     </section>
