@@ -4,8 +4,6 @@ import { useLocation } from "wouter";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
 import { MapView, type MapMarker } from "@/components/Map";
-import { useTrip } from "@/contexts/TripContext";
-import { defaultPlan } from "@/lib/tripData";
 import { setPageSEO } from "@/lib/seo";
 import { userFacingError } from "@/lib/userFacingError";
 import GlobalExperiences from "@/components/GlobalExperiences";
@@ -26,7 +24,6 @@ type NearbyResponse = {
 export default function DestinationDetail() {
   useEffect(() => setPageSEO({ title: "Destination Details | TripsForge", description: "Explore a selected destination and nearby places with TripsForge.", path: "/destination", indexable: false }), []);
   const [, setLocation] = useLocation();
-  const { forgeTrip } = useTrip();
   const params = new URLSearchParams(window.location.search);
   const name = params.get("name") ?? "Selected destination";
   const lat = Number(params.get("lat"));
@@ -114,7 +111,7 @@ export default function DestinationDetail() {
               <p className="text-xs font-black uppercase tracking-[.16em] text-[#ffbd70]">Ready when you are</p>
               <h2 className="mt-3 font-display text-3xl">Make this your next journey.</h2>
               <p className="mt-2 text-sm leading-6 text-white/70">Build an itinerary around this destination and tailor it to your dates and travel style.</p>
-              <button onClick={() => { forgeTrip({ ...defaultPlan, destination: name, destinationLocation: { lat, lng } }); setLocation(`/journey?name=${encodeURIComponent(name)}&lat=${lat}&lng=${lng}`); }} className="mt-5 inline-flex w-full items-center justify-between rounded-xl bg-[#ffbd70] px-4 py-3 font-bold text-[#123a35]">Plan a trip here <Navigation className="h-4 w-4" /></button>
+              <button onClick={() => setLocation(`/journey?destination=${encodeURIComponent(name)}&destinationLat=${lat}&destinationLng=${lng}`)} className="mt-5 inline-flex w-full items-center justify-between rounded-xl bg-[#ffbd70] px-4 py-3 font-bold text-[#123a35]">Plan a trip here <Navigation className="h-4 w-4" /></button>
             </div>
           </aside>
         </section>
