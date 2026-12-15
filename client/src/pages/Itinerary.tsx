@@ -600,7 +600,7 @@ export default function Itinerary() {
                   {trip.destination.name}
                 </h1>
                 <span className="mb-1 rounded-full bg-[#e6651b] px-3 py-1 text-xs font-bold">
-                  {trip.score}/100 trip fit
+                  {trip.score > 0 ? `${trip.score}/100 trip fit` : "Draft itinerary"}
                 </span>
               </div>
               <p className="mt-4 max-w-lg text-base leading-7 text-[#c2d4cb]">
@@ -752,6 +752,21 @@ export default function Itinerary() {
                 {itineraryDays.length === 1 ? "" : "s"}
               </p>
             </div>
+            {activityCount === 0 && itineraryDays.length > 0 && (
+              <div className="mt-6 rounded-2xl border border-[#b45d32]/25 bg-[#fffaf1] p-5 sm:p-6">
+                <p className="text-[10px] font-bold uppercase tracking-[.16em] text-[#a84c1b]">Destination draft</p>
+                <h3 className="mt-2 font-display text-2xl">No verified local stops have been added yet.</h3>
+                <p className="mt-2 max-w-2xl text-sm leading-6 text-[#667e76]">
+                  We won't fill this itinerary with generic activities or pretend they are places in {trip.destination.name}. Discover nearby places first, then add the ones you want to your route.
+                </p>
+                <Link
+                  href={`/destination?name=${encodeURIComponent(trip.destination.name)}&lat=${trip.destination.location.lat}&lng=${trip.destination.location.lng}`}
+                  className="mt-4 inline-flex items-center gap-2 border-b border-[#a84c1b] pb-1 text-sm font-bold text-[#a84c1b]"
+                >
+                  Discover places in {trip.destination.name} <Navigation className="h-4 w-4" />
+                </Link>
+              </div>
+            )}
             {itineraryDays.length === 0 ? (
               <div className="mt-6 rounded-2xl border border-dashed border-[#123a35]/20 bg-[#fffdf8] p-6">
                 <h3 className="font-display text-2xl">Your day plans are missing.</h3>
