@@ -1,6 +1,5 @@
 import { z } from "zod";
-import { makeRequest, type DirectionsResult, type GeocodingResult } from "./_core/map";
-import { ENV } from "./_core/env";
+import { searchPlaces, resolvePlace, findNearbyPlaces, getRoadRoute } from "./lib/geo/openStreetMap";
 import { convertFlightPrice } from "./lib/transport/currencyConversion";
 import { invokeLLM } from "./_core/llm";
 import { publicProcedure, router } from "./_core/trpc";
@@ -40,110 +39,21 @@ const guardianAssistantSchema = z.object({
   disclaimer: z.string().max(240),
 });
 
-async function createStaticRouteImage(
-  route: DirectionsResult["routes"][number],
-  stops: Array<z.infer<typeof routeStopSchema>>
-) {
-  if (!ENV.googleMapsApiKey) return null;
-  const url = new URL("https://maps.googleapis.com/maps/api/staticmap");
-  url.searchParams.set("key", ENV.googleMapsApiKey);
-  url.searchParams.set("size", "640x400");
-  url.searchParams.set("scale", "1");
-  url.searchParams.set("maptype", "roadmap");
-  if (route.overview_polyline?.points) {
-    url.searchParams.set(
-      "path",
-      `color:0xe6651b|weight:5|enc:${route.overview_polyline.points}`
-    );
-  }
-  stops.forEach((stop, index) => {
-    url.searchParams.append(
-      "markers",
-      `color:0x123a35|label:${index + 1}|${stop.location ? `${stop.location.lat},${stop.location.lng}` : stop.title}`
-    );
-  });
-  const response = await fetch(url, { signal: AbortSignal.timeout(12_000) });
-  if (!response.ok) return null;
-  return `data:${response.headers.get("content-type") || "image/png"};base64,${Buffer.from(await response.arrayBuffer()).toString("base64")}`;
-}
-
 export const appRouter = router({
   location: router({
     search: publicProcedure
-      .input(
-        z.object({
-          query: z.string().trim().min(2).max(160),
-          location: coordinateSchema.optional(),
-          radius: z.number().int().min(100).max(50000).optional(),
-        })
-      )
-      .query(async ({ input }) => {
-        const result = await makeRequest<{
-          predictions?: Array<{
-            description: string;
-            place_id: string;
-            structured_formatting?: {
-              main_text?: string;
-              secondary_text?: string;
-            };
-          }>;
-          status: string;
-        }>("/maps/api/place/autocomplete/json", {
-          input: input.query,
-          location: input.location
-            ? `${input.location.lat},${input.location.lng}`
-            : undefined,
-          radius: input.radius ?? 50000,
-        });
-        if (result.status !== "OK" && result.status !== "ZERO_RESULTS")
-          throw new Error(`LOCATION_SEARCH_${result.status}`);
-        return {
-          provider: "Google Maps Places Autocomplete",
-          retrievedAt: new Date().toISOString(),
-          results: (result.predictions ?? []).slice(0, 8).map(item => ({
-            placeId: item.place_id,
-            description: item.description,
-            name: item.structured_formatting?.main_text ?? item.description,
-            secondary: item.structured_formatting?.secondary_text ?? "",
-          })),
-        };
-      }),
+      .input(z.object({ query: z.string().trim().min(2).max(160) }))
+      .query(async ({ input }) => ({
+        provider: "Open-Meteo Geocoding (GeoNames data)",
+        retrievedAt: new Date().toISOString(),
+        results: await searchPlaces(input.query),
+      })),
     resolve: publicProcedure
-      .input(
-        z.object({
-          query: z.string().trim().min(2).max(300),
-          placeId: z.string().trim().max(300).optional(),
-        })
-      )
+      .input(z.object({ query: z.string().trim().min(2).max(300), placeId: z.string().trim().max(300).optional() }))
       .query(async ({ input }) => {
-        const result = await makeRequest<GeocodingResult>(
-          "/maps/api/geocode/json",
-          {
-            address: input.placeId ? undefined : input.query,
-            place_id: input.placeId,
-          }
-        );
-        if (result.status !== "OK" || !result.results[0])
-          throw new Error(`LOCATION_RESOLVE_${result.status}`);
-        const first = result.results[0];
-        const component = (type: string) =>
-          first.address_components.find(item => item.types.includes(type))
-            ?.long_name ?? "";
-        return {
-          provider: "Google Maps Geocoding",
-          retrievedAt: new Date().toISOString(),
-          placeId: first.place_id,
-          formattedAddress: first.formatted_address,
-          location: first.geometry.location,
-          city:
-            component("locality") || component("administrative_area_level_2"),
-          country: component("country"),
-          countryCode:
-            first.address_components.find(item =>
-              item.types.includes("country")
-            )?.short_name ?? "",
-          types: first.types,
-        };
+        const result = await resolvePlace(input.query);
+        if (!result) throw new Error("LOCATION_RESOLVE_NO_RESULTS");
+        return result;
       }),
   }),
   simulator: router({
@@ -357,87 +267,36 @@ export const appRouter = router({
       })),
       ),
   }),
+  places: router({
+    nearby: publicProcedure
+      .input(z.object({
+        lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180),
+        radiusMeters: z.number().int().min(500).max(20000).optional(),
+        limit: z.number().int().min(1).max(60).optional(),
+      }))
+      .query(async ({ input }) => ({
+        provider: "OpenStreetMap Overpass API", retrievedAt: new Date().toISOString(),
+        attribution: "© OpenStreetMap contributors", results: await findNearbyPlaces(input),
+      })),
+  }),
   route: router({
     preview: publicProcedure
-      .input(
-        z.object({
-          destination: z.string().trim().min(2).max(160),
-          stops: z.array(routeStopSchema).min(2).max(12),
-          mode: travelModeSchema.default("driving"),
-          alternatives: z.boolean().default(true),
-        })
-      )
+      .input(z.object({
+        destination: z.string().trim().min(2).max(160),
+        stops: z.array(z.object({
+          title: z.string().trim().min(2).max(180), location: coordinateSchema,
+          placeId: z.string().trim().max(300).optional(),
+        })).min(2).max(12),
+        mode: z.enum(["driving"]).default("driving"), alternatives: z.boolean().default(false),
+      }))
       .query(async ({ input }) => {
         try {
-          const address = (stop: z.infer<typeof routeStopSchema>) =>
-            stop.location
-              ? `${stop.location.lat},${stop.location.lng}`
-              : stop.title;
-          const result = await makeRequest<DirectionsResult>(
-            "/maps/api/directions/json",
-            {
-              origin: address(input.stops[0]),
-              destination: address(input.stops[input.stops.length - 1]),
-              waypoints: input.stops.slice(1, -1).map(address).join("|"),
-              mode: input.mode,
-              alternatives: input.alternatives,
-              units: "metric",
-            }
-          );
-          const route = result.routes[0];
-          if (!route)
-            return {
-              available: false as const,
-              provider: "Google Maps Directions",
-              status: result.status,
-            };
-          const metres = route.legs.reduce(
-            (sum, leg) => sum + leg.distance.value,
-            0
-          );
-          const seconds = route.legs.reduce(
-            (sum, leg) => sum + leg.duration.value,
-            0
-          );
-          const hours = Math.floor(seconds / 3600);
-          const minutes = Math.round((seconds % 3600) / 60);
-          return {
-            available: true as const,
-            provider: "Google Maps Directions",
-            retrievedAt: new Date().toISOString(),
-            mode: input.mode,
-            distanceKm: Math.round((metres / 1000) * 10) / 10,
-            duration: hours ? `${hours}h ${minutes}m` : `${minutes}m`,
-            durationSeconds: seconds,
-            warnings: route.warnings,
-            summary: route.summary,
-            geometry: route.overview_polyline?.points ?? null,
-            waypointOrder: route.waypoint_order ?? [],
-            alternatives: result.routes.slice(1).map(alternative => ({
-              distanceKm:
-                Math.round(
-                  (alternative.legs.reduce(
-                    (sum, leg) => sum + leg.distance.value,
-                    0
-                  ) /
-                    1000) *
-                    10
-                ) / 10,
-              durationSeconds: alternative.legs.reduce(
-                (sum, leg) => sum + leg.duration.value,
-                0
-              ),
-              geometry: alternative.overview_polyline?.points ?? null,
-              summary: alternative.summary,
-            })),
-            mapImage: await createStaticRouteImage(route, input.stops),
-          };
+          const route = await getRoadRoute(input.stops.map(stop => stop.location));
+          if (!route) return { available: false as const, provider: "OSRM", status: "NO_ROUTE" };
+          return { available: true as const, ...route };
         } catch (error) {
-          return {
-            available: false as const,
-            provider: "Google Maps Directions",
-            error: error instanceof Error ? error.message : "ROUTE_UNAVAILABLE",
-          };
+          return { available: false as const, provider: "OSRM public demo",
+            error: error instanceof Error ? error.message : "ROUTE_UNAVAILABLE" };
         }
       }),
   }),
