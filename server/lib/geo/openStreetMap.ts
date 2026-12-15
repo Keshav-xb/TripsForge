@@ -7,10 +7,11 @@
  * not a global rate limiter or a substitute for a hosted cache.
  */
 const USER_AGENT = "TripsForge/1.0 (+https://www.tripsforge.com; contact: contact@tripsforge.com)";
-const timeoutMs = 12_000;
+const timeoutMs = 8_000;
 const cacheTtlMs = 5 * 60_000;
 const maxCacheEntries = 300;
 const responseCache = new Map<string, { expiresAt: number; value: unknown }>();
+const inFlightRequests = new Map<string, Promise<unknown>>();
 const nextProviderRequestAt = new Map<string, number>();
 
 async function waitForProviderSlot(host: string): Promise<void> {
@@ -29,25 +30,30 @@ async function getJson<T>(url: URL): Promise<T> {
   const cached = responseCache.get(key);
   if (cached && cached.expiresAt > Date.now()) return cached.value as T;
   if (cached) responseCache.delete(key);
-
-  await waitForProviderSlot(url.hostname);
-  const response = await fetch(url, {
-    headers: { Accept: "application/json", "User-Agent": USER_AGENT },
-    signal: AbortSignal.timeout(timeoutMs),
-  });
-  if (!response.ok) throw new Error(`GEO_PROVIDER_HTTP_${response.status}`);
-  const value = (await response.json()) as T;
-
-  for (const [cacheKey, entry] of Array.from(responseCache.entries())) {
-    if (entry.expiresAt <= Date.now()) responseCache.delete(cacheKey);
-  }
-  while (responseCache.size >= maxCacheEntries) {
-    const oldestKey = responseCache.keys().next().value;
-    if (oldestKey === undefined) break;
-    responseCache.delete(oldestKey);
-  }
-  responseCache.set(key, { expiresAt: Date.now() + cacheTtlMs, value });
-  return value;
+  const pending = inFlightRequests.get(key);
+  if (pending) return pending as Promise<T>;
+  const request = (async (): Promise<T> => {
+    await waitForProviderSlot(url.hostname);
+    const response = await fetch(url, {
+      headers: { Accept: "application/json", "User-Agent": USER_AGENT },
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (!response.ok) throw new Error("GEO_PROVIDER_HTTP_" + response.status);
+    const value = (await response.json()) as T;
+    for (const [cacheKey, entry] of Array.from(responseCache.entries())) {
+      if (entry.expiresAt <= Date.now()) responseCache.delete(cacheKey);
+    }
+    while (responseCache.size >= maxCacheEntries) {
+      const oldestKey = responseCache.keys().next().value;
+      if (oldestKey === undefined) break;
+      responseCache.delete(oldestKey);
+    }
+    responseCache.set(key, { expiresAt: Date.now() + cacheTtlMs, value });
+    return value;
+  })();
+  inFlightRequests.set(key, request);
+  try { return await request; }
+  finally { if (inFlightRequests.get(key) === request) inFlightRequests.delete(key); }
 }
 
 export type GeoPoint = { lat: number; lng: number };
@@ -106,12 +112,27 @@ export async function findNearbyPlaces(input: {
 }) {
   const radius = Math.min(Math.max(input.radiusMeters ?? 5000, 500), 20_000);
   const query = `[out:json][timeout:20];(node(around:${radius},${input.lat},${input.lng})[name][tourism];way(around:${radius},${input.lat},${input.lng})[name][tourism];relation(around:${radius},${input.lat},${input.lng})[name][tourism];node(around:${radius},${input.lat},${input.lng})[name][historic];way(around:${radius},${input.lat},${input.lng})[name][historic];node(around:${radius},${input.lat},${input.lng})[name][amenity~"museum|restaurant|cafe|theatre"];);out center tags;`;
-  const url = new URL("https://overpass-api.de/api/interpreter");
-  url.searchParams.set("data", query);
-  const data = await getJson<{ elements?: Array<{
+  type OverpassResponse = { elements?: Array<{
     type: string; id: number; lat?: number; lon?: number;
     center?: { lat: number; lon: number }; tags?: Record<string, string>;
-  }> }>(url);
+  }> };
+  const endpoints = [
+    "https://overpass-api.de/api/interpreter",
+    "https://overpass.kumi.systems/api/interpreter",
+  ];
+  let data: OverpassResponse | undefined;
+  let lastError: unknown;
+  for (const endpoint of endpoints) {
+    const url = new URL(endpoint);
+    url.searchParams.set("data", query);
+    try { data = await getJson<OverpassResponse>(url); break; }
+    catch (error) {
+      lastError = error;
+      const detail = error instanceof Error ? error.message : String(error);
+      if (detail.includes("GEO_PROVIDER_HTTP_400") || detail.includes("GEO_PROVIDER_HTTP_401") || detail.includes("GEO_PROVIDER_HTTP_403")) throw error;
+    }
+  }
+  if (!data) throw lastError instanceof Error ? lastError : new Error("GEO_PROVIDER_UNAVAILABLE");
   return (data.elements ?? []).map(item => ({
     id: `osm:${item.type}:${item.id}`,
     name: item.tags?.name ?? "",
