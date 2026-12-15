@@ -23,6 +23,7 @@ export type Activity = {
   distance: string;
   marker: number;
   location?: { lat: number; lng: number };
+  sourceUrl?: string;
 };
 
 export type PlanInputs = {
