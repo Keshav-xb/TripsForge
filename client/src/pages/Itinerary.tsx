@@ -289,6 +289,7 @@ export default function Itinerary() {
         distance: "Not calculated",
         marker: currentDay.activities.length + index + 1,
         location: place.location,
+        sourceUrl: place.sourceUrl,
       }));
     if (!additions.length) {
       toast.info("Those places are already in this day");
@@ -300,7 +301,7 @@ export default function Itinerary() {
     const nextTrip = { ...trip, days: nextDays };
     updateTrip(nextTrip);
     if (user) void persistTrip(nextTrip, false);
-    toast.success(`${additions.length} verified map place${additions.length === 1 ? "" : "s"} added to Day ${currentDay.day}`);
+    toast.success(`${additions.length} mapped place${additions.length === 1 ? "" : "s"} added to Day ${currentDay.day}`);
   };
   const selectDay = (index: number, firstActivityId?: string) => {
     setActiveDay(index);
