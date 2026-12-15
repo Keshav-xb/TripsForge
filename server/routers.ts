@@ -287,13 +287,16 @@ export const appRouter = router({
           title: z.string().trim().min(2).max(180), location: coordinateSchema,
           placeId: z.string().trim().max(300).optional(),
         })).min(2).max(12),
-        mode: z.enum(["driving"]).default("driving"), alternatives: z.boolean().default(false),
+        mode: z.enum(["driving", "walking", "bicycling"]).default("driving"), alternatives: z.boolean().default(false),
       }))
       .query(async ({ input }) => {
         try {
+          if (input.mode !== "driving") return { available: false as const, provider: "OSRM public demo", error: "MODE_NOT_SUPPORTED_BY_THIS_ROUTER" };
           const route = await getRoadRoute(input.stops.map(stop => stop.location));
           if (!route) return { available: false as const, provider: "OSRM", status: "NO_ROUTE" };
-          return { available: true as const, ...route };
+          const hours = Math.floor(route.durationSeconds / 3600);
+          const minutes = Math.round((route.durationSeconds % 3600) / 60);
+          return { available: true as const, ...route, duration: hours ? `${hours}h ${minutes}m` : `${minutes}m` };
         } catch (error) {
           return { available: false as const, provider: "OSRM public demo",
             error: error instanceof Error ? error.message : "ROUTE_UNAVAILABLE" };
