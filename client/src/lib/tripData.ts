@@ -23,6 +23,15 @@ export type Activity = {
   distance: string;
   marker: number;
   location?: { lat: number; lng: number };
+  image?: string;
+  address?: string;
+  kind?: string;
+  openingHours?: string;
+  website?: string;
+  source?: string;
+  sourceUrl?: string;
+  wikipediaUrl?: string;
+  directionsUrl?: string;
 };
 
 export type PlanInputs = {
