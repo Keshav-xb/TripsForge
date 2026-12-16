@@ -79,7 +79,10 @@ async function nearbyPlaces(input: { lat: number; lng: number; category: string;
       location: { lat: point.lat, lng: point.lon },
       website, openingHours, phone,
       description: tags.description ?? tags["description:en"] ?? "",
-      imageUrl: /^https:\/\//i.test(tags.image ?? "") ? tags.image : "",
+      imageUrl: /^https:\/\//i.test(tags.image ?? "") ? tags.image
+        : /^File:/i.test(tags.wikimedia_commons ?? "")
+          ? `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(String(tags.wikimedia_commons).replace(/^File:/i, ""))}?width=900`
+          : "",
       source: "OpenStreetMap", priceStatus: "not_listed",
     }];
   }).slice(0, 80);
