@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { ArrowUpRight, Clock3, ExternalLink, MapPin, Plus, RefreshCw } from "lucide-react";
 import type { DayPlan } from "@/lib/tripData";
-type Place = { id:string; name:string; kind?:string; address?:string; location:{lat:number;lng:number}; website?:string; openingHours?:string; description?:string; image?:string; accessNotes?:string[]; sourceUrl?:string };
+type Place = { id:string; name:string; category:string; kind?:string; address?:string; location:{lat:number;lng:number}; website?:string; openingHours?:string; description?:string; image?:string; accessNotes?:string[]; sourceUrl?:string };
 type Props = { destination:{name:string;location:{lat:number;lng:number}}; days:DayPlan[]; activeDay:number; onAdd:(place:Place,dayIndex:number)=>void };
 const categories=[["Top attractions","attraction"],["History & museums","culture"],["Heritage","heritage"],["Nature","nature"],["Adventure","adventure"],["Food","food"],["Shopping","shopping"],["Nightlife","nightlife"],["Family","family"]];
 export default function AttractionDiscovery({destination,days,activeDay,onAdd}:Props){
