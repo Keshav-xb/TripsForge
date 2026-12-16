@@ -264,7 +264,7 @@ export const appRouter = router({
         );
         url.searchParams.set("timezone", "auto");
         url.searchParams.set("forecast_days", "16");
-        const response = await fetch(url);
+        const response = await fetch(url, { signal: AbortSignal.timeout(8000) });
         if (!response.ok) throw new Error("WEATHER_UNAVAILABLE");
         const data = (await response.json()) as {
           daily?: {
