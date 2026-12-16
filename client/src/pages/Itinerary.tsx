@@ -24,6 +24,7 @@ import { Link, useLocation } from "wouter";
 import { useAuth } from "@/_core/hooks/useAuth";
 import SiteHeader from "@/components/SiteHeader";
 import LiveRouteMap from "@/components/LiveRouteMap";
+import AttractionDiscovery from "@/components/AttractionDiscovery";
 import {
   Dialog,
   DialogContent,
@@ -280,6 +281,36 @@ export default function Itinerary() {
     updateTrip(nextTrip);
     if (user) void persistTrip(nextTrip, false);
     toast.success("Unique local places added across your days");
+  };
+  const addDiscoveredPlace = (place: { id: string; name: string; category: string; description?: string; location: { lat: number; lng: number } }, dayIndex: number) => {
+    const categoryMap: Record<string, Activity["category"]> = {
+      attraction: "Local pick", culture: "Culture", heritage: "History",
+      nature: "Nature", adventure: "Adventure", food: "Food",
+      shopping: "Shopping", nightlife: "Nightlife", family: "Family",
+    };
+    const target = itineraryDays[dayIndex];
+    if (!target || target.activities.some(activity => activity.id === place.id)) return;
+    const activity: Activity = {
+      id: place.id,
+      time: "Time not set",
+      title: place.name,
+      description: place.description || "No verified description is available in the place record.",
+      category: categoryMap[place.category] ?? "Local pick",
+      cost: 0,
+      duration: "Visit duration not listed",
+      distance: "Route not calculated",
+      marker: target.activities.length + 1,
+      location: place.location,
+    };
+    const nextTrip = {
+      ...trip,
+      days: itineraryDays.map((item, index) => index === dayIndex
+        ? { ...item, activities: [...item.activities, activity] }
+        : item),
+    };
+    updateTrip(nextTrip);
+    if (user) void persistTrip(nextTrip, false);
+    toast.success(`${place.name} added to Day ${target.day}`);
   };
   const selectDay = (index: number, firstActivityId?: string) => {
     setActiveDay(index);
@@ -736,6 +767,12 @@ export default function Itinerary() {
             Open Travel Guardian <ShieldAlert className="h-4 w-4" />
           </Link>
         </section>
+        <AttractionDiscovery
+          destination={trip.destination}
+          days={itineraryDays}
+          activeDay={activeDay}
+          onAdd={addDiscoveredPlace}
+        />
         <section className="mt-10 grid gap-8 xl:grid-cols-[minmax(0,1fr)_460px]">
           <div>
             <div className="flex flex-wrap items-end justify-between gap-4">
