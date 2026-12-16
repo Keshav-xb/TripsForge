@@ -50,17 +50,17 @@ async function nearbyPlaces(input: { lat: number; lng: number; category: string;
   if (!filters) throw new Error("INVALID_PLACE_CATEGORY");
   const radius = Math.min(15000, Math.max(500, Number(input.radius) || 5000));
   const clauses = filters.flatMap(filter => ["node", "way", "relation"].map(type => `${type}${filter}(around:${radius},${lat},${lng});`)).join("");
-  const query = `[out:json][timeout:20];(${clauses});out center tags;`;
+  const query = `[out:json][timeout:18];(${clauses});out center tags;`;
   const response = await fetch("https://overpass-api.de/api/interpreter", {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded", "User-Agent": "TripsForge/1.0 (global experiences discovery)" },
     body: new URLSearchParams({ data: query }),
-    signal: AbortSignal.timeout(25000),
+    signal: AbortSignal.timeout(20000),
   });
   if (!response.ok) throw new Error(`OVERPASS_HTTP_${response.status}`);
   const data = await response.json() as { elements?: OverpassElement[] };
   const seen = new Set<string>();
-  return (data.elements ?? []).flatMap(element => {
+  const rawPlaces = (data.elements ?? []).flatMap(element => {
     const point = element.center ?? (element.lat !== undefined && element.lon !== undefined ? { lat: element.lat, lon: element.lon } : undefined);
     if (!point) return [];
     const tags = element.tags ?? {};
@@ -74,13 +74,41 @@ async function nearbyPlaces(input: { lat: number; lng: number; category: string;
     const openingHours = tags.opening_hours ?? "";
     const phone = tags.phone ?? tags["contact:phone"] ?? "";
     const kind = tags.tourism ?? tags.amenity ?? tags.leisure ?? tags.historic ?? tags.natural ?? tags.shop ?? tags.sport ?? input.category;
+    const wiki = tags.wikipedia?.startsWith("en:") ? tags.wikipedia.slice(3) : "";
+    const commons = (tags.wikimedia_commons ?? "").replace(/^File:/, "");
+    const image = tags.image ?? (commons ? `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(commons)}` : "");
     return [{
       id, name, category: input.category, kind, address,
+      description: tags["description:en"] ?? tags.description ?? "",
       location: { lat: point.lat, lng: point.lon },
-      website, openingHours, phone, source: "OpenStreetMap",
+      image, website, openingHours, phone, wikipedia: wiki,
+      source: "OpenStreetMap", sourceUrl: `https://www.openstreetmap.org/${element.type}/${element.id}`,
       priceStatus: "not_listed",
     }];
-  }).slice(0, 80);
+  }).slice(0, 60);
+  const places = await Promise.all(rawPlaces.map(async place => {
+    if (place.description || !place.wikipedia) return place;
+    try {
+      const title = place.wikipedia.split("_").map(encodeURIComponent).join("_");
+      const wikiResponse = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${title}`, {
+        signal: AbortSignal.timeout(3500), headers: { accept: "application/json" },
+      });
+      if (!wikiResponse.ok) return place;
+      const summary = await wikiResponse.json() as {
+        extract?: string; thumbnail?: { source?: string };
+        content_urls?: { desktop?: { page?: string } };
+      };
+      return {
+        ...place,
+        description: summary.extract ?? "",
+        image: place.image || summary.thumbnail?.source || "",
+        wikipediaUrl: summary.content_urls?.desktop?.page || "",
+      };
+    } catch {
+      return place;
+    }
+  }));
+  return places;
 }
 function requestData(req: IncomingMessage) {
   const params = new URL(req.url ?? "", "https://tripsforge.local").searchParams;
