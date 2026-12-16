@@ -58,10 +58,10 @@ export default function JourneyStudio() {
   // A regular "Plan a trip" visit starts with two empty location fields.
   const isCuratedRoute = params.get("route") === "explore";
   const routeOrigin = isCuratedRoute ? (params.get("origin") ?? "") : "";
-  const routeDestination = params.get("destination") ?? params.get("name") ?? plan.destination ?? "";
+  const routeDestination = isCuratedRoute ? (params.get("destination") ?? params.get("name") ?? "") : "";
   const destinationLat = Number(params.get("destinationLat") ?? params.get("lat"));
   const destinationLng = Number(params.get("destinationLng") ?? params.get("lng"));
-  const hasDestinationCoordinates = Number.isFinite(destinationLat) && Number.isFinite(destinationLng) &&
+  const hasDestinationCoordinates = isCuratedRoute && Number.isFinite(destinationLat) && Number.isFinite(destinationLng) &&
     (params.has("destinationLat") || params.has("lat")) && (params.has("destinationLng") || params.has("lng"));
   const [draft, setDraft] = useState<PlanInputs>(() => ({
     ...blankPlan,
@@ -73,9 +73,9 @@ export default function JourneyStudio() {
     rooms: 1,
     budget: 0,
     destination: routeDestination,
-    startLocation: routeOrigin || plan.startLocation,
-    destinationLocation: hasDestinationCoordinates ? { lat: destinationLat, lng: destinationLng } : plan.destinationLocation,
-    startLocationPoint: plan.startLocationPoint,
+    startLocation: routeOrigin,
+    destinationLocation: hasDestinationCoordinates ? { lat: destinationLat, lng: destinationLng } : undefined,
+    startLocationPoint: undefined,
     startDate: params.get("startDate") ?? dateOffset(30),
     endDate: params.get("endDate") ?? dateOffset(33),
   }));
