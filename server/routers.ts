@@ -141,7 +141,7 @@ export const appRouter = router({
         const query = input.query.trim();
         const placeId = input.placeId ?? "";
         const url = new URL("https://photon.komoot.io/api/");
-        if (/^[NRW]:\\d+$/.test(placeId)) {
+        if (/^[NRW]:\d+$/.test(placeId)) {
           const [osmType, osmId] = placeId.split(":");
           url.searchParams.set("osm_id", osmId);
           url.searchParams.set("osm_type", osmType);
