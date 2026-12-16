@@ -24,6 +24,7 @@ import { Link, useLocation } from "wouter";
 import { useAuth } from "@/_core/hooks/useAuth";
 import SiteHeader from "@/components/SiteHeader";
 import LiveRouteMap from "@/components/LiveRouteMap";
+import AttractionDiscovery, { type AttractionPlace } from "@/components/AttractionDiscovery";
 import {
   Dialog,
   DialogContent,
@@ -280,6 +281,49 @@ export default function Itinerary() {
     updateTrip(nextTrip);
     if (user) void persistTrip(nextTrip, false);
     toast.success("Unique local places added across your days");
+  };
+  const addAttractionToDay = (place: AttractionPlace, dayIndex: number) => {
+    const existing = itineraryDays.some(item => item.activities.some(activity => activity.id === `osm-${place.id}`));
+    if (existing) {
+      toast.message("This place is already in your itinerary");
+      return;
+    }
+    const nextDays = itineraryDays.map((item, index) => {
+      if (index !== dayIndex) return item;
+      const times = ["09:00", "11:00", "13:30", "15:30", "17:30", "19:00"];
+      const categoryMap: Record<string, Activity["category"]> = {
+        attraction: "Culture", culture: "Culture", nature: "Nature", food: "Food",
+        family: "Family", heritage: "History", adventure: "Adventure",
+      };
+      const activity: Activity = {
+        id: `osm-${place.id}`,
+        time: times[Math.min(item.activities.length, times.length - 1)],
+        title: place.name,
+        description: place.description || `Listed as a ${place.kind.replaceAll("_", " ")} in OpenStreetMap. No further description is available from the source.`,
+        category: categoryMap[place.category] ?? "Local pick",
+        cost: 0,
+        duration: "Time not verified",
+        distance: "Not calculated",
+        marker: item.activities.length + 1,
+        location: place.location,
+        image: place.image || undefined,
+        address: place.address || undefined,
+        kind: place.kind,
+        openingHours: place.openingHours || undefined,
+        website: place.website || undefined,
+        source: place.source,
+        sourceUrl: place.sourceUrl,
+        wikipediaUrl: place.wikipediaUrl,
+        directionsUrl: `https://www.google.com/maps/dir/?api=1&destination=${place.location.lat},${place.location.lng}`,
+      };
+      return { ...item, activities: [...item.activities, activity], subtitle: `${item.activities.length + 1} selected places` };
+    });
+    const nextTrip = { ...trip, days: nextDays };
+    updateTrip(nextTrip);
+    if (user) void persistTrip(nextTrip, false);
+    setActiveDay(dayIndex);
+    setSelectedId(`osm-${place.id}`);
+    toast.success(`${place.name} added to Day ${dayIndex + 1}`);
   };
   const selectDay = (index: number, firstActivityId?: string) => {
     setActiveDay(index);
@@ -736,6 +780,12 @@ export default function Itinerary() {
             Open Travel Guardian <ShieldAlert className="h-4 w-4" />
           </Link>
         </section>
+        <AttractionDiscovery
+          destination={trip.destination.name}
+          location={trip.destination.location}
+          days={itineraryDays.map(item => ({ day: item.day, title: item.title }))}
+          onAdd={addAttractionToDay}
+        />
         <section className="mt-10 grid gap-8 xl:grid-cols-[minmax(0,1fr)_460px]">
           <div>
             <div className="flex flex-wrap items-end justify-between gap-4">
