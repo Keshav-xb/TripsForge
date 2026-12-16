@@ -77,8 +77,10 @@ async function nearbyPlaces(input: { lat: number; lng: number; category: string;
     return [{
       id, name, category: input.category, kind, address,
       location: { lat: point.lat, lng: point.lon },
-      website, openingHours, phone, source: "OpenStreetMap",
-      priceStatus: "not_listed",
+      website, openingHours, phone,
+      description: tags.description ?? tags["description:en"] ?? "",
+      imageUrl: /^https:\/\//i.test(tags.image ?? "") ? tags.image : "",
+      source: "OpenStreetMap", priceStatus: "not_listed",
     }];
   }).slice(0, 80);
 }
