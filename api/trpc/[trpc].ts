@@ -70,14 +70,28 @@ async function nearbyPlaces(input: { lat: number; lng: number; category: string;
     if (seen.has(id)) return [];
     seen.add(id);
     const address = [tags["addr:street"], tags["addr:city"] ?? tags["addr:town"], tags["addr:country"]].filter(Boolean).join(", ");
-    const website = tags.website ?? tags["contact:website"] ?? "";
+    const rawWebsite = tags.website ?? tags["contact:website"] ?? "";
+    const website = rawWebsite.startsWith("https://") || rawWebsite.startsWith("http://") ? rawWebsite : "";
     const openingHours = tags.opening_hours ?? "";
     const phone = tags.phone ?? tags["contact:phone"] ?? "";
+    const description = (tags.description ?? tags["description:en"] ?? "").slice(0, 900);
+    const rawImage = tags.image ?? "";
+    const wikimedia = tags.wikimedia_commons ?? "";
+    const image = rawImage.startsWith("https://") || rawImage.startsWith("http://") ? rawImage
+      : wikimedia.startsWith("File:") ? "https://commons.wikimedia.org/wiki/Special:FilePath/" + encodeURIComponent(wikimedia.slice(5))
+      : "";
     const kind = tags.tourism ?? tags.amenity ?? tags.leisure ?? tags.historic ?? tags.natural ?? tags.shop ?? tags.sport ?? input.category;
+    const accessNotes = [
+      tags.access ? "Access: " + tags.access.replace(/_/g, " ") : "",
+      tags.wheelchair ? "Wheelchair access: " + tags.wheelchair.replace(/_/g, " ") : "",
+      tags.fee ? "Entry fee: " + tags.fee.replace(/_/g, " ") : "",
+    ].filter(Boolean);
     return [{
       id, name, category: input.category, kind, address,
       location: { lat: point.lat, lng: point.lon },
-      website, openingHours, phone, source: "OpenStreetMap",
+      website, openingHours, phone, description, image, accessNotes,
+      wikipedia: tags.wikipedia ?? "", wikidata: tags.wikidata ?? "",
+      source: "OpenStreetMap", sourceUrl: "https://www.openstreetmap.org/" + element.type + "/" + element.id,
       priceStatus: "not_listed",
     }];
   }).slice(0, 80);
