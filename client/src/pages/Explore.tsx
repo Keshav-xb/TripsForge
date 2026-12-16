@@ -72,7 +72,7 @@ export default function Explore() {
               The world is your <em>starting point.</em>
             </h1>
             <p className="mt-5 max-w-xl text-base leading-7 text-[#5d7771] sm:text-lg sm:leading-8">
-              Find a place. See where it sits in the world. Build a journey around it.
+              Find a place, view it on the map and plan your route.
             </p>
 
             <div className="mt-9 max-w-[920px]">
@@ -106,7 +106,7 @@ export default function Explore() {
                 <p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#a84c1b]">Explore the world</p>
                 <h2 className="mt-2 font-display text-3xl tracking-[-.05em] sm:text-4xl">Find your place on the map.</h2>
               </div>
-              <p className="max-w-xs text-xs leading-5 text-[#71857e]">Choose a destination above to zoom in and see its location.</p>
+              <p className="max-w-xs text-xs leading-5 text-[#71857e]">Choose a destination to view it on the map.</p>
             </div>
 
             <div className="grid gap-8 lg:grid-cols-[minmax(0,1.45fr)_minmax(280px,.55fr)] lg:gap-12">
@@ -140,7 +140,7 @@ export default function Explore() {
                   <>
                     <p className="text-[10px] font-bold uppercase tracking-[.17em] text-[#a84c1b]">Selected destination</p>
                     <h3 className="mt-3 break-words font-display text-3xl leading-tight tracking-[-.05em]">{selectedPlace.label}</h3>
-                    <p className="mt-4 text-sm leading-6 text-[#637e76]">This place is ready to add to your journey. Explore the destination or start planning your route.</p>
+                    <p className="mt-4 text-sm leading-6 text-[#637e76]">Explore this destination or plan a route.</p>
                     <div className="mt-5 border-y border-[#123a35]/15 py-4">
                       <p className="text-[10px] font-bold uppercase tracking-[.14em] text-[#71857e]">Coordinates</p>
                       <p className="mt-2 font-mono text-xs text-[#355b53]">{selectedPlace.lat.toFixed(5)}, {selectedPlace.lng.toFixed(5)}</p>
@@ -157,7 +157,7 @@ export default function Explore() {
                   <div className="flex flex-1 flex-col justify-center py-8 lg:py-0">
                     <p className="text-[10px] font-bold uppercase tracking-[.17em] text-[#a84c1b]">Your next stop</p>
                     <h3 className="mt-3 font-display text-3xl leading-tight tracking-[-.05em]">Every journey begins somewhere.</h3>
-                    <p className="mt-4 text-sm leading-7 text-[#637e76]">Search for a place or choose one of the popular destinations above. We’ll locate it on the map and let you carry it into Journey Studio.</p>
+                    <p className="mt-4 text-sm leading-7 text-[#637e76]">Search for a place or choose a popular destination to view it on the map.</p>
                   </div>
                 )}
               </aside>
