@@ -23,7 +23,8 @@ import {
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/_core/hooks/useAuth";
 import SiteHeader from "@/components/SiteHeader";
-import LiveRouteMap from "@/components/LiveRouteMap";\nimport ItineraryExperiences from "@/components/ItineraryExperiences";
+import LiveRouteMap from "@/components/LiveRouteMap";
+import ItineraryExperiences from "@/components/ItineraryExperiences";
 import {
   Dialog,
   DialogContent,
