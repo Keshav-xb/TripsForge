@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { makeRequest, type DirectionsResult, type GeocodingResult } from "./_core/map";
+import { makeRequest, type DirectionsResult } from "./_core/map";
 import { ENV } from "./_core/env";
 import { convertFlightPrice } from "./lib/transport/currencyConversion";
 import { invokeLLM } from "./_core/llm";
@@ -78,35 +78,57 @@ export const appRouter = router({
         })
       )
       .query(async ({ input }) => {
-        const result = await makeRequest<{
-          predictions?: Array<{
-            description: string;
-            place_id: string;
-            structured_formatting?: {
-              main_text?: string;
-              secondary_text?: string;
-            };
+        const query = input.query.trim();
+        const url = new URL("https://photon.komoot.io/api/");
+        url.searchParams.set("q", query);
+        url.searchParams.set("limit", "8");
+        url.searchParams.set("lang", "en");
+        if (input.location) {
+          url.searchParams.set("lat", String(input.location.lat));
+          url.searchParams.set("lon", String(input.location.lng));
+        }
+        type PhotonResult = {
+          features?: Array<{
+            properties: { osm_type?: string; osm_id?: number; type?: string; name?: string; city?: string; state?: string; country?: string; county?: string };
+            geometry: { coordinates: [number, number] };
           }>;
-          status: string;
-        }>("/maps/api/place/autocomplete/json", {
-          input: input.query,
-          location: input.location
-            ? `${input.location.lat},${input.location.lng}`
-            : undefined,
-          radius: input.radius ?? 50000,
-        });
-        if (result.status !== "OK" && result.status !== "ZERO_RESULTS")
-          throw new Error(`LOCATION_SEARCH_${result.status}`);
-        return {
-          provider: "Google Maps Places Autocomplete",
-          retrievedAt: new Date().toISOString(),
-          results: (result.predictions ?? []).slice(0, 8).map(item => ({
-            placeId: item.place_id,
-            description: item.description,
-            name: item.structured_formatting?.main_text ?? item.description,
-            secondary: item.structured_formatting?.secondary_text ?? "",
-          })),
         };
+        const toResults = (features: NonNullable<PhotonResult["features"]>) => features.map(feature => {
+          const properties = feature.properties;
+          const secondary = [properties.city, properties.county, properties.state, properties.country].filter(Boolean).join(", ");
+          const name = properties.name ?? secondary ?? query;
+          return {
+            placeId: properties.osm_type && properties.osm_id ? `${properties.osm_type}:${properties.osm_id}` : "",
+            placeType: properties.type ?? "unknown",
+            description: [name, secondary].filter(Boolean).join(", "),
+            name,
+            secondary,
+            location: { lat: feature.geometry.coordinates[1], lng: feature.geometry.coordinates[0] },
+          };
+        }).filter(item => item.description && Number.isFinite(item.location.lat) && Number.isFinite(item.location.lng));
+        let results: ReturnType<typeof toResults> = [];
+        let provider = "OpenStreetMap / Photon";
+        try {
+          const response = await fetch(url, { signal: AbortSignal.timeout(7000), headers: { "User-Agent": "TripsForge/1.0 (location search)" } });
+          if (!response.ok) throw new Error(`PHOTON_HTTP_${response.status}`);
+          const data = await response.json() as PhotonResult;
+          results = toResults((data.features ?? []).slice(0, 8));
+        } catch {
+          const fallback = new URL("https://geocoding-api.open-meteo.com/v1/search");
+          fallback.searchParams.set("name", query);
+          fallback.searchParams.set("count", "8");
+          fallback.searchParams.set("language", "en");
+          fallback.searchParams.set("format", "json");
+          const response = await fetch(fallback, { signal: AbortSignal.timeout(7000) });
+          if (!response.ok) throw new Error("LOCATION_SEARCH_UNAVAILABLE");
+          const data = await response.json() as { results?: Array<{ id: number; name: string; latitude: number; longitude: number; country?: string; admin1?: string; admin2?: string; feature_code?: string }> };
+          provider = "Open-Meteo Geocoding (fallback)";
+          results = (data.results ?? []).map(item => {
+            const secondary = [item.admin2, item.admin1, item.country].filter(Boolean).join(", ");
+            return { placeId: `geonames:${item.id}`, placeType: item.feature_code ?? "unknown", description: [item.name, secondary].filter(Boolean).join(", "), name: item.name, secondary, location: { lat: item.latitude, lng: item.longitude } };
+          });
+        }
+        return { provider, retrievedAt: new Date().toISOString(), results };
       }),
     resolve: publicProcedure
       .input(
@@ -116,33 +138,34 @@ export const appRouter = router({
         })
       )
       .query(async ({ input }) => {
-        const result = await makeRequest<GeocodingResult>(
-          "/maps/api/geocode/json",
-          {
-            address: input.placeId ? undefined : input.query,
-            place_id: input.placeId,
-          }
-        );
-        if (result.status !== "OK" || !result.results[0])
-          throw new Error(`LOCATION_RESOLVE_${result.status}`);
-        const first = result.results[0];
-        const component = (type: string) =>
-          first.address_components.find(item => item.types.includes(type))
-            ?.long_name ?? "";
+        const query = input.query.trim();
+        const placeId = input.placeId ?? "";
+        const url = new URL("https://photon.komoot.io/api/");
+        if (/^[NRW]:\d+$/.test(placeId)) {
+          const [osmType, osmId] = placeId.split(":");
+          url.searchParams.set("osm_id", osmId);
+          url.searchParams.set("osm_type", osmType);
+        } else {
+          url.searchParams.set("q", query);
+        }
+        url.searchParams.set("limit", "1");
+        const response = await fetch(url, { signal: AbortSignal.timeout(7000), headers: { "User-Agent": "TripsForge/1.0 (location resolve)" } });
+        if (!response.ok) throw new Error("LOCATION_RESOLVE_UNAVAILABLE");
+        const data = await response.json() as { features?: Array<{ properties: { name?: string; city?: string; state?: string; country?: string; type?: string; osm_type?: string; osm_id?: number }; geometry: { coordinates: [number, number] } }> };
+        const feature = data.features?.[0];
+        if (!feature) throw new Error("LOCATION_NOT_FOUND");
+        const properties = feature.properties;
+        const secondary = [properties.city, properties.state, properties.country].filter(Boolean).join(", ");
         return {
-          provider: "Google Maps Geocoding",
+          provider: "OpenStreetMap / Photon",
           retrievedAt: new Date().toISOString(),
-          placeId: first.place_id,
-          formattedAddress: first.formatted_address,
-          location: first.geometry.location,
-          city:
-            component("locality") || component("administrative_area_level_2"),
-          country: component("country"),
-          countryCode:
-            first.address_components.find(item =>
-              item.types.includes("country")
-            )?.short_name ?? "",
-          types: first.types,
+          placeId: properties.osm_type && properties.osm_id ? `${properties.osm_type}:${properties.osm_id}` : placeId,
+          formattedAddress: [properties.name, secondary].filter(Boolean).join(", "),
+          location: { lat: feature.geometry.coordinates[1], lng: feature.geometry.coordinates[0] },
+          city: properties.city ?? properties.name ?? "",
+          country: properties.country ?? "",
+          countryCode: "",
+          types: properties.type ? [properties.type] : [],
         };
       }),
   }),
@@ -241,7 +264,7 @@ export const appRouter = router({
         );
         url.searchParams.set("timezone", "auto");
         url.searchParams.set("forecast_days", "16");
-        const response = await fetch(url);
+        const response = await fetch(url, { signal: AbortSignal.timeout(8000) });
         if (!response.ok) throw new Error("WEATHER_UNAVAILABLE");
         const data = (await response.json()) as {
           daily?: {
