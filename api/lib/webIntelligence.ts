@@ -573,7 +573,7 @@ export async function researchCityGuide(cityValue: unknown, placeTypeValue?: unk
       steps: (result?.steps ?? []).slice(0, 5).map(step => ({ title: cleanGuideCopy(step.title, 100), detail: cleanGuideCopy(step.detail, 360) })).filter(step => step.title && step.detail),
       sourceNotes: "sourceNotes" in (result ?? {}) ? (result as { sourceNotes?: string[] }).sourceNotes : undefined,
       coverage: !topic.sources.length ? (failedSearches.some(item => item.topic === topic.id) ? "unavailable" : "limited")
-        : result && String(result.summary ?? "").trim() && (result.takeaways ?? []).filter(value => String(value ?? "").trim()).length >= 2 && (result.steps ?? []).some(step => String(step?.title ?? "").trim() && String(step?.detail ?? "").trim()) ? "complete" : "limited",
+        : !editorialFallback && result && String(result.summary ?? "").trim() && (result.takeaways ?? []).filter(value => String(value ?? "").trim()).length >= 2 && (result.steps ?? []).some(step => String(step?.title ?? "").trim() && String(step?.detail ?? "").trim()) ? "complete" : "limited",
       results: topic.sources.map(source => ({ ...source, snippet: cleanGuideCopy(source.snippet, 420) })),
     };
   });
