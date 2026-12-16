@@ -74,8 +74,8 @@ export default function JourneyStudio() {
     budget: 0,
     destination: routeDestination,
     startLocation: routeOrigin,
-    destinationLocation: hasDestinationCoordinates ? { lat: destinationLat, lng: destinationLng } : null,
-    startLocationPoint: null,
+    destinationLocation: hasDestinationCoordinates ? { lat: destinationLat, lng: destinationLng } : undefined,
+    startLocationPoint: undefined,
     startDate: params.get("startDate") ?? dateOffset(30),
     endDate: params.get("endDate") ?? dateOffset(33),
   }));
