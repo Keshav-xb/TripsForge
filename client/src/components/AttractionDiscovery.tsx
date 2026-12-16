@@ -3,7 +3,7 @@ import { ArrowUpRight, Clock3, Compass, MapPin, Plus, RefreshCw } from "lucide-r
 import { trpc } from "@/lib/trpc";
 
 type Category = "attraction" | "culture" | "nature" | "food" | "family" | "heritage" | "adventure";
-type Place = {
+export type AttractionPlace = {
   id: string;
   name: string;
   category: string;
@@ -21,6 +21,7 @@ type Place = {
   sourceUrl: string;
   priceStatus: string;
 };
+type Place = AttractionPlace;
 type DayOption = { day: number; title: string };
 const categories: Array<{ id: Category; label: string }> = [
   { id: "attraction", label: "Attractions" },
