@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { makeRequest, type DirectionsResult, type GeocodingResult } from "./_core/map";
+import { makeRequest, type DirectionsResult } from "./_core/map";
 import { ENV } from "./_core/env";
 import { convertFlightPrice } from "./lib/transport/currencyConversion";
 import { invokeLLM } from "./_core/llm";
