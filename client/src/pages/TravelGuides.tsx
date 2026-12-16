@@ -17,6 +17,7 @@ type Topic = {
   summary: string | null;
   takeaways: string[];
   steps: Array<{ title: string; detail: string }>;
+  coverage: "complete" | "limited" | "unavailable";
   results: Array<{ title: string; url: string; snippet: string; sourceDomain: string; publishedAt: string | null }>;
 };
 type EditorialGuide = { status: "results_found"; city: string; retrievedAt: string; topics: Topic[]; limitations: string[] };
@@ -194,7 +195,7 @@ export default function TravelGuides() {
             </aside>
 
             {selectedTopic && <article id="city-guide-chapter" className="min-w-0 scroll-mt-28">
-              <div className="border-b border-[#123a35]/15 pb-6"><p className="text-[10px] font-black uppercase tracking-[.18em] text-[#a84c1b]">{chapterMeta.find(meta=>meta.id===selectedTopic.id)?.eyebrow}</p><h3 className="mt-3 max-w-3xl font-display text-3xl leading-tight tracking-[-.045em] sm:text-5xl">{selectedTopic.title}</h3><p className="mt-5 max-w-3xl text-base leading-8 text-[#45645b]">{selectedTopic.summary || "The available sources do not yet support a complete explanation for this chapter."}</p></div>
+              <div className="border-b border-[#123a35]/15 pb-6"><p className="text-[10px] font-black uppercase tracking-[.18em] text-[#a84c1b]">{chapterMeta.find(meta=>meta.id===selectedTopic.id)?.eyebrow}</p><h3 className="mt-3 max-w-3xl font-display text-3xl leading-tight tracking-[-.045em] sm:text-5xl">{selectedTopic.title}</h3><p className="mt-5 max-w-3xl text-base leading-8 text-[#45645b]">{selectedTopic.summary || "The available sources do not yet support a complete explanation for this chapter."}</p><p className="mt-3 text-[10px] font-bold uppercase tracking-[.14em] text-[#a84c1b]">{selectedTopic.coverage === "complete" ? "Research coverage · Complete" : selectedTopic.coverage === "unavailable" ? "Research coverage · Unavailable" : "Research coverage · Limited"}{selectedTopic.coverage !== "complete" ? " · Check linked sources before relying on this chapter" : ""}</p></div>
 
               {selectedTopic.takeaways.length>0 && <section className="border-b border-[#123a35]/15 py-7"><div className="flex items-baseline justify-between gap-3"><h4 className="font-display text-2xl">Know before you go</h4><span className="text-[10px] font-bold uppercase tracking-widest text-[#a84c1b]">{selectedTopic.takeaways.length} field notes</span></div><ol className="mt-5 divide-y divide-[#123a35]/10">{selectedTopic.takeaways.map((point,index)=><li key={index} className="grid grid-cols-[2.5rem_minmax(0,1fr)] gap-3 py-4 first:pt-0"><span className="font-display text-2xl text-[#c76b35]">{String(index+1).padStart(2,"0")}</span><p className="pt-1 text-sm leading-7 text-[#45645b]">{point}</p></li>)}</ol></section>}
 
