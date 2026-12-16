@@ -24,6 +24,7 @@ import { Link, useLocation } from "wouter";
 import { useAuth } from "@/_core/hooks/useAuth";
 import SiteHeader from "@/components/SiteHeader";
 import LiveRouteMap from "@/components/LiveRouteMap";
+import ItineraryExperiences from "@/components/ItineraryExperiences";
 import {
   Dialog,
   DialogContent,
@@ -766,6 +767,16 @@ export default function Itinerary() {
                   Discover places in {trip.destination.name} <Navigation className="h-4 w-4" />
                 </Link>
               </div>
+            )}
+            {itineraryDays.length > 0 && (
+              <ItineraryExperiences
+                destination={trip.destination.name}
+                lat={trip.destination.location.lat}
+                lng={trip.destination.location.lng}
+                days={itineraryDays}
+                activeDay={activeDay}
+                onDayChange={selectDay}
+              />
             )}
             {itineraryDays.length === 0 ? (
               <div className="mt-6 rounded-2xl border border-dashed border-[#123a35]/20 bg-[#fffdf8] p-6">
