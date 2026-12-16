@@ -1120,52 +1120,34 @@ function ActivityCard({
       onClick={onSelect}
       className={`grid cursor-pointer gap-3 py-4 transition-colors sm:grid-cols-[52px_1fr_auto] ${selected ? "rounded-xl bg-[#f4f0e6] px-3 sm:px-4" : "px-1 sm:px-2"}`}
     >
-      <span className="font-mono text-xs font-bold text-[#68837c] sm:pt-1">
-        {activity.time}
-      </span>
-      <div>
+      <span className="font-mono text-xs font-bold text-[#68837c] sm:pt-1">{activity.time || "Time set later"}</span>
+      <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           <p className="font-bold">{activity.title}</p>
-          <span
-            className={`rounded-full px-2 py-1 text-[10px] font-black ${hues[activity.category] ?? hues["Local pick"]}`}
-          >
-            {activity.category}
-          </span>
+          <span className={`rounded-full px-2 py-1 text-[10px] font-black ${hues[activity.category] ?? hues["Local pick"]}`}>{activity.category}</span>
         </div>
-        <p className="mt-1 text-sm leading-6 text-[#627d75]">
-          {activity.description}
-        </p>
-        <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs font-semibold text-[#69827c]">
-          <span>{activity.duration}</span>
-          <span>•</span>
-          <span>{activity.distance} from last stop</span>
+        <div className="mt-2 flex gap-3">
+          {activity.image && <img src={activity.image} alt={`${activity.title} photo`} loading="lazy" className="h-20 w-28 shrink-0 object-cover" />}
+          <div className="min-w-0">
+            <p className="text-sm leading-6 text-[#627d75]">{activity.description}</p>
+            {activity.address && <p className="mt-1 text-xs text-[#71857e]">{activity.address}</p>}
+            <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs font-semibold text-[#69827c]">
+              <span>{activity.duration}</span><span>•</span><span>{activity.distance === "Not calculated" ? "Distance not calculated" : `${activity.distance} from last stop`}</span>
+              {activity.openingHours && <span>• {activity.openingHours}</span>}
+            </div>
+            {(activity.directionsUrl || activity.website || activity.sourceUrl) && <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs font-bold">
+              {activity.directionsUrl && <a href={activity.directionsUrl} target="_blank" rel="noreferrer" onClick={event => event.stopPropagation()} className="text-[#a84c1b] underline underline-offset-2">Directions</a>}
+              {activity.website && <a href={activity.website} target="_blank" rel="noreferrer" onClick={event => event.stopPropagation()} className="text-[#45645b] underline underline-offset-2">Official site</a>}
+              {activity.sourceUrl && <a href={activity.sourceUrl} target="_blank" rel="noreferrer" onClick={event => event.stopPropagation()} className="text-[#87958f] underline underline-offset-2">Source</a>}
+            </div>}
+          </div>
         </div>
       </div>
       <div className="flex items-start justify-between gap-2 sm:flex-col sm:items-end">
-        <p className="text-sm font-bold text-[#e6651b]">
-          {activity.cost ? formatCurrency(activity.cost, currency) : "Price not provided"}
-        </p>
+        <p className="text-sm font-bold text-[#e6651b]">{activity.cost ? formatCurrency(activity.cost, currency) : "Price not provided"}</p>
         <div className="flex gap-1">
-          <button
-            onClick={event => {
-              event.stopPropagation();
-              onSave();
-            }}
-            className={`grid h-8 w-8 place-items-center rounded-full border transition-colors ${saved ? "border-[#e6651b] bg-[#e6651b] text-white" : "border-[#123a35]/12 bg-white text-[#53716a] hover:text-[#e6651b]"}`}
-            aria-label="Save activity"
-          >
-            <Heart className={`h-3.5 w-3.5 ${saved ? "fill-current" : ""}`} />
-          </button>
-          <button
-            onClick={event => {
-              event.stopPropagation();
-              onReplace();
-            }}
-            className="grid h-8 w-8 place-items-center rounded-full border border-[#123a35]/12 bg-white text-[#53716a] hover:text-[#e6651b]"
-            aria-label="Replace activity"
-          >
-            <PencilLine className="h-3.5 w-3.5" />
-          </button>
+          <button onClick={event => { event.stopPropagation(); onSave(); }} className={`grid h-8 w-8 place-items-center rounded-full border transition-colors ${saved ? "border-[#e6651b] bg-[#e6651b] text-white" : "border-[#123a35]/12 bg-white text-[#53716a] hover:text-[#e6651b]"}`} aria-label="Save activity"><Heart className={`h-3.5 w-3.5 ${saved ? "fill-current" : ""}`} /></button>
+          <button onClick={event => { event.stopPropagation(); onReplace(); }} className="grid h-8 w-8 place-items-center rounded-full border border-[#123a35]/12 bg-white text-[#53716a] hover:text-[#e6651b]" aria-label="Replace activity"><PencilLine className="h-3.5 w-3.5" /></button>
         </div>
       </div>
     </div>
