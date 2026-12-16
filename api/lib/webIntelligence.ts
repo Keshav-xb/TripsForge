@@ -126,6 +126,7 @@ export type TripResearchSection = {
   id: "destination" | "stops" | "updates";
   title: string;
   summary: string | null;
+  coverage: "complete" | "limited" | "unavailable";
   results: WebResearchResult[];
 };
 
@@ -283,12 +284,14 @@ export async function researchTrip(input: TripResearchInput): Promise<TripResear
   const settled = await Promise.allSettled(searches.map(item => tavilyTripSearch(apiKey, item.query.slice(0, 400), item.topic, item.includeAnswer, true)));
   const sections: TripResearchSection[] = searches.map((item, index) => {
     const result = settled[index];
-    if (result.status !== "fulfilled") return { id: item.id, title: item.title, summary: null, results: [] };
+    if (result.status !== "fulfilled") return { id: item.id, title: item.title, summary: null, coverage: "unavailable" as const, results: [] };
+    const results = filterTripResults(normalizeTripResults(result.value, false), destination, item.id);
     return {
       id: item.id,
       title: item.title,
       summary: item.includeAnswer && hasPlaceMention(String(result.value.answer ?? ""), destination) ? clipText(result.value.answer, 620) || null : null,
-      results: filterTripResults(normalizeTripResults(result.value, false), destination, item.id),
+      coverage: results.length ? "complete" as const : "limited" as const,
+      results,
     };
   });
   const totalResults = sections.reduce((count, section) => count + section.results.length, 0);
@@ -304,6 +307,8 @@ export async function researchTrip(input: TripResearchInput): Promise<TripResear
     travelDate,
     sections,
     limitations: [
+      ...(settled.some(result => result.status === "rejected") ? [`Research failed for ${sections.filter(section => section.coverage === "unavailable").map(section => section.title).join(", ")}. Other available sections are preserved.`] : []),
+      ...(sections.some(section => section.coverage !== "complete") ? ["One or more research sections have limited or unavailable source coverage. An empty section does not mean no transport or destination options exist."] : []),
       "Search results are research leads, not verified bookings or live transport inventory.",
       "News and road information can change quickly. Check the linked official source before travelling.",
       "A suggested stop may require a detour; check its location against your actual route.",
