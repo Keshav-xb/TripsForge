@@ -70,13 +70,14 @@ async function nearbyPlaces(input: { lat: number; lng: number; category: string;
     if (seen.has(id)) return [];
     seen.add(id);
     const address = [tags["addr:street"], tags["addr:city"] ?? tags["addr:town"], tags["addr:country"]].filter(Boolean).join(", ");
-    const website = tags.website ?? tags["contact:website"] ?? "";
+    const rawWebsite = tags.website ?? tags["contact:website"] ?? "";
+    const website = rawWebsite.startsWith("https://") || rawWebsite.startsWith("http://") ? rawWebsite : "";
     const openingHours = tags.opening_hours ?? "";
     const phone = tags.phone ?? tags["contact:phone"] ?? "";
-    const description = tags.description ?? tags["description:en"] ?? "";
+    const description = (tags.description ?? tags["description:en"] ?? "").slice(0, 900);
     const rawImage = tags.image ?? "";
     const wikimedia = tags.wikimedia_commons ?? "";
-    const image = /^https?:\\/\\//i.test(rawImage) ? rawImage
+    const image = rawImage.startsWith("https://") || rawImage.startsWith("http://") ? rawImage
       : wikimedia.startsWith("File:") ? "https://commons.wikimedia.org/wiki/Special:FilePath/" + encodeURIComponent(wikimedia.slice(5))
       : "";
     const kind = tags.tourism ?? tags.amenity ?? tags.leisure ?? tags.historic ?? tags.natural ?? tags.shop ?? tags.sport ?? input.category;
