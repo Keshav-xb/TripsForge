@@ -689,7 +689,7 @@ export default function JourneyStudio() {
         <div className="grid items-start gap-5">
           <section className="min-w-0 space-y-8">
             <section id="trip-details" className="scroll-mt-6 border-b border-[#123a35]/12 pb-7">
-              <div className="mb-5"><p className="text-[10px] font-black uppercase tracking-[.16em] text-[#e6651b]">01 · Journey essentials</p><h2 className="mt-2 font-display text-2xl sm:text-3xl">Your route</h2><p className="mt-1 text-sm text-[#71857e]">Set your route.</p></div>
+              <div className="mb-5"><p className="text-[10px] font-black uppercase tracking-[.16em] text-[#e6651b]">01 · Journey essentials</p><h2 className="mt-2 font-display text-2xl sm:text-3xl">Your route</h2></div>
               <div>
               <LocationSearch
                 label="Departure city"
@@ -700,7 +700,6 @@ export default function JourneyStudio() {
                 onSelect={location => { setRouteResearch(null); patch({ startLocation: location.label, startLocationPoint: { lat: location.lat, lng: location.lng } }); setTransportLegs(legs => legs.map((leg, index) => index === 0 ? { ...leg, origin: location.label } : leg)); }}
               />
               <p className="mt-2 text-xs text-[#71857e]">Select a location from the suggestions.</p>
-              
             </div>
             <div>
               <LocationSearch
@@ -714,9 +713,7 @@ export default function JourneyStudio() {
             </div>
             <div className="mt-6 border-t border-[#123a35]/10 pt-5"><h2 className="mb-3 font-display text-2xl">Travel dates</h2><div className="grid gap-3 sm:grid-cols-2"><DateField label="Departure" value={draft.startDate} min={dateOffset(0)} onChange={value=>{setRouteResearch(null);patch({startDate:value,...(draft.endDate<value?{endDate:value}:{})});}}/><DateField label="Return" value={draft.endDate} min={draft.startDate||dateOffset(0)} onChange={value=>patch({endDate:value})}/></div></div>
             <div className="mt-6 border-t border-[#123a35]/10 pt-5">
-              <h2 className="mb-3 font-display text-2xl">Travellers</h2>
               <div className="flex flex-wrap items-center justify-between gap-4 border-y border-[#123a35]/12 py-4">
-                <div><p className="text-base font-semibold">Travellers</p></div>
                 <label className="flex items-center gap-3"><input aria-label="Number of travellers" type="text" inputMode="numeric" pattern="[0-9]*" maxLength={2} value={travellerCountInput} onChange={e => { const raw = e.target.value.replace(/\\D/g, "").slice(0, 2); setTravellerCountInput(raw); if (raw) patch({ adults: Math.min(30, Math.max(1, Number(raw))), children: 0 }); }} onBlur={() => { const count = Math.min(30, Math.max(1, Number(travellerCountInput) || draft.adults)); setTravellerCountInput(String(count)); patch({ adults: count, children: 0 }); }} className="w-20 border-b border-[#123a35]/25 bg-transparent px-2 py-2 text-center text-2xl font-semibold tabular-nums outline-none focus:border-[#a84c1b]"/><span className="text-sm text-[#71857e]">people</span></label>
               </div>
             </div>
@@ -727,7 +724,7 @@ export default function JourneyStudio() {
                   <div className="min-w-0">
                     <p className="text-[10px] font-black uppercase tracking-[.16em] text-[#e6651b]">02 · Transportation</p>
                     <h2 className="mt-2 font-display text-2xl tracking-tight sm:text-3xl">Search transport</h2>
-                    <p className="mt-2 max-w-xl text-sm leading-6 text-[#71857e]">Compare ways to travel.</p>
+                    
                     <nav aria-label="Choose transport type" className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-xs font-semibold">
                       <a className="border-b border-[#a84c1b]/40 pb-1 text-[#a84c1b] hover:border-[#a84c1b]" href={"/flights?" + transportQuery}>Flights</a>
                       <a className="border-b border-[#123a35]/15 pb-1 text-[#45645b] hover:border-[#a84c1b] hover:text-[#a84c1b]" href={"/transport/train?" + transportQuery}>Trains</a>
@@ -762,7 +759,7 @@ export default function JourneyStudio() {
                 <div className="max-w-2xl">
                   <p className="text-[10px] font-black uppercase tracking-[.16em] text-[#e6651b]">03 · Where you stay</p>
                   <h2 className="mt-2 font-display text-2xl sm:text-3xl">Find your stay</h2>
-                  <p className="mt-2 text-sm leading-6 text-[#71857e]">Hotels for your destination and dates.</p>
+                  
                   <p className="mt-3 text-xs font-semibold text-[#45645b]">{draft.destination || "Choose a destination first"} <span className="px-1 text-[#a0afa6]">·</span> {draft.startDate} to {draft.endDate} <span className="px-1 text-[#a0afa6]">·</span> {draft.adults} traveller{draft.adults===1?"":"s"}</p>
                 </div>
                 <button type="button" disabled={!draft.destination.trim()} onClick={() => {
