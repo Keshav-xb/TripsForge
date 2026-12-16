@@ -319,6 +319,7 @@ export type CityGuideTopic = {
   takeaways: string[];
   steps: Array<{ title: string; detail: string }>;
   sourceNotes?: string[];
+  coverage: "complete" | "limited" | "unavailable";
   results: WebResearchResult[];
 };
 
@@ -389,7 +390,7 @@ export async function researchCityGuide(cityValue: unknown, placeTypeValue?: unk
     return {
       status: "no_results" as const, provider: "Tavily" as const, city,
       retrievedAt: new Date().toISOString(),
-      topics: searches.map(item => ({ id: item.id, title: item.title, summary: null, takeaways: [], steps: [], results: [] })),
+      topics: searches.map((item, index) => ({ id: item.id, title: item.title, summary: null, takeaways: [], steps: [], coverage: settled[index].status === "rejected" ? "unavailable" as const : "limited" as const, results: [] })),
       limitations: ["No usable source material was returned. TripsForge has not generated unsupported guide content."],
     };
   }
@@ -571,6 +572,8 @@ export async function researchCityGuide(cityValue: unknown, placeTypeValue?: unk
       takeaways: (result?.takeaways ?? []).slice(0, 6).map(value => cleanGuideCopy(value, 320)).filter(Boolean),
       steps: (result?.steps ?? []).slice(0, 5).map(step => ({ title: cleanGuideCopy(step.title, 100), detail: cleanGuideCopy(step.detail, 360) })).filter(step => step.title && step.detail),
       sourceNotes: "sourceNotes" in (result ?? {}) ? (result as { sourceNotes?: string[] }).sourceNotes : undefined,
+      coverage: !topic.sources.length ? (failedSearches.some(item => item.topic === topic.id) ? "unavailable" : "limited")
+        : result && String(result.summary ?? "").trim() && (result.takeaways ?? []).filter(value => String(value ?? "").trim()).length >= 2 && (result.steps ?? []).some(step => String(step?.title ?? "").trim() && String(step?.detail ?? "").trim()) ? "complete" : "limited",
       results: topic.sources.map(source => ({ ...source, snippet: cleanGuideCopy(source.snippet, 420) })),
     };
   });
@@ -582,6 +585,8 @@ export async function researchCityGuide(cityValue: unknown, placeTypeValue?: unk
     topics,
     limitations: [
       ...(editorialFallback ? ["AI editorial generation was unavailable. This handbook uses source-provided summaries and short linked excerpts; verify details with the original sources."] : []),
+      ...(failedSearches.length ? [`Research could not be completed for ${failedSearches.length} of 8 chapters: ${failedSearches.map(item => item.topic).join(", ")}. Those chapters are marked with limited or unavailable coverage.`] : []),
+      ...(topics.some(topic => topic.coverage !== "complete") ? ["Some chapters have incomplete evidence or editorial coverage. Treat them as research leads, not complete guidance."] : []),
       "Search results are research leads, not verified opening hours, ticket prices, safety guarantees or live transport information.",
 
       "Check linked official sources before relying on time-sensitive details.",
