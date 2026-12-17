@@ -794,25 +794,24 @@ export function buildTrip(plan: PlanInputs): ForgedTrip {
     ...templates.filter(activity => activity.category !== "Food" && !selectedThemes.has(activity.category as Interest)),
   ];
   const targetActivities = plan.travelStyle === "Relaxed" ? 4 : plan.travelStyle === "Packed" ? 6 : 5;
-  const usedTitles = new Set<string>();
-  let generatedActivityIndex = 0;
+  const plannedActivityCount = Math.min(routePool.length, dayCount * targetActivities);
+  const activitiesPerDay = Math.ceil(plannedActivityCount / dayCount);
   const days: DayPlan[] = Array.from({ length: dayCount }, (_, dayIndex) => {
-    const activities = routePool.length
-      ? Array.from({ length: Math.min(targetActivities, routePool.length) }, (_, activityIndex) => {
-          const source = routePool.find(candidate => !usedTitles.has(candidate.title)) ?? routePool[generatedActivityIndex % routePool.length];
-          usedTitles.add(source.title);
-          generatedActivityIndex += 1;
-          return { ...source, id: `${dayIndex}-${activityIndex}-${source.title.replaceAll(" ", "-")}`, marker: activityIndex + 1 };
-        })
-      : [];
+    const start = dayIndex * activitiesPerDay;
+    const activities = routePool.slice(start, Math.min(start + activitiesPerDay, plannedActivityCount))
+      .map((source, activityIndex) => ({
+        ...source,
+        id: `${dayIndex}-${activityIndex}-${source.title.replaceAll(" ", "-")}`,
+        marker: activityIndex + 1,
+      }));
     return {
       day: dayIndex + 1,
       title: routePool.length
         ? dayIndex === 0 ? `Arrival & ${destination.mapLabel}` : dayIndex === dayCount - 1 ? "A final unhurried chapter" : `Explore ${destination.name}`
         : dayIndex === 0 ? `Start exploring ${destination.name}` : `Discover more of ${destination.name}`,
-      subtitle: routePool.length
-        ? `${activities.length} destination-specific route moments • curated around ${plan.interests.slice(0, 2).join(" + ") || "your pace"}`
-        : "Draft day only. No verified local places are attached yet, so TripsForge has not invented stops.",
+      subtitle: activities.length
+        ? `Curated destination notes · ${activities.length} suggested ${activities.length === 1 ? "stop" : "stops"}. Confirm current venue details before visiting.`
+        : "No verified local places are attached to this day. Add places from live discovery to build the route.",
       activities,
     };
   });
@@ -830,9 +829,10 @@ export function buildTrip(plan: PlanInputs): ForgedTrip {
     plan,
     days,
     budget,
-    totalDistance: routePool.length ? Math.round(dayCount * (plan.travelStyle === "Packed" ? 21.4 : plan.travelStyle === "Relaxed" ? 11.8 : 16.7)) : 0,
-    travelTime: routePool.length ? `${dayCount * (plan.travelStyle === "Packed" ? 2 : plan.travelStyle === "Relaxed" ? 1 : 1.5)}h ${plan.travelStyle === "Balanced" ? "30m" : ""}`.trim() : "Not calculated",
-    score: routePool.length ? 92 + Math.min(6, plan.interests.length) : 0,
+    // These require routed coordinates and verified feasibility data.
+    totalDistance: 0,
+    travelTime: "Not calculated",
+    score: 0,
   };
 }
 
