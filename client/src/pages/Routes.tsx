@@ -18,7 +18,7 @@ function values(routes: RouteRecord[], key: "continent" | "country" | "region") 
 
 export default function Routes() {
   const [routes, setRoutes] = useState<RouteRecord[]>([]);
-  const [source, setSource] = useState<"supabase" | "sample">("sample");
+  const [source, setSource] = useState<"supabase" | "empty" | "error">("empty");
   const [loading, setLoading] = useState(true);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [continent, setContinent] = useState("All continents");
@@ -80,7 +80,7 @@ export default function Routes() {
               <h1 className="max-w-3xl font-display text-5xl leading-[.96] tracking-[-.065em] sm:text-6xl lg:text-7xl">The long way can be the <em>right</em> way.</h1>
               <div className="md:pb-1">
                 <p className="max-w-md text-sm leading-7 text-[#40534b] sm:text-base">Thoughtful multi-stop journeys across the world. Find a route that fits your time, then make it your own.</p>
-                <p className="mt-4 text-xs font-semibold uppercase tracking-[.13em] text-[#a84c1b]">{routes.length} route ideas <span className="mx-2 text-[#123a35]/30">/</span> {source === "supabase" ? "Live catalogue" : "Curated starter collection"}</p>
+                <p className="mt-4 text-xs font-semibold uppercase tracking-[.13em] text-[#a84c1b]">{routes.length} published routes <span className="mx-2 text-[#123a35]/30">/</span> {source === "supabase" ? "Published catalogue" : source === "error" ? "Catalogue unavailable" : "No published routes"}</p>
               </div>
             </div>
           </div>
@@ -88,6 +88,7 @@ export default function Routes() {
 
         <section className="px-5 py-8 sm:px-8 lg:px-10">
           <div className="mx-auto max-w-[1240px]">
+            {!loading && routes.length === 0 && <div role="status" className="border-b border-[#123a35]/15 py-12"><h2 className="font-display text-2xl">{source === "error" ? "The route catalogue could not be reached." : "New journeys are being mapped."}</h2><p className="mt-2 max-w-xl text-sm leading-6 text-[#5d7771]">{source === "error" ? "Try again in a moment. We will not substitute sample routes for live published journeys." : "There are no published routes available right now. Explore a destination in Journey Studio to start planning."}</p><Link href="/journey" className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-[#a84c1b]">Open Journey Studio <ArrowRight className="h-4 w-4" /></Link></div>}
             <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#123a35]/20 pb-4">
               <div>
                 <p className="text-xs font-bold uppercase tracking-[.15em] text-[#a84c1b]">Discover</p>

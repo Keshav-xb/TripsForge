@@ -105,6 +105,22 @@ describe("trip-first web intelligence", () => {
     expect(bodies[1].query).not.toContain("road journey");
     expect(bodies[0].query).not.toContain("India for travel");
   });
+
+  it("reports partial section failures without hiding successful trip research", async () => {
+    process.env.TAVILY_API_KEY = "test-key";
+    const fetchMock = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ answer: "Manali visitor overview.", results: [{ title: "Manali guide", url: "https://tourism.example/manali", content: "Manali visitor guide and attractions." }] }), { status: 200 }))
+      .mockRejectedValueOnce(new Error("provider timeout"))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ results: [{ title: "Manali road update", url: "https://news.example/manali", content: "Manali road advisory for visitors." }] }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const result = await researchTrip({ origin: "Jammu", destination: "Manali", travelDate: "December 2026" });
+    expect(result.status).toBe("results_found");
+    if (result.status !== "results_found") return;
+    expect(result.sections.map(section => section.coverage)).toEqual(["complete", "unavailable", "complete"]);
+    expect(result.sections[1].results).toEqual([]);
+    expect(result.limitations.join(" ")).toContain("Research failed for Journey logistics");
+    expect(result.limitations.join(" ")).toContain("An empty section does not mean no transport");
+  });
   it("requires a selected route", async () => {
     await expect(researchTrip({ origin: "J", destination: "" })).rejects.toThrow("WEB_RESEARCH_ROUTE_REQUIRED");
   });

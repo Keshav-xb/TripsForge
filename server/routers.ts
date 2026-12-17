@@ -1,6 +1,5 @@
 import { z } from "zod";
-import { makeRequest, type DirectionsResult } from "./_core/map";
-import { ENV } from "./_core/env";
+import { searchPlaces, resolvePlace, findNearbyPlaces, getRoadRoute } from "./lib/geo/openStreetMap";
 import { convertFlightPrice } from "./lib/transport/currencyConversion";
 import { invokeLLM } from "./_core/llm";
 import { publicProcedure, router } from "./_core/trpc";
@@ -9,12 +8,6 @@ const coordinateSchema = z.object({
   lat: z.number().min(-90).max(90),
   lng: z.number().min(-180).max(180),
 });
-const routeStopSchema = z.object({
-  title: z.string().trim().min(2).max(180),
-  location: coordinateSchema.optional(),
-  placeId: z.string().trim().max(300).optional(),
-});
-const travelModeSchema = z.enum(["driving", "walking", "bicycling"]);
 const simulatorInterpretationSchema = z.object({
   budgetDelta: z.number().int().min(-1000000).max(1000000),
   dayDelta: z.number().int().min(-5).max(5),
@@ -40,133 +33,91 @@ const guardianAssistantSchema = z.object({
   disclaimer: z.string().max(240),
 });
 
-async function createStaticRouteImage(
-  route: DirectionsResult["routes"][number],
-  stops: Array<z.infer<typeof routeStopSchema>>
-) {
-  if (!ENV.googleMapsApiKey) return null;
-  const url = new URL("https://maps.googleapis.com/maps/api/staticmap");
-  url.searchParams.set("key", ENV.googleMapsApiKey);
-  url.searchParams.set("size", "640x400");
-  url.searchParams.set("scale", "1");
-  url.searchParams.set("maptype", "roadmap");
-  if (route.overview_polyline?.points) {
-    url.searchParams.set(
-      "path",
-      `color:0xe6651b|weight:5|enc:${route.overview_polyline.points}`
-    );
-  }
-  stops.forEach((stop, index) => {
-    url.searchParams.append(
-      "markers",
-      `color:0x123a35|label:${index + 1}|${stop.location ? `${stop.location.lat},${stop.location.lng}` : stop.title}`
-    );
-  });
-  const response = await fetch(url, { signal: AbortSignal.timeout(12_000) });
-  if (!response.ok) return null;
-  return `data:${response.headers.get("content-type") || "image/png"};base64,${Buffer.from(await response.arrayBuffer()).toString("base64")}`;
-}
-
 export const appRouter = router({
   location: router({
     search: publicProcedure
-      .input(
-        z.object({
-          query: z.string().trim().min(2).max(160),
-          location: coordinateSchema.optional(),
-          radius: z.number().int().min(100).max(50000).optional(),
-        })
-      )
-      .query(async ({ input }) => {
-        const query = input.query.trim();
-        const url = new URL("https://photon.komoot.io/api/");
-        url.searchParams.set("q", query);
-        url.searchParams.set("limit", "8");
-        url.searchParams.set("lang", "en");
-        if (input.location) {
-          url.searchParams.set("lat", String(input.location.lat));
-          url.searchParams.set("lon", String(input.location.lng));
-        }
-        type PhotonResult = {
-          features?: Array<{
-            properties: { osm_type?: string; osm_id?: number; type?: string; name?: string; city?: string; state?: string; country?: string; county?: string };
-            geometry: { coordinates: [number, number] };
-          }>;
-        };
-        const toResults = (features: NonNullable<PhotonResult["features"]>) => features.map(feature => {
-          const properties = feature.properties;
-          const secondary = [properties.city, properties.county, properties.state, properties.country].filter(Boolean).join(", ");
-          const name = properties.name ?? secondary ?? query;
-          return {
-            placeId: properties.osm_type && properties.osm_id ? `${properties.osm_type}:${properties.osm_id}` : "",
-            placeType: properties.type ?? "unknown",
-            description: [name, secondary].filter(Boolean).join(", "),
-            name,
-            secondary,
-            location: { lat: feature.geometry.coordinates[1], lng: feature.geometry.coordinates[0] },
-          };
-        }).filter(item => item.description && Number.isFinite(item.location.lat) && Number.isFinite(item.location.lng));
-        let results: ReturnType<typeof toResults> = [];
-        let provider = "OpenStreetMap / Photon";
-        try {
-          const response = await fetch(url, { signal: AbortSignal.timeout(7000), headers: { "User-Agent": "TripsForge/1.0 (location search)" } });
-          if (!response.ok) throw new Error(`PHOTON_HTTP_${response.status}`);
-          const data = await response.json() as PhotonResult;
-          results = toResults((data.features ?? []).slice(0, 8));
-        } catch {
-          const fallback = new URL("https://geocoding-api.open-meteo.com/v1/search");
-          fallback.searchParams.set("name", query);
-          fallback.searchParams.set("count", "8");
-          fallback.searchParams.set("language", "en");
-          fallback.searchParams.set("format", "json");
-          const response = await fetch(fallback, { signal: AbortSignal.timeout(7000) });
-          if (!response.ok) throw new Error("LOCATION_SEARCH_UNAVAILABLE");
-          const data = await response.json() as { results?: Array<{ id: number; name: string; latitude: number; longitude: number; country?: string; admin1?: string; admin2?: string; feature_code?: string }> };
-          provider = "Open-Meteo Geocoding (fallback)";
-          results = (data.results ?? []).map(item => {
-            const secondary = [item.admin2, item.admin1, item.country].filter(Boolean).join(", ");
-            return { placeId: `geonames:${item.id}`, placeType: item.feature_code ?? "unknown", description: [item.name, secondary].filter(Boolean).join(", "), name: item.name, secondary, location: { lat: item.latitude, lng: item.longitude } };
-          });
-        }
-        return { provider, retrievedAt: new Date().toISOString(), results };
-      }),
+      .input(z.object({ query: z.string().trim().min(2).max(160) }))
+      .query(async ({ input }) => ({
+        provider: "Open-Meteo Geocoding (GeoNames data)",
+        retrievedAt: new Date().toISOString(),
+        results: await searchPlaces(input.query),
+      })),
     resolve: publicProcedure
-      .input(
-        z.object({
-          query: z.string().trim().min(2).max(300),
-          placeId: z.string().trim().max(300).optional(),
-        })
-      )
+      .input(z.object({ query: z.string().trim().min(2).max(300), placeId: z.string().trim().max(300).optional() }))
       .query(async ({ input }) => {
-        const query = input.query.trim();
-        const placeId = input.placeId ?? "";
-        const url = new URL("https://photon.komoot.io/api/");
-        if (/^[NRW]:\d+$/.test(placeId)) {
-          const [osmType, osmId] = placeId.split(":");
-          url.searchParams.set("osm_id", osmId);
-          url.searchParams.set("osm_type", osmType);
-        } else {
-          url.searchParams.set("q", query);
-        }
-        url.searchParams.set("limit", "1");
-        const response = await fetch(url, { signal: AbortSignal.timeout(7000), headers: { "User-Agent": "TripsForge/1.0 (location resolve)" } });
-        if (!response.ok) throw new Error("LOCATION_RESOLVE_UNAVAILABLE");
-        const data = await response.json() as { features?: Array<{ properties: { name?: string; city?: string; state?: string; country?: string; type?: string; osm_type?: string; osm_id?: number }; geometry: { coordinates: [number, number] } }> };
-        const feature = data.features?.[0];
-        if (!feature) throw new Error("LOCATION_NOT_FOUND");
-        const properties = feature.properties;
-        const secondary = [properties.city, properties.state, properties.country].filter(Boolean).join(", ");
-        return {
-          provider: "OpenStreetMap / Photon",
-          retrievedAt: new Date().toISOString(),
-          placeId: properties.osm_type && properties.osm_id ? `${properties.osm_type}:${properties.osm_id}` : placeId,
-          formattedAddress: [properties.name, secondary].filter(Boolean).join(", "),
-          location: { lat: feature.geometry.coordinates[1], lng: feature.geometry.coordinates[0] },
-          city: properties.city ?? properties.name ?? "",
-          country: properties.country ?? "",
-          countryCode: "",
-          types: properties.type ? [properties.type] : [],
+        const result = await resolvePlace(input.query);
+        if (!result) throw new Error("LOCATION_RESOLVE_NO_RESULTS");
+        return result;
+      }),
+  }),
+  places: router({
+    nearby: publicProcedure
+      .input(z.object({
+        lat: z.number().min(-90).max(90),
+        lng: z.number().min(-180).max(180),
+        category: z.enum(["attraction", "culture", "nature", "food", "family", "heritage", "adventure"]),
+        radius: z.number().int().min(500).max(15000).default(5000),
+      }))
+      .query(async ({ input }) => {
+        const filters: Record<typeof input.category, string[]> = {
+          attraction: ['["tourism"~"attraction|museum|viewpoint|artwork|gallery|theme_park|zoo|aquarium"]'],
+          culture: ['["tourism"~"museum|gallery|artwork"]', '["amenity"~"theatre|arts_centre"]', '["historic"]'],
+          nature: ['["leisure"~"park|nature_reserve|garden"]', '["natural"~"beach|waterfall|cave|peak"]'],
+          food: ['["amenity"~"restaurant|cafe|food_court"]'],
+          family: ['["tourism"~"zoo|aquarium|theme_park"]', '["leisure"~"playground|water_park"]'],
+          heritage: ['["historic"]', '["heritage"]'],
+          adventure: ['["sport"]', '["leisure"~"sports_centre|water_park"]', '["tourism"~"viewpoint|theme_park"]'],
         };
+        const clauses = filters[input.category].flatMap(filter =>
+          ["node", "way", "relation"].map(type => `${type}${filter}(around:${input.radius},${input.lat},${input.lng});`)
+        ).join("");
+        const query = `[out:json][timeout:18];(${clauses});out center tags;`;
+        const response = await fetch("https://overpass-api.de/api/interpreter", {
+          method: "POST",
+          headers: { "content-type": "application/x-www-form-urlencoded", "User-Agent": "TripsForge/1.0 (attraction discovery)" },
+          body: new URLSearchParams({ data: query }),
+          signal: AbortSignal.timeout(20000),
+        });
+        if (!response.ok) throw new Error("ATTRACTION_PROVIDER_UNAVAILABLE");
+        const data = await response.json() as { elements?: Array<{ type: string; id: number; lat?: number; lon?: number; center?: { lat: number; lon: number }; tags?: Record<string, string> }> };
+        const seen = new Set<string>();
+        const places = (data.elements ?? []).flatMap(element => {
+          const point = element.center ?? (element.lat !== undefined && element.lon !== undefined ? { lat: element.lat, lon: element.lon } : undefined);
+          const tags = element.tags ?? {};
+          const name = tags.name ?? tags["name:en"] ?? tags.official_name;
+          if (!point || !name) return [];
+          const id = `${element.type}-${element.id}`;
+          if (seen.has(id)) return [];
+          seen.add(id);
+          const wiki = tags.wikipedia?.startsWith("en:") ? tags.wikipedia.slice(3) : "";
+          const commons = tags.wikimedia_commons?.replace(/^File:/, "");
+          const image = tags.image || (commons ? `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(commons)}` : "");
+          return [{
+            id, name, category: input.category, kind: tags.tourism ?? tags.amenity ?? tags.leisure ?? tags.historic ?? tags.natural ?? input.category,
+            address: [tags["addr:street"], tags["addr:city"] ?? tags["addr:town"], tags["addr:country"]].filter(Boolean).join(", "),
+            description: tags["description:en"] ?? tags.description ?? "",
+            location: { lat: point.lat, lng: point.lon }, image, website: tags.website ?? tags["contact:website"] ?? "",
+            openingHours: tags.opening_hours ?? "", phone: tags.phone ?? tags["contact:phone"] ?? "",
+            wikipedia: wiki, source: "OpenStreetMap", sourceUrl: `https://www.openstreetmap.org/${element.type}/${element.id}`,
+            priceStatus: "not_listed",
+          }];
+        }).slice(0, 60);
+        const enriched = await Promise.all(places.map(async place => {
+          if (place.description || !place.wikipedia) return place;
+          try {
+            const title = place.wikipedia.split("_").map(encodeURIComponent).join("_");
+            const wikiResponse = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${title}`, { signal: AbortSignal.timeout(3500), headers: { accept: "application/json" } });
+            if (!wikiResponse.ok) return place;
+            const summary = await wikiResponse.json() as { extract?: string; thumbnail?: { source?: string }; content_urls?: { desktop?: { page?: string } } };
+            return {
+              ...place,
+              description: summary.extract ?? "",
+              image: place.image || summary.thumbnail?.source || "",
+              wikipediaUrl: summary.content_urls?.desktop?.page || "",
+            };
+          } catch { return place; }
+        }));
+        return { provider: "OpenStreetMap", retrievedAt: new Date().toISOString(), places: enriched };
       }),
   }),
   simulator: router({
@@ -382,85 +333,25 @@ export const appRouter = router({
   }),
   route: router({
     preview: publicProcedure
-      .input(
-        z.object({
-          destination: z.string().trim().min(2).max(160),
-          stops: z.array(routeStopSchema).min(2).max(12),
-          mode: travelModeSchema.default("driving"),
-          alternatives: z.boolean().default(true),
-        })
-      )
+      .input(z.object({
+        destination: z.string().trim().min(2).max(160),
+        stops: z.array(z.object({
+          title: z.string().trim().min(2).max(180), location: coordinateSchema,
+          placeId: z.string().trim().max(300).optional(),
+        })).min(2).max(12),
+        mode: z.enum(["driving"]).default("driving"), alternatives: z.boolean().default(false),
+      }))
       .query(async ({ input }) => {
         try {
-          const address = (stop: z.infer<typeof routeStopSchema>) =>
-            stop.location
-              ? `${stop.location.lat},${stop.location.lng}`
-              : stop.title;
-          const result = await makeRequest<DirectionsResult>(
-            "/maps/api/directions/json",
-            {
-              origin: address(input.stops[0]),
-              destination: address(input.stops[input.stops.length - 1]),
-              waypoints: input.stops.slice(1, -1).map(address).join("|"),
-              mode: input.mode,
-              alternatives: input.alternatives,
-              units: "metric",
-            }
-          );
-          const route = result.routes[0];
-          if (!route)
-            return {
-              available: false as const,
-              provider: "Google Maps Directions",
-              status: result.status,
-            };
-          const metres = route.legs.reduce(
-            (sum, leg) => sum + leg.distance.value,
-            0
-          );
-          const seconds = route.legs.reduce(
-            (sum, leg) => sum + leg.duration.value,
-            0
-          );
-          const hours = Math.floor(seconds / 3600);
-          const minutes = Math.round((seconds % 3600) / 60);
-          return {
-            available: true as const,
-            provider: "Google Maps Directions",
-            retrievedAt: new Date().toISOString(),
-            mode: input.mode,
-            distanceKm: Math.round((metres / 1000) * 10) / 10,
-            duration: hours ? `${hours}h ${minutes}m` : `${minutes}m`,
-            durationSeconds: seconds,
-            warnings: route.warnings,
-            summary: route.summary,
-            geometry: route.overview_polyline?.points ?? null,
-            waypointOrder: route.waypoint_order ?? [],
-            alternatives: result.routes.slice(1).map(alternative => ({
-              distanceKm:
-                Math.round(
-                  (alternative.legs.reduce(
-                    (sum, leg) => sum + leg.distance.value,
-                    0
-                  ) /
-                    1000) *
-                    10
-                ) / 10,
-              durationSeconds: alternative.legs.reduce(
-                (sum, leg) => sum + leg.duration.value,
-                0
-              ),
-              geometry: alternative.overview_polyline?.points ?? null,
-              summary: alternative.summary,
-            })),
-            mapImage: await createStaticRouteImage(route, input.stops),
-          };
+          if (input.mode !== "driving") return { available: false as const, provider: "OSRM public demo", error: "MODE_NOT_SUPPORTED_BY_THIS_ROUTER" };
+          const route = await getRoadRoute(input.stops.map(stop => stop.location));
+          if (!route) return { available: false as const, provider: "OSRM", status: "NO_ROUTE" };
+          const hours = Math.floor(route.durationSeconds / 3600);
+          const minutes = Math.round((route.durationSeconds % 3600) / 60);
+          return { available: true as const, ...route, duration: hours ? `${hours}h ${minutes}m` : `${minutes}m` };
         } catch (error) {
-          return {
-            available: false as const,
-            provider: "Google Maps Directions",
-            error: error instanceof Error ? error.message : "ROUTE_UNAVAILABLE",
-          };
+          return { available: false as const, provider: "OSRM public demo",
+            error: error instanceof Error ? error.message : "ROUTE_UNAVAILABLE" };
         }
       }),
   }),

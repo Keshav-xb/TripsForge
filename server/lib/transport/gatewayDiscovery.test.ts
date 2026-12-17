@@ -82,6 +82,39 @@ describe("transport gateway discovery", () => {
   });
 });
 
+  it("fails over between Overpass providers sequentially instead of fanning out", async () => {
+    const calls: string[] = [];
+    const fetchMock = vi.fn(async (resource: RequestInfo | URL) => {
+      const url = String(resource);
+      calls.push(url);
+      if (url.includes("ourairports-data")) {
+        return { ok: true, text: async () => "" } as Response;
+      }
+      if (url.includes("overpass-api.de")) {
+        return { ok: false, status: 503 } as Response;
+      }
+      if (url.includes("overpass.kumi.systems")) {
+        return { ok: true, json: async () => ({ elements: [] }) } as Response;
+      }
+      throw new Error("Unexpected provider request");
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      await discoverGateways({
+        origin: { lat: 32.7, lng: 74.8 },
+        destination: { lat: 33.9, lng: 74.8 },
+        radiusKm: 50,
+      });
+      expect(calls.filter(url => url.includes("overpass-api.de"))).toHaveLength(2);
+      expect(calls.filter(url => url.includes("overpass.kumi.systems"))).toHaveLength(2);
+      expect(calls.some(url => url.includes("overpass.private.coffee"))).toBe(false);
+      expect(calls.some(url => url.includes("overpass.nchc.org.tw"))).toBe(false);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+
 
 describe("airport country metadata propagation", () => {
   it("normalizes lowercase OSM country tags", () => {
