@@ -33,4 +33,9 @@ describe("buildTrip destination integrity", () => {
     expect(trip.days.flatMap(day => day.activities).some(activity => activity.title === "Amber Fort ramparts")).toBe(true);
     expect(trip.budget.total).toBe(0);
   });
-});
+  it("never repeats curated stops to fill every day", () => {
+    const trip = buildTrip({
+      ...blankPlan, destination: "Jaipur", travelStyle: "Packed",
+      startDate: "2027-01-14", endDate: "2027-01-19",
+    });
+    const act¶»§q«^

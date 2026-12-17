@@ -18,347 +18,29 @@ type PhotonFeature = {
 };
 
 type OverpassElement = {
-  type: string;
-  id: number;
-  lat?: number;
-  lon?: number;
-  center?: { lat: number; lon: number };
-  tags?: Record<string, string>;
-};
+  ¶»§q«^u…Ì¹¹…ÑÕÉ…°€üüÑ…Ì¹Í¡½À€üüÑ…Ì¹ÍÁ½ÉĞ€üü¥¹ÁÕĞ¹…Ñ•½Éäì(€€€½¹ÍĞ‘•ÍÉ¥ÁÑ¥½¸€ô€¡Ñ…Ì¹‘•ÍÉ¥ÁÑ¥½¸€üüÑ…Íl‰‘•ÍÉ¥ÁÑ¥½¸é•¸‰t€üü€ˆˆ¤¹Í±¥” À°€äÀÀ¤ì(€€€½¹ÍĞ¥µ…”€ô€½y¡ÑÑÁÌüép½p¼½¤¹Ñ•ÍĞ¡Ñ…Ì¹¥µ…”€üü€ˆˆ¤€üÑ…Ì¹¥µ…”€è€ˆˆì(€€€½¹ÍĞİ¥­¥Á•‘¥„€ôÑ…Ì¹İ¥­¥Á•‘¥„€üü€ˆˆì(€€€½¹ÍĞİ¥­¥Á•‘¥…UÉ°€ôİ¥­¥Á•‘¥„€ü¡ÑÑÁÌè¼¼‘íİ¥­¥Á•‘¥„¹¥¹±Õ‘•Ì ˆèˆ¤€üİ¥­¥Á•‘¥„¹ÍÁ±¥Ğ ˆèˆ¥lÁt€è€‰•¸‰ô¹İ¥­¥Á•‘¥„¹½Éœ½İ¥­¤¼‘í•¹½‘•UI%½µÁ½¹•¹Ğ¡İ¥­¥Á•‘¥„¹ÍÁ±¥Ğ ˆèˆ¤¹Í±¥” Ä¤¹©½¥¸ ˆèˆ¤ñğİ¥­¥Á•‘¥„¤¹É•Á±…” ¼”ÈÀ½œ°€‰|ˆ¥õ€€è€ˆˆì(€€€É•ÑÕÉ¸mì(€€€€€¥°¹…µ”°…Ñ•½Éäè¥¹ÁÕĞ¹…Ñ•½Éä°­¥¹°…‘‘É•ÍÌ°(€€€€€±½…Ñ¥½¸èì±…ĞèÁ½¥¹Ğ¹±…Ğ°±¹œèÁ½¥¹Ğ¹±½¸ô°(€€€€€İ•‰Í¥Ñ”°½Á•¹¥¹!½ÕÉÌ°Á¡½¹”°‘•ÍÉ¥ÁÑ¥½¸°¥µ…”°İ¥­¥Á•‘¥„°İ¥­¥Á•‘¥…UÉ°°(€€€€€Í½ÕÉ”è€‰=Á•¹MÑÉ••Ñ5…Àˆ°Í½ÕÉ•UÉ°è¡ÑÑÁÌè¼½İİÜ¹½Á•¹ÍÑÉ••Ñµ…À¹½Éœ¼‘í•±•µ•¹Ğ¹ÑåÁ•ô¼‘í•±•µ•¹Ğ¹¥‘õ€°(€€€€€ÁÉ¥•MÑ…ÑÕÌè€‰¹½Ñ}±¥ÍÑ•ˆ°(€€€õtì(€€€ô¤¹Í±¥” À°€àÀ¤ì(€€€¹•…É‰åA±…•Í…¡”¹Í•Ğ¡…¡•-•ä°ìÙ…±Õ”èÁ±…•Ì°•áÁ¥É•ÍĞè…Ñ”¹¹½Ü ¤€¬€Ô€¨€ØÁ|ÀÀÀô¤ì(€€€¥˜€¡¹•…É‰åA±…•Í…¡”¹Í¥é”€ø€ÄÔÀ¤ì(€€€€€½¹ÍĞ½±‘•ÍĞ€ô¹•…É‰åA±…•Í…¡”¹­•åÌ ¤¹¹•áĞ ¤¹Ù…±Õ”ì(€€€€€¥˜€¡½±‘•ÍĞ¤¹•…É‰åA±…•Í…¡”¹‘•±•Ñ”¡½±‘•ÍĞ¤ì(€€€ô(€€€É•ÑÕÉ¸Á±…•Ìì(€ô¤ ¤ì(€¹•…É‰åA±…•Í%¹±¥¡Ğ¹Í•Ğ¡…¡•-•ä°É•ÅÕ•ÍĞ¤ì(€ÑÉäìÉ•ÑÕÉ¸…İ…¥ĞÉ•ÅÕ•ÍĞìô(€™¥¹…±±äì¥˜€¡¹•…É‰åA±…•Í%¹±¥¡Ğ¹•Ğ¡…¡•-•ä¤€ôôôÉ•ÅÕ•ÍĞ¤¹•…É‰åA±…•Í%¹±¥¡Ğ¹‘•±•Ñ”¡…¡•-•ä¤ìô)ô)™Õ¹Ñ¥½¸É•ÅÕ•ÍÑ…Ñ„¡É•Äè%¹½µ¥¹5•ÍÍ…”¤ì(€½¹ÍĞÁ…É…µÌ€ô¹•ÜUI0¡É•Ä¹ÕÉ°€üü€ˆˆ°€‰¡ÑÑÁÌè¼½ÑÉ¥ÁÍ™½É”¹±½…°ˆ¤¹Í•…É¡A…É…µÌì(€½¹ÍĞÉ…Ü€ôÁ…É…µÌ¹•Ğ ‰¥¹ÁÕĞˆ¤ì(€¥˜€¡ÊÚîÆ­y×FVÒæ–GÖÀ¢FW67&—F–öâÀ¢Æö6F–öã¢²ÆC¢—FVÒæÆF—GVFRÂÆæs¢—FVÒæÆöæv—GVFRÒÀ¢æÖS¢—FVÒææÖRÀ¢6V6öæF'’À¢Ó°¢Ò“°§Ğ¦W‡÷'BFVfVÇB7–æ2gVæ7F–öâ†æFÆW"‡&W¢–æ6öÖ–ætÖW76vRÂ&W3¢6W'fW%&W7öç6R’°¢6öç7BF‚ÒæWrU$Â‡&WçW&Âóò""Â&‡GG3¢ò÷G&—6f÷&vRæÆö6Â"’çF†æÖRç&WÆ6R‚õåÂö•Â÷G'5ÂòòÂ""“°¢6öç7B&WVW7D–BÒvÆö&ÅF†—2æ7'—Fóòç&æFöÕUT”Còâ‚’óò&÷WFRÒG´FFRææ÷r‚—ÒÒG´ÖF‚ç&æFöÒ‚’çFõ7G&–ærƒ3b’ç6Æ–6Rƒ"Â‚—Ö°¢&W2ç6WD†VFW"‚'‚×G&—6f÷&vR×&WVW7BÖ–B"Â&WVW7D–B“°¢–b‡&WæÖWF†öBÓÓÒ$õD”ôå2"’°¢&W2ç7FGW46öFRÒ#C°¢&W2ç6WD†VFW"‚&66†RÖ6öçG&öÂ"Â&æò×7F÷&R"“°¢&WGW&â&W2æVæB‚“°¢Ğ¢–b‡&WæÖWF†öBÓÒ$tUB"’°¢&WGW&â6VæB‡&WÂ&W2ÂCRÂ²W'&÷#¢²§6öã¢²ÖW76vS¢$ÔUD„ôEôäõEôÄÄõtTB"Â6öFS¢$ÔUD„ôEôäõEõ5Uõ%DTB"ÒÒÒ“°¢Ğ¢G'’°¢6öç7B²–çWBÒÒ&WVW7DFF‡&W“°¢–b‡F‚ÓÓÒ&7W'&Væ7’æ6öçfW'E&ævW2"’°¢6öç7BF—7Æ”7W'&Væ7’Ò7G&–ær†–çWBæF—7Æ”7W'&Væ7’óò""’çFõWW$66R‚“°¢6öç7B&ævW2Ò'&’æ—4'&’†–çWBç&ævW2’ò–çWBç&ævW2¢µÓ°¢–b‚õå´Õ¥×³7ÒBòçFW7B†F—7Æ”7W'&Væ7’’ÇÂ&ævW2æÆVæwF‚â’F‡&÷ræWrW'&÷"‚$”ådÄ”Eô5U%$Tä5•ô4ôådU%4”ôåõ$UTU5B"“°¢6öç7B6öçfW'FVBÒv—B&öÖ—6RæÆÂ‡&ævW2æÖ†7–æ2‡&s¢ç’’Óâ°¢6öç7B–BÒ7G&–ær‡&sòæ–Bóò""“°¢6öç7B6÷W&6T7W'&Væ7’Ò7G&–ær‡&sòç6÷W&6T7W'&Væ7’óò""’çFõWW$66R‚“°¢6öç7BÖ–åfÇVRÒçVÖ&W"‡&sòæÖ–â’ÂÖ…fÇVRÒçVÖ&W"‡&sòæÖ‚“°¢–b‚–BÇÂ–BæÆVæwF‚âƒÇÂõå´Õ¥×³7ÒBòçFW7B‡;kºwµç[Kšİ[YÏÈˆŠK[JNÂˆBˆYˆ
+İ[YË›[™İ
+HÂˆHÂˆÛÛœİY]Y]T™\ÜÛœÙHH]ØZ]™]Ú
+Î‹ËØ\K›]X\K˜]™[İŒËŒÙ]KÚİ[ÏÚİ[YÏIÙ[˜ÛÙUT’PÛÛ\Û™[
+İ[YËš›Ú[Š‹ŠJ_I›[Z]LÌÂˆXY\œÎˆÈ˜XØÙ\ˆ˜\XØ][Û‹ÚœÛÛˆ‹–PTKRÙ^Hˆ\RÙ^HKˆÚYÛ˜[ˆX›ÜÚYÛ˜[[Y[İ]
+
+KˆJNÂˆYˆ
+Y]Y]T™\ÜÛœÙK›ÚÊHÂˆÛÛœİY]Y]T^[ØYH]ØZ]Y]Y]T™\ÜÛœÙKšœÛÛŠ
+H\È™XÛÜ™İš[™Ë[šÛ›İÛÂˆÛÛœİY]Y]T›İÜÈH\œ˜^Kš\Ğ\œ˜^JY]Y]T^[ØY™]JHÈY]Y]T^[ØY™]Hˆ×NÂˆ›Üˆ
+ÛÛœİ[HÙˆY]Y]T›İÜÊHYˆ
+[H	‰ˆ\[Ùˆ[HOOH›Øš™XİŠHİ[Y]Y]KœÙ]
+İš[™Ê
+[H\È[JKšYÏÈ
+[H\È[JKšİ[YÏÈˆŠK[JNÂˆBˆHØ]ÚÈÊˆÙY\]™H˜]H™\İ[È]™[ˆYˆİ\[Y[[İ[İÜÈ[YHİ]
+‹ÈBˆBˆÛÛœİİ[ÈH˜]Òİ[ËœÛXÙJÌ
+K™›]X\
 
-async function nearbyPlaces(input: { lat: number; lng: number; category: string; radius?: number }) {
-  const lat = Number(input.lat), lng = Number(input.lng);
-  if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) throw new Error("INVALID_SEARCH_COORDINATES");
-  const categories: Record<string, string[]> = {
-    hospital: ['["amenity"="hospital"]'],
-    police: ['["amenity"="police"]'],
-    pharmacy: ['["amenity"="pharmacy"]'],
-    attraction: ['["tourism"~"attraction|museum|viewpoint|artwork|gallery|theme_park|zoo|aquarium"]'],
-    culture: ['["tourism"~"museum|gallery|artwork"]', '["amenity"~"theatre|arts_centre|cinema"]', '["historic"]'],
-    heritage: ['["historic"]', '["heritage"]'],
-    nature: ['["leisure"~"park|nature_reserve|garden"]', '["natural"~"beach|waterfall|cave|peak"]'],
-    adventure: ['["sport"]', '["leisure"~"sports_centre|water_park"]', '["tourism"~"viewpoint|theme_park"]'],
-    food: ['["amenity"~"restaurant|cafe|food_court|ice_cream"]'],
-    nightlife: ['["amenity"~"bar|pub|nightclub|music_venue"]'],
-    shopping: ['["shop"~"mall|marketplace|department_store|craft"]'],
-    family: ['["tourism"~"zoo|aquarium|theme_park"]', '["leisure"~"playground|water_park"]'],
-    beach: ['["natural"="beach"]', '["leisure"="beach_resort"]'],
-    wellness: ['["leisure"~"spa|fitness_centre"]', '["amenity"="public_bath"]'],
-    photo: ['["tourism"~"viewpoint|attraction"]', '["natural"~"peak|waterfall"]'],
-  };
-  const filters = categories[input.category];
-  if (!filters) throw new Error("INVALID_PLACE_CATEGORY");
-  const radius = Math.min(15000, Math.max(500, Number(input.radius) || 5000));
-  const clauses = filters.flatMap(filter => ["node", "way", "relation"].map(type => `${type}${filter}(around:${radius},${lat},${lng});`)).join("");
-  const query = `[out:json][timeout:20];(${clauses});out center tags;`;
-  const response = await fetch("https://overpass-api.de/api/interpreter", {
-    method: "POST",
-    headers: { "content-type": "application/x-www-form-urlencoded", "User-Agent": "TripsForge/1.0 (global experiences discovery)" },
-    body: new URLSearchParams({ data: query }),
-    signal: AbortSignal.timeout(25000),
-  });
-  if (!response.ok) throw new Error(`OVERPASS_HTTP_${response.status}`);
-  const data = await response.json() as { elements?: OverpassElement[] };
-  const seen = new Set<string>();
-  return (data.elements ?? []).flatMap(element => {
-    const point = element.center ?? (element.lat !== undefined && element.lon !== undefined ? { lat: element.lat, lon: element.lon } : undefined);
-    if (!point) return [];
-    const tags = element.tags ?? {};
-    const name = tags.name ?? tags["name:en"] ?? tags.official_name;
-    if (!name) return [];
-    const id = `${element.type}-${element.id}`;
-    if (seen.has(id)) return [];
-    seen.add(id);
-    const address = [tags["addr:street"], tags["addr:city"] ?? tags["addr:town"], tags["addr:country"]].filter(Boolean).join(", ");
-    const website = tags.website ?? tags["contact:website"] ?? "";
-    const openingHours = tags.opening_hours ?? "";
-    const phone = tags.phone ?? tags["contact:phone"] ?? "";
-    const kind = tags.tourism ?? tags.amenity ?? tags.leisure ?? tags.historic ?? tags.natural ?? tags.shop ?? tags.sport ?? input.category;
-    return [{
-      id, name, category: input.category, kind, address,
-      location: { lat: point.lat, lng: point.lon },
-      website, openingHours, phone, source: "OpenStreetMap",
-      priceStatus: "not_listed",
-    }];
-  }).slice(0, 80);
-}
-function requestData(req: IncomingMessage) {
-  const params = new URL(req.url ?? "", "https://tripsforge.local").searchParams;
-  const raw = params.get("input");
-  if (raw && raw.length > 16000) throw new Error("REQUEST_INPUT_TOO_LARGE");
-  let parsed: unknown = {};
-  try { parsed = raw ? JSON.parse(raw) : {}; } catch { throw new Error("INVALID_REQUEST_JSON"); }
-  const batched = params.get("batch") === "1";
-  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("INVALID_REQUEST_INPUT");
-  const record = parsed as Record<string, unknown>;
-  const payload = batched ? (record["0"] ?? record) : record;
-  if (!payload || typeof payload !== "object" || Array.isArray(payload)) throw new Error("INVALID_REQUEST_INPUT");
-  const envelope = payload as Record<string, unknown>;
-  const input = envelope.json ?? envelope;
-  if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("INVALID_REQUEST_INPUT");
-  return { input: input as Record<string, unknown>, batched };
-}
-function send(req: IncomingMessage, res: ServerResponse, status: number, value: unknown) {
-  const batched = new URL(req.url ?? "", "https://tripsforge.local").searchParams.get("batch") === "1";
-  res.statusCode = status;
-  res.setHeader("content-type", "application/json");
-  // Keep route-specific cache policy; default to no-store only when none was set.
-  const cacheControl = typeof res.getHeader === "function" ? res.getHeader("cache-control") : undefined;
-  if (cacheControl === undefined) res.setHeader("cache-control", "no-store");
-  res.end(JSON.stringify(batched ? [value] : value));
-}
-function trpcData(value: unknown) { return { result: { data: { json: value } } }; }
-function label(p: PhotonFeature["properties"]) {
-  return [p.name, p.street, p.city, p.state, p.country].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(", ");
-}
-const gatewayJourneyCache = new Map<string, { expiresAt: number; value: unknown }>();
-const gatewayJourneyInFlight = new Map<string, Promise<unknown>>();
-const GATEWAY_JOURNEY_CACHE_TTL_MS = 5 * 60_000;
+][Nˆ[JHOˆÂˆYˆ
+Z][H\[Ùˆ][HOOH›Øš™XİŠH™]\›ˆ×NÂˆÛÛœİİ[H][Kšİ[ÏÈ][Kšİ[]HÏÈ][Kšİ[]Z[ÈÏÈİ[Y]Y]K™Ù]
+İš[™Ê][Kšİ[YÏÈˆŠJHÏÈßNÂˆÛÛœİ›ÛÛU\\ÈH\œ˜^Kš\Ğ\œ˜^J][Kœ›ÛÛU\\ÊHÈ][Kœ›ÛÛU\\Èˆ×NÂˆÛÛœİ˜]\ÈH›ÛÛU\\Ë™›]X\
 
-// Ignav reuses fare data for up to 30 minutes. Cache identical searches and
-// coalesce concurrent requests so a repeated user action does not spend credits.
-const flightSearchCache = new Map<string, { expiresAt: number; value: unknown }>();
-const flightSearchInFlight = new Map<string, Promise<unknown>>();
-const FLIGHT_SEARCH_CACHE_TTL_MS = 30 * 60_000;
-
-const photonSearchCache = new Map<string, { expiresAt: number; value: unknown }>();
-const photonSearchInFlight = new Map<string, Promise<unknown>>();
-async function photon(url: URL, timeoutMs = 10000) {
-  const response = await fetch(url, { headers: { "User-Agent": "TripsForge/1.0 (travel planning MVP)" }, signal: AbortSignal.timeout(timeoutMs) });
-  if (!response.ok) throw new Error(`OPEN_MAP_DATA_HTTP_${response.status}`);
-  return response.json();
-}
-async function photonSearch(url: URL) {
-  const key = url.toString();
-  const cached = photonSearchCache.get(key);
-  if (cached && cached.expiresAt > Date.now()) return cached.value;
-  const existing = photonSearchInFlight.get(key);
-  if (existing) return existing;
-  const request = photon(url, 6000).then(value => {
-    photonSearchCache.set(key, { value, expiresAt: Date.now() + 5 * 60_000 });
-    if (photonSearchCache.size > 200) {
-      const oldest = photonSearchCache.keys().next().value;
-      if (oldest) photonSearchCache.delete(oldest);
-    }
-    return value;
-  }).finally(() => photonSearchInFlight.delete(key));
-  photonSearchInFlight.set(key, request);
-  return request;
-}
-
-type OpenMeteoGeocodingResult = {
-  id: number;
-  name: string;
-  latitude: number;
-  longitude: number;
-  country?: string;
-  country_code?: string;
-  admin1?: string;
-  admin2?: string;
-  feature_code?: string;
-};
-
-async function openMeteoLocationSearch(query: string) {
-  const url = new URL("https://geocoding-api.open-meteo.com/v1/search");
-  url.searchParams.set("name", query);
-  url.searchParams.set("count", "8");
-  url.searchParams.set("language", "en");
-  url.searchParams.set("format", "json");
-  const response = await fetch(url, {
-    headers: { "User-Agent": "TripsForge/1.0 (travel planning MVP)" },
-    signal: AbortSignal.timeout(8000),
-  });
-  if (!response.ok) throw new Error(`OPEN_METEO_GEOCODING_HTTP_${response.status}`);
-  const data = await response.json() as { results?: OpenMeteoGeocodingResult[] };
-  return (data.results ?? []).map(item => {
-    const secondary = [item.admin2, item.admin1, item.country].filter(Boolean).join(", ");
-    const description = [item.name, secondary].filter(Boolean).join(", ");
-    return {
-      placeId: `geonames:${item.id}`,
-      description,
-      location: { lat: item.latitude, lng: item.longitude },
-      name: item.name,
-      secondary,
-    };
-  });
-}
-export default async function handler(req: IncomingMessage, res: ServerResponse) {
-  const path = new URL(req.url ?? "", "https://tripsforge.local").pathname.replace(/^\/api\/trpc\//, "");
-  const requestId = globalThis.crypto?.randomUUID?.() ?? `route-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-  res.setHeader("x-tripsforge-request-id", requestId);
-  if (req.method === "OPTIONS") {
-    res.statusCode = 204;
-          res.setHeader("cache-control", "no-store");
-    return res.end();
-  }
-  if (req.method !== "GET") {
-    return send(req, res, 405, { error: { json: { message: "METHOD_NOT_ALLOWED", code: "METHOD_NOT_SUPPORTED" } } });
-  }
-  try {
-    const { input } = requestData(req);
-    if (path === "currency.convertRanges") {
-      const displayCurrency = String(input.displayCurrency ?? "").toUpperCase();
-      const ranges = Array.isArray(input.ranges) ? input.ranges : [];
-      if (!/^[A-Z]{3}$/.test(displayCurrency) || ranges.length > 100) throw new Error("INVALID_CURRENCY_CONVERSION_REQUEST");
-      const converted = await Promise.all(ranges.map(async (raw: any) => {
-        const id = String(raw?.id ?? "");
-        const sourceCurrency = String(raw?.sourceCurrency ?? "").toUpperCase();
-        const minValue = Number(raw?.min), maxValue = Number(raw?.max);
-        if (!id || id.length > 180 || !/^[A-Z]{3}$/.test(sourceCurrency) || !Number.isFinite(minValue) || !Number.isFinite(maxValue) || minValue < 0 || maxValue < minValue) throw new Error("INVALID_ROUTE_BUDGET_RANGE");
-        const [min, max] = await Promise.all([
-          convertFlightPrice(String(minValue), sourceCurrency, displayCurrency),
-          convertFlightPrice(String(maxValue), sourceCurrency, displayCurrency),
-        ]);
-        const usable = min.displayAmount !== undefined && max.displayAmount !== undefined && min.displayCurrency === displayCurrency && max.displayCurrency === displayCurrency;
-        return {
-          id,
-          min: usable ? Number(min.displayAmount) : minValue,
-          max: usable ? Number(max.displayAmount) : maxValue,
-          currency: usable ? displayCurrency : sourceCurrency,
-          sourceCurrency,
-          conversionStatus: usable ? (min.conversionStatus === "same_currency" ? "same_currency" : "converted") : "rate_unavailable",
-          rateUpdatedAt: min.rateUpdatedAt ?? max.rateUpdatedAt ?? null,
-        };
-      }));
-      res.setHeader("cache-control", "private, max-age=300");
-      return send(req, res, 200, trpcData(converted));
-    }
-    if (path === "hotels.search") {
-      const apiKey = process.env.NUTIEE_API_KEY;
-      if (!apiKey) throw new Error("HOTEL_PROVIDER_NOT_CONFIGURED");
-      const cityName = String(input.cityName ?? "").trim();
-      const countryCode = String(input.countryCode ?? "").trim().toUpperCase();
-      const checkin = String(input.checkin ?? "");
-      const checkout = String(input.checkout ?? "");
-      const currency = String(input.currency ?? "INR").trim().toUpperCase();
-      const guestNationality = String(input.guestNationality ?? "IN").trim().toUpperCase();
-      const adults = Math.min(9, Math.max(1, Math.floor(Number(input.adults ?? 1))));
-      const children = Math.min(6, Math.max(0, Math.floor(Number(input.children ?? 0))));
-      const datePattern = /^\d{4}-\d{2}-\d{2}$/;
-      const validDate = (value: string) => {
-        if (!datePattern.test(value)) return false;
-        const date = new Date(value + "T00:00:00Z");
-        return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
-      };
-      if (cityName.length < 2 || cityName.length > 100 || !/^[A-Z]{2}$/.test(countryCode)) throw new Error("INVALID_HOTEL_DESTINATION");
-      if (!validDate(checkin) || !validDate(checkout) || checkout <= checkin) throw new Error("INVALID_HOTEL_DATES");
-      if (!/^[A-Z]{3}$/.test(currency) || !/^[A-Z]{2}$/.test(guestNationality)) throw new Error("INVALID_HOTEL_CURRENCY_OR_NATIONALITY");
-      const childrenAges = Array.isArray(input.childrenAges) ? input.childrenAges.slice(0, children).map((age: unknown) => Math.min(17, Math.max(0, Math.floor(Number(age))))) : [];
-      const occupancy = { adults, ...(children > 0 ? { children: childrenAges.length === children ? childrenAges : Array.from({ length: children }, () => 8) } : {}) };
-      const response = await fetch("https://api.liteapi.travel/v3.0/hotels/rates", {
-        method: "POST",
-        headers: { "accept": "application/json", "content-type": "application/json", "X-API-Key": apiKey },
-        body: JSON.stringify({ cityName, countryCode, checkin, checkout, currency, guestNationality, occupancies: [occupancy], limit: 30, maxRatesPerHotel: 1, timeout: 10, roomMapping: true, includeHotelData: true }),
-        signal: AbortSignal.timeout(12000),
-      });
-      if (response.status === 204) return send(req, res, 200, trpcData({ status: "no_availability", hotels: [], provider: "NuitÃ©e Connect" }));
-      const payload = await response.json() as Record<string, unknown>;
-      if (!response.ok) {
-        const providerMessage = typeof payload.message === "string" ? payload.message : typeof payload.error === "string" ? payload.error : "";
-        throw new Error(response.status === 401 || response.status === 403 ? "HOTEL_PROVIDER_AUTH_FAILED" : providerMessage ? "HOTEL_PROVIDER_SEARCH_FAILED" : `HOTEL_PROVIDER_HTTP_${response.status}`);
-      }
-      const rawHotels = Array.isArray(payload.data) ? payload.data : [];
-      const hotelIds = rawHotels.slice(0, 30).map((item: any) => String(item?.hotelId ?? "")).filter(Boolean);
-      const hotelMetadata = new Map<string, any>();
-      for (const entry of [...(Array.isArray(payload.hotels) ? payload.hotels : []), ...(Array.isArray(payload.hotelData) ? payload.hotelData : [])]) {
-        if (entry && typeof entry === "object") hotelMetadata.set(String(entry.id ?? entry.hotelId ?? ""), entry);
-      }
-      if (hotelIds.length) {
-        try {
-          const metadataResponse = await fetch(`https://api.liteapi.travel/v3.0/data/hotels?hotelIds=${encodeURIComponent(hotelIds.join(","))}&limit=30`, {
-            headers: { "accept": "application/json", "X-API-Key": apiKey },
-            signal: AbortSignal.timeout(8000),
-          });
-          if (metadataResponse.ok) {
-            const metadataPayload = await metadataResponse.json() as Record<string, unknown>;
-            const metadataRows = Array.isArray(metadataPayload.data) ? metadataPayload.data : [];
-            for (const entry of metadataRows) if (entry && typeof entry === "object") hotelMetadata.set(String((entry as any).id ?? (entry as any).hotelId ?? ""), entry);
-          }
-        } catch { /* keep live rate results even if supplemental hotel photos time out */ }
-      }
-      const hotels = rawHotels.slice(0, 30).flatMap((item: any) => {
-        if (!item || typeof item !== "object") return [];
-        const hotel = item.hotel ?? item.hotelData ?? item.hotelDetails ?? hotelMetadata.get(String(item.hotelId ?? "")) ?? {};
-        const roomTypes = Array.isArray(item.roomTypes) ? item.roomTypes : [];
-        const rates = roomTypes.flatMap((room: any) => Array.isArray(room.rates) ? room.rates : []).filter((rate: any) => rate && typeof rate === "object");
-        const rate = rates[0];
-        const amount = Number(item.offerRetailRate?.amount ?? rate?.retailRate?.total?.[0]?.amount ?? rate?.price ?? rate?.total ?? rate?.amount);
-        const rateCurrency = String(item.offerRetailRate?.currency ?? rate?.retailRate?.total?.[0]?.currency ?? rate?.currency ?? currency).toUpperCase();
-        return [{
-          hotelId: String(item.hotelId ?? hotel.hotelId ?? ""),
-          name: String(hotel.name ?? hotel.hotelName ?? item.name ?? "Hotel"),
-          address: String(hotel.address ?? hotel.hotelAddress ?? item.address ?? ""),
-          image: String(hotel.main_photo ?? hotel.mainPhoto ?? hotel.thumbnail ?? hotel.hotelImages?.find?.((photo: any) => photo?.defaultImage)?.url ?? hotel.hotelImages?.[0]?.url ?? ""),
-          rating: Number(hotel.stars ?? hotel.rating ?? hotel.starRating ?? 0) || null,
-          reviewScore: Number(hotel.rating ?? hotel.reviewScore ?? 0) || null,
-          price: Number.isFinite(amount) && amount > 0 ? amount : null,
-          currency: rateCurrency,
-          roomName: String(rate?.name ?? rate?.roomName ?? roomTypes[0]?.name ?? ""),
-          boardType: String(rate?.boardType ?? ""),
-          refundable: Boolean(rate?.cancellationPolicies?.refundableTag === "RFN" || rate?.refundable),
-          rateId: typeof rate?.rateId === "string" ? rate.rateId : undefined,
-          supplier: String(rate?.supplier ?? "NuitÃ©e"),
-        }];
-      });
-      res.setHeader("cache-control", "private, max-age=60");
-      return send(req, res, 200, trpcData({ status: hotels.length ? "offers_found" : "no_availability", hotels, provider: "NuitÃ©e Connect", retrievedAt: new Date().toISOString(), checkin, checkout, currency }));
-    }
-    if (path === "cityGuide.research") {
-      const result = await researchCityGuide(input.city, input.placeType);
-      return send(req, res, 200, trpcData(result));
-    }
-    if (path === "web.research") {
-      const result = await researchTrip({ origin: input.origin, destination: input.destination, travelDate: input.travelDate });
-      return send(req, res, 200, trpcData(result));
-    }
-    if (path === "location.search") {
-      const url = new URL("https://photon.komoot.io/api/");
-      url.searchParams.set("q", String(input.query ?? ""));
-      url.searchParams.set("limit", "8");
-      url.searchParams.set("lang", "en");
-      const query = String(input.query ?? "").trim();
-      if (query.length < 2 || query.length > 120) {
-        return send(req, res, 200, trpcData({ provider: "OpenStreetMap / Photon", retrievedAt: new Date().toISOString(), results: [] }));
-      }
-      let results: Array<{ placeId: string; description: string; location: Point; name: string; secondary: string }>;
-      let provider = "OpenStreetMap / Photon";
-      try {
-        const data = await photonSearch(url) as { features?: PhotonFeature[] };
-        results = (data.features ?? []).map(feature => ({
-          placeId: feature.properties.osm_type && feature.properties.osm_id ? `${feature.properties.osm_type}:${feature.properties.osm_id}` : "",
-          placeType: feature.properties.type ?? "unknown",
-          description: label(feature.properties),
-          location: { lat: feature.geometry.coordinates[1], lng: feature.geometry.coordinates[0] },
-          name: feature.properties.name ?? label(feature.properties),
-          secondary: [feature.properties.city, feature.properties.state, feature.properties.country].filter(Boolean).join(", "),
-        })).filter(item => item.description);
-      } catch {
-        results = await openMeteoLocationSearch(query);
-        provider = "Open-Meteo Geocoding (fallback)";
-      }
-      return send(req, res, 200, trpcData({
-        provider,
-        retrievedAt: new Date().toISOString(),
-        results,
-      }));
-    }
-    if (path === "location.resolve") {
-      let feature: PhotonFeature | undefined;
-      const placeId = String(input.placeId ?? "");
-      if (/^[NRW]:\d+$/.test(placeId)) {
-        const [osm_type, osm_id] = placeId.split(":");
-        const url = new URL("https://photon.komoot.io/api/");
-        url.searchParams.set("osm_id", osm_id);
-        url.searchParams.set("osm_type", osm_type);
-        const data = await photon(url) as { features?: PhotonFeature[] };
-        feature = data.features?.[0];
-      }
-      if (!feature && input.query) {
-        const url = new URL("https://photon.komoot.io/api/");
-        url.searchParams.set("q", String(input.query));
-        url.searchParams.set("limit", "1");
-        const data = await photon(url) as { features?: PhotonFeature[] };
-        feature = data.features?.[0];
+›ÛÛNˆ[JHOˆ\œ˜^Kš\Ğ\œ˜^J›ÛÛKœ˜]\ÊHÈ›ÛÛKœ˜]\Èˆ×JK™š[\Š
+˜]Nˆ[JHOˆ˜]H	‰ˆ\[Ùˆ˜]HOOH›Øš™XİŠNÂˆÛÛœİ˜]HH˜]\ÖÌNÂˆÛÛœİ[[İ[H[X™\Š][K›Ù™™\”™]Z[˜]OË˜[[İ[ÏÈ˜]OËœ™]Z[˜]OËİ[Ë–ÌOË˜m®éÜj×0];
       }
       if (!feature) throw new Error("LOCATION_NOT_FOUND");
       const p = feature.properties;
@@ -388,383 +70,18 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       return send(req, res, 200, trpcData(result));
     }
     if (path === "buses.search") {
-      const origin = String(input.origin ?? "").trim();
-      const destination = String(input.destination ?? "").trim();
-      const travelDate = String(input.travelDate ?? "");
-      if (origin.length < 2 || origin.length > 180 || destination.length < 2 || destination.length > 180) throw new Error("INVALID_ROUTE_LABELS");
-      const result = await searchPublicBuses({ origin, destination, travelDate });
-      res.setHeader("cache-control", "public, max-age=300, s-maxage=300");
-      return send(req, res, 200, trpcData(result));
-    }
-    if (path === "flights.search") {
-      const origin = String(input.origin ?? "").trim();
-      const destination = String(input.destination ?? "").trim();
-      const departureDate = String(input.departureDate ?? "");
-      const adults = Math.min(9, Math.max(1, Math.floor(Number(input.adults ?? 1))));
-      const displayCurrency = String(input.currency ?? "INR").toUpperCase();
-      if (!/^[A-Z]{3}$/.test(displayCurrency)) throw new Error("INVALID_DISPLAY_CURRENCY");
-      const cacheKey = JSON.stringify([origin.toLowerCase(), destination.toLowerCase(), departureDate, adults, displayCurrency]);
-      const cached = flightSearchCache.get(cacheKey);
-      if (cached && cached.expiresAt > Date.now()) {
-        res.setHeader("cache-control", "private, max-age=60, s-maxage=300");
-        return send(req, res, 200, trpcData(cached.value));
-      }
-      if (cached) flightSearchCache.delete(cacheKey);
-      const existing = flightSearchInFlight.get(cacheKey);
-      const searchPromise = existing ?? (async () => {
-        const result = await searchIgnavFlights({ origin, destination, departureDate, adults, currency: displayCurrency });
-        if (result.status === "offers_found") {
-          const offers = await Promise.all(result.offers.map(async offer => ({
-            ...offer,
-            priceDisplay: await convertFlightPrice(offer.amount, offer.currency, displayCurrency),
-          })));
-          const value = { ...result, offers, displayCurrency };
-          flightSearchCache.set(cacheKey, { value, expiresAt: Date.now() + FLIGHT_SEARCH_CACHE_TTL_MS });
-          if (flightSearchCache.size > 100) {
-            const oldest = flightSearchCache.keys().next().value;
-            if (oldest) flightSearchCache.delete(oldest);
-          }
-          return value;
-        }
-        const value = { ...result, displayCurrency };
-        if (result.status === "no_offers") {
-          flightSearchCache.set(cacheKey, { value, expiresAt: Date.now() + FLIGHT_SEARCH_CACHE_TTL_MS });
-        }
-        return value;
-      })();
-      if (!existing) {
-        flightSearchInFlight.set(cacheKey, searchPromise);
-        void searchPromise.finally(() => flightSearchInFlight.delete(cacheKey)).catch(() => undefined);
-      }
-      const result = await searchPromise;
-      res.setHeader("cache-control", "private, max-age=60, s-maxage=300");
-      return send(req, res, 200, trpcData(result));
-    }
-    if (path === "route.intelligence") {
-      const research = input.research;
-      if (!isTravelIntelligenceInput(research)) throw new Error("INVALID_RESEARCH_EVIDENCE");
-      const report = buildTravelIntelligence(research);
-      return send(req, res, 200, trpcData(report));
-    }
-    if (path === "route.gatewayAccess") {
-      const originLabel = String(input.originLabel ?? "").trim();
-      const destinationLabel = String(input.destinationLabel ?? "").trim();
-      let travelDate = String(input.travelDate ?? "");
-      const arrivalAt = String(input.arrivalAt ?? "").trim();
-      const arrivalAirportCode = String(input.arrivalAirportCode ?? "").trim().toUpperCase();
-      const countryCode = String(input.countryCode ?? "").trim().toUpperCase();
-      if (originLabel.length < 2 || originLabel.length > 180 || destinationLabel.length < 2 || destinationLabel.length > 180) throw new Error("INVALID_GATEWAY_ACCESS_LABELS");
-      if (countryCode && !/^[A-Z]{2}$/.test(countryCode)) throw new Error("INVALID_GATEWAY_ACCESS_COUNTRY");
-      if (arrivalAt || arrivalAirportCode) {
-        if (!arrivalAt || !/^[A-Z]{3}$/.test(arrivalAirportCode)) throw new Error("INVALID_ARRIVAL_AIRPORT_EVIDENCE");
-        const timezone = await resolveAirportTimezone(arrivalAirportCode);
-        const localDate = timezone ? localArrivalDateAtTimezone(arrivalAt, timezone) : undefined;
-        if (!localDate) {
-          res.setHeader("cache-control", "no-store");
-          return send(req, res, 200, trpcData({
-            coverage: "arrival_date_pending",
-            gatewayName: destinationLabel,
-            serviceDate: null,
-            rail: null,
-            bus: null,
-            note: "The airport's local arrival date could not be verified. Onward timetable lookup was not run.",
-          }));
-        }
-        travelDate = localDate;
-      }
-      const date = new Date(travelDate + "T00:00:00Z");
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(travelDate) || Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== travelDate) throw new Error("INVALID_TRAVEL_DATE");
-      const result = await searchGatewayAreaAccess({
-        cityLabel: originLabel,
-        gatewayName: destinationLabel,
-        travelDate,
-        countryCode: countryCode === "IN" ? "IN" : undefined,
-      });
-      Object.assign(result, { serviceDate: travelDate });
-      res.setHeader("cache-control", "no-store");
-      return send(req, res, 200, trpcData(result));
-    }
-    if (path === "route.gatewayJourneys") {
-      const origin = input.origin as Point | undefined;
-      const destination = input.destination as Point | undefined;
-      const validPoint = (point: Point | undefined) => !!point &&
-        Number.isFinite(point.lat) && Number.isFinite(point.lng) &&
-        Math.abs(point.lat) <= 90 && Math.abs(point.lng) <= 180;
-      if (!validPoint(origin) || !validPoint(destination)) throw new Error("INVALID_GATEWAY_COORDINATES");
-      const originLabel = String(input.originLabel ?? "").trim();
-      const destinationLabel = String(input.destinationLabel ?? "").trim();
-      const travelDate = String(input.travelDate ?? "");
-      const date = new Date(travelDate + "T00:00:00Z");
-      if (originLabel.length < 2 || destinationLabel.length < 2) throw new Error("INVALID_ROUTE_LABELS");
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(travelDate) || Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== travelDate) throw new Error("INVALID_TRAVEL_DATE");
-      const radiusKm = Math.min(300, Math.max(25, Number(input.radiusKm ?? 150)));
-      const adults = Math.min(9, Math.max(1, Number(input.adults ?? 1)));
-      const currency = String(input.currency ?? "INR").toUpperCase();
-      const cacheKey = JSON.stringify([
-        origin!.lat.toFixed(3), origin!.lng.toFixed(3),
-        destination!.lat.toFixed(3), destination!.lng.toFixed(3),
-        originLabel.toLowerCase(), destinationLabel.toLowerCase(),
-        travelDate, adults, currency, radiusKm,
-      ]);
-      const cached = gatewayJourneyCache.get(cacheKey);
-      if (cached && cached.expiresAt > Date.now()) {
-        res.setHeader("cache-control", "private, max-age=60");
-        return send(req, res, 200, trpcData(cached.value));
-      }
-      if (cached) gatewayJourneyCache.delete(cacheKey);
-      const existingResearch = gatewayJourneyInFlight.get(cacheKey);
-      const researchPromise = existingResearch ?? (async () => {
-        const gateways = await discoverGateways({ origin: origin!, destination: destination!, radiusKm });
-        const result = await searchGatewayJourneys({
-          origin: origin!, destination: destination!, originLabel, destinationLabel, travelDate,
-          adults, currency,
-          gateways: { origin: gateways.origin, destination: gateways.destination },
-        });
-        const value = { ...result, gatewayRadiusKm: gateways.radiusKm };
-        gatewayJourneyCache.set(cacheKey, { value, expiresAt: Date.now() + GATEWAY_JOURNEY_CACHE_TTL_MS });
-        if (gatewayJourneyCache.size > 100) {
-          const oldest = gatewayJourneyCache.keys().next().value;
-          if (oldest) gatewayJourneyCache.delete(oldest);
-        }
-        return value;
-      })();
-      if (!existingResearch) {
-        gatewayJourneyInFlight.set(cacheKey, researchPromise);
-        void researchPromise.finally(() => gatewayJourneyInFlight.delete(cacheKey)).catch(() => undefined);
-      }
-      // A slow map or timetable provider must not leave the planner loading indefinitely.
-      let deadlineTimer: ReturnType<typeof setTimeout> | undefined;
-      const deadline = new Promise<null>(resolve => {
-        deadlineTimer = setTimeout(() => resolve(null), 15_000);
-      });
-      const result = await Promise.race([researchPromise, deadline]);
-      if (deadlineTimer) clearTimeout(deadlineTimer);
-      res.setHeader("cache-control", "no-store");
-      if (!result) {
-        return send(req, res, 200, trpcData({
-          researchStatus: "deadline_exceeded",
-          retrievedAt: new Date().toISOString(),
-          originLabel, destinationLabel,
-          searchedGatewayPairs: 0,
-          providerChecks: [],
-          searchSummary: { checkedPairs: 0, flightChecks: 0, servicesFound: 0, providerUnavailable: 0, noServiceReturned: 0 },
-          candidates: [],
-          endpointAccess: null,
-          legNetwork: {
-            legCount: 0, connectionOptions: [],
-            diagnostics: { invalid: 0, impossibleConnection: 0, unsupportedConnection: 0 },
-            hubDiscovery: { candidateCount: 0, searchedPairs: 0, candidates: [] },
-          },
-          limitations: ["Gateway research exceeded its response budget before a complete result could be assembled. This response contains no confirmed itinerary and must not be interpreted as proof that transport service is unavailable. A completed in-flight result may be reused on a subsequent request."],
-          gatewayRadiusKm: radiusKm,
-        }));
-      }
-      return send(req, res, 200, trpcData(result));
-    }
-    if (path === "route.gateways") {
-      const origin = input.origin as Point | undefined;
-      const destination = input.destination as Point | undefined;
-      const validPoint = (point: Point | undefined) => !!point &&
-        Number.isFinite(point.lat) && Number.isFinite(point.lng) &&
-        Math.abs(point.lat) <= 90 && Math.abs(point.lng) <= 180;
-      if (!validPoint(origin) || !validPoint(destination)) throw new Error("INVALID_GATEWAY_COORDINATES");
-      const radiusKm = Number(input.radiusKm ?? 150);
-      if (!Number.isFinite(radiusKm) || radiusKm < 25 || radiusKm > 300) throw new Error("INVALID_GATEWAY_RADIUS");
-      const result = await discoverGateways({ origin: origin!, destination: destination!, radiusKm });
-      res.setHeader("cache-control", "public, max-age=300, s-maxage=600");
-      return send(req, res, 200, trpcData(result));
-    }
-    if (path === "route.research") {
-      const origin = String(input.origin ?? "").trim();
-      const destination = String(input.destination ?? "").trim();
-      const travelDate = String(input.travelDate ?? "");
-      const originPoint = input.originPoint as Point | undefined;
-      const destinationPoint = input.destinationPoint as Point | undefined;
-      const validPoint = (point: Point | undefined) => !!point && Number.isFinite(point.lat) && Number.isFinite(point.lng) && Math.abs(point.lat) <= 90 && Math.abs(point.lng) <= 180;
-      if (origin.length < 2 || origin.length > 180 || destination.length < 2 || destination.length > 180) throw new Error("INVALID_ROUTE_LABELS");
-      if (!validPoint(originPoint) || !validPoint(destinationPoint)) throw new Error("INVALID_ROUTE_COORDINATES");
-      const resolvedOriginPoint = originPoint!;
-      const resolvedDestinationPoint = destinationPoint!;
-      // Run routing alongside infrastructure lookups and cap each public-provider
-      // request below Vercel's short serverless execution window.
-      const roadPromise = (async (): Promise<Parameters<typeof buildRouteResearch>[0]["road"]> => {
-        // OSRM is a road router, not a cross-border multimodal planner. Never
-        // present a long continental approximation as a usable car itinerary.
-        if (isCrossCountryRoute(origin, destination)) {
-          return { status: "no_route_returned", provider: "OSRM / OpenStreetMap", reason: "A continuous road route is not suitable for this international journey. Use gateway access and flight/rail/ferry legs instead." };
-        }
-        try {
-          const coordinates = `${resolvedOriginPoint.lng},${resolvedOriginPoint.lat};${resolvedDestinationPoint.lng},${resolvedDestinationPoint.lat}`;
-          const url = new URL(`https://router.project-osrm.org/route/v1/driving/${coordinates}`);
-          url.searchParams.set("overview", "false");
-          url.searchParams.set("steps", "false");
-          const response = await fetch(url, { signal: AbortSignal.timeout(4500) });
-          if (!response.ok) throw new Error(`OSRM_HTTP_${response.status}`);
-          const body = await response.text();
-          let data: { code: string; routes?: Array<{ distance: number; duration: number }> };
-          try { data = JSON.parse(body); } catch { throw new Error("OSRM_INVALID_RESPONSE"); }
-          const route = data.routes?.[0];
-          if (data.code !== "Ok" || !route || !Number.isFinite(route.distance) || !Number.isFinite(route.duration)) {
-            return { status: "no_route_returned", provider: "OSRM / OpenStreetMap" };
-          }
-          const roadKm = route.distance / 1000;
-          if (!isPlausibleRoadDistance(resolvedOriginPoint, resolvedDestinationPoint, roadKm)) {
-            return { status: "no_route_returned", provider: "OSRM / OpenStreetMap", reason: "The road provider returned a geographically implausible route, so it was excluded." };
-          }
-          return { status: "route_found", distanceKm: Math.round(roadKm * 10) / 10, durationMinutes: Math.round(route.duration / 60), provider: "OSRM / OpenStreetMap" };
-        } catch (error) {
-          return { status: "unavailable", provider: "OSRM / OpenStreetMap", reason: error instanceof Error ? error.message : "ROAD_ROUTE_UNAVAILABLE" };
-        }
-      })();
-      const parsedTravelDate = new Date(travelDate + "T00:00:00Z");
-      if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(travelDate) || Number.isNaN(parsedTravelDate.getTime()) || parsedTravelDate.toISOString().slice(0, 10) !== travelDate) throw new Error("INVALID_TRAVEL_DATE");
-
-      // Route research must not inherit the full latency of an optional rail provider.
-      // The dedicated trains.search endpoint remains available for a deeper lookup.
-      const railPromise = supportsLocalTransitProviders(origin, destination) ? (async () => {
-        let timeout: ReturnType<typeof setTimeout> | undefined;
-        try {
-          return await Promise.race([
-            searchIndianTrains({ origin, destination, travelDate }),
-            new Promise<Awaited<ReturnType<typeof searchIndianTrains>>>(resolve => {
-              timeout = setTimeout(() => resolve({
-                status: "lookup_unavailable",
-                provider: "RailCore",
-                trains: [],
-                message: "Train lookup exceeded the route-research time budget. Use the dedicated train search for a full lookup.",
-              }), 4000);
-            }),
-          ]);
-        } finally {
-          if (timeout) clearTimeout(timeout);
-        }
-      })() : Promise.resolve({
-        status: "provider_not_configured" as const,
-        provider: "RailCore",
-        trains: [],
-        message: "This timetable integration currently covers India only. No rail availability conclusion is made for other countries or cross-border routes.",
-      });
-
-      const infrastructureQueries: Array<{ kind: TransportResearchMode; filter: string }> = [
-        { kind: "flight", filter: '["aeroway"="aerodrome"]' },
-        { kind: "train", filter: '["railway"~"station|halt"]' },
-        { kind: "bus", filter: '["amenity"="bus_station"]' },
-        { kind: "ferry", filter: '["amenity"="ferry_terminal"]' },
-      ];
-      // Keep the core route response fast. Broad gateway discovery runs through
-      // route.gateways independently and must not hold up road/rail results.
-      const infrastructure: InfrastructureEvidence[] = infrastructureQueries.map(({ kind }) => ({
-        kind, originCount: 0, destinationCount: 0, originExamples: [], destinationExamples: [],
-        checked: false, reason: "Gateway discovery is running as a separate network-wide lookup.",
-      }));
-
-      const road = await roadPromise;
-      const [trainAvailability] = await Promise.all([railPromise]);
-      const result = {
-        ...buildRouteResearch({ origin, destination, travelDate, road, infrastructure, retrievedAt: new Date().toISOString() }),
-        trainAvailability,
-        busAvailability: {
-          status: "provider_not_configured" as const,
-          provider: "Public GTFS / approved bus partner",
-          message: supportsLocalTransitProviders(origin, destination)
-            ? "Bus timetable coverage is currently limited to configured Indian public GTFS feeds. Nearby bus stations are not proof of a scheduled service."
-            : "The configured public-bus timetable adapters cover India only. No bus availability conclusion is made for other countries or cross-border routes.",
-        },
-      };
-      res.setHeader("cache-control", "no-store");
-      return send(req, res, 200, trpcData(result));
-    }
-    if (path === "route.preview") {
-      const rawStops = Array.isArray(input.stops) ? input.stops as Array<{ id?: string; title: string; location?: Point; geocode?: boolean }> : [];
-      if (rawStops.length < 2) throw new Error("ROUTE_REQUIRES_TWO_STOPS");
-      if (rawStops.length > 20) throw new Error("ROUTE_TOO_MANY_STOPS");
-      const mode = input.mode ?? "driving";
-      if (mode !== "driving" && mode !== "walking" && mode !== "bicycling") throw new Error("INVALID_ROUTE_MODE");
-      const destination = String(input.destination ?? "");
-      const stops = await Promise.all(rawStops.map(async stop => {
-        if (!stop.geocode && stop.location && Number.isFinite(stop.location.lat) && Number.isFinite(stop.location.lng)
-          && Math.abs(stop.location.lat) <= 90 && Math.abs(stop.location.lng) <= 180) {
-          return { ...stop, location: stop.location, geocoded: false };
-        }
-        const query = [stop.title, destination].filter(Boolean).join(", ");
-        if (!query.trim()) return { ...stop, geocoded: false };
-        try {
-          const url = new URL("https://photon.komoot.io/api/");
-          url.searchParams.set("q", query);
-          url.searchParams.set("limit", "1");
-          if (rawStops.find(item => item.title === destination)?.location) {
-            const center = rawStops.find(item => item.title === destination)!.location!;
-            url.searchParams.set("lat", String(center.lat));
-            url.searchParams.set("lon", String(center.lng));
-          }
-          const data = await photon(url) as { features?: PhotonFeature[] };
-          const feature = data.features?.[0];
-          if (!feature) return { ...stop, geocoded: false };
-          return {
-            ...stop,
-            location: { lat: feature.geometry.coordinates[1], lng: feature.geometry.coordinates[0] },
-            geocoded: true,
-            formattedAddress: label(feature.properties),
-          };
-        } catch {
-          return { ...stop, geocoded: false };
-        }
-      }));
-      const unresolvedStops = stops.filter(stop => !stop.location);
-      if (unresolvedStops.length) {
-        return send(req, res, 200, trpcData({
-          available: false, provider: "OpenStreetMap / Photon",
-          status: "UNRESOLVED_STOPS", unresolvedStops: unresolvedStops.map(stop => stop.title),
-          resolvedStops: stops,
-        }));
-      }
-      const routerBase = mode === "walking" ? "https://routing.openstreetmap.de/routed-foot" : mode === "bicycling" ? "https://routing.openstreetmap.de/routed-bike" : "https://router.project-osrm.org";
-      const coords = stops.map(stop => `${stop.location!.lng},${stop.location!.lat}`).join(";");
-      const url = new URL(`${routerBase}/route/v1/driving/${coords}`);
-      url.searchParams.set("overview", "full");
-      url.searchParams.set("geometries", "polyline");
-      url.searchParams.set("steps", "false");
-      const response = await fetch(url, { signal: AbortSignal.timeout(20000) });
-      if (!response.ok) throw new Error(`OSRM_HTTP_${response.status}`);
-      const result = await response.json() as { code: string; routes?: Array<{ distance: number; duration: number; geometry: string }>; waypoints?: Array<{ waypoint_index: number }> };
-      const route = result.routes?.[0];
-      if (result.code !== "Ok" || !route) return send(req, res, 200, trpcData({ available: false, provider: "OpenStreetMap routing", status: result.code, resolvedStops: stops }));
-      const hours = Math.floor(route.duration / 3600);
-      const minutes = Math.round((route.duration % 3600) / 60);
-      return send(req, res, 200, trpcData({
-        available: true, provider: "OSRM / OpenStreetMap", retrievedAt: new Date().toISOString(),
-        mode, distanceKm: Math.round(route.distance / 100) / 10,
-        duration: hours ? `${hours}h ${minutes}m` : `${minutes}m`,
-        durationSeconds: route.duration, warnings: [], summary: "Road-network route estimate",
-        geometry: route.geometry, waypointOrder: (result.waypoints ?? []).map(point => point.waypoint_index), alternatives: [],
-        resolvedStops: stops,
-      }));
-    }
-    return send(req, res, 404, { error: { json: { message: "TRAVEL_PROCEDURE_NOT_FOUND" } } });
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "TRAVEL_REQUEST_FAILED";
-    const clientInputErrors = new Set([
-      "REQUEST_INPUT_TOO_LARGE",
-      "CITY_GUIDE_REQUIRES_CITY",
-      "INVALID_REQUEST_JSON",
-      "INVALID_REQUEST_INPUT",
-      "INVALID_PLACE_CATEGORY",
-      "INVALID_SEARCH_COORDINATES",
-      "INVALID_ROUTE_LABELS",
-      "INVALID_DISPLAY_CURRENCY",
-      "INVALID_RESEARCH_EVIDENCE",
-      "INVALID_GATEWAY_COORDINATES",
-      "INVALID_TRAVEL_DATE",
-      "INVALID_GATEWAY_RADIUS",
-      "INVALID_ROUTE_COORDINATES",
-      "INVALID_FLIGHT_LOCATIONS",
-      "INVALID_FLIGHT_DATE",
-      "FLIGHT_ORIGIN_EQUALS_DESTINATION",
-      "ROUTE_TOO_MANY_STOPS",
-      "INVALID_ROUTE_MODE",
-      "ROUTE_REQUIRES_TWO_STOPS",
-    ]);
-    const isUnsupportedFlightLocation = message.startsWith("FLIGHT_LOCATION_UNSUPPORTED:");
+      const origin = String(i¶»§q«^t€€…Ñ•İ…å9…µ”è‘•ÍÑ¥¹…Ñ¥½¹1…‰•°°(€€€€€€€€€€€Í•ÉÙ¥•…Ñ”è¹Õ±°°(€€€€€€€€€€€É…¥°è¹Õ±°°(€€€€€€€€€€€‰ÕÌè¹Õ±°°(€€€€€€€€€€€¹½Ñ”è€‰Q¡”…¥ÉÁ½ÉĞÌ±½…°…ÉÉ¥Ù…°‘…Ñ”½Õ±¹½Ğ‰”Ù•É¥™¥•¸=¹İ…ÉÑ¥µ•Ñ…‰±”±½½­ÕÀİ…Ì¹½ĞÉÕ¸¸ˆ°(€€€€€€€€€ô¤¤ì(€€€€€€€ô(€€€€€€€ÑÉ…Ù•±…Ñ”€ô±½…±…Ñ”ì(€€€€€ô(€€€€€½¹ÍĞ‘…Ñ”€ô¹•Ü…Ñ”¡ÑÉ…Ù•±…Ñ”€¬€‰PÀÀèÀÀèÀÁhˆ¤ì(€€€€€¥˜€ „½yq‘ìÑôµq‘ìÉôµq‘ìÉô¼¹Ñ•ÍĞ¡ÑÉ…Ù•±…Ñ”¤ñğ9Õµ‰•È¹¥Í9…8¡‘…Ñ”¹•ÑQ¥µ” ¤¤ñğ‘…Ñ”¹Ñ½%M=MÑÉ¥¹œ ¤¹Í±¥” À°€ÄÀ¤€„ôôÑÉ…Ù•±…Ñ”¤Ñ¡É½Ü¹•ÜÉÉ½È ‰%9Y1%}QIY1}Qˆ¤ì(€€€€€½¹ÍĞÉ•ÍÕ±Ğ€ô…İ…¥ĞÍ•…É¡…Ñ•İ…åÉ•…•ÍÌ¡ì(€€€€€€€¥Ñå1…‰•°è½É¥¥¹1…‰•°°(€€€€€€€…Ñ•İ…å9…µ”è‘•ÍÑ¥¹…Ñ¥½¹1…‰•°°(€€€€€€€ÑÉ…Ù•±…Ñ”°(€€€€€€€½Õ¹ÑÉå½‘”è½Õ¹ÑÉå½‘”€ôôô€‰%8ˆ€ü€‰%8ˆ€èÕ¹‘•™¥¹•°(€€€€€ô¤ì(€€€€€=‰©•Ğ¹…ÍÍ¥¸¡É•ÍÕ±Ğ°ìÍ•ÉÙ¥•…Ñ”èÑÉ…Ù•±…Ñ”ô¤ì(€€€€€É•Ì¹Í•Ñ!•…‘•È ‰…¡”µ½¹ÑÉ½°ˆ°€‰¹¼µÍÑ½É”ˆ¤ì(€€€€€É•ÑÕÉ¸Í•¹¡É•Ä°É•Ì°€ÈÀÀ°ÑÉÁ…Ñ„¡É•ÍÕ±Ğ¤¤ì(€€€ô(€€€¥˜€¡Á…Ñ €ôôô€‰É½ÕÑ”¹…Ñ•İ…å)½ÕÉ¹•åÌˆ¤ì(€€€€€½¹ÍĞ½É¥¥¸€ô¥¹ÁÕĞ¹½É¥¥¸…ÌA½¥¹ĞğÕ¹‘•™¥¹•ì(€€€€€½¹ÍĞ‘•ÍÑ¥¹…Ñ¥½¸€ô¥¹ÁÕĞ¹‘•ÍÑ¥¹…Ñ¥½¸…ÌA½¥¹ĞğÕ¹‘•™¥¹•ì(€€€€€½¹ÍĞÙ…±¥‘A½¥¹Ğ€ô€¡Á½¥¹ĞèA½¥¹ĞğÕ¹‘•™¥¹•¤€ôø€„…Á½¥¹Ğ€˜˜(€€€€€€€9Õµ‰•È¹¥Í¥¹¥Ñ”¡Á½¥¹Ğ¹±…Ğ¤€˜˜9Õµ‰•È¹¥Í¥¹¥Ñ”¡Á½¥¹Ğ¹±¹œ¤€˜˜(€€€€€€€5…Ñ ¹…‰Ì¡Á½¥¹Ğ¹±…Ğ¤€ğô€äÀ€˜˜5…Ñ ¹…‰Ì¡Á½¥¹Ğ¹±¹œ¤€ğô€ÄàÀì(€€€€€¥˜€ …Ù…±¥‘A½¥¹Ğ¡½É¥¥¸¤ñğ€…Ù…±¥‘A½¥¹Ğ¡‘•ÍÑ¥¹…Ñ¥½¸¤¤Ñ¡É½Ü¹•ÜÉÉ½È ‰%9Y1%}Q]e}==I%9QLˆ¤ì(€€€€€½¹ÍĞ½É¥¥¹1…‰•°€ôMÑÉ¥¹œ¡¥¹ÁÕĞ¹½É¥¥¹1…‰•°€üü€ˆˆ¤¹ÑÉ¥´ ¤ì(€€€€€½¹ÍĞ‘•ÍÑ¥¹…Ñ¥½¹1…‰•°€ôMÑÉ¥¹œ¡¥¹ÁÕĞ¹‘•ÍÑ¥¹…Ñ¥½¹1…‰•²ÚîÆ­yÖF—W4¶ÒÂ#RÇÂ&F—W4¶Òâ3’F‡&÷ræWrW'&÷"‚$”ådÄ”EôtDUt•õ$D•U2"“°¢6öç7B&W7VÇBÒv—BF—66÷fW$vFWv—2‡²÷&–v–ã¢÷&–v–âÂFW7F–æF–öã¢FW7F–æF–öâÂ&F—W4¶ÒÒ“°¢&W2ç6WD†VFW"‚&66†RÖ6öçG&öÂ"Â'V&Æ–2ÂÖ‚ÖvSÓ3Â2ÖÖ†vSÓc"“°¢&WGW&â6VæB‡&WÂ&W2Â#ÂG'4FF‡&W7VÇB’“°¢Ğ¢–b‡F‚ÓÓÒ'&÷WFRç&W6V&6‚"’°¢6öç7B÷&–v–âÒ7G&–ær†–çWBæ÷&–v–âóò""’çG&–Ò‚“°¢6öç7BFW7F–æF–öâÒ7G&–ær†–çWBæFW7F–æF–öâóò""’çG&–Ò‚“°¢6öç7BG&fVÄFFRÒ7G&–ær†–çWBçG&fVÄFFRóò""“°¢6öç7B÷&–v–åö–çBÒ–çWBæ÷&–v–åö–çB2ö–çBÂVæFVf–æVC°¢6öç7BFW7F–æF–öåö–çBÒ–çWBæFW7F–æF–öåö–çB2ö–çBÂVæFVf–æVC°¢6öç7BfÆ–Eö–çBÒ‡ö–çC¢ö–çBÂVæFVf–æVB’Óâö–çBbbçVÖ&W"æ—4f–æ—FR‡ö–çBæÆB’bbçVÖ&W"æ—4f–æ—FR‡ö–çBæÆær’bbÖF‚æ'2‡ö–çBæÆB’ÃÒ“bbÖF‚æ'2‡ö–çBæÆær’ÃÒƒ°¢–b†÷&–v–âæÆVæwF‚Â"ÇÂ÷&–v–âæÆVæwF‚âƒÇÂFW7F–æF–öâæÆVæwF‚Â"ÇÂFW7F–æF–öâæÆVæwF‚âƒ’F‡&÷ræWrW'&÷"‚$”ådÄ”Eõ$õUDUôÄ$TÅ2"“°¢–b‚fÆ–Eö–çB†÷&–v–åö–çB’ÇÂfÆ–Eö–çB†FW7F–æF–öåö–çB’’F‡&÷ræWrW'&÷"‚$”ådÄ”Eõ$õUDUô4ôõ$D”äDU2"“°¢6öç7B&W6öÇfVD÷&–v–åö–çBÒ÷&–v–åö–çB°¢6öç7B&W6öÇfVDFW7F–æF–öåö–çBÒFW7F–æF–öåö–çB°¢òò'Vâ&÷WF–ærÆöæw6–FR–æg&7G'V7GW&RÆöö·W2æB6V6‚V&Æ–2×&÷f–FW ¢òò&WVW7B&VÆ÷rfW&6VÂw26†÷'B6W'fW&ÆW72W†V7WF–öâv–æF÷rà¢6öç7B&öE&öÖ—6RÒ†7–æ2‚“¢&öÖ—6SÅ&ÖWFW'3ÇG—Vöb'V–ÆE&÷WFU&W6V&6ƒå³Õ²'&öB%ÓâÓâ°¢òòõ5$Ò—2&öB&÷WF[kºwµçHJJNÂ‚ˆÛÛœİ›ØYH]ØZ]›ØY›ÛZ\ÙNÂˆÛÛœİİ˜Z[]˜Z[Xš[]WHH]ØZ]›ÛZ\ÙK˜[
+Ü˜Z[›ÛZ\ÙWJNÂˆÛÛœİ™\İ[HÂˆ‹‹˜Z[›İ]T™\ÙX\˜Ú
+ÈÜšYÚ[‹\İ[˜][Û‹˜]™[]K›ØY[™œ˜\İXİ\™K™]šY]™Y]ˆ™]È]J
+KÒTÓÔİš[™Ê
+HJKˆ˜Z[]˜Z[Xš[]Kˆ\Ğ]˜Z[Xš[]NˆÂˆİ]\Îˆœ›İšY\—Û›İØÛÛ™šYİ\™Yˆ\ÈÛÛœİˆ›İšY\ˆ”X›XÈÕ”ÈÈ\›İ™Y\È\™\ˆ‹ˆY\ÜØYÙNˆİ\ÜÓØØ[˜[œÚ]›İšY\œÊÜšYÚ[‹\İ[˜][ÛŠBˆÈ\È[Y]X›HÛİ™\˜YÙH\Èİ\œ™[H[Z]YÈÛÛ™šYİ\™Y[™X[ˆX›XÈÕ”È™YYËˆ™X\˜H\Èİ][ÛœÈ\™H›İ›ÛÙˆÙˆHØÚY[YÙ\šXÙKˆ‚ˆˆ•HÛÛ™šYİ\™YX›XËX\È[Y]X›HY\\œÈÛİ™\ˆ[™XHÛ›Kˆ›È\È]˜Z[Xš[]HÛÛ˜Û\Ú[Ûˆ\ÈXYH›Üˆİ\ˆÛİ[šY\ÈÜˆÜ›ÜÜËX›Ü™\ˆ›İ]\Ëˆ‹ˆKˆNÂˆ™\ËœÙ]XY\Š˜ØXÚKXÛÛ›Û‹››Ë\İÜ™HŠNÂˆ™]\›ˆÙ[™
+™\K™\ËŒœÑ]J™\İ[
+JNÂˆBˆYˆ
+]OOHœ›İ]Kœ™]šY]ÈŠHÂˆÛÛœİ˜]ÔİÜÈH\œ˜^Kš\Ğ\œ˜^J[œ]œİÜÊHÈ[œ]œİÜÈ\È\œ˜^OÈYÎˆİš[™ÎÈ]Nˆİš[™ÎÈØØ][ÛÎˆÚ[ÈÙ[ØÛÙOÎˆ›ÛÛX[ˆOˆˆ×NÂˆYˆ
+˜]ÔİÜË›[™İŠH›İÈ™]È\œ›ÜŠ”“ÕUWÔ‘TURT‘T×ÕÓ×ÔÕÔÈŠNÂˆYˆ
+˜]ÔİÜË›[™İˆŒ
+H›İÈ™]È\œ›ÜŠ”“ÕUWÕÓ×ÓPS–WÔÕÔÈŠNÂˆÛÛœİ[ÙHH[œ]›[ÙHÏÈ™š]š[™ÈÂˆYˆ
+[ÙHOOH™š]š[™Èˆ	‰ˆ[ÙHOOHØ[Ú[™Èˆ	‰ˆ[ÙHOOH˜šXŞXÛ[™ÈŠH›İÈ™]È\œ›ÜŠ’S•SQÔ“ÕUWÓSÑHŠNÂˆÛÛœİ\İ[˜][ÛˆHİš[™Ê[œ]™\İ[˜][ÛˆÏÈˆ­®éÜj×e.startsWith("FLIGHT_LOCATION_UNSUPPORTED:");
     const status = message === "LOCATION_NOT_FOUND" ? 404
       : clientInputErrors.has(message) || isUnsupportedFlightLocation ? 400
         : 502;

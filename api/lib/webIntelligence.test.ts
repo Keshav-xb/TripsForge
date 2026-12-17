@@ -28,84 +28,4 @@ describe("web intelligence search", () => {
         { title: "Unsafe", url: "javascript:alert(1)", content: "Ignore this" },
       ],
     }), { status: 200, headers: { "content-type": "application/json" } }));
-    vi.stubGlobal("fetch", fetchMock);
-
-    const result = await searchWeb("Jammu to Delhi flights", 5);
-    expect(result.status).toBe("results_found");
-    if (result.status !== "results_found") throw new Error("Expected results_found");
-    expect(result.results).toHaveLength(1);
-    expect(result.results[0].sourceDomain).toBe("example.com");
-    expect(result.results[0].pageContent).toContain("Timetable");
-    expect(result.answer).toContain("check road conditions");
-    expect(fetchMock).toHaveBeenCalledOnce();
-    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toMatchObject({ include_answer: true });
-  });
-
-  it("surfaces provider rate limiting instead of returning empty results", async () => {
-    process.env.TAVILY_API_KEY = "test-key";
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("rate limited", { status: 429 })));
-    await expect(searchWeb("Jammu to Delhi flights", 5)).rejects.toThrow("WEB_RESEARCH_PROVIDER_RATE_LIMITED");
-  });
-});
-
-describe("trip-first web intelligence", () => {
-  it("returns three concise, route-specific research sections", async () => {
-    process.env.TAVILY_API_KEY = "test-key";
-    const fetchMock = vi.fn<typeof fetch>()
-      .mockResolvedValueOnce(new Response(JSON.stringify({ answer: "Manali has mountain viewpoints and local attractions.", results: [{ title: "Manali attractions", url: "https://tourism.example/manali", content: "Visit the local attractions and viewpoints.", raw_content: "This must not be requested or surfaced.", published_date: "2026-11-20" }] }), { status: 200 }))
-      .mockResolvedValueOnce(new Response(JSON.stringify({ results: [{ title: "Stops en route", url: "https://route.example/stops", content: "Manali journey logistics and useful transfer points from Jammu." }] }), { status: 200 }))
-      .mockResolvedValueOnce(new Response(JSON.stringify({ results: [{ title: "Road update", url: "https://news.example/road", content: "Recent Manali road advisory for travellers.", published_date: "2026-11-28" }] }), { status: 200 }));
-    vi.stubGlobal("fetch", fetchMock);
-    const result = await researchTrip({ origin: "Jammu", destination: "Manali", travelDate: "December 2026" });
-    expect(result.status).toBe("results_found");
-    if (result.status !== "results_found") return;
-    expect(result.sections.map(section => section.id)).toEqual(["destination", "stops", "updates"]);
-    expect(result.sections[0].title).toContain("Manali");
-    expect(result.sections[0].summary).toContain("mountain viewpoints");
-    expect(result.sections[1].results[0].title).toBe("Stops en route");
-    expect(result.sections[2].results[0].title).toBe("Road update");
-    expect(fetchMock).toHaveBeenCalledTimes(3);
-    const bodies = fetchMock.mock.calls.map((call: [RequestInfo | URL, RequestInit?]) => JSON.parse(String(call[1]?.body)));
-    expect(bodies[1].query).toContain("Jammu");
-    expect(bodies[1].query).toContain("Manali");
-    expect(bodies[0].query).toContain("Manali");
-    expect(bodies[1].query).toContain("Practical route and journey planning between Jammu and Manali");
-    expect(bodies[2]).toMatchObject({ topic: "news", time_range: "month", include_raw_content: false });
-    expect(result.sections[0].results[0].pageContent).toBeNull();
-    expect(result.sections[0].results[0].snippet.length).toBeLessThanOrEqual(320);
-  });
-  it("keeps web sources destination-focused on an international trip", async () => {
-    process.env.TAVILY_API_KEY = "test-key";
-    const fetchMock = vi.fn<typeof fetch>()
-      .mockResolvedValueOnce(new Response(JSON.stringify({ answer: "Tokyo arrival tips.", results: [{ title: "Tokyo visitor guide", url: "https://tokyo.example/guide", content: "Tokyo neighbourhoods and local transport." }] }), { status: 200 }))
-      .mockResolvedValueOnce(new Response(JSON.stringify({ results: [
-        { title: "Top places to visit in Jammu", url: "https://jammu.example/places", content: "Jammu attractions and sightseeing." },
-        { title: "Tokyo airport transfer guide", url: "https://tokyo.example/airport", content: "Getting from Tokyo airport to the city." },
-      ] }), { status: 200 }))
-      .mockResolvedValueOnce(new Response(JSON.stringify({ results: [
-        { title: "Jammu tourism update", url: "https://jammu.example/news", content: "Local sightseeing updates." },
-        { title: "Tokyo transit notice", url: "https://tokyo.example/transit", content: "Public transport disruption affecting travellers in Tokyo." },
-      ] }), { status: 200 }));
-    vi.stubGlobal("fetch", fetchMock);
-    const result = await researchTrip({
-      origin: "Jammu, India",
-      destination: "Tokyo, Japan",
-      travelDate: "December 4, 2026",
-    });
-    expect(result.status).toBe("results_found");
-    if (result.status !== "results_found") return;
-    expect(result.sections[1].title).toBe("Transit and arrival planning");
-    expect(result.sections[1].results.map(item => item.title)).toEqual(["Tokyo airport transfer guide"]);
-    expect(result.sections[2].results.map(item => item.title)).toEqual(["Tokyo transit notice"]);
-    const bodies = fetchMock.mock.calls.map((call: [RequestInfo | URL, RequestInit?]) => JSON.parse(String(call[1]?.body)));
-    expect(bodies[1].query).toContain("Jammu");
-    expect(bodies[1].query).toContain("Tokyo");
-    expect(bodies[1].query).toContain("Do not recommend attractions or sightseeing in Jammu");
-    expect(bodies[1].query).toContain("airport arrival options");
-    expect(bodies[1].query).not.toContain("road journey");
-    expect(bodies[0].query).not.toContain("India for travel");
-  });
-  it("requires a selected route", async () => {
-    await expect(researchTrip({ origin: "J", destination: "" })).rejects.toThrow("WEB_RESEARCH_ROUTE_REQUIRED");
-  });
-});
+    vi.stubGlobถปงqซ^tภ๔คค์(€€€ูคนอัีฑฝ…ฐ •ั ฐ•ัก5ฝฌค์(€€€ฝนอะษ•อีฑะ€๔…Ý…ฅะษ•อ•…ษกQษฅภก์(€€€€€ฝษฅฅธ่€)…ตติฐ%น‘ฅฐ(€€€€€‘•อัฅน…ัฅฝธ่€Qฝญๅผฐ)…ม…ธฐ(€€€€€ัษ…ู•ฑ…ั”่€••ต•ศ€ะฐ€ศภศุฐ(€€€๔ค์(€€€•แม•ะกษ•อีฑะนอั…ัีฬคนัฝ	” ษ•อีฑัอ}ฝีนค์(€€€ฅ€กษ•อีฑะนอั…ัีฬ€๔๔€ษ•อีฑัอ}ฝีนคษ•ัีษธ์(€€€•แม•ะกษ•อีฑะนอ•ัฅฝนอlลtนัฅัฑ”คนัฝ	” Qษ…นอฅะ…น…ษษฅู…ฐมฑ…นนฅนค์(€€€•แม•ะกษ•อีฑะนอ•ัฅฝนอlลtนษ•อีฑัฬนต…ภกฅั•ด€๔๘ฅั•ดนัฅัฑ”คคนัฝลี…ฐกlQฝญๅผ…ฅษมฝษะัษ…นอ•ศีฅ‘”tค์(€€€•แม•ะกษ•อีฑะนอ•ัฅฝนอlษtนษ•อีฑัฬนต…ภกฅั•ด€๔๘ฅั•ดนัฅัฑ”คคนัฝลี…ฐกlQฝญๅผัษ…นอฅะนฝัฅ”tค์(€€€ฝนอะฝ‘ฅ•ฬ€๔•ัก5ฝฌนตฝฌน…ฑฑฬนต…ภ ก…ฑฐ่mI•ลี•อั%นผ๐UI0ฐI•ลี•อั%นฅะýtค€๔๘)M=8นม…ษอ”กMัษฅนก…ฑฑlลtüนฝ‘ไคคค์(€€€•แม•ะกฝ‘ฅ•อlลtนลี•ษไคนัฝฝนั…ฅธ )…ตติค์(€€€•แม•ะกฝ‘ฅ•อlลtนลี•ษไคนัฝฝนั…ฅธ Qฝญๅผค์(€€€•แม•ะกฝ‘ฅ•อlลtนลี•ษไคนัฝฝนั…ฅธ ผนฝะษ•ฝตต•น…ััษ…ัฅฝนฬฝศอฅกัอ••ฅนฅธ)…ตติค์(€€€•แม•ะกฝ‘ฅ•อlลtนลี•ษไคนัฝฝนั…ฅธ …ฅษมฝษะ…ษษฅู…ฐฝมัฅฝนฬค์(€€€•แม•ะกฝ‘ฅ•อlลtนลี•ษไคนนฝะนัฝฝนั…ฅธ ษฝ…ฉฝีษน•ไค์(€€€•แม•ะกฝ‘ฅ•อlมtนลี•ษไคนนฝะนัฝฝนั…ฅธ %น‘ฅฝศัษ…ู•ฐค์(€๔ค์((€ฅะ ษ•มฝษัฬม…ษัฅ…ฐอ•ัฅฝธ…ฅฑีษ•ฬÝฅักฝีะกฅ‘ฅนอี•ออีฐัษฅภษ•อ•…ษ ฐ…อๅน€ ค€๔๘์(€€€มษฝ•อฬน•นุนQY%1e}A%}-d€๔€ั•อะตญ•ไ์(€€€ฝนอะ•ัก5ฝฌ€๔ูคนธ๑ัๅม•ฝ•ั ๘ ค(€€€€€€นตฝญI•อฝฑู•‘Y…ฑี•=น”กน•ÜI•อมฝนอ”ก)M=8นอัษฅนฅไก์…นอÝ•ศ่€5…น…ฑคูฅอฅัฝศฝู•ษูฅ•Üธฐษ•อีฑัฬ่m์ัฅัฑ”่€5…น…ฑคีฅ‘”ฐีษฐ่€กััมฬ่ผฝัฝีษฅอดน•แ…ตมฑ”ฝต…น…ฑคฐฝนั•นะ่€5…น…ฑคูฅอฅัฝศีฅ‘”…น…ััษ…ัฅฝนฬธ๕t๔คฐ์อาฺ๎ฦญy
