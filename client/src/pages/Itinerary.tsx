@@ -24,6 +24,7 @@ import { Link, useLocation } from "wouter";
 import { useAuth } from "@/_core/hooks/useAuth";
 import SiteHeader from "@/components/SiteHeader";
 import LiveRouteMap from "@/components/LiveRouteMap";
+import AttractionDiscovery, { type AttractionPlace } from "@/components/AttractionDiscovery";
 import {
   Dialog,
   DialogContent,
@@ -45,7 +46,6 @@ import { getSupabaseErrorMessage } from "@/lib/supabase";
 import { shouldRestoreSavedTrip } from "@/lib/savedTripRestore";
 import type { TransportLeg } from "@/lib/transportLegs";
 import {
-  diversifyTripWithPlaces,
   formatDateRange,
   type Activity,
   type DayPlan,
@@ -119,9 +119,6 @@ export default function Itinerary() {
   const [stage, setStage] = useState(0);
   const [activeDay, setActiveDay] = useState(0);
   const [selectedId, setSelectedId] = useState(trip.days?.[0]?.activities?.[0]?.id);
-  const [routeMode, setRouteMode] = useState<
-    "driving" | "walking" | "bicycling"
-  >("driving");
   const [saved, setSaved] = useState<string[]>([]);
   const [replaceTarget, setReplaceTarget] = useState<Activity | null>(null);
   const [savedTripId, setSavedTripId] = useState<string | null>(() =>
@@ -254,14 +251,17 @@ export default function Itinerary() {
       trip.plan.startLocationPoint,
     ]
   );
+  const routableStops = routeStops.filter(
+    (stop): stop is typeof stop & { location: { lat: number; lng: number } } =>
+      Boolean(stop.location && Number.isFinite(stop.location.lat) && Number.isFinite(stop.location.lng))
+  );
   const liveRoute = trpc.route.preview.useQuery(
     {
       destination: trip.destination.name,
-      stops: routeStops,
-      mode: routeMode,
-      alternatives: true,
+      stops: routableStops,
+      alternatives: false,
     },
-    { staleTime: 1000 * 60 * 30, retry: false }
+    { enabled: routableStops.length >= 2, staleTime: 1000 * 60 * 30, retry: false }
   );
   const travellers = trip.plan.adults + trip.plan.children;
   const activityCount = useMemo(
@@ -269,17 +269,79 @@ export default function Itinerary() {
     [itineraryDays]
   );
   const applyDiscoveredPlaces = (places: DiscoveredPlace[]) => {
-    const nextTrip = diversifyTripWithPlaces({ ...trip, days: itineraryDays }, places);
-    const changed = nextTrip.days.some((item, index) =>
-      item.activities.some(
-        (activity, activityIndex) =>
-          activity.id !== itineraryDays[index]?.activities[activityIndex]?.id
-      )
+    if (!places.length) return;
+    const currentDay = itineraryDays[activeDay];
+    if (!currentDay) return;
+    const existing = new Set(currentDay.activities.map(activity => activity.id));
+    const additions: Activity[] = places
+      .filter(place => !existing.has(`live-${place.id}`))
+      .map((place, index) => ({
+        id: `live-${place.id}`,
+        time: "",
+        title: place.name,
+        description: "Place discovered from OpenStreetMap. Check local details before visiting.",
+        category: place.category,
+        cost: 0,
+        duration: "Not specified",
+        distance: "Not calculated",
+        marker: currentDay.activities.length + index + 1,
+        location: place.location,
+        sourceUrl: place.sourceUrl,
+      }));
+    if (!additions.length) {
+      toast.info("Those places are already in this day");
+      return;
+    }
+    const nextDays = itineraryDays.map((item, index) =>
+      index === activeDay ? { ...item, activities: [...item.activities, ...additions] } : item
     );
-    if (!changed) return;
+    const nextTrip = { ...trip, days: nextDays };
     updateTrip(nextTrip);
     if (user) void persistTrip(nextTrip, false);
-    toast.success("Unique local places added across your days");
+    toast.success(`${additions.length} mapped place${additions.length === 1 ? "" : "s"} added to Day ${currentDay.day}`);
+  };
+  const addAttractionToDay = (place: AttractionPlace, dayIndex: number) => {
+    const existing = itineraryDays.some(item => item.activities.some(activity => activity.id === `osm-${place.id}`));
+    if (existing) {
+      toast.message("This place is already in your itinerary");
+      return;
+    }
+    const nextDays = itineraryDays.map((item, index) => {
+      if (index !== dayIndex) return item;
+      const times = ["09:00", "11:00", "13:30", "15:30", "17:30", "19:00"];
+      const categoryMap: Record<string, Activity["category"]> = {
+        attraction: "Culture", culture: "Culture", nature: "Nature", food: "Food",
+        family: "Family", heritage: "History", adventure: "Adventure",
+      };
+      const activity: Activity = {
+        id: `osm-${place.id}`,
+        time: times[Math.min(item.activities.length, times.length - 1)],
+        title: place.name,
+        description: place.description || `Listed as a ${(place.kind ?? place.category).replaceAll("_", " ")} in OpenStreetMap. No further description is available from the source.`,
+        category: categoryMap[place.category] ?? "Local pick",
+        cost: 0,
+        duration: "Time not verified",
+        distance: "Not calculated",
+        marker: item.activities.length + 1,
+        location: place.location,
+        image: place.image || undefined,
+        address: place.address || undefined,
+        kind: place.kind,
+        openingHours: place.openingHours || undefined,
+        website: place.website || undefined,
+        source: place.source,
+        sourceUrl: place.sourceUrl,
+        wikipediaUrl: place.wikipediaUrl,
+        directionsUrl: `https://www.google.com/maps/dir/?api=1&destination=${place.location.lat},${place.location.lng}`,
+      };
+      return { ...item, activities: [...item.activities, activity], subtitle: `${item.activities.length + 1} selected places` };
+    });
+    const nextTrip = { ...trip, days: nextDays };
+    updateTrip(nextTrip);
+    if (user) void persistTrip(nextTrip, false);
+    setActiveDay(dayIndex);
+    setSelectedId(`osm-${place.id}`);
+    toast.success(`${place.name} added to Day ${dayIndex + 1}`);
   };
   const selectDay = (index: number, firstActivityId?: string) => {
     setActiveDay(index);
@@ -736,6 +798,12 @@ export default function Itinerary() {
             Open Travel Guardian <ShieldAlert className="h-4 w-4" />
           </Link>
         </section>
+        <AttractionDiscovery
+          destination={trip.destination.name}
+          location={trip.destination.location}
+          days={itineraryDays.map(item => ({ day: item.day, title: item.title }))}
+          onAdd={addAttractionToDay}
+        />
         <section className="mt-10 grid gap-8 xl:grid-cols-[minmax(0,1fr)_460px]">
           <div>
             <div className="flex flex-wrap items-end justify-between gap-4">
@@ -891,8 +959,6 @@ export default function Itinerary() {
               onSelect={setSelectedId}
               onPlacesDiscovered={applyDiscoveredPlaces}
               route={liveRoute.data}
-              mode={routeMode}
-              onModeChange={setRouteMode}
             />
             <BudgetSummary trip={trip} />
             <TripSummary
@@ -1070,52 +1136,34 @@ function ActivityCard({
       onClick={onSelect}
       className={`grid cursor-pointer gap-3 py-4 transition-colors sm:grid-cols-[52px_1fr_auto] ${selected ? "rounded-xl bg-[#f4f0e6] px-3 sm:px-4" : "px-1 sm:px-2"}`}
     >
-      <span className="font-mono text-xs font-bold text-[#68837c] sm:pt-1">
-        {activity.time}
-      </span>
-      <div>
+      <span className="font-mono text-xs font-bold text-[#68837c] sm:pt-1">{activity.time || "Time set later"}</span>
+      <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           <p className="font-bold">{activity.title}</p>
-          <span
-            className={`rounded-full px-2 py-1 text-[10px] font-black ${hues[activity.category] ?? hues["Local pick"]}`}
-          >
-            {activity.category}
-          </span>
+          <span className={`rounded-full px-2 py-1 text-[10px] font-black ${hues[activity.category] ?? hues["Local pick"]}`}>{activity.category}</span>
         </div>
-        <p className="mt-1 text-sm leading-6 text-[#627d75]">
-          {activity.description}
-        </p>
-        <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs font-semibold text-[#69827c]">
-          <span>{activity.duration}</span>
-          <span>•</span>
-          <span>{activity.distance} from last stop</span>
+        <div className="mt-2 flex gap-3">
+          {activity.image && <img src={activity.image} alt={`${activity.title} photo`} loading="lazy" className="h-20 w-28 shrink-0 object-cover" />}
+          <div className="min-w-0">
+            <p className="text-sm leading-6 text-[#627d75]">{activity.description}</p>
+            {activity.address && <p className="mt-1 text-xs text-[#71857e]">{activity.address}</p>}
+            <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs font-semibold text-[#69827c]">
+              <span>{activity.duration}</span><span>•</span><span>{activity.distance === "Not calculated" ? "Distance not calculated" : `${activity.distance} from last stop`}</span>
+              {activity.openingHours && <span>• {activity.openingHours}</span>}
+            </div>
+            {(activity.directionsUrl || activity.website || activity.sourceUrl) && <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs font-bold">
+              {activity.directionsUrl && <a href={activity.directionsUrl} target="_blank" rel="noreferrer" onClick={event => event.stopPropagation()} className="text-[#a84c1b] underline underline-offset-2">Directions</a>}
+              {activity.website && <a href={activity.website} target="_blank" rel="noreferrer" onClick={event => event.stopPropagation()} className="text-[#45645b] underline underline-offset-2">Official site</a>}
+              {activity.sourceUrl && <a href={activity.sourceUrl} target="_blank" rel="noreferrer" onClick={event => event.stopPropagation()} className="text-[#87958f] underline underline-offset-2">Source</a>}
+            </div>}
+          </div>
         </div>
       </div>
       <div className="flex items-start justify-between gap-2 sm:flex-col sm:items-end">
-        <p className="text-sm font-bold text-[#e6651b]">
-          {activity.cost ? formatCurrency(activity.cost, currency) : "Price not provided"}
-        </p>
+        <p className="text-sm font-bold text-[#e6651b]">{activity.cost ? formatCurrency(activity.cost, currency) : "Price not provided"}</p>
         <div className="flex gap-1">
-          <button
-            onClick={event => {
-              event.stopPropagation();
-              onSave();
-            }}
-            className={`grid h-8 w-8 place-items-center rounded-full border transition-colors ${saved ? "border-[#e6651b] bg-[#e6651b] text-white" : "border-[#123a35]/12 bg-white text-[#53716a] hover:text-[#e6651b]"}`}
-            aria-label="Save activity"
-          >
-            <Heart className={`h-3.5 w-3.5 ${saved ? "fill-current" : ""}`} />
-          </button>
-          <button
-            onClick={event => {
-              event.stopPropagation();
-              onReplace();
-            }}
-            className="grid h-8 w-8 place-items-center rounded-full border border-[#123a35]/12 bg-white text-[#53716a] hover:text-[#e6651b]"
-            aria-label="Replace activity"
-          >
-            <PencilLine className="h-3.5 w-3.5" />
-          </button>
+          <button onClick={event => { event.stopPropagation(); onSave(); }} className={`grid h-8 w-8 place-items-center rounded-full border transition-colors ${saved ? "border-[#e6651b] bg-[#e6651b] text-white" : "border-[#123a35]/12 bg-white text-[#53716a] hover:text-[#e6651b]"}`} aria-label="Save activity"><Heart className={`h-3.5 w-3.5 ${saved ? "fill-current" : ""}`} /></button>
+          <button onClick={event => { event.stopPropagation(); onReplace(); }} className="grid h-8 w-8 place-items-center rounded-full border border-[#123a35]/12 bg-white text-[#53716a] hover:text-[#e6651b]" aria-label="Replace activity"><PencilLine className="h-3.5 w-3.5" /></button>
         </div>
       </div>
     </div>

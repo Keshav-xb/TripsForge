@@ -199,25 +199,28 @@ async function queryPoint(point: { lat: number; lng: number }, radiusKm: number)
     nwr${around}["amenity"~"bus_station|ferry_terminal"];
     nwr${around}["highway"="bus_stop"];
   );out center tags;`;
-  const responses = PROVIDERS.map(async provider => {
-    const response = await fetch(provider, {
-      method: "POST",
-      headers: { "content-type": "application/x-www-form-urlencoded", "User-Agent": "TripsForge/1.0 (transport gateway discovery)" },
-      body: new URLSearchParams({ data: query }),
-      signal: AbortSignal.timeout(6000),
-    });
-    if (!response.ok) throw new Error(`OVERPASS_HTTP_${response.status}`);
-    const body = await response.json() as { elements?: OverpassElement[] };
-    if (!Array.isArray(body.elements)) throw new Error("OVERPASS_INVALID_RESPONSE");
-    return body.elements;
-  });
-  try {
-    return await Promise.any(responses);
-  } catch {
-    // Gateway discovery is supplemental. A public map-provider outage must not
-    // fail the entire route research request or hide registry-backed airports.
-    return [];
+  // Try one public endpoint at a time. Fanning out to every Overpass instance
+  // for both endpoints creates up to eight requests per journey search and can
+  // overload community-run infrastructure. Fail over only when a provider fails.
+  for (const provider of PROVIDERS) {
+    try {
+      const response = await fetch(provider, {
+        method: "POST",
+        headers: { "content-type": "application/x-www-form-urlencoded", "User-Agent": "TripsForge/1.0 (transport gateway discovery)" },
+        body: new URLSearchParams({ data: query }),
+        signal: AbortSignal.timeout(6000),
+      });
+      if (!response.ok) throw new Error(`OVERPASS_HTTP_${response.status}`);
+      const body = await response.json() as { elements?: OverpassElement[] };
+      if (!Array.isArray(body.elements)) throw new Error("OVERPASS_INVALID_RESPONSE");
+      return body.elements;
+    } catch {
+      // Try the next endpoint only after a timeout, HTTP error or invalid payload.
+    }
   }
+  // Gateway discovery is supplemental. Provider outages must not fail the
+  // entire route research request or hide registry-backed airports.
+  return [];
 }
 
 /** Discover scheduled-airport candidates near a route midpoint. Infrastructure only,

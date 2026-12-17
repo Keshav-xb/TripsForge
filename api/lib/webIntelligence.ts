@@ -126,6 +126,7 @@ export type TripResearchSection = {
   id: "destination" | "stops" | "updates";
   title: string;
   summary: string | null;
+  coverage: "complete" | "limited" | "unavailable";
   results: WebResearchResult[];
 };
 
@@ -283,12 +284,14 @@ export async function researchTrip(input: TripResearchInput): Promise<TripResear
   const settled = await Promise.allSettled(searches.map(item => tavilyTripSearch(apiKey, item.query.slice(0, 400), item.topic, item.includeAnswer, true)));
   const sections: TripResearchSection[] = searches.map((item, index) => {
     const result = settled[index];
-    if (result.status !== "fulfilled") return { id: item.id, title: item.title, summary: null, results: [] };
+    if (result.status !== "fulfilled") return { id: item.id, title: item.title, summary: null, coverage: "unavailable" as const, results: [] };
+    const results = filterTripResults(normalizeTripResults(result.value, false), destination, item.id);
     return {
       id: item.id,
       title: item.title,
       summary: item.includeAnswer && hasPlaceMention(String(result.value.answer ?? ""), destination) ? clipText(result.value.answer, 620) || null : null,
-      results: filterTripResults(normalizeTripResults(result.value, false), destination, item.id),
+      coverage: results.length ? "complete" as const : "limited" as const,
+      results,
     };
   });
   const totalResults = sections.reduce((count, section) => count + section.results.length, 0);
@@ -304,6 +307,8 @@ export async function researchTrip(input: TripResearchInput): Promise<TripResear
     travelDate,
     sections,
     limitations: [
+      ...(settled.some(result => result.status === "rejected") ? [`Research failed for ${sections.filter(section => section.coverage === "unavailable").map(section => section.title).join(", ")}. Other available sections are preserved.`] : []),
+      ...(sections.some(section => section.coverage !== "complete") ? ["One or more research sections have limited or unavailable source coverage. An empty section does not mean no transport or destination options exist."] : []),
       "Search results are research leads, not verified bookings or live transport inventory.",
       "News and road information can change quickly. Check the linked official source before travelling.",
       "A suggested stop may require a detour; check its location against your actual route.",
@@ -319,6 +324,7 @@ export type CityGuideTopic = {
   takeaways: string[];
   steps: Array<{ title: string; detail: string }>;
   sourceNotes?: string[];
+  coverage: "complete" | "limited" | "unavailable";
   results: WebResearchResult[];
 };
 
@@ -389,7 +395,7 @@ export async function researchCityGuide(cityValue: unknown, placeTypeValue?: unk
     return {
       status: "no_results" as const, provider: "Tavily" as const, city,
       retrievedAt: new Date().toISOString(),
-      topics: searches.map(item => ({ id: item.id, title: item.title, summary: null, takeaways: [], steps: [], results: [] })),
+      topics: searches.map((item, index) => ({ id: item.id, title: item.title, summary: null, takeaways: [], steps: [], coverage: settled[index].status === "rejected" ? "unavailable" as const : "limited" as const, results: [] })),
       limitations: ["No usable source material was returned. TripsForge has not generated unsupported guide content."],
     };
   }
@@ -453,7 +459,30 @@ export async function researchCityGuide(cityValue: unknown, placeTypeValue?: unk
       const firstBrace = unfenced.indexOf("{");
       const lastBrace = unfenced.lastIndexOf("}");
       if (firstBrace < 0 || lastBrace <= firstBrace) throw new Error("CITY_GUIDE_SYNTHESIS_INVALID_JSON");
-      return JSON.parse(unfenced.slice(firstBrace, lastBrace + 1)) as EditorialGuideOutput;
+      let parsed: unknown;
+      try { parsed = JSON.parse(unfenced.slice(firstBrace, lastBrace + 1)); }
+      catch { throw new Error("CITY_GUIDE_SYNTHESIS_INVALID_JSON"); }
+      if (!parsed || typeof parsed !== "object" || !Array.isArray((parsed as { topics?: unknown }).topics)) {
+        throw new Error("CITY_GUIDE_SYNTHESIS_INVALID_SHAPE");
+      }
+      const topics = (parsed as { topics: unknown[] }).topics;
+      if (topics.length !== 8) throw new Error("CITY_GUIDE_SYNTHESIS_INCOMPLETE");
+      const allowedIds = new Set(["overview", "when-to-go", "places", "food-culture", "getting-around", "arrival", "money-connectivity", "practical"]);
+      const seenIds = new Set<string>();
+      for (const item of topics) {
+        if (!item || typeof item !== "object") throw new Error("CITY_GUIDE_SYNTHESIS_INVALID_TOPIC");
+        const topic = item as Record<string, unknown>;
+        if (typeof topic.id !== "string" || !allowedIds.has(topic.id) || seenIds.has(topic.id)) throw new Error("CITY_GUIDE_SYNTHESIS_INVALID_TOPIC_ID");
+        seenIds.add(topic.id);
+        const validSteps = Array.isArray(topic.steps) && topic.steps.some(step => !!step && typeof step === "object" &&
+          typeof (step as Record<string, unknown>).title === "string" && !!(step as Record<string, unknown>).title &&
+          typeof (step as Record<string, unknown>).detail === "string" && !!(step as Record<string, unknown>).detail);
+        if (typeof topic.summary !== "string" || !topic.summary.trim() ||
+            !Array.isArray(topic.takeaways) || topic.takeaways.filter(value => typeof value === "string" && value.trim()).length < 2 || !validSteps) {
+          throw new Error("CITY_GUIDE_SYNTHESIS_INCOMPLETE_TOPIC");
+        }
+      }
+      return parsed as EditorialGuideOutput;
     };
     let llm: Awaited<ReturnType<typeof invokeLLM>>;
     try {
@@ -571,6 +600,8 @@ export async function researchCityGuide(cityValue: unknown, placeTypeValue?: unk
       takeaways: (result?.takeaways ?? []).slice(0, 6).map(value => cleanGuideCopy(value, 320)).filter(Boolean),
       steps: (result?.steps ?? []).slice(0, 5).map(step => ({ title: cleanGuideCopy(step.title, 100), detail: cleanGuideCopy(step.detail, 360) })).filter(step => step.title && step.detail),
       sourceNotes: "sourceNotes" in (result ?? {}) ? (result as { sourceNotes?: string[] }).sourceNotes : undefined,
+      coverage: !topic.sources.length ? (failedSearches.some(item => item.topic === topic.id) ? "unavailable" : "limited")
+        : !editorialFallback && result && String(result.summary ?? "").trim() && (result.takeaways ?? []).filter(value => String(value ?? "").trim()).length >= 2 && (result.steps ?? []).some(step => String(step?.title ?? "").trim() && String(step?.detail ?? "").trim()) ? "complete" : "limited",
       results: topic.sources.map(source => ({ ...source, snippet: cleanGuideCopy(source.snippet, 420) })),
     };
   });
@@ -582,6 +613,8 @@ export async function researchCityGuide(cityValue: unknown, placeTypeValue?: unk
     topics,
     limitations: [
       ...(editorialFallback ? ["AI editorial generation was unavailable. This handbook uses source-provided summaries and short linked excerpts; verify details with the original sources."] : []),
+      ...(failedSearches.length ? [`Research could not be completed for ${failedSearches.length} of 8 chapters: ${failedSearches.map(item => item.topic).join(", ")}. Those chapters are marked with limited or unavailable coverage.`] : []),
+      ...(topics.some(topic => topic.coverage !== "complete") ? ["Some chapters have incomplete evidence or editorial coverage. Treat them as research leads, not complete guidance."] : []),
       "Search results are research leads, not verified opening hours, ticket prices, safety guarantees or live transport information.",
 
       "Check linked official sources before relying on time-sensitive details.",

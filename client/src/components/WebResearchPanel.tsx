@@ -14,6 +14,7 @@ type ResearchSection = {
   id: "destination" | "stops" | "updates";
   title: string;
   summary: string | null;
+  coverage: "complete" | "limited" | "unavailable";
   results: ResearchSource[];
 };
 
@@ -109,7 +110,7 @@ export default function WebResearchPanel({ origin, destination, travelDate }: { 
             return <button key={section.id} type="button" role="tab" aria-selected={selected} onClick={() => { setActiveSectionId(section.id); setShowAllSources(false); }} className={`flex min-w-0 flex-col items-center justify-center gap-1.5 rounded-lg px-1.5 py-2.5 text-center transition-colors ${selected ? "bg-white text-[#123a35] shadow-sm" : "text-[#6e8179] hover:bg-white/60"}`}>
               <Icon className="h-4 w-4" />
               <span className="text-[10px] font-semibold leading-3">{section.id === "stops" ? section.title : sectionLabels[section.id]}</span>
-              <span className={`text-[10px] tabular-nums ${selected ? "text-[#bd632e]" : "text-[#82918a]"}`}>{section.results.length} sources</span>
+              <span className={`text-[10px] tabular-nums ${selected ? "text-[#bd632e]" : "text-[#82918a]"}`}>{section.coverage === "unavailable" ? "Unavailable" : section.coverage === "limited" ? "Limited" : `${section.results.length} sources`}</span>
             </button>;
           })}
         </div>
@@ -117,6 +118,7 @@ export default function WebResearchPanel({ origin, destination, travelDate }: { 
           <div className="flex items-center gap-2 border-b border-[#123a35]/8 px-3.5 py-3">
             <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#edf3ec] text-[#315b50]"><ActiveSectionIcon className="h-4 w-4" /></span>
             <h4 className="min-w-0 flex-1 text-sm font-bold leading-5 text-[#123a35]">{activeSection.title}</h4>
+            <span className="shrink-0 text-[9px] font-bold uppercase tracking-wider text-[#a84c1b]">{activeSection.coverage === "complete" ? "Coverage complete" : activeSection.coverage === "unavailable" ? "Research unavailable" : "Limited coverage"}</span>
           </div>
           <div className="p-3.5">
             {activeSection.summary && <div className="mb-3 rounded-lg border-l-[3px] border-[#bd632e] bg-[#f6f8f3] px-3.5 py-3">
@@ -144,6 +146,7 @@ export default function WebResearchPanel({ origin, destination, travelDate }: { 
             </button>}
           </div>
         </article>}
+        {response.limitations.some(item => item.includes("limited or unavailable") || item.includes("Research failed")) && <p role="status" className="mt-3 rounded-lg border border-[#e6d5b8] bg-[#fffaf0] px-3 py-2 text-[11px] leading-5 text-[#8b6b42]">{response.limitations.filter(item => item.includes("limited or unavailable") || item.includes("Research failed")).join(" ")}</p>}
         <p className="mt-3 px-1 text-[10px] leading-4 text-[#82918a]">Web research helps plan your trip. It does not confirm live road status, transport schedules, fares or availability.</p>
       </>}
     </div>
