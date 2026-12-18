@@ -77,7 +77,7 @@ export const appRouter = router({
       .input(z.object({
         lat: z.number().min(-90).max(90),
         lng: z.number().min(-180).max(180),
-        radius: z.number().int().min(2000).max(15000).default(12000),
+        radius: z.number().int().min(2000).max(20000).default(20000),
       }))
       .query(async ({ input }) => {
         let places: Awaited<ReturnType<typeof findNearbyPlaces>> = [];
@@ -302,7 +302,7 @@ export const appRouter = router({
           openingHours: z.string().max(300).optional(),
           lat: z.number().min(-90).max(90),
           lng: z.number().min(-180).max(180),
-        })).min(1).max(40),
+        })).min(1).max(100),
       }))
       .mutation(async ({ input }) => {
         const fallback = { mode: "deterministic-fallback" as const, days: [] as Array<{ day: number; placeIds: string[] }> };
@@ -325,7 +325,7 @@ export const appRouter = router({
                 }),
               },
             ],
-            maxTokens: 1400,
+            maxTokens: 4000,
             timeoutMs: 12000,
             response_format: {
               type: "json_schema",
@@ -341,7 +341,7 @@ export const appRouter = router({
                         type: "object",
                         properties: {
                           day: { type: "integer", minimum: 1, maximum: 21 },
-                          placeIds: { type: "array", items: { type: "string" }, maxItems: 8 },
+                          placeIds: { type: "array", items: { type: "string" }, maxItems: 20 },
                         },
                         required: ["day", "placeIds"],
                         additionalProperties: false,
