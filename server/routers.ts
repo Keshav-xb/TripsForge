@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { searchPlaces, resolvePlace, findNearbyPlaces, getRoadRoute } from "./lib/geo/openStreetMap";
-import { convertFlightPrice } from "./lib/transport/currencyConversion";
-import { invokeLLM } from "./_core/llm";
-import { publicProcedure, router } from "./_core/trpc";
+import { searchPlaces, resolvePlace, findNearbyPlaces, getRoadRoute } from "./lib/geo/openStreetMap.js";
+import { convertFlightPrice } from "./lib/transport/currencyConversion.js";
+import { invokeLLM } from "./_core/llm.js";
+import { publicProcedure, router } from "./_core/trpc.js";
 
 function hasEnglishText(value: string | undefined) {
   if (!value?.trim()) return false;
