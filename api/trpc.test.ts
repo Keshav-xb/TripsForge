@@ -1,28 +1,35 @@
 import { describe, expect, it } from "vitest";
-import type { IncomingMessage, ServerResponse } from "node:http";
+import { createServer } from "node:http";
 import handler from "./trpc/[trpc]";
 
-async function invoke(method: string, url: string) {
-  const req = { method, url } as IncomingMessage;
-  const headers = new Map<string, string | number>();
-  let body = "";
-  const res = {
-    statusCode: 200,
-    headersSent: false,
-    once() { return this; },
-    on() { return this; },
-    removeListener() { return this; },
-    getHeader(name: string) { return headers.get(name.toLowerCase()); },
-    setHeader(name: string, value: string | number) { headers.set(name.toLowerCase(), value); return this; },
-    writeHead(status: number, values?: Record<string, string | number>) {
-      this.statusCode = status;
-      for (const [name, value] of Object.entries(values ?? {})) headers.set(name.toLowerCase(), value);
-      return this;
-    },
-    end(value?: string) { body = value ?? ""; this.headersSent = true; return this; },
-  } as unknown as ServerResponse;
-  await handler(req, res);
-  return { status: res.statusCode, headers, body: body ? JSON.parse(body) : null };
+async function invoke(method: string, url: string, requestBody?: string) {
+  const server = createServer((req, res) => {
+    void handler(req, res);
+  });
+  await new Promise<void>((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  const address = server.address();
+  if (!address || typeof address === "string") throw new Error("Test server did not bind to a TCP port");
+  try {
+    const response = await fetch(`http://127.0.0.1:${address.port}${url}`, {
+      method,
+      headers: {
+        connection: "close",
+        ...(requestBody === undefined ? {} : { "content-type": "application/json" }),
+      },
+      ...(requestBody === undefined ? {} : { body: requestBody }),
+    });
+    const text = await response.text();
+    return {
+      status: response.status,
+      headers: response.headers,
+      body: text ? JSON.parse(text) : null,
+    };
+  } finally {
+    await new Promise<void>(resolve => server.close(() => resolve()));
+  }
 }
 
 const encoded = (value: unknown) => encodeURIComponent(JSON.stringify({ json: value }));
@@ -65,6 +72,13 @@ describe("TripsForge API request guardrails", () => {
     const response = await invoke("GET", `/api/trpc/route.preview?input=${input}`);
     expect(response.status).toBe(400);
     expect(response.body.error.json.message).toBe("INVALID_ROUTE_MODE");
+  });
+
+  it("accepts POST for itinerary mutations and validates their input", async () => {
+    const response = await invoke("POST", "/api/trpc/places.plan", JSON.stringify({ json: {} }));
+    expect(response.status).toBe(400);
+    expect(response.body.error.json.code).toBe("BAD_REQUEST");
+    expect(response.body.error.json.message).not.toBe("METHOD_NOT_ALLOWED");
   });
 
   it("returns a client error for an impossible travel date", async () => {
