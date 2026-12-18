@@ -246,7 +246,7 @@ export function curateResearchPlaces(
     const excludedKind = /^(hotel|hostel|guest_house|motel|apartment|camp_site|chalet|alpine_hut|information|fitness_centre|sports_centre|pitch)$/i.test(place.kind ?? "");
     const genericName = /^(park|museum|temple|church|monument|garden|attraction|landmark|viewpoint|restaurant|cafe)$/i.test(place.name.trim());
     const unnamedMemorial = place.kind === "memorial" && !/memorial|monument|statue|sculpture/i.test(place.name);
-    if (!key || excludedKind || genericName || unnamedMemorial || place.category === "lodging" || !hasUsefulDescription(place.description) ||
+    if (!key || excludedKind || genericName || unnamedMemorial || place.category === "lodging" ||
       (place.category === "food" && !trip.plan.interests.includes("Food")) ||
       seen.has(key) || !Number.isFinite(place.location.lat) || !Number.isFinite(place.location.lng)) return false;
     seen.add(key);
@@ -386,7 +386,9 @@ export function curateResearchPlaces(
         id: "research-" + place.id,
         time: minutesToTime(start),
         title: place.name,
-        description: place.description?.trim() ?? "",
+        description: hasUsefulDescription(place.description)
+          ? place.description!.trim()
+          : "A mapped local place in " + trip.destination.name + ". Check the official listing for current visitor information before you go.",
         category, cost: 0, duration: duration + " min",
         distance: "~" + transfer.km.toFixed(1) + " km",
         travelTime: "~" + transfer.minutes + " min transfer estimate",
