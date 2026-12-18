@@ -239,7 +239,6 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     "guardian.weather",
     "guardian.assist",
     "currency.convertRanges",
-    "route.preview",
   ]);
   const appRouterMutations = new Set(["places.plan", "simulator.interpret", "guardian.assist"]);
   if (appRouterPaths.has(path)) {
@@ -260,9 +259,6 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     if (path === "places.nearby" &&
       !["attraction", "culture", "nature", "food", "family", "heritage", "adventure"].includes(String(appInput.category ?? ""))) {
       return send(req, res, 400, { error: { json: { message: "INVALID_PLACE_CATEGORY", code: "BAD_REQUEST", data: { httpStatus: 400, requestId } } } });
-    }
-    if (path === "route.preview" && appInput.mode !== undefined && appInput.mode !== "driving") {
-      return send(req, res, 400, { error: { json: { message: "INVALID_ROUTE_MODE", code: "BAD_REQUEST", data: { httpStatus: 400, requestId } } } });
     }
     await nodeHTTPRequestHandler({
       req,
