@@ -83,11 +83,16 @@ describe("TripsForge API request guardrails", () => {
 
   it("keeps walking route previews on the walking router", async () => {
     const originalFetch = globalThis.fetch;
-    globalThis.fetch = (async () => new Response(JSON.stringify({
-      code: "Ok",
-      routes: [{ distance: 1200, duration: 720, geometry: "encoded-route" }],
-      waypoints: [{ waypoint_index: 0 }, { waypoint_index: 1 }],
-    }), { status: 200, headers: { "content-type": "application/json" } })) as typeof fetch;
+    globalThis.fetch = (async (input, init) => {
+      if (String(input).includes("routing.openstreetmap.de/routed-foot")) {
+        return new Response(JSON.stringify({
+          code: "Ok",
+          routes: [{ distance: 1200, duration: 720, geometry: "encoded-route" }],
+          waypoints: [{ waypoint_index: 0 }, { waypoint_index: 1 }],
+        }), { status: 200, headers: { "content-type": "application/json" } });
+      }
+      return originalFetch(input, init);
+    }) as typeof fetch;
     try {
       const input = encoded({
         destination: "Paris",
