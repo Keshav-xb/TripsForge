@@ -53,7 +53,7 @@ import {
   type ForgedTrip,
 } from "@/lib/tripData";
 import { formatCurrency } from "@/lib/currency";
-import { curateResearchPlaces, hasUsefulDescription } from "@/lib/autonomousItinerary";
+import { curateResearchPlaces, getSchedulableResearchPlaces } from "@/lib/autonomousItinerary";
 import {
   applyOptimizedDay,
   optimizeDay,
@@ -222,14 +222,7 @@ export default function Itinerary() {
       ...trip,
       destination: { ...trip.destination, location: destinationPoint },
     };
-    const eligiblePlaces = places.filter(place =>
-      Boolean(place.name?.trim()) &&
-      Number.isFinite(place.location?.lat) &&
-      Number.isFinite(place.location?.lng) &&
-      hasUsefulDescription(place.description) &&
-      place.category !== "lodging" &&
-      (place.category !== "food" || trip.plan.interests.includes("Food"))
-    ).slice(0, 100);
+    const eligiblePlaces = getSchedulableResearchPlaces(researchReadyTrip, places).slice(0, 100);
     const dailyCapacity = trip.plan.travelStyle === "Relaxed" ? 3 : trip.plan.travelStyle === "Packed" ? 5 : 4;
     setPlaceDayRecommendation({
       places: eligiblePlaces.length,
