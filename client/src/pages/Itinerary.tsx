@@ -145,6 +145,7 @@ export default function Itinerary() {
   const autoResearchKey = useRef<string | null>(null);
   const [savedLoading, setSavedLoading] = useState(false);
   const [savedError, setSavedError] = useState(false);
+  const [placeDayRecommendation, setPlaceDayRecommendation] = useState<{ places: number; recommendedDays: number; currentDays: number } | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [isSharing, setIsSharing] = useState(false);
   const [optimizationPreview, setOptimizationPreview] = useState<{
@@ -223,6 +224,12 @@ export default function Itinerary() {
       place.category !== "lodging" &&
       (place.category !== "food" || trip.plan.interests.includes("Food"))
     ).slice(0, 100);
+    const dailyCapacity = trip.plan.travelStyle === "Relaxed" ? 3 : trip.plan.travelStyle === "Packed" ? 5 : 4;
+    setPlaceDayRecommendation({
+      places: eligiblePlaces.length,
+      recommendedDays: Math.max(1, Math.ceil(eligiblePlaces.length / dailyCapacity)),
+      currentDays: trip.days.length,
+    });
     const applyPlan = (assignments: Array<{ day: number; placeIds: string[] }>, aiAssisted: boolean) => {
       toast.dismiss("trip-autonomous-research");
       const curatedTrip = curateResearchPlaces(researchReadyTrip, eligiblePlaces, assignments);
@@ -916,6 +923,19 @@ export default function Itinerary() {
                 {itineraryDays.length === 1 ? "" : "s"}
               </p>
             </div>
+            {placeDayRecommendation && placeDayRecommendation.places > 0 && (
+              <div className="mt-5 border-l-2 border-[#a84c1b] bg-[#fffaf1] px-4 py-3">
+                <p className="text-sm font-semibold text-[#123a35]">
+                  {placeDayRecommendation.places} mapped places found across the 20 km destination search area.
+                </p>
+                <p className="mt-1 text-sm leading-6 text-[#667e76]">
+                  At your {trip.plan.travelStyle.toLowerCase()} pace, allow about {placeDayRecommendation.recommendedDays} day{placeDayRecommendation.recommendedDays === 1 ? "" : "s"} to explore them comfortably.
+                  {placeDayRecommendation.recommendedDays > placeDayRecommendation.currentDays
+                    ? " Your selected dates cover " + placeDayRecommendation.currentDays + " day" + (placeDayRecommendation.currentDays === 1 ? "" : "s") + ", so the itinerary prioritizes the strongest nearby matches rather than packing every stop into an unrealistic schedule."
+                    : " Your selected dates provide enough planning days for the current place set."}
+                </p>
+              </div>
+            )}
             {activityCount === 0 && itineraryDays.length > 0 && (
               <div className="mt-6 rounded-2xl border border-[#b45d32]/25 bg-[#fffaf1] p-5 sm:p-6">
                 <p className="text-[10px] font-bold uppercase tracking-[.16em] text-[#a84c1b]">Destination draft</p>
