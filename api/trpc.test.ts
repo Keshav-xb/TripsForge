@@ -106,7 +106,7 @@ describe("TripsForge API request guardrails", () => {
       expect(response.status).toBe(200);
       expect(response.body.result.data.json.available).toBe(true);
       expect(response.body.result.data.json.mode).toBe("walking");
-      expect(response.body.result.data.json.provider).toBe("OpenStreetMap routing");
+      expect(response.body.result.data.json.provider).toBe("OSRM / OpenStreetMap");
     } finally {
       globalThis.fetch = originalFetch;
     }
