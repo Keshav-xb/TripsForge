@@ -31,4 +31,189 @@ async function getJson<T>(url: URL): Promise<T> {
   const cached = responseCache.get(key);
   if (cached && cached.expiresAt > Date.now()) return cached.value as T;
   if (cached) responseCache.delete(key);
-  const pending = inFlightRequests.get(key)¶»§q«^
+  const pending = inFlightRequests.get(key);
+  if (pending) return pending as Promise<T>;
+  const request = (async (): Promise<T> => {
+    await waitForProviderSlot(url.hostname);
+    const response = await fetch(url, {
+      headers: { Accept: "application/json", "User-Agent": USER_AGENT },
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (!response.ok) throw new Error("GEO_PROVIDER_HTTP_" + response.status);
+    const value = (await response.json()) as T;
+    for (const [cacheKey, entry] of Array.from(responseCache.entries())) {
+      if (entry.expiresAt <= Date.now()) responseCache.delete(cacheKey);
+    }
+    while (responseCache.size >= maxCacheEntries) {
+      const oldestKey = responseCache.keys().next().value;
+      if (oldestKey === undefined) break;
+      responseCache.delete(oldestKey);
+    }
+    responseCache.set(key, { expiresAt: Date.now() + cacheTtlMs, value });
+    return value;
+  })();
+  inFlightRequests.set(key, request);
+  try { return await request; }
+  finally { if (inFlightRequests.get(key) === request) inFlightRequests.delete(key); }
+}
+
+export type GeoPoint = { lat: number; lng: number };
+
+export async function searchPlaces(query: string) {
+  const url = new URL("https://geocoding-api.open-meteo.com/v1/search");
+  url.searchParams.set("name", query);
+  url.searchParams.set("count", "8");
+  url.searchParams.set("language", "en");
+  url.searchParams.set("format", "json");
+  const data = await getJson<{ results?: Array<{
+    id: number; name: string; latitude: number; longitude: number;
+    country?: string; admin1?: string; admin2?: string; feature_code?: string;
+  }> }>(url);
+  return (data.results ?? []).map(item => {
+    const secondary = [item.admin2, item.admin1, item.country].filter(Boolean).join(", ");
+    return {
+      placeId: `geonames:${item.id}`,
+      description: [item.name, secondary].filter(Boolean).join(", "),
+      name: item.name,
+      secondary,
+      placeType: item.feature_code ?? "unknown",
+      location: { lat: item.latitude, lng: item.longitude },
+    };
+  });
+}
+
+export async function resolvePlace(query: string) {
+  const url = new URL("https://nominatim.openstreetmap.org/search");
+  url.searchParams.set("q", query);
+  url.searchParams.set("format", "jsonv2");
+  url.searchParams.set("addressdetails", "1");
+  url.searchParams.set("limit", "1");
+  const results = await getJson<Array<{
+    place_id: number; display_name: string; lat: string; lon: string;
+    type?: string; address?: Record<string, string>;
+  }>>(url);
+  const first = results[0];
+  if (!first) return null;
+  const address = first.address ?? {};
+  return {
+    provider: "OpenStreetMap Nominatim",
+    retrievedAt: new Date().toISOString(),
+    placeId: String(first.place_id),
+    formattedAddress: first.display_name,
+    location: { lat: Number(first.lat), lng: Number(first.lon) },
+    city: address.city ?? address.town ?? address.village ?? address.county ?? "",
+    country: address.country ?? "",
+    countryCode: address.country_code?.toUpperCase() ?? "",
+    types: [first.type ?? "unknown"],
+  };
+}
+
+export async function findNearbyPlaces(input: {
+  lat: number; lng: number; radiusMeters?: number; limit?: number;
+}) {
+  const radius = Math.min(Math.max(input.radiusMeters ?? 5000, 500), 20_000);
+  const around = "(around:" + radius + "," + input.lat + "," + input.lng + ")";
+  const query = "[out:json][timeout:20];("
+    + "node" + around + "[name][tourism];way" + around + "[name][tourism];relation" + around + "[name][tourism];"
+    + "node" + around + "[name][historic];way" + around + "[name][historic];relation" + around + "[name][historic];"
+    + "node" + around + "[name][heritage];way" + around + "[name][heritage];"
+    + "node" + around + "[name][amenity~\"museum|restaurant|cafe|theatre|arts_centre|zoo|aquarium|food_court\"];"
+    + "way" + around + "[name][amenity~\"museum|restaurant|cafe|theatre|arts_centre|zoo|aquarium|food_court\"];"
+    + "node" + around + "[name][leisure~\"park|nature_reserve|garden|water_park\"];"
+    + "way" + around + "[name][leisure~\"park|nature_reserve|garden|water_park\"];"
+    + "node" + around + "[name][natural~\"beach|waterfall|cave|peak\"];"
+    + "way" + around + "[name][natural~\"beach|waterfall|cave|peak\"];"
+    + "node" + around + "[name][sport];"
+    + ");out center tags;";
+  type OverpassResponse = { elements?: Array<{
+    type: string; id: number; lat?: number; lon?: number;
+    center?: { lat: number; lon: number }; tags?: Record<string, string>;
+  }> };
+  const endpoints = [
+    "https://overpass.openstreetmap.fr/api/interpreter",
+    "https://overpass-api.de/api/interpreter",
+    "https://overpass.kumi.systems/api/interpreter",
+    "https://overpass.private.coffee/api/interpreter",
+  ];
+  let data: OverpassResponse | undefined;
+  let lastError: unknown;
+  for (const endpoint of endpoints) {
+    const url = new URL(endpoint);
+    url.searchParams.set("data", query);
+    try { data = await getJson<OverpassResponse>(url); break; }
+    catch (error) {
+      lastError = error;
+      const detail = error instanceof Error ? error.message : String(error);
+    }
+  }
+  if (!data) throw lastError instanceof Error ? lastError : new Error("GEO_PROVIDER_UNAVAILABLE");
+  return (data.elements ?? []).map(item => {
+    const tags = item.tags ?? {};
+    const tourism = tags.tourism ?? "";
+    const amenity = tags.amenity ?? "";
+    const leisure = tags.leisure ?? "";
+    const category = /hotel|hostel|guest_house|motel|apartment|camp_site|chalet|alpine_hut/.test(tourism) ? "lodging"
+      : /restaurant|cafe|food_court/.test(amenity) ? "food"
+      : /park|nature_reserve|garden|water_park/.test(leisure) || /beach|waterfall|cave|peak/.test(tags.natural ?? "") ? "nature"
+      : Boolean(tags.historic || tags.heritage) ? "heritage"
+      : /museum|gallery|artwork/.test(tourism) || /theatre|arts_centre/.test(amenity) ? "culture"
+      : /zoo|aquarium|theme_park/.test(tourism) || /zoo|aquarium/.test(amenity) ? "family"
+      : tags.sport ? "adventure" : "attraction";
+    const commons = tags.wikimedia_commons?.replace(/^File:/, "");
+    return {
+      id: "osm:" + item.type + ":" + item.id,
+      name: tags["name:en"] ?? tags.name ?? "",
+      category,
+      kind: tourism || amenity || leisure || tags.historic || tags.natural || tags.sport || category,
+      address: [tags["addr:street"], tags["addr:city"] ?? tags["addr:town"], tags["addr:country"]].filter(Boolean).join(", "),
+      description: tags["description:en"] ?? "",
+      image: tags.image || (commons ? "https://commons.wikimedia.org/wiki/Special:FilePath/" + encodeURIComponent(commons) : ""),
+      website: tags.website ?? tags["contact:website"] ?? "",
+      openingHours: tags.opening_hours ?? "",
+      wikipedia: tags.wikipedia ?? "",
+      location: {
+        lat: item.lat ?? item.center?.lat ?? 0,
+        lng: item.lon ?? item.center?.lon ?? 0,
+      },
+      source: "OpenStreetMap",
+      sourceUrl: "https://www.openstreetmap.org/" + item.type + "/" + item.id,
+    };
+  }).filter(item => item.name && item.location.lat !== 0 && item.location.lng !== 0)
+    .slice(0, input.limit ?? 40);
+}
+
+export async function getRoadRoute(stops: GeoPoint[]) {
+  if (stops.length < 2 || stops.length > 12) throw new Error("ROUTE_REQUIRES_2_TO_12_STOPS");
+  const coordinates = stops.map(point => `${point.lng},${point.lat}`).join(";");
+  const url = new URL(`https://router.project-osrm.org/route/v1/driving/${coordinates}`);
+  url.searchParams.set("overview", "full");
+  url.searchParams.set("geometries", "polyline");
+  url.searchParams.set("steps", "false");
+  const data = await getJson<{
+    code: string;
+    routes?: Array<{
+      distance: number; duration: number; geometry: string;
+      legs?: Array<{ distance: number; duration: number; summary?: string }>;
+    }>;
+    waypoints?: Array<{ name: string; location: [number, number] }>;
+  }>(url);
+  const route = data.routes?.[0];
+  if (data.code !== "Ok" || !route) return null;
+  return {
+    provider: "OSRM public demo (OpenStreetMap data)",
+    retrievedAt: new Date().toISOString(),
+    mode: "driving" as const,
+    distanceKm: Math.round(route.distance / 100) / 10,
+    durationSeconds: Math.round(route.duration),
+    legs: (route.legs ?? []).map(leg => ({
+      distanceKm: Math.round(leg.distance / 100) / 10,
+      durationMinutes: Math.max(1, Math.round(leg.duration / 60)),
+      duration: Math.floor(leg.duration / 3600)
+        ? Math.floor(leg.duration / 3600) + "h " + Math.round((leg.duration % 3600) / 60) + "m"
+        : Math.max(1, Math.round(leg.duration / 60)) + "m",
+    })),
+    geometry: route.geometry,
+    waypoints: data.waypoints ?? [],
+    disclaimer: "Road-routing estimate. Not a live traffic ETA or public-transport schedule.",
+  };
+}

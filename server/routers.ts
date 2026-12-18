@@ -27,4 +27,589 @@ const simulatorInterpretationSchema = z.object({
   budgetDelta: z.number().int().min(-1000000).max(1000000),
   dayDelta: z.number().int().min(-5).max(5),
   destination: z.string().nullable(),
-  transportation: z.enum(["fl¶»§q«^u‘…¥±äü¹Ñ•µÁ•É…ÑÕÉ•|Éµ}µ…àü¹m¥¹‘•át€üü¹Õ±°°(€€€€€€€€€€€µ¥¸è‘…Ñ„¹‘…¥±äü¹Ñ•µÁ•É…ÑÕÉ•|Éµ}µ¥¸ü¹m¥¹‘•át€üü¹Õ±°°(€€€€€€€€€€€ÁÉ•¥Á¥Ñ…Ñ¥½¹AÉ½‰…‰¥±¥Ñäè(€€€€€€€€€€€€€‘…Ñ„¹‘…¥±äü¹ÁÉ•¥Á¥Ñ…Ñ¥½¹}ÁÉ½‰…‰¥±¥Ñå}µ…àü¹m¥¹‘•át€üü¹Õ±°°(€€€€€€€€€€€Ý¥¹è‘…Ñ„¹‘…¥±äü¹Ý¥¹‘}ÍÁ••‘|ÄÁµ}µ…àü¹m¥¹‘•át€üü¹Õ±°°(€€€€€€€€€ô¤¤(€€€€€€€€€€¹™¥±Ñ•È (€€€€€€€€€€€‘…ä€ôø‘…ä¹‘…Ñ”€øô¥¹ÁÕÐ¹ÍÑ…ÉÑ…Ñ”€˜˜‘…ä¹‘…Ñ”€ðô¥¹ÁÕÐ¹•¹‘…Ñ”(€€€€€€€€€€¤ì(€€€€€€€É•ÑÕÉ¸ì(€€€€€€€€€Í½ÕÉ”è€‰=Á•¸µ5•Ñ•¼™½É•…ÍÐˆ°(€€€€€€€€€™•Ñ¡•‘Ðè¹•Ü…Ñ” ¤¹Ñ½%M=MÑÉ¥¹œ ¤°(€€€€€€€€€™½É•…ÍÑÙ…¥±…‰±”è‘…¥±ä¹±•¹Ñ €ø€À°(€€€€€€€€€‘…¥±ä°(€€€€€€€ôì(€€€€€ô¤°(€€€…ÍÍ¥ÍÐèÁÕ‰±¥AÉ½•‘ÕÉ”(€€€€€€¹¥¹ÁÕÐ (€€€€€€€è¹½‰©•Ð¡ì(€€€€€€€€€ÅÕ•ÍÑ¥½¸èè¹ÍÑÉ¥¹œ ¤¹ÑÉ¥´ ¤¹µ¥¸ Ì¤¹µ…à àÀÀ¤°(€€€€€€€€€‘•ÍÑ¥¹…Ñ¥½¸èè¹ÍÑÉ¥¹œ ¤¹ÑÉ¥´ ¤¹µ¥¸ È¤¹µ…à ÄÈÀ¤°(€€€€€€€€€Ý•…Ñ¡•ÉMÕµµ…Éäèè¹ÍÑÉ¥¹œ ¤¹µ…à àÀÀ¤¹½ÁÑ¥½¹…° ¤°(€€€€€€€ô¤(€€€€€€¤(€€€€€€¹µÕÑ…Ñ¥½¸¡…Íå¹Œ€¡ì¥¹ÁÕÐô¤€ôøì(€€€€€€€½¹ÍÐÉ•ÍÁ½¹Í”€ô…Ý…¥Ð¥¹Ù½­•114¡ì(€€€€€€€€€µ•ÍÍ…•Ìèl(€€€€€€€€€€€ì(€€€€€€€€€€€€€É½±”è€‰ÍåÍÑ•´ˆ°(€€€€€€€€€€€€€½¹Ñ•¹Ðè(€€€€€€€€€€€€€€€€‰e½Ô…É”„…ÕÑ¥½ÕÌÑÉ…Ù•°Í…™•Ñä…ÍÍ¥ÍÑ…¹Ð¸½È¥µµ•‘¥…Ñ”‘…¹•È°Ñ•±°Ñ¡”ÑÉ…Ù•±±•ÈÑ¼½¹Ñ…Ð±½…°•µ•É•¹äÍ•ÉÙ¥•Ì™¥ÉÍÐ¸¼¹½Ð±…¥´å½Ô½¹Ñ…Ñ•…¹å½¹”¸¼¹½Ð¥¹Ù•¹Ð±½…°¹Õµ‰•ÉÌ°±¥Ù”½¹‘¥Ñ¥½¹Ì°™…¥±¥Ñ¥•Ì°½È±…ÝÌ¸UÍ”Ñ¡”ÍÕÁÁ±¥•‘•ÍÑ¥¹…Ñ¥½¸…¹Ý•…Ñ¡•È½¹±ä…Ì½¹Ñ•áÐ¸I•ÑÕÉ¸½¹¥Í”ÁÉ…Ñ¥…°…‘Ù¥”¸ˆ°(€€€€€€€€€€€ô°(€€€€€€€€€€€ì(€€€€€€€€€€€€€É½±”è€‰ÕÍ•Èˆ°(€€€€€€€€€€€€€½¹Ñ•¹Ðè•ÍÑ¥¹…Ñ¥½¸è€‘í¥¹ÁÕÐ¹‘•ÍÑ¥¹…Ñ¥½¹õq¹]•…Ñ¡•È½¹Ñ•áÐè€‘í¥ºÚîÆ­y
+  transportation: z.enum(["flight", "train", "bus", "car"]).nullable(),
+  travelStyle: z
+    .enum([
+      "Backpacking",
+      "Budget",
+      "Relaxed",
+      "Balanced",
+      "Packed",
+      "Comfortable",
+      "Luxury",
+    ])
+    .nullable(),
+  rationale: z.string().max(240),
+});
+const guardianAssistantSchema = z.object({
+  urgency: z.enum(["routine", "important", "urgent"]),
+  answer: z.string().min(1).max(1200),
+  actions: z.array(z.string().min(1).max(180)).max(5),
+  disclaimer: z.string().max(240),
+});
+
+export const appRouter = router({
+  location: router({
+    search: publicProcedure
+      .input(z.object({ query: z.string().trim().min(2).max(160) }))
+      .query(async ({ input }) => ({
+        provider: "Open-Meteo Geocoding (GeoNames data)",
+        retrievedAt: new Date().toISOString(),
+        results: await searchPlaces(input.query),
+      })),
+    resolve: publicProcedure
+      .input(z.object({ query: z.string().trim().min(2).max(300), placeId: z.string().trim().max(300).optional() }))
+      .query(async ({ input }) => {
+        const result = await resolvePlace(input.query);
+        if (!result) throw new Error("LOCATION_RESOLVE_NO_RESULTS");
+        return result;
+      }),
+  }),
+  places: router({
+    research: publicProcedure
+      .input(z.object({
+        lat: z.number().min(-90).max(90),
+        lng: z.number().min(-180).max(180),
+        radius: z.number().int().min(2000).max(15000).default(12000),
+      }))
+      .query(async ({ input }) => {
+        let places = await findNearbyPlaces({
+          lat: input.lat, lng: input.lng, radiusMeters: input.radius, limit: 100,
+        });
+        if (places.length < 18 && input.radius < 20000) {
+          const expanded = await findNearbyPlaces({
+            lat: input.lat, lng: input.lng, radiusMeters: 20000, limit: 100,
+          }).catch(() => []);
+          const byId = new Map(places.map(place => [place.id, place]));
+          for (const place of expanded) byId.set(place.id, place);
+          places = Array.from(byId.values()).slice(0, 100);
+        }
+        places = places
+          .map(place => ({ ...place, description: hasEnglishText(place.description) ? place.description : "" }))
+          .filter(place => !/^(fitness_centre|sports_centre|pitch|information)$/i.test(place.kind ?? ""));
+        const priority = (place: typeof places[number]) =>
+          (place.category === "lodging" ? -100 : 0) +
+          (["heritage", "culture", "attraction", "nature", "family", "adventure"].includes(place.category) ? 8 : 0) +
+          (place.wikipedia ? 5 : 0) + (place.description ? 6 : 0) +
+          (place.image ? 3 : 0) + (place.openingHours ? 2 : 0) +
+          (place.website ? 1 : 0);
+        places = places.sort((a, b) => priority(b) - priority(a));
+        let activeEnrichmentRequests = 0;
+        const waitingEnrichmentRequests: Array<() => void> = [];
+        const withEnrichmentSlot = async <T>(work: () => Promise<T>): Promise<T> => {
+          if (activeEnrichmentRequests >= 5) {
+            await new Promise<void>(resolve => waitingEnrichmentRequests.push(resolve));
+          }
+          activeEnrichmentRequests++;
+          try { return await work(); }
+          finally {
+            activeEnrichmentRequests--;
+            waitingEnrichmentRequests.shift()?.();
+          }
+        };
+        const enriched = await Promise.all(places.map((place, index) => withEnrichmentSlot(async () => {
+          if ((place.description && isVenueDescription(place.description)) || index >= 15 ||
+            place.category === "lodging" || place.category === "food") return place;
+          try {
+            if (place.wikipedia && (
+              !place.wikipedia.includes(":") ||
+              place.wikipedia.slice(0, place.wikipedia.indexOf(":")).toLowerCase() === "en"
+            )) {
+              const language = "en";
+              const title = place.wikipedia.includes(":")
+                ? place.wikipedia.slice(place.wikipedia.indexOf(":") + 1)
+                : place.wikipedia;
+              if (!/^[a-z-]{2,12}$/i.test(language)) return place;
+              const response = await fetch(
+                "https://" + language + ".wikipedia.org/api/rest_v1/page/summary/" + title.split("_").map(encodeURIComponent).join("_"),
+                {
+                  signal: AbortSignal.timeout(4500),
+                  headers: {
+                    accept: "application/json",
+                    "User-Agent": "TripsForge/1.0 (https://www.tripsforge.com; contact: contact@tripsforge.com)",
+                  },
+                },
+              );
+              if (response.ok) {
+                const summary = await response.json() as {
+                  extract?: string;
+                  thumbnail?: { source?: string };
+                  content_urls?: { desktop?: { page?: string } };
+                };
+                if (isVenueDescription(summary.extract)) {
+                  return {
+                    ...place,
+                    description: summary.extract ?? "",
+                    image: place.image || summary.thumbnail?.source || "",
+                    wikipediaUrl: summary.content_urls?.desktop?.page || "",
+                  };
+                }
+              }
+            }
+
+            // Keep Wikipedia fallback traffic bounded and avoid matching biographies to generic public artwork.
+            if (index >= 15) return place;
+            if (place.kind === "artwork" && !/statue|memorial|monument|sculpture/i.test(place.name)) return place;
+            // Match the article title to the actual venue name. Never attach a nearby or merely related article.
+            const normalizeTitle = (value: string) =>
+              value.normalize("NFKC").toLocaleLowerCase().replace(/[-_,.()'â€™]+/g, " ").replace(/\s+/g, " ").trim();
+            const expectedTitle = normalizeTitle(place.name);
+            if (!expectedTitle) return place;
+            const searchUrl = new URL("https://en.wikipedia.org/w/api.php");
+            searchUrl.search = new URLSearchParams({
+              action: "query", generator: "search", gsrsearch: place.name,
+              gsrnamespace: "0", gsrlimit: "5",
+              prop: "extracts|pageimages|info", exintro: "1", explaintext: "1",
+              piprop: "thumbnail", pithumbsize: "1000", inprop: "url", format: "json",
+            }).toString();
+            const searchResponse = await fetch(searchUrl, {
+              signal: AbortSignal.timeout(4500),
+              headers: {
+                accept: "application/json",
+                "User-Agent": "TripsForge/1.0 (https://www.tripsforge.com; contact: contact@tripsforge.com)",
+              },
+            });
+            if (!searchResponse.ok) return place;
+            const searchData = await searchResponse.json() as {
+              query?: { pages?: Record<string, {
+                title?: string; extract?: string; thumbnail?: { source?: string }; fullurl?: string;
+              }> };
+            };
+            const expectedTokens = expectedTitle.split(/\s+/).filter(Boolean);
+            const page = Object.values(searchData.query?.pages ?? {}).find(candidate => {
+              if (!candidate.title) return false;
+              const title = normalizeTitle(candidate.title);
+              if (title === expectedTitle) return true;
+              const tokens = title.split(/\s+/).filter(Boolean);
+              const shared = tokens.filter(token => expectedTokens.includes(token));
+              const placeType = /palace|museum|library|fort|park|temple|shrine|monument|memorial|gallery|theatre|theater|garden|zoo|aquarium|tower|bridge|market|square|site|building|landmark|complex/i;
+              const closeTitle = tokens.length >= 2 && tokens.every(token => expectedTokens.includes(token)) &&
+                expectedTokens.length - tokens.length <= 2;
+              const venueTitle = shared.length >= 2 && shared.length / Math.min(tokens.length, expectedTokens.length) >= 0.66 &&
+                tokens.some(token => placeType.test(token));
+              return closeTitle || venueTitle;
+            });
+            if (!page?.title || !isVenueDescription(page.extract)) return place;
+            const placeDescriptionContext = /fort|museum|palace|park|garden|temple|shrine|memorial|monument|statue|sculpture|gallery|theatre|theater|historic site|landmark|bridge|tower|lake|waterfall|zoo|aquarium|market|square|complex/i;
+            if (place.kind === "memorial" && !/memorial|monument|statue|sculpture/i.test(place.name)) return place;
+            if (place.kind === "artwork" && !/statue|memorial|monument|sculpture/i.test(place.name)) return place;
+            if (["artwork", "memorial"].includes(place.kind ?? "") && !placeDescriptionContext.test(page.extract ?? "")) return place;
+            return {
+              ...place,
+              description: page.extract,
+              image: place.image || page.thumbnail?.source || "",
+              wikipediaUrl: page.fullurl || "",
+            };
+          } catch { return place; }
+        })));
+        return { provider: "OpenStreetMap + Wikimedia", retrievedAt: new Date().toISOString(), places: enriched };
+      }),
+    plan: publicProcedure
+      .input(z.object({
+        destination: z.string().trim().min(2).max(160),
+        startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+        dayCount: z.number().int().min(1).max(21),
+        travelStyle: z.enum(["Relaxed", "Balanced", "Packed"]),
+        interests: z.array(z.enum([
+          "Nature", "Food", "History", "Adventure", "Shopping", "Nightlife",
+          "Photography", "Culture", "Beaches", "Architecture", "Family",
+        ])).max(11),
+        places: z.array(z.object({
+          id: z.string().trim().min(1).max(300),
+          name: z.string().trim().min(2).max(180),
+          category: z.enum(["attraction", "culture", "nature", "food", "family", "heritage", "adventure"]),
+          kind: z.string().max(100).optional(),
+          description: z.string().max(1200),
+          openingHours: z.string().max(300).optional(),
+          lat: z.number().min(-90).max(90),
+          lng: z.number().min(-180).max(180),
+        })).min(1).max(40),
+      }))
+      .mutation(async ({ input }) => {
+        const fallback = { mode: "deterministic-fallback" as const, days: [] as Array<{ day: number; placeIds: string[] }> };
+        try {
+          const response = await invokeLLM({
+            messages: [
+              {
+                role: "system",
+                content: "You are the itinerary planning engine for TripsForge. Plan a coherent, geographically efficient multi-day visit using ONLY the supplied place IDs. Never invent attractions, descriptions, coordinates, opening hours, prices, or availability. Prioritize the traveller's stated interests and travel pace. Group nearby places on the same day, order each day to reduce backtracking, and avoid overloading relaxed days. Respect explicit opening-hour rules when they are clear; if a venue is marked closed on a date, do not assign it that day. Unknown hours are not proof of closure. Do not schedule hotels, fitness centres, or generic services. Food places are allowed only when Food is an interest. Return exactly the requested number of days, including empty days when needed. Each place ID may appear at most once. Do not create times; the application schedules visits and checks hours after your grouping. Return only the JSON schema.",
+              },
+              {
+                role: "user",
+                content: JSON.stringify({
+                  destination: input.destination,
+                  firstDate: input.startDate,
+                  dayCount: input.dayCount,
+                  travelStyle: input.travelStyle,
+                  interests: input.interests,
+                  places: input.places,
+                }),
+              },
+            ],
+            maxTokens: 1400,
+            timeoutMs: 12000,
+            response_format: {
+              type: "json_schema",
+              json_schema: {
+                name: "grounded_multi_day_itinerary",
+                strict: true,
+                schema: {
+                  type: "object",
+                  properties: {
+                    days: {
+                      type: "array",
+                      items: {
+                        type: "object",
+                        properties: {
+                          day: { type: "integer", minimum: 1, maximum: 21 },
+                          placeIds: { type: "array", items: { type: "string" }, maxItems: 8 },
+                        },
+                        required: ["day", "placeIds"],
+                        additionalProperties: false,
+                      },
+                      minItems: 1,
+                      maxItems: 21,
+                    },
+                  },
+                  required: ["days"],
+                  additionalProperties: false,
+                },
+              },
+            },
+          });
+          const content = response.choices[0]?.message?.content;
+          const text = typeof content === "string"
+            ? content
+            : Array.isArray(content)
+              ? content.filter(item => item.type === "text").map(item => item.text).join("")
+              : "";
+          const parsed = JSON.parse(text) as { days?: Array<{ day: number; placeIds: string[] }> };
+          const allowed = new Set(input.places.map(place => place.id));
+          const used = new Set<string>();
+          const byDay = new Map<number, string[]>();
+          for (const day of parsed.days ?? []) {
+            if (!Number.isInteger(day.day) || day.day < 1 || day.day > input.dayCount) continue;
+            const ids = byDay.get(day.day) ?? [];
+            for (const id of day.placeIds ?? []) {
+              if (!allowed.has(id) || used.has(id)) continue;
+              used.add(id);
+              ids.push(id);
+            }
+            byDay.set(day.day, ids);
+          }
+          const days = Array.from({ length: input.dayCount }, (_, index) => ({
+            day: index + 1, placeIds: byDay.get(index + 1) ?? [],
+          }));
+          if (!days.some(day => day.placeIds.length)) return fallback;
+          return { mode: "ai" as const, days };
+        } catch {
+          return fallback;
+        }
+      }),
+    nearby: publicProcedure
+      .input(z.object({
+        lat: z.number().min(-90).max(90),
+        lng: z.number().min(-180).max(180),
+        category: z.enum(["attraction", "culture", "nature", "food", "family", "heritage", "adventure"]),
+        radius: z.number().int().min(500).max(15000).default(5000),
+      }))
+      .query(async ({ input }) => {
+        const filters: Record<typeof input.category, string[]> = {
+          attraction: ['["tourism"~"attraction|museum|viewpoint|artwork|gallery|theme_park|zoo|aquarium"]'],
+          culture: ['["tourism"~"museum|gallery|artwork"]', '["amenity"~"theatre|arts_centre"]', '["historic"]'],
+          nature: ['["leisure"~"park|nature_reserve|garden"]', '["natural"~"beach|waterfall|cave|peak"]'],
+          food: ['["amenity"~"restaurant|cafe|food_court"]'],
+          family: ['["tourism"~"zoo|aquarium|theme_park"]', '["leisure"~"playground|water_park"]'],
+          heritage: ['["historic"]', '["heritage"]'],
+          adventure: ['["sport"]', '["leisure"~"sports_centre|water_park"]', '["tourism"~"viewpoint|theme_park"]'],
+        };
+        const clauses = filters[input.category].flatMap(filter =>
+          ["node", "way", "relation"].map(type => `${type}${filter}(around:${input.radius},${input.lat},${input.lng});`)
+        ).join("");
+        const query = `[out:json][timeout:18];(${clauses});out center tags;`;
+        const response = await fetch("https://overpass-api.de/api/interpreter", {
+          method: "POST",
+          headers: { "content-type": "application/x-www-form-urlencoded", "User-Agent": "TripsForge/1.0 (attraction discovery)" },
+          body: new URLSearchParams({ data: query }),
+          signal: AbortSignal.timeout(20000),
+        });
+        if (!response.ok) throw new Error("ATTRACTION_PROVIDER_UNAVAILABLE");
+        const data = await response.json() as { elements?: Array<{ type: string; id: number; lat?: number; lon?: number; center?: { lat: number; lon: number }; tags?: Record<string, string> }> };
+        const seen = new Set<string>();
+        const places = (data.elements ?? []).flatMap(element => {
+          const point = element.center ?? (element.lat !== undefined && element.lon !== undefined ? { lat: element.lat, lon: element.lon } : undefined);
+          const tags = element.tags ?? {};
+          const name = tags.name ?? tags["name:en"] ?? tags.official_name;
+          if (!point || !name) return [];
+          const id = `${element.type}-${element.id}`;
+          if (seen.has(id)) return [];
+          seen.add(id);
+          const wiki = tags.wikipedia?.startsWith("en:") ? tags.wikipedia.slice(3) : "";
+          const commons = tags.wikimedia_commons?.replace(/^File:/, "");
+          const image = tags.image || (commons ? `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(commons)}` : "");
+          return [{
+            id, name, category: input.category, kind: tags.tourism ?? tags.amenity ?? tags.leisure ?? tags.historic ?? tags.natural ?? input.category,
+            address: [tags["addr:street"], tags["addr:city"] ?? tags["addr:town"], tags["addr:country"]].filter(Boolean).join(", "),
+            description: tags["description:en"] ?? tags.description ?? "",
+            location: { lat: point.lat, lng: point.lon }, image, website: tags.website ?? tags["contact:website"] ?? "",
+            openingHours: tags.opening_hours ?? "", phone: tags.phone ?? tags["contact:phone"] ?? "",
+            wikipedia: wiki, source: "OpenStreetMap", sourceUrl: `https://www.openstreetmap.org/${element.type}/${element.id}`,
+            priceStatus: "not_listed",
+          }];
+        }).slice(0, 60);
+        const enriched = await Promise.all(places.map(async place => {
+          if (place.description || !place.wikipedia) return place;
+          try {
+            const title = place.wikipedia.split("_").map(encodeURIComponent).join("_");
+            const wikiResponse = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${title}`, { signal: AbortSignal.timeout(3500), headers: { accept: "application/json" } });
+            if (!wikiResponse.ok) return place;
+            const summary = await wikiResponse.json() as { extract?: string; thumbnail?: { source?: string }; content_urls?: { desktop?: { page?: string } } };
+            return {
+              ...place,
+              description: summary.extract ?? "",
+              image: place.image || summary.thumbnail?.source || "",
+              wikipediaUrl: summary.content_urls?.desktop?.page || "",
+            };
+          } catch { return place; }
+        }));
+        return { provider: "OpenStreetMap", retrievedAt: new Date().toISOString(), places: enriched };
+      }),
+  }),
+  simulator: router({
+    interpret: publicProcedure
+      .input(
+        z.object({
+          instruction: z.string().trim().min(3).max(500),
+          currentDestination: z.string().trim().min(2).max(120),
+          currentStyle: z.string().trim().min(2).max(40),
+        })
+      )
+      .mutation(async ({ input }) => {
+        const response = await invokeLLM({
+          messages: [
+            {
+              role: "system",
+              content:
+                "You interpret travel what-if instructions. Return only requested changes. Never invent live prices or availability. Use 0/null when a field is not requested. Keep rationale short.",
+            },
+            {
+              role: "user",
+              content: `Current destination: ${input.currentDestination}\nCurrent style: ${input.currentStyle}\nInstruction: ${input.instruction}`,
+            },
+          ],
+          response_format: {
+            type: "json_schema",
+            json_schema: {
+              name: "trip_simulation_controls",
+              strict: true,
+              schema: {
+                type: "object",
+                properties: {
+                  budgetDelta: { type: "integer" },
+                  dayDelta: { type: "integer" },
+                  destination: { type: ["string", "null"] },
+                  transportation: {
+                    type: ["string", "null"],
+                    enum: ["flight", "train", "bus", "car", null],
+                  },
+                  travelStyle: {
+                    type: ["string", "null"],
+                    enum: [
+                      "Backpacking",
+                      "Budget",
+                      "Relaxed",
+                      "Balanced",
+                      "Packed",
+                      "Comfortable",
+                      "Luxury",
+                      null,
+                    ],
+                  },
+                  rationale: { type: "string" },
+                },
+                required: [
+                  "budgetDelta",
+                  "dayDelta",
+                  "destination",
+                  "transportation",
+                  "travelStyle",
+                  "rationale",
+                ],
+                additionalProperties: false,
+              },
+            },
+          },
+          max_tokens: 300,
+        });
+        return simulatorInterpretationSchema.parse(
+          JSON.parse(
+            typeof response.choices[0]?.message.content === "string"
+              ? response.choices[0].message.content
+              : "{}"
+          )
+        );
+      }),
+  }),
+  guardian: router({
+    weather: publicProcedure
+      .input(
+        z.object({
+          lat: z.number().min(-90).max(90),
+          lng: z.number().min(-180).max(180),
+          startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+          endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+        })
+      )
+      .query(async ({ input }) => {
+        const url = new URL("https://api.open-meteo.com/v1/forecast");
+        url.searchParams.set("latitude", String(input.lat));
+        url.searchParams.set("longitude", String(input.lng));
+        url.searchParams.set(
+          "daily",
+          "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max"
+        );
+        url.searchParams.set("timezone", "auto");
+        url.searchParams.set("forecast_days", "16");
+        const response = await fetch(url, { signal: AbortSignal.timeout(8000) });
+        if (!response.ok) throw new Error("WEATHER_UNAVAILABLE");
+        const data = (await response.json()) as {
+          daily?: {
+            time?: string[];
+            weather_code?: number[];
+            temperature_2m_max?: number[];
+            temperature_2m_min?: number[];
+            precipitation_probability_max?: number[];
+            wind_speed_10m_max?: number[];
+          };
+        };
+        const dates = data.daily?.time ?? [];
+        const daily = dates
+          .map((date, index) => ({
+            date,
+            code: data.daily?.weather_code?.[index] ?? null,
+            max: data.daily?.temperature_2m_max?.[index] ?? null,
+            min: data.daily?.temperature_2m_min?.[index] ?? null,
+            precipitationProbability:
+              data.daily?.precipitation_probability_max?.[index] ?? null,
+            wind: data.daily?.wind_speed_10m_max?.[index] ?? null,
+          }))
+          .filter(
+            day => day.date >= input.startDate && day.date <= input.endDate
+          );
+        return {
+          source: "Open-Meteo forecast",
+          fetchedAt: new Date().toISOString(),
+          forecastAvailable: daily.length > 0,
+          daily,
+        };
+      }),
+    assist: publicProcedure
+      .input(
+        z.object({
+          question: z.string().trim().min(3).max(800),
+          destination: z.string().trim().min(2).max(120),
+          weatherSummary: z.string().max(800).optional(),
+        })
+      )
+      .mutation(async ({ input }) => {
+        const response = await invokeLLM({
+          messages: [
+            {
+              role: "system",
+              content:
+                "You are a cautious travel safety assistant. For immediate danger, tell the traveller to contact local emergency services first. Do not claim you contacted anyone. Do not invent local numbers, live conditions, facilities, or laws. Use the supplied destination and weather only as context. Return concise practical advice.",
+            },
+            {
+              role: "user",
+              content: `Destination: ${input.destination}\nWeather context: ${input.weatherSummary ?? "unavailable"}\nQuestion: ${input.question}`,
+            },
+          ],
+          response_format: {
+            type: "json_schema",
+            json_schema: {
+              name: "travel_guardian_answer",
+              strict: true,
+              schema: {
+                type: "object",
+                properties: {
+                  urgency: {
+                    type: "string",
+                    enum: ["routine", "important", "urgent"],
+                  },
+                  answer: { type: "string" },
+                  actions: { type: "array", items: { type: "string" } },
+                  disclaimer: { type: "string" },
+                },
+                required: ["urgency", "answer", "actions", "disclaimer"],
+                additionalProperties: false,
+              },
+            },
+          },
+          max_tokens: 500,
+        });
+        return guardianAssistantSchema.parse(
+          JSON.parse(
+            typeof response.choices[0]?.message.content === "string"
+              ? response.choices[0].message.content
+              : "{}"
+          )
+        );
+      }),
+  }),
+  currency: router({
+    convertRanges: publicProcedure
+      .input(z.object({
+        displayCurrency: z.string().regex(/^[A-Z]{3}$/),
+        ranges: z.array(z.object({
+          id: z.string().min(1).max(180),
+          min: z.number().finite().nonnegative(),
+          max: z.number().finite().nonnegative(),
+          sourceCurrency: z.string().regex(/^[A-Z]{3}$/),
+        })).max(100),
+      }))
+      .query(async ({ input }) => Promise.all(input.ranges.map(async range => {
+        const [min, max] = await Promise.all([
+          convertFlightPrice(String(range.min), range.sourceCurrency, input.displayCurrency),
+          convertFlightPrice(String(range.max), range.sourceCurrency, input.displayCurrency),
+        ]);
+        const converted = min.displayAmount !== undefined && max.displayAmount !== undefined &&
+          min.displayCurrency === input.displayCurrency && max.displayCurrency === input.displayCurrency;
+        return {
+          id: range.id,
+          min: converted ? Number(min.displayAmount) : range.min,
+          max: converted ? Number(max.displayAmount) : range.max,
+          currency: converted ? input.displayCurrency : range.sourceCurrency,
+          sourceCurrency: range.sourceCurrency,
+          conversionStatus: converted ? (min.conversionStatus === "same_currency" ? "same_currency" : "converted") : "rate_unavailable",
+          rateUpdatedAt: min.rateUpdatedAt ?? max.rateUpdatedAt ?? null,
+        };
+      })),
+      ),
+  }),
+  route: router({
+    preview: publicProcedure
+      .input(z.object({
+        destination: z.string().trim().min(2).max(160),
+        stops: z.array(z.object({
+          title: z.string().trim().min(2).max(180), location: coordinateSchema,
+          placeId: z.string().trim().max(300).optional(),
+        })).min(2).max(12),
+        mode: z.enum(["driving"]).default("driving"), alternatives: z.boolean().default(false),
+      }))
+      .query(async ({ input }) => {
+        try {
+          if (input.mode !== "driving") return { available: false as const, provider: "OSRM public demo", error: "MODE_NOT_SUPPORTED_BY_THIS_ROUTER" };
+          const route = await getRoadRoute(input.stops.map(stop => stop.location));
+          if (!route) return { available: false as const, provider: "OSRM", status: "NO_ROUTE" };
+          const hours = Math.floor(route.durationSeconds / 3600);
+          const minutes = Math.round((route.durationSeconds % 3600) / 60);
+          return { available: true as const, ...route, duration: hours ? `${hours}h ${minutes}m` : `${minutes}m` };
+        } catch (error) {
+          return { available: false as const, provider: "OSRM public demo",
+            error: error instanceof Error ? error.message : "ROUTE_UNAVAILABLE" };
+        }
+      }),
+  }),
+});
+
+export type AppRouter = typeof appRouter;
