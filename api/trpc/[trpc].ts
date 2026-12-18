@@ -52,7 +52,7 @@ async function nearbyPlaces(input: { lat: number; lng: number; category: string;
   };
   const filters = categories[input.category];
   if (!filters) throw new Error("INVALID_PLACE_CATEGORY");
-  const radius = Math.min(15000, Math.max(500, Number(input.radius) || 5000));
+  const radius = Math.min(20000, Math.max(500, Number(input.radius) || 20000));
   const clauses = filters.flatMap(filter => ["node", "way", "relation"].map(type => `${type}${filter}(around:${radius},${lat},${lng});`)).join("");
   const query = `[out:json][timeout:12];(${clauses});out center tags;`;
   const cacheKey = `${lat.toFixed(4)}:${lng.toFixed(4)}:${input.category}:${radius}`;
