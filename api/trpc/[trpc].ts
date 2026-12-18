@@ -252,8 +252,8 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
         appInput = requestData(req).input;
       } catch (error) {
         const message = error instanceof Error ? error.message : "INVALID_REQUEST_INPUT";
-        const status = message === "REQUEST_INPUT_TOO_LARGE" ? 413 : 400;
-        const code = status === 413 ? "PAYLOAD_TOO_LARGE" : "BAD_REQUEST";
+        const status = 400;
+        const code = "BAD_REQUEST";
         return send(req, res, status, { error: { json: { message, code, data: { httpStatus: status, requestId } } } });
       }
     }
