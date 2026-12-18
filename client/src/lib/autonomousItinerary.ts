@@ -24,7 +24,7 @@ const categoryMap: Record<string, Interest | "Local pick"> = {
 const normalize = (value: string) =>
   value.normalize("NFKC").toLocaleLowerCase().replace(/[-_.,’']+/g, " ").split(" ").filter(Boolean).join(" ");
 
-function hasUsefulDescription(value: string | undefined) {
+export function hasUsefulDescription(value: string | undefined) {
   const text = value?.trim() ?? "";
   return text.length >= 45 && text.replaceAll(String.fromCharCode(10), " ").replaceAll(String.fromCharCode(13), " ").split(" ").filter(Boolean).length >= 7 &&
     !/^(park|museum|temple|church|monument|garden|attraction|landmark)[.!]?$/i.test(text);
