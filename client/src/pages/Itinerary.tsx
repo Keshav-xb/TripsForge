@@ -138,13 +138,14 @@ export default function Itinerary() {
   const canResearchDestination = !savedTripId && Number.isFinite(destinationPoint.lat) &&
     Number.isFinite(destinationPoint.lng) && (destinationPoint.lat !== 0 || destinationPoint.lng !== 0);
   const researchResult = trpc.places.research.useQuery(
-    { lat: destinationPoint.lat, lng: destinationPoint.lng, radius: 12000 },
+    { lat: destinationPoint.lat, lng: destinationPoint.lng, radius: 20000 },
     { enabled: canResearchDestination, retry: 1, staleTime: 10 * 60 * 1000, refetchOnWindowFocus: false }
   );
   const itineraryPlanner = trpc.places.plan.useMutation();
   const autoResearchKey = useRef<string | null>(null);
   const [savedLoading, setSavedLoading] = useState(false);
   const [savedError, setSavedError] = useState(false);
+  const [placeDayRecommendation, setPlaceDayRecommendation] = useState<{ places: number; recommendedDays: number; currentDays: number } | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [isSharing, setIsSharing] = useState(false);
   const [optimizationPreview, setOptimizationPreview] = useState<{
@@ -217,10 +218,18 @@ export default function Itinerary() {
       destination: { ...trip.destination, location: destinationPoint },
     };
     const eligiblePlaces = places.filter(place =>
-      Boolean(place.description?.trim() && place.description.trim().length >= 45 && place.description.trim().replaceAll(String.fromCharCode(10), " ").replaceAll(String.fromCharCode(13), " ").split(" ").filter(Boolean).length >= 7) &&
+      Boolean(place.name?.trim()) &&
+      Number.isFinite(place.location?.lat) &&
+      Number.isFinite(place.location?.lng) &&
       place.category !== "lodging" &&
       (place.category !== "food" || trip.plan.interests.includes("Food"))
-    ).slice(0, 40);
+    ).slice(0, 100);
+    const dailyCapacity = trip.plan.travelStyle === "Relaxed" ? 3 : trip.plan.travelStyle === "Packed" ? 5 : 4;
+    setPlaceDayRecommendation({
+      places: eligiblePlaces.length,
+      recommendedDays: Math.max(1, Math.ceil(eligiblePlaces.length / dailyCapacity)),
+      currentDays: trip.days.length,
+    });
     const applyPlan = (assignments: Array<{ day: number; placeIds: string[] }>, aiAssisted: boolean) => {
       toast.dismiss("trip-autonomous-research");
       const curatedTrip = curateResearchPlaces(researchReadyTrip, eligiblePlaces, assignments);
@@ -228,9 +237,12 @@ export default function Itinerary() {
       const afterCount = curatedTrip.days.reduce((sum, day) => sum + day.activities.length, 0);
       if (afterCount > beforeCount) {
         updateTrip(curatedTrip);
+        const dailyCapacity = trip.plan.travelStyle === "Relaxed" ? 3 : trip.plan.travelStyle === "Packed" ? 5 : 4;
+        const recommendedDays = Math.max(1, Math.ceil(eligiblePlaces.length / dailyCapacity));
         toast.success(
           "Added " + (afterCount - beforeCount) + " researched places. " +
-          (aiAssisted ? "AI grouped your days around interests and geography." : "Geographic scheduling fallback applied.")
+          (aiAssisted ? "AI grouped your days around interests and geography." : "Geographic scheduling fallback applied.") +
+          (recommendedDays > trip.days.length ? " For a comfortable visit to all " + eligiblePlaces.length + " mapped places, plan around " + recommendedDays + " days; your current dates allow " + trip.days.length + "." : "")
         );
       } else {
         toast.info("Research found no additional verified places that fit this itinerary.");
@@ -238,7 +250,7 @@ export default function Itinerary() {
     };
     if (!eligiblePlaces.length) {
       toast.dismiss("trip-autonomous-research");
-      toast.info("No verified descriptions were available for this destination yet. Your itinerary is still editable.");
+      toast.info("No named, mapped places were returned for this destination. Your itinerary is still editable.");
       return;
     }
     toast.loading("Organizing places into a practical day-by-day route…", { id: "trip-autonomous-research" });
@@ -911,6 +923,19 @@ export default function Itinerary() {
                 {itineraryDays.length === 1 ? "" : "s"}
               </p>
             </div>
+            {placeDayRecommendation && placeDayRecommendation.places > 0 && (
+              <div className="mt-5 border-l-2 border-[#a84c1b] bg-[#fffaf1] px-4 py-3">
+                <p className="text-sm font-semibold text-[#123a35]">
+                  {placeDayRecommendation.places} mapped places found across the 20 km destination search area.
+                </p>
+                <p className="mt-1 text-sm leading-6 text-[#667e76]">
+                  At your {trip.plan.travelStyle.toLowerCase()} pace, allow about {placeDayRecommendation.recommendedDays} day{placeDayRecommendation.recommendedDays === 1 ? "" : "s"} to explore them comfortably.
+                  {placeDayRecommendation.recommendedDays > placeDayRecommendation.currentDays
+                    ? " Your selected dates cover " + placeDayRecommendation.currentDays + " day" + (placeDayRecommendation.currentDays === 1 ? "" : "s") + ", so the itinerary prioritizes the strongest nearby matches rather than packing every stop into an unrealistic schedule."
+                    : " Your selected dates provide enough planning days for the current place set."}
+                </p>
+              </div>
+            )}
             {activityCount === 0 && itineraryDays.length > 0 && (
               <div className="mt-6 rounded-2xl border border-[#b45d32]/25 bg-[#fffaf1] p-5 sm:p-6">
                 <p className="text-[10px] font-bold uppercase tracking-[.16em] text-[#a84c1b]">Destination draft</p>

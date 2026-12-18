@@ -1,4 +1,5 @@
 import { researchTrip, researchCityGuide } from "../lib/webIntelligence.js";
+import { appRouter } from "../../server/routers.js";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { buildRouteResearch, type InfrastructureEvidence, type TransportResearchMode } from "../../server/lib/transport/routeResearch.js";
 import { buildTravelIntelligence } from "../../server/lib/transport/travelIntelligence.js";
@@ -51,7 +52,7 @@ async function nearbyPlaces(input: { lat: number; lng: number; category: string;
   };
   const filters = categories[input.category];
   if (!filters) throw new Error("INVALID_PLACE_CATEGORY");
-  const radius = Math.min(15000, Math.max(500, Number(input.radius) || 5000));
+  const radius = Math.min(20000, Math.max(500, Number(input.radius) || 20000));
   const clauses = filters.flatMap(filter => ["node", "way", "relation"].map(type => `${type}${filter}(around:${radius},${lat},${lng});`)).join("");
   const query = `[out:json][timeout:12];(${clauses});out center tags;`;
   const cacheKey = `${lat.toFixed(4)}:${lng.toFixed(4)}:${input.category}:${radius}`;
@@ -232,6 +233,24 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   }
   try {
     const { input } = requestData(req);
+    // Keep the itinerary procedures on the same production API surface as the
+    // rest of the application. The client calls these through /api/trpc.
+    if (path === "places.research") {
+      const caller = appRouter.createCaller({ req, res } as never);
+      const result = await caller.places.research({
+        lat: Number(input.lat),
+        lng: Number(input.lng),
+        radius: Number(input.radius ?? 12000),
+      });
+      res.setHeader("cache-control", "public, max-age=300, s-maxage=600");
+      return send(req, res, 200, trpcData(result));
+    }
+    if (path === "places.plan") {
+      const caller = appRouter.createCaller({ req, res } as never);
+      const result = await caller.places.plan(input as never);
+      res.setHeader("cache-control", "no-store");
+      return send(req, res, 200, trpcData(result));
+    }
     if (path === "currency.convertRanges") {
       const displayCurrency = String(input.displayCurrency ?? "").toUpperCase();
       const ranges = Array.isArray(input.ranges) ? input.ranges : [];
