@@ -505,6 +505,27 @@ export const INDIAN_DESTINATIONS: Destination[] = [
 
 const INTERNATIONAL_DESTINATIONS: Destination[] = [
   {
+    name: "Tokyo",
+    region: "Japan",
+    location: { lat: 35.6762, lng: 139.6503 },
+    image: "https://images.unsplash.com/photo-1540959733332-eab4de009ab2?auto=format&fit=crop&w=1200&q=85",
+    price: 0,
+    bestTime: "Mar — May · Oct — Nov",
+    category: "Culture & city life",
+    mapLabel: "Tokyo neighbourhood circuit",
+    themes: ["Culture", "History", "Food", "Architecture", "Shopping", "Photography", "Family"],
+    description: "A city of historic temple grounds, neighbourhood streets, gardens and contemporary design.",
+    activities: [
+      { time: "09:00", title: "Senso-ji and Nakamise Street", description: "Explore Asakusa’s historic temple precinct and its traditional shopping approach. Check local visitor guidance before arrival.", category: "History", cost: 0, duration: "1.5 hr", distance: "0 km", location: { lat: 35.7148, lng: 139.7967 } },
+      { time: "11:00", title: "Ueno Park and museum quarter", description: "Walk the broad park paths and choose a museum or gallery that matches your interests. Museum admission and opening days vary.", category: "Culture", cost: 0, duration: "1.5 hr", distance: "3.2 km", location: { lat: 35.7146, lng: 139.7732 } },
+      { time: "13:00", title: "Ameyoko market streets", description: "Browse the lively market lanes between Ueno and Okachimachi and stop for lunch from the local food stalls.", category: "Food", cost: 0, duration: "1 hr", distance: "1.2 km", location: { lat: 35.7098, lng: 139.7745 } },
+      { time: "15:00", title: "Meiji Jingu forest approach", description: "Follow the wooded approach to this major Shinto shrine near Harajuku. Keep to marked paths and respect shrine etiquette.", category: "Culture", cost: 0, duration: "1.5 hr", distance: "7.0 km", location: { lat: 35.6764, lng: 139.6993 } },
+      { time: "17:00", title: "Shibuya crossing and Hachiko", description: "See one of Tokyo’s best-known city intersections and explore the surrounding streets on foot.", category: "Photography", cost: 0, duration: "1 hr", distance: "2.4 km", location: { lat: 35.6595, lng: 139.7005 } },
+      { time: "19:00", title: "Shinjuku evening streets", description: "Explore the illuminated streets around Shinjuku. Choose dining venues based on current opening hours and your preferences.", category: "Food", cost: 0, duration: "2 hr", distance: "4.5 km", location: { lat: 35.6938, lng: 139.7034 } },
+    ],
+  },
+
+  {
     name: "Kyoto",
     region: "Japan",
     location: { lat: 35.0116, lng: 135.7681 },
@@ -767,10 +788,11 @@ export function buildTrip(plan: PlanInputs): ForgedTrip {
       score: 0,
     };
   }
-  const knownDestination = EXPLORE_DESTINATIONS.find(
-    destination =>
-      destination.name.trim().toLocaleLowerCase() ===
-      plan.destination.trim().toLocaleLowerCase()
+  const normalizeDestinationName = (value: string) =>
+    value.split(",")[0].trim().toLocaleLowerCase().replace(/\s+/g, " ");
+  const requestedDestination = normalizeDestinationName(plan.destination);
+  const knownDestination = EXPLORE_DESTINATIONS.find(destination =>
+    normalizeDestinationName(destination.name) === requestedDestination
   );
   // Never borrow another city's landmarks, route title, or coordinates for an
   // unlisted destination. Use neutral draft content until place discovery is
@@ -799,10 +821,11 @@ export function buildTrip(plan: PlanInputs): ForgedTrip {
   // unrelated cities look identical and falsely implied local research.
   const templates = destination.activities;
   const selectedThemes = new Set(plan.interests);
-  const routePool = [
-    ...templates.filter(activity => activity.category === "Food" || selectedThemes.has(activity.category as Interest)),
-    ...templates.filter(activity => activity.category !== "Food" && !selectedThemes.has(activity.category as Interest)),
-  ];
+  // Preserve destination-authored visit order. When interests are selected, filter
+  // without reordering the day so neighbourhood sequences remain geographically coherent.
+  const routePool = selectedThemes.size
+    ? templates.filter(activity => activity.category === "Food" || selectedThemes.has(activity.category as Interest))
+    : templates;
   const targetActivities = plan.travelStyle === "Relaxed" ? 4 : plan.travelStyle === "Packed" ? 6 : 5;
   const plannedActivityCount = Math.min(routePool.length, dayCount * targetActivities);
   const activitiesPerDay = Math.ceil(plannedActivityCount / dayCount);
