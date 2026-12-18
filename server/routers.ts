@@ -60,7 +60,7 @@ export const appRouter = router({
       }))
       .query(async ({ input }) => {
         const filters: Record<typeof input.category, string[]> = {
-          attraction: ['["tourism"~"attraction|museum|viewpoint|artwork|gallery|theme_park|zoo|aquarium"]'],
+          attraction: ['["tourism"~"attraction|museum|viewpoint|artwork|gallery|theme_park|zoo|aquarium"]', '["historic"]', '["amenity"="museum"]'],
           culture: ['["tourism"~"museum|gallery|artwork"]', '["amenity"~"theatre|arts_centre"]', '["historic"]'],
           nature: ['["leisure"~"park|nature_reserve|garden"]', '["natural"~"beach|waterfall|cave|peak"]'],
           food: ['["amenity"~"restaurant|cafe|food_court"]'],
@@ -72,14 +72,24 @@ export const appRouter = router({
           ["node", "way", "relation"].map(type => `${type}${filter}(around:${input.radius},${input.lat},${input.lng});`)
         ).join("");
         const query = `[out:json][timeout:18];(${clauses});out center tags;`;
-        const response = await fetch("https://overpass-api.de/api/interpreter", {
-          method: "POST",
-          headers: { "content-type": "application/x-www-form-urlencoded", "User-Agent": "TripsForge/1.0 (attraction discovery)" },
-          body: new URLSearchParams({ data: query }),
-          signal: AbortSignal.timeout(20000),
-        });
-        if (!response.ok) throw new Error("ATTRACTION_PROVIDER_UNAVAILABLE");
-        const data = await response.json() as { elements?: Array<{ type: string; id: number; lat?: number; lon?: number; center?: { lat: number; lon: number }; tags?: Record<string, string> }> };
+        const endpoints = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"];
+        let data: { elements?: Array<{ type: string; id: number; lat?: number; lon?: number; center?: { lat: number; lon: number }; tags?: Record<string, string> }> } | undefined;
+        for (const endpoint of endpoints) {
+          try {
+            const url = new URL(endpoint);
+            url.searchParams.set("data", query);
+            const response = await fetch(url, {
+              headers: { "User-Agent": "TripsForge/1.0 (attraction discovery)", accept: "application/json" },
+              signal: AbortSignal.timeout(20000),
+            });
+            if (!response.ok) continue;
+            data = await response.json() as typeof data;
+            break;
+          } catch {
+            // Try the secondary Overpass instance before reporting an unavailable provider.
+          }
+        }
+        if (!data) throw new Error("ATTRACTION_PROVIDER_UNAVAILABLE");
         const seen = new Set<string>();
         const places = (data.elements ?? []).flatMap(element => {
           const point = element.center ?? (element.lat !== undefined && element.lon !== undefined ? { lat: element.lat, lon: element.lon } : undefined);

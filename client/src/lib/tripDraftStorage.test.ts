@@ -43,14 +43,14 @@ describe("local trip draft persistence", () => {
     expect(readTripDraft()).toBeNull();
   });
 
-  it("starts with no destination instead of an automatic Jaipur trip", () => {
+  it("starts with no destination while retaining curated destination data", () => {
     expect(defaultPlan.destination).toBe("");
     expect(defaultPlan.startLocation).toBe("");
     const emptyTrip = buildTrip(defaultPlan);
     expect(emptyTrip.destination.name).toBe("");
     expect(emptyTrip.days).toHaveLength(0);
     expect(getDestination("Tokyo").name).toBe("Tokyo");
-    expect(getDestination("Tokyo").activities).toHaveLength(0);
+    expect(getDestination("Tokyo").activities.length).toBeGreaterThan(0);
   });
 
   it("clears the local draft", () => {

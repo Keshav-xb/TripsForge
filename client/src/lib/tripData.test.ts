@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { blankPlan, buildTrip } from "./tripData";
 
 describe("buildTrip destination integrity", () => {
-  it("does not fill an uncurated international destination with generic city stops", () => {
+  it("builds a destination-specific Tokyo itinerary", () => {
     const trip = buildTrip({
       ...blankPlan,
       destination: "Tokyo, Japan",
@@ -15,8 +15,8 @@ describe("buildTrip destination integrity", () => {
 
     expect(trip.destination.name).toBe("Tokyo, Japan");
     expect(trip.days).toHaveLength(3);
-    expect(trip.days.flatMap(day => day.activities)).toHaveLength(0);
-    expect(trip.days[0].subtitle).toContain("No verified local places");
+    expect(trip.days.flatMap(day => day.activities).length).toBeGreaterThan(0);
+    expect(trip.days.flatMap(day => day.activities).some(activity => activity.title === "Senso-ji and Nakamise Street")).toBe(true);
     expect(trip.budget.total).toBe(0);
   });
 
