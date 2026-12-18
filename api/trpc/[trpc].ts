@@ -235,6 +235,20 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     const { input } = requestData(req);
     // Keep the itinerary procedures on the same production API surface as the
     // rest of the application. The client calls these through /api/trpc.
+    if (path === "places.nearby") {
+      const result = await nearbyPlaces({
+        lat: Number(input.lat),
+        lng: Number(input.lng),
+        category: String(input.category ?? ""),
+        radius: Number(input.radius ?? 20000),
+      });
+      res.setHeader("cache-control", "public, max-age=300, s-maxage=600");
+      return send(req, res, 200, trpcData({
+        provider: "OpenStreetMap",
+        retrievedAt: new Date().toISOString(),
+        places: result,
+      }));
+    }
     if (path === "places.research") {
       const caller = appRouter.createCaller({ req, res } as never);
       const result = await caller.places.research({
