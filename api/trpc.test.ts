@@ -8,8 +8,18 @@ async function invoke(method: string, url: string) {
   let body = "";
   const res = {
     statusCode: 200,
+    headersSent: false,
+    once() { return this; },
+    on() { return this; },
+    removeListener() { return this; },
+    getHeader(name: string) { return headers.get(name.toLowerCase()); },
     setHeader(name: string, value: string | number) { headers.set(name.toLowerCase(), value); return this; },
-    end(value?: string) { body = value ?? ""; return this; },
+    writeHead(status: number, values?: Record<string, string | number>) {
+      this.statusCode = status;
+      for (const [name, value] of Object.entries(values ?? {})) headers.set(name.toLowerCase(), value);
+      return this;
+    },
+    end(value?: string) { body = value ?? ""; this.headersSent = true; return this; },
   } as unknown as ServerResponse;
   await handler(req, res);
   return { status: res.statusCode, headers, body: body ? JSON.parse(body) : null };
