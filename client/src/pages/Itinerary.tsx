@@ -53,7 +53,7 @@ import {
   type ForgedTrip,
 } from "@/lib/tripData";
 import { formatCurrency } from "@/lib/currency";
-import { curateResearchPlaces } from "@/lib/autonomousItinerary";
+import { curateResearchPlaces, getSchedulableResearchPlaces } from "@/lib/autonomousItinerary";
 import {
   applyOptimizedDay,
   optimizeDay,
@@ -202,28 +202,27 @@ export default function Itinerary() {
       destinationPoint.lat.toFixed(4), destinationPoint.lng.toFixed(4),
     ].join("|");
     if (autoResearchKey.current === researchKey) return;
-    if (!researchResult.isFetched && !researchResult.isError) {
+    if (researchResult.isFetching || (!researchResult.isFetched && !researchResult.isError)) {
       toast.loading("Researching real places and organizing your days…", { id: "trip-autonomous-research" });
       return;
     }
     toast.dismiss("trip-autonomous-research");
+    if (researchResult.isError) {
+      // Keep the key unset so a manual retry can process the same destination.
+      autoResearchKey.current = null;
+      return;
+    }
     autoResearchKey.current = researchKey;
     const places = researchResult.data?.places ?? [];
     if (!places.length) {
-      toast.info("Live attraction research is temporarily unavailable. Your itinerary is still editable.");
+      toast.info("No mapped places were returned for this destination. Try another discovery category or move the destination pin.");
       return;
     }
     const researchReadyTrip = {
       ...trip,
       destination: { ...trip.destination, location: destinationPoint },
     };
-    const eligiblePlaces = places.filter(place =>
-      Boolean(place.name?.trim()) &&
-      Number.isFinite(place.location?.lat) &&
-      Number.isFinite(place.location?.lng) &&
-      place.category !== "lodging" &&
-      (place.category !== "food" || trip.plan.interests.includes("Food"))
-    ).slice(0, 100);
+    const eligiblePlaces = getSchedulableResearchPlaces(researchReadyTrip, places).slice(0, 100);
     const dailyCapacity = trip.plan.travelStyle === "Relaxed" ? 3 : trip.plan.travelStyle === "Packed" ? 5 : 4;
     setPlaceDayRecommendation({
       places: eligiblePlaces.length,
@@ -274,7 +273,7 @@ export default function Itinerary() {
       .catch(() => applyPlan([], false));
   }, [
     canResearchDestination, destinationPoint.lat, destinationPoint.lng, trip,
-    researchResult.data, researchResult.isFetched, researchResult.isError,
+    researchResult.data, researchResult.isFetched, researchResult.isFetching, researchResult.isError,
     updateTrip, itineraryPlanner.mutateAsync,
   ]);
 
@@ -926,7 +925,7 @@ export default function Itinerary() {
             {placeDayRecommendation && placeDayRecommendation.places > 0 && (
               <div className="mt-5 border-l-2 border-[#a84c1b] bg-[#fffaf1] px-4 py-3">
                 <p className="text-sm font-semibold text-[#123a35]">
-                  {placeDayRecommendation.places} mapped places found across the 20 km destination search area.
+                  {placeDayRecommendation.places} verified places with useful sourced descriptions were found within the 20 km search area.
                 </p>
                 <p className="mt-1 text-sm leading-6 text-[#667e76]">
                   At your {trip.plan.travelStyle.toLowerCase()} pace, allow about {placeDayRecommendation.recommendedDays} day{placeDayRecommendation.recommendedDays === 1 ? "" : "s"} to explore them comfortably.
@@ -941,8 +940,24 @@ export default function Itinerary() {
                 <p className="text-[10px] font-bold uppercase tracking-[.16em] text-[#a84c1b]">Destination draft</p>
                 <h3 className="mt-2 font-display text-2xl">No verified local stops have been added yet.</h3>
                 <p className="mt-2 max-w-2xl text-sm leading-6 text-[#667e76]">
-                  We won't fill this itinerary with generic activities or pretend they are places in {trip.destination.name}. Discover nearby places first, then add the ones you want to your route.
+                  {researchResult.isError
+                    ? "Live destination research did not complete. Your existing itinerary is untouched. Retry the source request after the connection recovers."
+                    : "We won't fill this itinerary with generic activities or pretend they are places in " + trip.destination.name + ". Discover nearby places first, then add the ones you want to your route."}
                 </p>
+                {researchResult.isError && (
+                  <button
+                    type="button"
+                    disabled={researchResult.isFetching}
+                    onClick={() => {
+                      autoResearchKey.current = null;
+                      void researchResult.refetch();
+                    }}
+                    className="mt-4 inline-flex items-center gap-2 border-b border-[#a84c1b] pb-1 text-sm font-bold text-[#a84c1b] disabled:opacity-50"
+                  >
+                    <RefreshCw className={`h-4 w-4 ${researchResult.isFetching ? "animate-spin" : ""}`} />
+                    {researchResult.isFetching ? "Retrying destination research…" : "Retry destination research"}
+                  </button>
+                )}
                 <Link
                   href={`/destination?name=${encodeURIComponent(trip.destination.name)}&lat=${trip.destination.location.lat}&lng=${trip.destination.location.lng}`}
                   className="mt-4 inline-flex items-center gap-2 border-b border-[#a84c1b] pb-1 text-sm font-bold text-[#a84c1b]"
