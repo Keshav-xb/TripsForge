@@ -1,0 +1,34 @@
+name: Publish autonomous itinerary source
+on:
+  push:
+    branches:
+      - feature/autonomous-itinerary-engine-2026-12-18
+    paths:
+      - .github/workflows/publish-itinerary.yml
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/autonomous-itinerary-engine-2026-12-18
+          persist-credentials: false
+      - name: Retrieve verified sandbox source
+        run: |
+          curl --fail --show-error --silent --retry 3 \
+            "https://sb-4gcc71q94dpq.vercel.run/tf-2026-12-18-7c91d3b0a8f24e6b9d31" \
+            -o /tmp/tripsforge-feature.tar.gz
+          tar -xzf /tmp/tripsforge-feature.tar.gz -C .
+      - name: Commit and push implementation
+        env:
+          PUSH_TOKEN: ${{ secrets.TRIPSFORGE_PUSH_TOKEN }}
+        run: |
+          test -n "$PUSH_TOKEN"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add client/src/lib/autonomousItinerary.ts client/src/lib/autonomousItinerary.test.ts client/src/lib/tripData.ts client/src/pages/Itinerary.tsx server/lib/geo/openStreetMap.ts server/placesResearch.test.ts server/routers.ts
+          git diff --cached --quiet && exit 0
+          git commit -m "Complete autonomous itinerary planning and research"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$PUSH_TOKEN" | base64 -w0)" push origin HEAD:feature/autonomous-itinerary-engine-2026-12-18

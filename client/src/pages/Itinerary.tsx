@@ -53,6 +53,7 @@ import {
   type ForgedTrip,
 } from "@/lib/tripData";
 import { formatCurrency } from "@/lib/currency";
+import { curateResearchPlaces } from "@/lib/autonomousItinerary";
 import {
   applyOptimizedDay,
   optimizeDay,
@@ -124,6 +125,24 @@ export default function Itinerary() {
   const [savedTripId, setSavedTripId] = useState<string | null>(() =>
     new URLSearchParams(window.location.search).get("saved")
   );
+  const storedDestinationPoint = trip.destination.location;
+  const hasDestinationCoordinates = Number.isFinite(storedDestinationPoint.lat) &&
+    Number.isFinite(storedDestinationPoint.lng) && (storedDestinationPoint.lat !== 0 || storedDestinationPoint.lng !== 0);
+  const destinationResolve = trpc.location.resolve.useQuery(
+    { query: trip.plan.destination },
+    { enabled: !savedTripId && !hasDestinationCoordinates && trip.plan.destination.trim().length >= 2, retry: false, staleTime: 60 * 60 * 1000 }
+  );
+  const destinationPoint = hasDestinationCoordinates
+    ? storedDestinationPoint
+    : destinationResolve.data?.location ?? storedDestinationPoint;
+  const canResearchDestination = !savedTripId && Number.isFinite(destinationPoint.lat) &&
+    Number.isFinite(destinationPoint.lng) && (destinationPoint.lat !== 0 || destinationPoint.lng !== 0);
+  const researchResult = trpc.places.research.useQuery(
+    { lat: destinationPoint.lat, lng: destinationPoint.lng, radius: 12000 },
+    { enabled: canResearchDestination, retry: 1, staleTime: 10 * 60 * 1000, refetchOnWindowFocus: false }
+  );
+  const itineraryPlanner = trpc.places.plan.useMutation();
+  const autoResearchKey = useRef<string | null>(null);
   const [savedLoading, setSavedLoading] = useState(false);
   const [savedError, setSavedError] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -175,6 +194,78 @@ export default function Itinerary() {
       alive = false;
     };
   }, [authLoading, isAuthenticated, savedTripId, updateTrip]);
+  useEffect(() => {
+    if (!canResearchDestination) return;
+    const researchKey = [
+      trip.plan.destination, trip.plan.startDate, trip.plan.endDate,
+      destinationPoint.lat.toFixed(4), destinationPoint.lng.toFixed(4),
+    ].join("|");
+    if (autoResearchKey.current === researchKey) return;
+    if (!researchResult.isFetched && !researchResult.isError) {
+      toast.loading("Researching real places and organizing your days…", { id: "trip-autonomous-research" });
+      return;
+    }
+    toast.dismiss("trip-autonomous-research");
+    autoResearchKey.current = researchKey;
+    const places = researchResult.data?.places ?? [];
+    if (!places.length) {
+      toast.info("Live attraction research is temporarily unavailable. Your itinerary is still editable.");
+      return;
+    }
+    const researchReadyTrip = {
+      ...trip,
+      destination: { ...trip.destination, location: destinationPoint },
+    };
+    const eligiblePlaces = places.filter(place =>
+      Boolean(place.description?.trim() && place.description.trim().length >= 45 && place.description.trim().replaceAll(String.fromCharCode(10), " ").replaceAll(String.fromCharCode(13), " ").split(" ").filter(Boolean).length >= 7) &&
+      place.category !== "lodging" &&
+      (place.category !== "food" || trip.plan.interests.includes("Food"))
+    ).slice(0, 40);
+    const applyPlan = (assignments: Array<{ day: number; placeIds: string[] }>, aiAssisted: boolean) => {
+      toast.dismiss("trip-autonomous-research");
+      const curatedTrip = curateResearchPlaces(researchReadyTrip, eligiblePlaces, assignments);
+      const beforeCount = trip.days.reduce((sum, day) => sum + day.activities.length, 0);
+      const afterCount = curatedTrip.days.reduce((sum, day) => sum + day.activities.length, 0);
+      if (afterCount > beforeCount) {
+        updateTrip(curatedTrip);
+        toast.success(
+          "Added " + (afterCount - beforeCount) + " researched places. " +
+          (aiAssisted ? "AI grouped your days around interests and geography." : "Geographic scheduling fallback applied.")
+        );
+      } else {
+        toast.info("Research found no additional verified places that fit this itinerary.");
+      }
+    };
+    if (!eligiblePlaces.length) {
+      toast.dismiss("trip-autonomous-research");
+      toast.info("No verified descriptions were available for this destination yet. Your itinerary is still editable.");
+      return;
+    }
+    toast.loading("Organizing places into a practical day-by-day route…", { id: "trip-autonomous-research" });
+    void itineraryPlanner.mutateAsync({
+      destination: trip.plan.destination,
+      startDate: trip.plan.startDate,
+      dayCount: trip.days.length,
+      travelStyle: trip.plan.travelStyle,
+      interests: trip.plan.interests,
+      places: eligiblePlaces.map(place => ({
+        id: place.id,
+        name: place.name,
+        category: place.category as "attraction" | "culture" | "nature" | "food" | "family" | "heritage" | "adventure",
+        kind: place.kind,
+        description: (place.description ?? "").slice(0, 260),
+        openingHours: place.openingHours,
+        lat: place.location.lat,
+        lng: place.location.lng,
+      })),
+    }).then(result => applyPlan(result.days, result.mode === "ai"))
+      .catch(() => applyPlan([], false));
+  }, [
+    canResearchDestination, destinationPoint.lat, destinationPoint.lng, trip,
+    researchResult.data, researchResult.isFetched, researchResult.isError,
+    updateTrip, itineraryPlanner.mutateAsync,
+  ]);
+
   const persistTrip = async (nextTrip: ForgedTrip, announce = true) => {
     if (!user) {
       navigate("/account?next=/itinerary");
@@ -254,7 +345,7 @@ export default function Itinerary() {
   const routableStops = routeStops.filter(
     (stop): stop is typeof stop & { location: { lat: number; lng: number } } =>
       Boolean(stop.location && Number.isFinite(stop.location.lat) && Number.isFinite(stop.location.lng))
-  );
+  ).slice(0, 12);
   const liveRoute = trpc.route.preview.useQuery(
     {
       destination: trip.destination.name,
@@ -745,7 +836,7 @@ export default function Itinerary() {
             }
             note={
               liveRoute.data?.available
-                ? "Live road route"
+                ? "OSRM road estimate · no live traffic"
                 : "Planned route estimate"
             }
             icon={<Navigation className="h-5 w-5" />}
@@ -912,6 +1003,11 @@ export default function Itinerary() {
                             <ActivityCard
                               key={activity.id}
                               activity={activity}
+                              routeLeg={(() => {
+                                if (!liveRoute.data?.available || !liveRoute.data.legs) return undefined;
+                                const stopIndex = routableStops.findIndex(stop => stop.id === activity.id);
+                                return stopIndex > 0 ? liveRoute.data.legs[stopIndex - 1] : undefined;
+                              })()}
                               currency={trip.plan.currency}
                               selected={selectedId === activity.id}
                               saved={saved.includes(activity.id)}
@@ -1116,6 +1212,7 @@ function OptimizationPreview({
 
 function ActivityCard({
   activity,
+  routeLeg,
   currency,
   selected,
   saved,
@@ -1124,6 +1221,7 @@ function ActivityCard({
   onReplace,
 }: {
   activity: Activity;
+  routeLeg?: { distanceKm: number; durationMinutes: number; duration: string };
   currency: string;
   selected: boolean;
   saved: boolean;
@@ -1148,7 +1246,10 @@ function ActivityCard({
             <p className="text-sm leading-6 text-[#627d75]">{activity.description}</p>
             {activity.address && <p className="mt-1 text-xs text-[#71857e]">{activity.address}</p>}
             <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs font-semibold text-[#69827c]">
-              <span>{activity.duration}</span><span>•</span><span>{activity.distance === "Not calculated" ? "Distance not calculated" : `${activity.distance} from last stop`}</span>
+              <span>{activity.duration}</span><span>•</span><span>{activity.distance === "Not calculated" ? "Distance not calculated" : activity.distance.startsWith("~") ? activity.distance + " straight-line estimate" : `${activity.distance} from last stop`}</span>
+              {routeLeg
+                ? <><span>•</span><span>{routeLeg.distanceKm} km road · {routeLeg.duration}</span></>
+                : activity.travelTime && <><span>•</span><span>{activity.travelTime}</span></>}
               {activity.openingHours && <span>• {activity.openingHours}</span>}
             </div>
             {(activity.directionsUrl || activity.website || activity.sourceUrl) && <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs font-bold">
