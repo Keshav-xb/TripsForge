@@ -1,5 +1,6 @@
 import { researchTrip, researchCityGuide } from "../lib/webIntelligence.js";
 import { appRouter } from "../../server/routers.js";
+import { nodeHTTPRequestHandler } from "@trpc/server/adapters/node-http";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { buildRouteResearch, type InfrastructureEvidence, type TransportResearchMode } from "../../server/lib/transport/routeResearch.js";
 import { buildTravelIntelligence } from "../../server/lib/transport/travelIntelligence.js";
@@ -227,6 +228,29 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     res.statusCode = 204;
           res.setHeader("cache-control", "no-store");
     return res.end();
+  }
+  const appRouterPaths = new Set([
+    "location.search",
+    "location.resolve",
+    "places.research",
+    "places.plan",
+    "places.nearby",
+    "simulator.interpret",
+    "guardian.weather",
+    "guardian.assist",
+    "currency.convertRanges",
+    "route.preview",
+  ]);
+  if (appRouterPaths.has(path)) {
+    await nodeHTTPRequestHandler({
+      req,
+      res,
+      path,
+      router: appRouter,
+      createContext: () => ({ req, res }) as never,
+      maxBodySize: 1_000_000,
+    });
+    return;
   }
   if (req.method !== "GET") {
     return send(req, res, 405, { error: { json: { message: "METHOD_NOT_ALLOWED", code: "METHOD_NOT_SUPPORTED" } } });
