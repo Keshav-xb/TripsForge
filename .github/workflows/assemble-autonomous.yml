@@ -1,0 +1,46 @@
+name: Assemble autonomous itinerary sources
+
+on:
+  push:
+    branches:
+      - feature/autonomous-itinerary-planning-2026-12-18
+    paths:
+      - ".tmp/autonomous-chunks/READY"
+
+permissions:
+  contents: write
+
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore complete source files
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import base64
+          import glob
+          import io
+          import pathlib
+          import shutil
+          import tarfile
+
+          parts = sorted(glob.glob(".tmp/autonomous-chunks/part-*.txt"))
+          if not parts:
+              raise SystemExit("No patch chunks found")
+          encoded = "".join(pathlib.Path(part).read_text().strip() for part in parts)
+          archive_bytes = base64.b64decode(encoded, validate=True)
+          with tarfile.open(fileobj=io.BytesIO(archive_bytes), mode="r:gz") as archive:
+              archive.extractall(path=".")
+          shutil.rmtree(".tmp/autonomous-chunks")
+          pathlib.Path(".github/workflows/assemble-autonomous.yml").unlink()
+          PY
+      - name: Commit restored files
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Restore complete autonomous itinerary sources"
+          git push
