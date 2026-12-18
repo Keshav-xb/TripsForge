@@ -241,7 +241,29 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     "currency.convertRanges",
     "route.preview",
   ]);
+  const appRouterMutations = new Set(["places.plan", "simulator.interpret", "guardian.assist"]);
   if (appRouterPaths.has(path)) {
+    if (req.method === "POST" && !appRouterMutations.has(path)) {
+      return send(req, res, 405, { error: { json: { message: "METHOD_NOT_ALLOWED", code: "METHOD_NOT_SUPPORTED" } } });
+    }
+    let appInput: Record<string, unknown> = {};
+    if (req.method === "GET") {
+      try {
+        appInput = requestData(req).input;
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "INVALID_REQUEST_INPUT";
+        const status = message === "REQUEST_INPUT_TOO_LARGE" ? 413 : 400;
+        const code = status === 413 ? "PAYLOAD_TOO_LARGE" : "BAD_REQUEST";
+        return send(req, res, status, { error: { json: { message, code, data: { httpStatus: status, requestId } } } });
+      }
+    }
+    if (path === "places.nearby" &&
+      !["attraction", "culture", "nature", "food", "family", "heritage", "adventure"].includes(String(appInput.category ?? ""))) {
+      return send(req, res, 400, { error: { json: { message: "INVALID_PLACE_CATEGORY", code: "BAD_REQUEST", data: { httpStatus: 400, requestId } } } });
+    }
+    if (path === "route.preview" && appInput.mode !== undefined && appInput.mode !== "driving") {
+      return send(req, res, 400, { error: { json: { message: "INVALID_ROUTE_MODE", code: "BAD_REQUEST", data: { httpStatus: 400, requestId } } } });
+    }
     await nodeHTTPRequestHandler({
       req,
       res,
