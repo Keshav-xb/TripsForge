@@ -247,6 +247,7 @@ export function curateResearchPlaces(
     const genericName = /^(park|museum|temple|church|monument|garden|attraction|landmark|viewpoint|restaurant|cafe)$/i.test(place.name.trim());
     const unnamedMemorial = place.kind === "memorial" && !/memorial|monument|statue|sculpture/i.test(place.name);
     if (!key || excludedKind || genericName || unnamedMemorial || place.category === "lodging" ||
+      !hasUsefulDescription(place.description) ||
       (place.category === "food" && !trip.plan.interests.includes("Food")) ||
       seen.has(key) || !Number.isFinite(place.location.lat) || !Number.isFinite(place.location.lng)) return false;
     seen.add(key);
