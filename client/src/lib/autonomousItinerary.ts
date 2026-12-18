@@ -1,0 +1,334 @@
+import type { Activity, ForgedTrip, Interest } from "./tripData";
+
+export type ResearchPlace = {
+  id: string;
+  name: string;
+  category: string;
+  kind?: string;
+  address?: string;
+  description?: string;
+  location: { lat: number; lng: number };
+  image?: string;
+  website?: string;
+  openingHours?: string;
+  wikipediaUrl?: string;
+  source?: string;
+  sourceUrl?: string;
+};
+
+const categoryMap: Record<string, Interest | "Local pick"> = {
+  attraction: "Culture", culture: "Culture", nature: "Nature",
+  food: "Food", family: "Family", heritage: "History", adventure: "Adventure",
+};
+const normalize = (value: string) =>
+  value.normalize("NFKC").toLocaleLowerCase().replace(/[-_.,’']+/g, " ").split(" ").filter(Boolean).join(" ");
+
+function distanceKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
+  const radians = (value: number) => value * Math.PI / 180;
+  const dLat = radians(b.lat - a.lat);
+  const dLng = radians(b.lng - a.lng);
+  const value = Math.sin(dLat / 2) ** 2 +
+    Math.cos(radians(a.lat)) * Math.cos(radians(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(value), Math.sqrt(1 - value));
+}
+
+function relevance(place: ResearchPlace, interests: Interest[]) {
+  const category = categoryMap[place.category] ?? "Local pick";
+  let score = place.description ? 3 : 0;
+  if (place.image) score += 2;
+  if (place.wikipediaUrl) score += 2;
+  if (place.openingHours) score += 1;
+  if (place.website) score += 1;
+  if (interests.includes(category as Interest)) score += 5;
+  if (["museum", "attraction", "viewpoint", "historic", "park", "gallery", "aquarium", "zoo"].includes(place.kind ?? "")) score += 2;
+  if (category === "Food" && !interests.includes("Food")) score -= 1;
+  return score;
+}
+
+
+function routeOrder(places: ResearchPlace[], origin: { lat: number; lng: number }) {
+  const remaining = [...places];
+  const ordered: ResearchPlace[] = [];
+  let current = origin;
+  while (remaining.length) {
+    let bestIndex = 0;
+    let bestCost = Number.POSITIVE_INFINITY;
+    for (let i = 0; i < remaining.length; i++) {
+      const cost = distanceKm(current, remaining[i].location);
+      if (cost < bestCost) { bestCost = cost; bestIndex = i; }
+    }
+    const [next] = remaining.splice(bestIndex, 1);
+    ordered.push(next);
+    current = next.location;
+  }
+  return ordered;
+}
+
+const dayTokens = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
+type OpeningWindow = { start: number; end: number };
+
+function parseOpeningHoursForDay(raw: string | undefined, date: Date): OpeningWindow[] | null {
+  if (!raw?.trim()) return null;
+  const text = raw.trim();
+  if (text === "24/7") return [{ start: 0, end: 1440 }];
+  const day = (date.getUTCDay() + 6) % 7;
+  const windows: OpeningWindow[] = [];
+  let matchedRule = false;
+  let hasExplicitDayRule = false;
+  for (const rule of text.split(";").map(item => item.trim()).filter(Boolean)) {
+    const match = rule.match(/^((?:(?:Mo|Tu|We|Th|Fr|Sa|Su)(?:-(?:Mo|Tu|We|Th|Fr|Sa|Su))?)(?:,(?:(?:Mo|Tu|We|Th|Fr|Sa|Su)(?:-(?:Mo|Tu|We|Th|Fr|Sa|Su))?))*)\s+(.+)$/);
+    let applies = true;
+    let schedule = rule;
+    if (match) {
+      hasExplicitDayRule = true;
+      schedule = match[2];
+      const selectedDays = new Set<number>();
+      for (const part of match[1].split(",")) {
+        const [from, to] = part.split("-");
+        const a = dayTokens.indexOf(from);
+        const b = dayTokens.indexOf(to ?? from);
+        if (a < 0 || b < 0) continue;
+        for (let cursor = a, count = 0; count < 7; cursor = (cursor + 1) % 7, count++) {
+          selectedDays.add(cursor);
+          if (cursor === b) break;
+        }
+      }
+      applies = selectedDays.has(day);
+    } else if (/^(PH|SH)\b/.test(rule)) {
+      continue;
+    }
+    if (!applies) continue;
+    matchedRule = true;
+    if (/^(off|closed)$/i.test(schedule)) continue;
+    for (const interval of schedule.split(",").map(item => item.trim())) {
+      const times = interval.match(/^(\d{1,2}):(\d{2})-(\d{1,2}):(\d{2})$/);
+      if (!times) continue;
+      const start = Number(times[1]) * 60 + Number(times[2]);
+      let end = Number(times[3]) * 60 + Number(times[4]);
+      if (start < 0 || start >= 1440 || end < 0 || end > 1440) continue;
+      if (end <= start) end = 1440;
+      if (end > start) windows.push({ start, end });
+    }
+  }
+  if (!matchedRule) return hasExplicitDayRule ? [] : null;
+  return windows.sort((a, b) => a.start - b.start);
+}
+
+function nextOpeningTime(windows: OpeningWindow[] | null, earliest: number, visitMinutes: number) {
+  if (windows === null) return earliest;
+  for (const window of windows) {
+    const candidate = Math.max(earliest, window.start);
+    if (candidate + visitMinutes <= window.end) return candidate;
+  }
+  return null;
+}
+
+function minutesToTime(minutes: number) {
+  const safe = Math.max(0, Math.min(1439, minutes));
+  return String(Math.floor(safe / 60)).padStart(2, "0") + ":" + String(safe % 60).padStart(2, "0");
+}
+
+function dayDate(startDate: string, offset: number) {
+  const date = new Date(startDate + "T12:00:00Z");
+  date.setUTCDate(date.getUTCDate() + offset);
+  return date;
+}
+
+function clusterPlacesByDay(places: ResearchPlace[], dayCount: number, origin: { lat: number; lng: number }) {
+  if (dayCount <= 1) return [routeOrder(places, origin)];
+  if (places.length <= dayCount) {
+    const groups = Array.from({ length: dayCount }, () => [] as ResearchPlace[]);
+    routeOrder(places, origin).forEach((place, index) => groups[Math.floor(index * dayCount / places.length)].push(place));
+    return groups;
+  }
+  const centers: Array<{ lat: number; lng: number }> = [];
+  const first = places.reduce((best, place) =>
+    distanceKm(place.location, origin) < distanceKm(best.location, origin) ? place : best, places[0]);
+  centers.push({ ...first.location });
+  while (centers.length < Math.min(dayCount, places.length)) {
+    const next = places.reduce((best, place) => {
+      const spread = Math.min(...centers.map(center => distanceKm(place.location, center)));
+      const bestSpread = Math.min(...centers.map(center => distanceKm(best.location, center)));
+      return spread > bestSpread ? place : best;
+    }, places[0]);
+    centers.push({ ...next.location });
+  }
+  const groups = Array.from({ length: dayCount }, () => [] as ResearchPlace[]);
+  for (let iteration = 0; iteration < 8; iteration++) {
+    groups.forEach(group => group.splice(0, group.length));
+    for (const place of places) {
+      let closest = 0;
+      let best = Number.POSITIVE_INFINITY;
+      centers.forEach((center, index) => {
+        const distance = distanceKm(place.location, center);
+        if (distance < best) { best = distance; closest = index; }
+      });
+      groups[closest].push(place);
+    }
+    groups.forEach((group, index) => {
+      if (!group.length) return;
+      centers[index] = {
+        lat: group.reduce((sum, place) => sum + place.location.lat, 0) / group.length,
+        lng: group.reduce((sum, place) => sum + place.location.lng, 0) / group.length,
+      };
+    });
+  }
+  return groups.map((group, index) => routeOrder(group, centers[index] ?? origin));
+}
+
+function estimateTransfer(from: { lat: number; lng: number }, to: { lat: number; lng: number }) {
+  const km = distanceKm(from, to);
+  const minutes = km <= 1.2 ? Math.max(8, Math.ceil(km / 4.5 * 60)) : Math.ceil(km / 18 * 60 + 8);
+  return { km, minutes };
+}
+
+function timeToMinutes(value: string | undefined) {
+  const match = value?.match(/^(\d{1,2}):(\d{2})$/);
+  return match ? Number(match[1]) * 60 + Number(match[2]) : 9 * 60;
+}
+
+function durationToMinutes(value: string | undefined) {
+  if (!value) return 90;
+  const hours = value.match(/(\d+(?:\.\d+)?)\s*(?:hr|hour)/i);
+  if (hours) return Math.round(Number(hours[1]) * 60);
+  const minutes = value.match(/(\d+)\s*min/i);
+  return minutes ? Number(minutes[1]) : 90;
+}
+
+function visitDuration(place: ResearchPlace) {
+  if (place.category === "food") return 60;
+  if (/museum|gallery|theme_park|zoo|aquarium/.test(place.kind ?? "")) return 120;
+  if (/park|nature_reserve|garden/.test(place.kind ?? "")) return 90;
+  return 90;
+}
+
+export type PlaceDayAssignment = { day: number; placeIds: string[] };
+
+export function curateResearchPlaces(
+  trip: ForgedTrip,
+  rawPlaces: ResearchPlace[],
+  dayAssignments: PlaceDayAssignment[] = [],
+): ForgedTrip {
+  if (!trip.days.length || !rawPlaces.length) return trip;
+  const seen = new Set<string>();
+  const existing = trip.days.flatMap(day => day.activities);
+  for (const activity of existing) seen.add(normalize(activity.title));
+  const unique = rawPlaces.filter(place => {
+    const key = normalize(place.name);
+    const excludedKind = /^(hotel|hostel|guest_house|motel|apartment|camp_site|chalet|alpine_hut|information|fitness_centre|sports_centre|pitch)$/i.test(place.kind ?? "");
+    const unnamedMemorial = place.kind === "memorial" && !/memorial|monument|statue|sculpture/i.test(place.name);
+    if (!key || excludedKind || unnamedMemorial || place.category === "lodging" || !place.description?.trim() ||
+      (place.category === "food" && !trip.plan.interests.includes("Food")) ||
+      seen.has(key) || !Number.isFinite(place.location.lat) || !Number.isFinite(place.location.lng)) return false;
+    seen.add(key);
+    return true;
+  });
+  const scored = unique.map(place => ({ place, score: relevance(place, trip.plan.interests) }))
+    .sort((a, b) => b.score - a.score).map(item => item.place);
+  const dayCount = trip.days.length;
+  const targetPerDay = trip.plan.travelStyle === "Relaxed" ? 3 : trip.plan.travelStyle === "Packed" ? 5 : 4;
+  const capacity = Math.max(0, dayCount * targetPerDay - existing.length);
+  const byId = new Map(scored.map(place => [place.id, place]));
+  const aiSelected: ResearchPlace[] = [];
+  const aiSelectedIds = new Set<string>();
+  for (const assignment of dayAssignments) {
+    for (const id of assignment.placeIds) {
+      const place = byId.get(id);
+      if (!place || aiSelectedIds.has(id)) continue;
+      aiSelectedIds.add(id);
+      aiSelected.push(place);
+    }
+  }
+  const selected = [
+    ...aiSelected,
+    ...scored.filter(place => !aiSelectedIds.has(place.id)),
+  ].slice(0, capacity);
+  if (!selected.length) return trip;
+  let dayGroups = clusterPlacesByDay(selected, dayCount, trip.destination.location);
+  if (aiSelected.length) {
+    const assignedGroups = Array.from({ length: dayCount }, () => [] as ResearchPlace[]);
+    const selectedIds = new Set(selected.map(place => place.id));
+    const assigned = new Set<string>();
+    for (const assignment of dayAssignments) {
+      const dayIndex = assignment.day - 1;
+      if (dayIndex < 0 || dayIndex >= dayCount) continue;
+      for (const id of assignment.placeIds) {
+        const place = byId.get(id);
+        if (!place || !selectedIds.has(id) || assigned.has(id) ||
+          assignedGroups[dayIndex].length >= targetPerDay) continue;
+        assigned.add(id);
+        assignedGroups[dayIndex].push(place);
+      }
+    }
+    const remaining = selected.filter(place => !assigned.has(place.id));
+    const fallbackGroups = clusterPlacesByDay(remaining, dayCount, trip.destination.location);
+    dayGroups = assignedGroups.map((group, index) => [...group, ...(fallbackGroups[index] ?? [])]);
+  }
+  const plannedGroups = dayGroups.map(group => [...group]);
+  for (let dayIndex = 0; dayIndex < plannedGroups.length; dayIndex++) {
+    const keep: ResearchPlace[] = [];
+    for (const place of plannedGroups[dayIndex]) {
+      const duration = visitDuration(place);
+      const windows = parseOpeningHoursForDay(place.openingHours, dayDate(trip.plan.startDate, dayIndex));
+      const cannotVisitThatDay = windows !== null && nextOpeningTime(windows, 9 * 60, duration) === null;
+      if (!cannotVisitThatDay) {
+        keep.push(place);
+        continue;
+      }
+      const alternatives = plannedGroups.map((_, index) => index)
+        .filter(index => index !== dayIndex)
+        .filter(index => {
+          const alternative = parseOpeningHoursForDay(place.openingHours, dayDate(trip.plan.startDate, index));
+          return alternative === null || nextOpeningTime(alternative, 9 * 60, duration) !== null;
+        })
+        .sort((a, b) =>
+          Math.abs(a - dayIndex) - Math.abs(b - dayIndex) ||
+          plannedGroups[a].length - plannedGroups[b].length
+        );
+      const target = alternatives[0];
+      if (target === undefined) continue;
+      plannedGroups[target].push(place);
+    }
+    plannedGroups[dayIndex] = keep;
+  }
+  dayGroups = plannedGroups;
+  const days = trip.days.map(day => ({ ...day, activities: [...day.activities] }));
+  const nextDays = days.map((day, dayIndex) => {
+    const ordered = dayGroups[dayIndex] ?? [];
+    const lastExisting = day.activities[day.activities.length - 1];
+    let cursor = lastExisting
+      ? timeToMinutes(lastExisting.time) + durationToMinutes(lastExisting.duration)
+      : 9 * 60;
+    let previous = lastExisting?.location ?? trip.destination.location;
+    const additions: Activity[] = [];
+    for (const place of ordered) {
+      const transfer = estimateTransfer(previous, place.location);
+      const earliest = cursor + transfer.minutes;
+      const duration = visitDuration(place);
+      const windows = parseOpeningHoursForDay(place.openingHours, dayDate(trip.plan.startDate, dayIndex));
+      const start = nextOpeningTime(windows, earliest, duration);
+      if (start === null || start + duration > 21 * 60) continue;
+      const category = categoryMap[place.category] ?? "Local pick";
+      additions.push({
+        id: "research-" + place.id,
+        time: minutesToTime(start),
+        title: place.name,
+        description: place.description?.trim() ?? "",
+        category, cost: 0, duration: duration + " min",
+        distance: "~" + transfer.km.toFixed(1) + " km",
+        travelTime: "~" + transfer.minutes + " min transfer",
+        marker: day.activities.length + additions.length + 1,
+        location: place.location, image: place.image || undefined,
+        address: place.address || undefined, kind: place.kind,
+        openingHours: place.openingHours || undefined, website: place.website || undefined,
+        source: place.source || "OpenStreetMap", sourceUrl: place.sourceUrl,
+        wikipediaUrl: place.wikipediaUrl,
+        directionsUrl: "https://www.google.com/maps/dir/?api=1&destination=" + place.location.lat + "," + place.location.lng,
+      });
+      cursor = start + duration;
+      previous = place.location;
+    }
+    return { ...day, activities: [...day.activities, ...additions] };
+  });
+  return { ...trip, days: nextDays };
+}

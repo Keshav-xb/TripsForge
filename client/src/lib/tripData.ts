@@ -21,6 +21,7 @@ export type Activity = {
   cost: number;
   duration: string;
   distance: string;
+  travelTime?: string;
   marker: number;
   location?: { lat: number; lng: number };
   sourceUrl?: string;

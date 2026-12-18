@@ -7,6 +7,7 @@
  * not a global rate limiter or a substitute for a hosted cache.
  */
 const USER_AGENT = "TripsForge/1.0 (+https://www.tripsforge.com; contact: contact@tripsforge.com)";
+
 const timeoutMs = 8_000;
 const cacheTtlMs = 5 * 60_000;
 const maxCacheEntries = 300;
@@ -111,14 +112,28 @@ export async function findNearbyPlaces(input: {
   lat: number; lng: number; radiusMeters?: number; limit?: number;
 }) {
   const radius = Math.min(Math.max(input.radiusMeters ?? 5000, 500), 20_000);
-  const query = `[out:json][timeout:20];(node(around:${radius},${input.lat},${input.lng})[name][tourism];way(around:${radius},${input.lat},${input.lng})[name][tourism];relation(around:${radius},${input.lat},${input.lng})[name][tourism];node(around:${radius},${input.lat},${input.lng})[name][historic];way(around:${radius},${input.lat},${input.lng})[name][historic];node(around:${radius},${input.lat},${input.lng})[name][amenity~"museum|restaurant|cafe|theatre"];);out center tags;`;
+  const around = "(around:" + radius + "," + input.lat + "," + input.lng + ")";
+  const query = "[out:json][timeout:20];("
+    + "node" + around + "[name][tourism];way" + around + "[name][tourism];relation" + around + "[name][tourism];"
+    + "node" + around + "[name][historic];way" + around + "[name][historic];relation" + around + "[name][historic];"
+    + "node" + around + "[name][heritage];way" + around + "[name][heritage];"
+    + "node" + around + "[name][amenity~\"museum|restaurant|cafe|theatre|arts_centre|zoo|aquarium|food_court\"];"
+    + "way" + around + "[name][amenity~\"museum|restaurant|cafe|theatre|arts_centre|zoo|aquarium|food_court\"];"
+    + "node" + around + "[name][leisure~\"park|nature_reserve|garden|water_park\"];"
+    + "way" + around + "[name][leisure~\"park|nature_reserve|garden|water_park\"];"
+    + "node" + around + "[name][natural~\"beach|waterfall|cave|peak\"];"
+    + "way" + around + "[name][natural~\"beach|waterfall|cave|peak\"];"
+    + "node" + around + "[name][sport];"
+    + ");out center tags;";
   type OverpassResponse = { elements?: Array<{
     type: string; id: number; lat?: number; lon?: number;
     center?: { lat: number; lon: number }; tags?: Record<string, string>;
   }> };
   const endpoints = [
+    "https://overpass.openstreetmap.fr/api/interpreter",
     "https://overpass-api.de/api/interpreter",
     "https://overpass.kumi.systems/api/interpreter",
+    "https://overpass.private.coffee/api/interpreter",
   ];
   let data: OverpassResponse | undefined;
   let lastError: unknown;
@@ -129,21 +144,41 @@ export async function findNearbyPlaces(input: {
     catch (error) {
       lastError = error;
       const detail = error instanceof Error ? error.message : String(error);
-      if (detail.includes("GEO_PROVIDER_HTTP_400") || detail.includes("GEO_PROVIDER_HTTP_401") || detail.includes("GEO_PROVIDER_HTTP_403")) throw error;
     }
   }
   if (!data) throw lastError instanceof Error ? lastError : new Error("GEO_PROVIDER_UNAVAILABLE");
-  return (data.elements ?? []).map(item => ({
-    id: `osm:${item.type}:${item.id}`,
-    name: item.tags?.name ?? "",
-    category: item.tags?.tourism ?? item.tags?.historic ?? item.tags?.amenity ?? "place",
-    location: {
-      lat: item.lat ?? item.center?.lat ?? 0,
-      lng: item.lon ?? item.center?.lon ?? 0,
-    },
-    source: "OpenStreetMap",
-    sourceUrl: `https://www.openstreetmap.org/${item.type}/${item.id}`,
-  })).filter(item => item.name && item.location.lat !== 0 && item.location.lng !== 0)
+  return (data.elements ?? []).map(item => {
+    const tags = item.tags ?? {};
+    const tourism = tags.tourism ?? "";
+    const amenity = tags.amenity ?? "";
+    const leisure = tags.leisure ?? "";
+    const category = /hotel|hostel|guest_house|motel|apartment|camp_site|chalet|alpine_hut/.test(tourism) ? "lodging"
+      : /restaurant|cafe|food_court/.test(amenity) ? "food"
+      : /park|nature_reserve|garden|water_park/.test(leisure) || /beach|waterfall|cave|peak/.test(tags.natural ?? "") ? "nature"
+      : Boolean(tags.historic || tags.heritage) ? "heritage"
+      : /museum|gallery|artwork/.test(tourism) || /theatre|arts_centre/.test(amenity) ? "culture"
+      : /zoo|aquarium|theme_park/.test(tourism) || /zoo|aquarium/.test(amenity) ? "family"
+      : tags.sport ? "adventure" : "attraction";
+    const commons = tags.wikimedia_commons?.replace(/^File:/, "");
+    return {
+      id: "osm:" + item.type + ":" + item.id,
+      name: tags["name:en"] ?? tags.name ?? "",
+      category,
+      kind: tourism || amenity || leisure || tags.historic || tags.natural || tags.sport || category,
+      address: [tags["addr:street"], tags["addr:city"] ?? tags["addr:town"], tags["addr:country"]].filter(Boolean).join(", "),
+      description: tags["description:en"] ?? "",
+      image: tags.image || (commons ? "https://commons.wikimedia.org/wiki/Special:FilePath/" + encodeURIComponent(commons) : ""),
+      website: tags.website ?? tags["contact:website"] ?? "",
+      openingHours: tags.opening_hours ?? "",
+      wikipedia: tags.wikipedia ?? "",
+      location: {
+        lat: item.lat ?? item.center?.lat ?? 0,
+        lng: item.lon ?? item.center?.lon ?? 0,
+      },
+      source: "OpenStreetMap",
+      sourceUrl: "https://www.openstreetmap.org/" + item.type + "/" + item.id,
+    };
+  }).filter(item => item.name && item.location.lat !== 0 && item.location.lng !== 0)
     .slice(0, input.limit ?? 40);
 }
 
@@ -156,7 +191,10 @@ export async function getRoadRoute(stops: GeoPoint[]) {
   url.searchParams.set("steps", "false");
   const data = await getJson<{
     code: string;
-    routes?: Array<{ distance: number; duration: number; geometry: string }>;
+    routes?: Array<{
+      distance: number; duration: number; geometry: string;
+      legs?: Array<{ distance: number; duration: number; summary?: string }>;
+    }>;
     waypoints?: Array<{ name: string; location: [number, number] }>;
   }>(url);
   const route = data.routes?.[0];
@@ -167,6 +205,13 @@ export async function getRoadRoute(stops: GeoPoint[]) {
     mode: "driving" as const,
     distanceKm: Math.round(route.distance / 100) / 10,
     durationSeconds: Math.round(route.duration),
+    legs: (route.legs ?? []).map(leg => ({
+      distanceKm: Math.round(leg.distance / 100) / 10,
+      durationMinutes: Math.max(1, Math.round(leg.duration / 60)),
+      duration: Math.floor(leg.duration / 3600)
+        ? Math.floor(leg.duration / 3600) + "h " + Math.round((leg.duration % 3600) / 60) + "m"
+        : Math.max(1, Math.round(leg.duration / 60)) + "m",
+    })),
     geometry: route.geometry,
     waypoints: data.waypoints ?? [],
     disclaimer: "Road-routing estimate. Not a live traffic ETA or public-transport schedule.",
