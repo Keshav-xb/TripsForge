@@ -232,16 +232,12 @@ function visitDuration(place: ResearchPlace) {
 
 export type PlaceDayAssignment = { day: number; placeIds: string[] };
 
-export function curateResearchPlaces(
+export function getSchedulableResearchPlaces(
   trip: ForgedTrip,
   rawPlaces: ResearchPlace[],
-  dayAssignments: PlaceDayAssignment[] = [],
-): ForgedTrip {
-  if (!trip.days.length || !rawPlaces.length) return trip;
-  const seen = new Set<string>();
-  const existing = trip.days.flatMap(day => day.activities);
-  for (const activity of existing) seen.add(normalize(activity.title));
-  const unique = rawPlaces.filter(place => {
+): ResearchPlace[] {
+  const seen = new Set(trip.days.flatMap(day => day.activities.map(activity => normalize(activity.title))));
+  return rawPlaces.filter(place => {
     const key = normalize(place.name);
     const excludedKind = /^(hotel|hostel|guest_house|motel|apartment|camp_site|chalet|alpine_hut|information|fitness_centre|sports_centre|pitch)$/i.test(place.kind ?? "");
     const genericName = /^(park|museum|temple|church|monument|garden|attraction|landmark|viewpoint|restaurant|cafe)$/i.test(place.name.trim());
@@ -253,6 +249,16 @@ export function curateResearchPlaces(
     seen.add(key);
     return true;
   });
+}
+
+export function curateResearchPlaces(
+  trip: ForgedTrip,
+  rawPlaces: ResearchPlace[],
+  dayAssignments: PlaceDayAssignment[] = [],
+): ForgedTrip {
+  if (!trip.days.length || !rawPlaces.length) return trip;
+  const existing = trip.days.flatMap(day => day.activities);
+  const unique = getSchedulableResearchPlaces(trip, rawPlaces);
   const scored = unique.map(place => ({ place, score: relevance(place, trip.plan.interests) }))
     .sort((a, b) => b.score - a.score).map(item => item.place);
   const dayCount = trip.days.length;
