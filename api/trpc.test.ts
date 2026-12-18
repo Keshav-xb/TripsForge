@@ -44,8 +44,8 @@ describe("TripsForge API request guardrails", () => {
   it("does not grant cross-origin API access by default", async () => {
     const response = await invoke("OPTIONS", "/api/trpc/location.search");
     expect(response.status).toBe(204);
-    expect(response.headers.get("access-control-allow-origin")).toBeUndefined();
-    expect(response.headers.get("access-control-allow-methods")).toBeUndefined();
+    expect(response.headers.get("access-control-allow-origin")).toBeNull();
+    expect(response.headers.get("access-control-allow-methods")).toBeNull();
   });
 
   it("returns a client error for malformed JSON", async () => {
@@ -77,7 +77,7 @@ describe("TripsForge API request guardrails", () => {
   it("accepts POST for itinerary mutations and validates their input", async () => {
     const response = await invoke("POST", "/api/trpc/places.plan", JSON.stringify({ json: {} }));
     expect(response.status).toBe(400);
-    expect(response.body.error.json.code).toBe("BAD_REQUEST");
+    expect(response.body.error.json.data.code).toBe("BAD_REQUEST");
     expect(response.body.error.json.message).not.toBe("METHOD_NOT_ALLOWED");
   });
 
