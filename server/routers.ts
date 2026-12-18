@@ -4,6 +4,28 @@ import { convertFlightPrice } from "./lib/transport/currencyConversion";
 import { invokeLLM } from "./_core/llm";
 import { publicProcedure, router } from "./_core/trpc";
 
+function hasEnglishText(value: string | undefined) {
+  if (!value?.trim()) return false;
+  const compact = value.replaceAll(" ", "").replaceAll(String.fromCharCode(10), "").replaceAll(String.fromCharCode(13), "").replaceAll(String.fromCharCode(9), "");
+  if (!compact) return false;
+  return (value.match(/[A-Za-z]/g) ?? []).length / compact.length >= 0.45;
+}
+
+function hasUsefulDescription(value: string | undefined) {
+  if (!hasEnglishText(value)) return false;
+  const text = value!.trim();
+  return text.length >= 45 && text.replaceAll(String.fromCharCode(10), " ").replaceAll(String.fromCharCode(13), " ").split(" ").filter(Boolean).length >= 7 &&
+    !/^(park|museum|temple|church|monument|garden|attraction|landmark)[.!]?$/i.test(text);
+}
+
+function isVenueDescription(value: string | undefined) {
+  if (!hasEnglishText(value)) return false;
+  const opening = value!.slice(0, 450);
+  const venueTerm = /museum|palace|fort|park|garden|temple|shrine|monument|memorial|statue|sculpture|gallery|theatre|theater|arch|tower|bridge|landmark|building|complex|cathedral|church|mosque|market|square|zoo|aquarium|waterfall|island|lake|river|station|cemetery|castle|citadel|library|historic site/i;
+  const placeVerb = /(^|[^A-Za-z])(is|was|opened|stands|located|situated|built|founded)([^A-Za-z]|$)/i;
+  return venueTerm.test(opening) && placeVerb.test(opening) && !/may refer to/i.test(opening);
+}
+
 const coordinateSchema = z.object({
   lat: z.number().min(-90).max(90),
   lng: z.number().min(-180).max(180),
@@ -51,6 +73,318 @@ export const appRouter = router({
       }),
   }),
   places: router({
+    research: publicProcedure
+      .input(z.object({
+        lat: z.number().min(-90).max(90),
+        lng: z.number().min(-180).max(180),
+        radius: z.number().int().min(2000).max(15000).default(12000),
+      }))
+      .query(async ({ input }) => {
+        let places: Awaited<ReturnType<typeof findNearbyPlaces>> = [];
+        let providerUnavailable = false;
+        try {
+          places = await findNearbyPlaces({
+            lat: input.lat, lng: input.lng, radiusMeters: input.radius, limit: 100,
+          });
+        } catch {
+          try {
+            places = await findNearbyPlaces({
+              lat: input.lat, lng: input.lng, radiusMeters: 20000, limit: 100,
+            });
+          } catch {
+            providerUnavailable = true;
+          }
+        }
+        if (places.length < 18 && input.radius < 20000 && !providerUnavailable) {
+          const expanded = await findNearbyPlaces({
+            lat: input.lat, lng: input.lng, radiusMeters: 20000, limit: 100,
+          }).catch(() => []);
+          const byId = new Map(places.map(place => [place.id, place]));
+          for (const place of expanded) byId.set(place.id, place);
+          places = Array.from(byId.values()).slice(0, 100);
+        }
+        places = places
+          .map(place => ({ ...place, description: hasUsefulDescription(place.description) ? place.description : "" }))
+          .filter(place => !/^(fitness_centre|sports_centre|pitch|information)$/i.test(place.kind ?? ""));
+        const priority = (place: typeof places[number]) =>
+          (place.category === "lodging" ? -100 : 0) +
+          (["heritage", "culture", "attraction", "nature", "family", "adventure"].includes(place.category) ? 8 : 0) +
+          (place.wikipedia ? 5 : 0) + (place.description ? 6 : 0) +
+          (place.image ? 3 : 0) + (place.openingHours ? 2 : 0) +
+          (place.website ? 1 : 0);
+        places = places.sort((a, b) => priority(b) - priority(a));
+
+        // OSM's Wikidata IDs provide a precise entity link. Batch-fetch English
+        // descriptions, article titles and Commons images rather than guessing
+        // which similarly named Wikipedia article belongs to a venue.
+        const wikidataIds = Array.from(new Set(
+          places.map(place => place.wikidata).filter((id): id is string => Boolean(id && id.startsWith("Q") && /^[0-9]+$/.test(id.slice(1))))
+        )).slice(0, 50);
+        if (wikidataIds.length) {
+          try {
+            const wikidataUrl = new URL("https://www.wikidata.org/w/api.php");
+            wikidataUrl.search = new URLSearchParams({
+              action: "wbgetentities", ids: wikidataIds.join("|"),
+              props: "descriptions|claims|sitelinks", languages: "en",
+              format: "json", origin: "*",
+            }).toString();
+            const wikidataResponse = await fetch(wikidataUrl, {
+              signal: AbortSignal.timeout(5000),
+              headers: {
+                accept: "application/json",
+                "User-Agent": "TripsForge/1.0 (https://www.tripsforge.com; contact: contact@tripsforge.com)",
+              },
+            });
+            if (wikidataResponse.ok) {
+              const payload = await wikidataResponse.json() as {
+                entities?: Record<string, {
+                  descriptions?: { en?: { value?: string } };
+                  sitelinks?: { enwiki?: { title?: string } };
+                  claims?: { P18?: Array<{ mainsnak?: { datavalue?: { value?: string } } }> };
+                }>;
+              };
+              const entities = payload.entities ?? {};
+              places = places.map(place => {
+                const entity = place.wikidata ? entities[place.wikidata] : undefined;
+                if (!entity) return place;
+                const articleTitle = entity.sitelinks?.enwiki?.title;
+                const commonsFile = entity.claims?.P18?.[0]?.mainsnak?.datavalue?.value;
+                return {
+                  ...place,
+                  wikipedia: place.wikipedia || (articleTitle ? "en:" + articleTitle.replaceAll(" ", "_") : ""),
+                  description: hasUsefulDescription(place.description) ? place.description :
+                    hasUsefulDescription(entity.descriptions?.en?.value) ? entity.descriptions?.en?.value ?? "" : "",
+                  image: place.image || (commonsFile
+                    ? "https://commons.wikimedia.org/wiki/Special:FilePath/" + encodeURIComponent(commonsFile)
+                    : ""),
+                  wikipediaUrl: place.wikipediaUrl || (articleTitle
+                    ? "https://en.wikipedia.org/wiki/" + encodeURIComponent(articleTitle.replaceAll(" ", "_"))
+                    : ""),
+                };
+              });
+            }
+          } catch {
+            // Wikidata is enrichment only; continue with OSM and Wikipedia.
+          }
+        }
+
+        let activeEnrichmentRequests = 0;
+        const waitingEnrichmentRequests: Array<() => void> = [];
+        const withEnrichmentSlot = async <T>(work: () => Promise<T>): Promise<T> => {
+          if (activeEnrichmentRequests >= 5) {
+            await new Promise<void>(resolve => waitingEnrichmentRequests.push(resolve));
+          }
+          activeEnrichmentRequests++;
+          try { return await work(); }
+          finally {
+            activeEnrichmentRequests--;
+            waitingEnrichmentRequests.shift()?.();
+          }
+        };
+        const enriched = await Promise.all(places.map((place, index) => withEnrichmentSlot(async () => {
+          if ((place.description && isVenueDescription(place.description)) || index >= 50 ||
+            place.category === "lodging" || place.category === "food") return place;
+          try {
+            if (place.wikipedia && (
+              !place.wikipedia.includes(":") ||
+              place.wikipedia.slice(0, place.wikipedia.indexOf(":")).toLowerCase() === "en"
+            )) {
+              const language = "en";
+              const title = place.wikipedia.includes(":")
+                ? place.wikipedia.slice(place.wikipedia.indexOf(":") + 1)
+                : place.wikipedia;
+              if (!/^[a-z-]{2,12}$/i.test(language)) return place;
+              const response = await fetch(
+                "https://" + language + ".wikipedia.org/api/rest_v1/page/summary/" + title.split("_").map(encodeURIComponent).join("_"),
+                {
+                  signal: AbortSignal.timeout(4500),
+                  headers: {
+                    accept: "application/json",
+                    "User-Agent": "TripsForge/1.0 (https://www.tripsforge.com; contact: contact@tripsforge.com)",
+                  },
+                },
+              );
+              if (response.ok) {
+                const summary = await response.json() as {
+                  extract?: string;
+                  thumbnail?: { source?: string };
+                  content_urls?: { desktop?: { page?: string } };
+                };
+                if (isVenueDescription(summary.extract)) {
+                  return {
+                    ...place,
+                    description: summary.extract ?? "",
+                    image: place.image || summary.thumbnail?.source || "",
+                    wikipediaUrl: summary.content_urls?.desktop?.page || "",
+                  };
+                }
+              }
+            }
+
+            // Keep Wikipedia fallback traffic bounded and avoid matching biographies to generic public artwork.
+            if (index >= 50) return place;
+            if (place.kind === "artwork" && !/statue|memorial|monument|sculpture/i.test(place.name)) return place;
+            // Match the article title to the actual venue name. Never attach a nearby or merely related article.
+            const normalizeTitle = (value: string) =>
+              value.normalize("NFKC").toLocaleLowerCase().replace(/[-_,.()'’]+/g, " ").replace(/\s+/g, " ").trim();
+            const expectedTitle = normalizeTitle(place.name);
+            if (!expectedTitle) return place;
+            const searchUrl = new URL("https://en.wikipedia.org/w/api.php");
+            searchUrl.search = new URLSearchParams({
+              action: "query", generator: "search", gsrsearch: place.name,
+              gsrnamespace: "0", gsrlimit: "5",
+              prop: "extracts|pageimages|info", exintro: "1", explaintext: "1",
+              piprop: "thumbnail", pithumbsize: "1000", inprop: "url", format: "json",
+            }).toString();
+            const searchResponse = await fetch(searchUrl, {
+              signal: AbortSignal.timeout(4500),
+              headers: {
+                accept: "application/json",
+                "User-Agent": "TripsForge/1.0 (https://www.tripsforge.com; contact: contact@tripsforge.com)",
+              },
+            });
+            if (!searchResponse.ok) return place;
+            const searchData = await searchResponse.json() as {
+              query?: { pages?: Record<string, {
+                title?: string; extract?: string; thumbnail?: { source?: string }; fullurl?: string;
+              }> };
+            };
+            const expectedTokens = expectedTitle.split(/\s+/).filter(Boolean);
+            const page = Object.values(searchData.query?.pages ?? {}).find(candidate => {
+              if (!candidate.title) return false;
+              const title = normalizeTitle(candidate.title);
+              if (title === expectedTitle) return true;
+              const tokens = title.split(/\s+/).filter(Boolean);
+              const shared = tokens.filter(token => expectedTokens.includes(token));
+              const placeType = /palace|museum|library|fort|park|temple|shrine|monument|memorial|gallery|theatre|theater|garden|zoo|aquarium|tower|bridge|market|square|site|building|landmark|complex/i;
+              const closeTitle = tokens.length >= 2 && tokens.every(token => expectedTokens.includes(token)) &&
+                expectedTokens.length - tokens.length <= 2;
+              const venueTitle = shared.length >= 2 && shared.length / Math.min(tokens.length, expectedTokens.length) >= 0.66 &&
+                tokens.some(token => placeType.test(token));
+              return closeTitle || venueTitle;
+            });
+            if (!page?.title || !isVenueDescription(page.extract)) return place;
+            const placeDescriptionContext = /fort|museum|palace|park|garden|temple|shrine|memorial|monument|statue|sculpture|gallery|theatre|theater|historic site|landmark|bridge|tower|lake|waterfall|zoo|aquarium|market|square|complex/i;
+            if (place.kind === "memorial" && !/memorial|monument|statue|sculpture/i.test(place.name)) return place;
+            if (place.kind === "artwork" && !/statue|memorial|monument|sculpture/i.test(place.name)) return place;
+            if (["artwork", "memorial"].includes(place.kind ?? "") && !placeDescriptionContext.test(page.extract ?? "")) return place;
+            return {
+              ...place,
+              description: page.extract,
+              image: place.image || page.thumbnail?.source || "",
+              wikipediaUrl: page.fullurl || "",
+            };
+          } catch { return place; }
+        })));
+        return {
+          provider: "OpenStreetMap + Wikidata + Wikimedia",
+          retrievedAt: new Date().toISOString(),
+          places: enriched,
+          unavailable: providerUnavailable,
+        };
+      }),
+    plan: publicProcedure
+      .input(z.object({
+        destination: z.string().trim().min(2).max(160),
+        startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+        dayCount: z.number().int().min(1).max(21),
+        travelStyle: z.enum(["Relaxed", "Balanced", "Packed"]),
+        interests: z.array(z.enum([
+          "Nature", "Food", "History", "Adventure", "Shopping", "Nightlife",
+          "Photography", "Culture", "Beaches", "Architecture", "Family",
+        ])).max(11),
+        places: z.array(z.object({
+          id: z.string().trim().min(1).max(300),
+          name: z.string().trim().min(2).max(180),
+          category: z.enum(["attraction", "culture", "nature", "food", "family", "heritage", "adventure"]),
+          kind: z.string().max(100).optional(),
+          description: z.string().max(1200),
+          openingHours: z.string().max(300).optional(),
+          lat: z.number().min(-90).max(90),
+          lng: z.number().min(-180).max(180),
+        })).min(1).max(40),
+      }))
+      .mutation(async ({ input }) => {
+        const fallback = { mode: "deterministic-fallback" as const, days: [] as Array<{ day: number; placeIds: string[] }> };
+        try {
+          const response = await invokeLLM({
+            messages: [
+              {
+                role: "system",
+                content: "You are the itinerary planning engine for TripsForge. Plan a coherent, geographically efficient multi-day visit using ONLY the supplied place IDs. Never invent attractions, descriptions, coordinates, opening hours, prices, or availability. Prioritize the traveller's stated interests and travel pace. Group nearby places on the same day, order each day to reduce backtracking, and avoid overloading relaxed days. Respect explicit opening-hour rules when they are clear; if a venue is marked closed on a date, do not assign it that day. Unknown hours are not proof of closure. Do not schedule hotels, fitness centres, or generic services. Food places are allowed only when Food is an interest. Return exactly the requested number of days, including empty days when needed. Each place ID may appear at most once. Do not create times; the application schedules visits and checks hours after your grouping. Return only the JSON schema.",
+              },
+              {
+                role: "user",
+                content: JSON.stringify({
+                  destination: input.destination,
+                  firstDate: input.startDate,
+                  dayCount: input.dayCount,
+                  travelStyle: input.travelStyle,
+                  interests: input.interests,
+                  places: input.places,
+                }),
+              },
+            ],
+            maxTokens: 1400,
+            timeoutMs: 12000,
+            response_format: {
+              type: "json_schema",
+              json_schema: {
+                name: "grounded_multi_day_itinerary",
+                strict: true,
+                schema: {
+                  type: "object",
+                  properties: {
+                    days: {
+                      type: "array",
+                      items: {
+                        type: "object",
+                        properties: {
+                          day: { type: "integer", minimum: 1, maximum: 21 },
+                          placeIds: { type: "array", items: { type: "string" }, maxItems: 8 },
+                        },
+                        required: ["day", "placeIds"],
+                        additionalProperties: false,
+                      },
+                      minItems: 1,
+                      maxItems: 21,
+                    },
+                  },
+                  required: ["days"],
+                  additionalProperties: false,
+                },
+              },
+            },
+          });
+          const content = response.choices[0]?.message?.content;
+          const text = typeof content === "string"
+            ? content
+            : Array.isArray(content)
+              ? content.filter(item => item.type === "text").map(item => item.text).join("")
+              : "";
+          const parsed = JSON.parse(text) as { days?: Array<{ day: number; placeIds: string[] }> };
+          const allowed = new Set(input.places.map(place => place.id));
+          const used = new Set<string>();
+          const byDay = new Map<number, string[]>();
+          for (const day of parsed.days ?? []) {
+            if (!Number.isInteger(day.day) || day.day < 1 || day.day > input.dayCount) continue;
+            const ids = byDay.get(day.day) ?? [];
+            for (const id of day.placeIds ?? []) {
+              if (!allowed.has(id) || used.has(id)) continue;
+              used.add(id);
+              ids.push(id);
+            }
+            byDay.set(day.day, ids);
+          }
+          const days = Array.from({ length: input.dayCount }, (_, index) => ({
+            day: index + 1, placeIds: byDay.get(index + 1) ?? [],
+          }));
+          if (!days.some(day => day.placeIds.length)) return fallback;
+          return { mode: "ai" as const, days };
+        } catch {
+          return fallback;
+        }
+      }),
     nearby: publicProcedure
       .input(z.object({
         lat: z.number().min(-90).max(90),
