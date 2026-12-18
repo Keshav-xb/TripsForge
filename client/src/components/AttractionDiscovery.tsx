@@ -45,13 +45,12 @@ export default function AttractionDiscovery({
   onAdd: (place: Place, dayIndex: number) => void;
 }) {
   const [category, setCategory] = useState<Category>("attraction");
-  const [radius, setRadius] = useState(5000);
   const [targetDay, setTargetDay] = useState(0);
   const [added, setAdded] = useState<string[]>([]);
   const validLocation = Number.isFinite(location.lat) && Number.isFinite(location.lng) &&
     (location.lat !== 0 || location.lng !== 0);
   const result = trpc.places.nearby.useQuery(
-    { lat: location.lat, lng: location.lng, category, radius },
+    { lat: location.lat, lng: location.lng, category, radius: 20000 },
     { enabled: validLocation, retry: false, staleTime: 5 * 60 * 1000, refetchOnWindowFocus: false }
   );
   const places = useMemo(() => (result.data?.places ?? []) as Place[], [result.data?.places]);
@@ -67,14 +66,9 @@ export default function AttractionDiscovery({
         <div>
           <p className="atlas-label text-[#a84c1b]">Build your days</p>
           <h2 id="attraction-discovery-title" className="mt-2 font-display text-3xl tracking-[-.05em] sm:text-4xl">Find places worth your time.</h2>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-[#627a72]">Explore mapped places around {destination}. Open a place, check its details and add it to the day that suits you.</p>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-[#627a72]">Explore mapped places across the wider {destination} area. Places are grouped by interest and can be added to any day.</p>
         </div>
-        <label className="flex items-center gap-3 text-xs font-semibold text-[#526b63]">
-          Search radius
-          <select value={radius} onChange={event => setRadius(Number(event.target.value))} className="h-10 rounded-lg border border-[#123a35]/20 bg-[#fffdf8] px-3 text-sm text-[#123a35]">
-            <option value={2000}>2 km</option><option value={5000}>5 km</option><option value={10000}>10 km</option><option value={15000}>15 km</option>
-          </select>
-        </label>
+        
       </div>
       <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 border-b border-[#123a35]/15" role="group" aria-label="Filter places">
         {categories.map(item => <button key={item.id} type="button" onClick={() => setCategory(item.id)} className={`border-b-2 px-1 py-3 text-sm font-semibold transition-colors ${category === item.id ? "border-[#a84c1b] text-[#123a35]" : "border-transparent text-[#71857e] hover:text-[#123a35]"}`}>{item.label}</button>)}
@@ -91,8 +85,8 @@ export default function AttractionDiscovery({
         </div>
       ) : places.length === 0 ? (
         <div className="py-8">
-          <p className="font-semibold text-[#123a35]">No mapped places found in this area.</p>
-          <p className="mt-1 text-sm text-[#71857e]">Try a wider radius or another category. This does not mean the destination has no attractions.</p>
+          <p className="font-semibold text-[#123a35]">No mapped places were returned for this category.</p>
+          <p className="mt-1 text-sm text-[#71857e]">Try another category. OpenStreetMap coverage varies by destination, so an empty result is not proof that no places exist.</p>
         </div>
       ) : (
         <div className="divide-y divide-[#123a35]/12">
