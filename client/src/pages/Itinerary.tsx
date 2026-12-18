@@ -53,7 +53,7 @@ import {
   type ForgedTrip,
 } from "@/lib/tripData";
 import { formatCurrency } from "@/lib/currency";
-import { curateResearchPlaces } from "@/lib/autonomousItinerary";
+import { curateResearchPlaces, hasUsefulDescription } from "@/lib/autonomousItinerary";
 import {
   applyOptimizedDay,
   optimizeDay,
@@ -226,6 +226,7 @@ export default function Itinerary() {
       Boolean(place.name?.trim()) &&
       Number.isFinite(place.location?.lat) &&
       Number.isFinite(place.location?.lng) &&
+      hasUsefulDescription(place.description) &&
       place.category !== "lodging" &&
       (place.category !== "food" || trip.plan.interests.includes("Food"))
     ).slice(0, 100);
@@ -931,7 +932,7 @@ export default function Itinerary() {
             {placeDayRecommendation && placeDayRecommendation.places > 0 && (
               <div className="mt-5 border-l-2 border-[#a84c1b] bg-[#fffaf1] px-4 py-3">
                 <p className="text-sm font-semibold text-[#123a35]">
-                  {placeDayRecommendation.places} mapped places found across the 20 km destination search area.
+                  {placeDayRecommendation.places} verified places with useful sourced descriptions were found within the 20 km search area.
                 </p>
                 <p className="mt-1 text-sm leading-6 text-[#667e76]">
                   At your {trip.plan.travelStyle.toLowerCase()} pace, allow about {placeDayRecommendation.recommendedDays} day{placeDayRecommendation.recommendedDays === 1 ? "" : "s"} to explore them comfortably.
