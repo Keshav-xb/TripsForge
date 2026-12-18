@@ -81,6 +81,37 @@ describe("TripsForge API request guardrails", () => {
     expect(response.body.error.json.message).not.toBe("METHOD_NOT_ALLOWED");
   });
 
+  it("keeps walking route previews on the walking router", async () => {
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = (async (input, init) => {
+      if (String(input).includes("routing.openstreetmap.de/routed-foot")) {
+        return new Response(JSON.stringify({
+          code: "Ok",
+          routes: [{ distance: 1200, duration: 720, geometry: "encoded-route" }],
+          waypoints: [{ waypoint_index: 0 }, { waypoint_index: 1 }],
+        }), { status: 200, headers: { "content-type": "application/json" } });
+      }
+      return originalFetch(input, init);
+    }) as typeof fetch;
+    try {
+      const input = encoded({
+        destination: "Paris",
+        mode: "walking",
+        stops: [
+          { title: "Louvre", location: { lat: 48.8606, lng: 2.3376 } },
+          { title: "Eiffel Tower", location: { lat: 48.8584, lng: 2.2945 } },
+        ],
+      });
+      const response = await invoke("GET", `/api/trpc/route.preview?input=${input}`);
+      expect(response.status).toBe(200);
+      expect(response.body.result.data.json.available).toBe(true);
+      expect(response.body.result.data.json.mode).toBe("walking");
+      expect(response.body.result.data.json.provider).toBe("OSRM / OpenStreetMap");
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+
   it("returns a client error for an impossible travel date", async () => {
     const input = encoded({
       origin: { lat: 32.7, lng: 74.8 },
