@@ -252,6 +252,62 @@ function existingScheduleState(activities: Activity[]) {
   };
 }
 
+
+export type RoutedLegEstimate = {
+  distanceKm: number;
+  durationMinutes: number;
+  duration: string;
+};
+
+/**
+ * Prevents an itinerary stop from starting before the previous visit plus the
+ * routed travel time. Only moves stops later; it never invents a route or
+ * changes visit durations/opening-hours data.
+ */
+export function scheduleActivitiesWithRouteLegs(
+  activities: Activity[],
+  legs: RoutedLegEstimate[],
+): Activity[] {
+  if (activities.length < 2 || !legs.length) return activities;
+  const routedIndexes = new Map<string, number>();
+  let routeIndex = 0;
+  for (const activity of activities) {
+    if (activity.location && routeIndex <= legs.length) routedIndexes.set(activity.id, routeIndex++);
+  }
+  if (routeIndex < 2) return activities;
+  let previousEnd: number | null = null;
+  let previousRouteIndex: number | null = null;
+  let changed = false;
+  const scheduled = activities.map(activity => {
+    const routeStopIndex = routedIndexes.get(activity.id);
+    const originalStart = timeToMinutes(activity.time);
+    let start = originalStart;
+    let travelMinutes = 0;
+    if (previousEnd !== null && routeStopIndex !== undefined && previousRouteIndex !== null && routeStopIndex > previousRouteIndex) {
+      const leg = legs[routeStopIndex - 1];
+      if (leg && Number.isFinite(leg.durationMinutes) && leg.durationMinutes >= 0) {
+        travelMinutes = Math.ceil(leg.durationMinutes);
+        start = Math.max(start, previousEnd + travelMinutes);
+      }
+    }
+    const moved = start > originalStart;
+    if (moved) changed = true;
+    const next = moved
+      ? {
+          ...activity,
+          time: minutesToTime(start),
+          travelTime: travelMinutes > 0
+            ? `~${travelMinutes} min routed travel`
+            : activity.travelTime,
+        }
+      : activity;
+    previousEnd = start + durationToMinutes(activity.duration);
+    if (routeStopIndex !== undefined) previousRouteIndex = routeStopIndex;
+    return next;
+  });
+  return changed ? scheduled : activities;
+}
+
 export type PlaceDayAssignment = { day: number; placeIds: string[] };
 
 export function getSchedulableResearchPlaces(

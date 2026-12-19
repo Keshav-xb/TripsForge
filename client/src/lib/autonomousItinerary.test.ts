@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { curateResearchPlaces, type ResearchPlace } from "./autonomousItinerary";
+import { curateResearchPlaces, scheduleActivitiesWithRouteLegs, type ResearchPlace } from "./autonomousItinerary";
 import { blankPlan, buildTrip } from "./tripData";
 
 const place = (id: string, name: string, lat: number, lng: number, category = "attraction"): ResearchPlace => ({
@@ -320,4 +320,37 @@ describe("autonomous itinerary curation", () => {
     });
     expect(curateResearchPlaces(trip, []).days.flatMap(day => day.activities)).toHaveLength(0);
   });
+  it("pushes a later stop back when the routed transfer would overlap its visit", () => {
+    const activities = [
+      { id: "a", time: "09:00", title: "First", description: "", category: "Culture" as const, cost: 0, duration: "90 min", distance: "", marker: 1, location: { lat: 48.86, lng: 2.33 } },
+      { id: "b", time: "10:30", title: "Second", description: "", category: "Culture" as const, cost: 0, duration: "60 min", distance: "", marker: 2, location: { lat: 48.85, lng: 2.34 } },
+      { id: "c", time: "12:00", title: "Third", description: "", category: "Culture" as const, cost: 0, duration: "60 min", distance: "", marker: 3, location: { lat: 48.84, lng: 2.35 } },
+    ];
+    const result = scheduleActivitiesWithRouteLegs(activities, [
+      { distanceKm: 3, durationMinutes: 25, duration: "25m" },
+      { distanceKm: 4, durationMinutes: 35, duration: "35m" },
+    ]);
+    expect(result.map(item => item.time)).toEqual(["09:00", "10:55", "12:30"]);
+    expect(result[1].travelTime).toBe("~25 min routed travel");
+    expect(result[2].travelTime).toBe("~35 min routed travel");
+  });
+
+  it("does not move activities when routed travel already fits the schedule", () => {
+    const activities = [
+      { id: "a", time: "09:00", title: "First", description: "", category: "Culture" as const, cost: 0, duration: "60 min", distance: "", marker: 1, location: { lat: 48.86, lng: 2.33 } },
+      { id: "b", time: "11:00", title: "Second", description: "", category: "Culture" as const, cost: 0, duration: "60 min", distance: "", marker: 2, location: { lat: 48.85, lng: 2.34 } },
+    ];
+    expect(scheduleActivitiesWithRouteLegs(activities, [
+      { distanceKm: 3, durationMinutes: 25, duration: "25m" },
+    ])).toBe(activities);
+  });
+
+  it("does not change an itinerary when route legs are unavailable", () => {
+    const activities = [
+      { id: "a", time: "09:00", title: "First", description: "", category: "Culture" as const, cost: 0, duration: "60 min", distance: "", marker: 1, location: { lat: 48.86, lng: 2.33 } },
+      { id: "b", time: "09:30", title: "Second", description: "", category: "Culture" as const, cost: 0, duration: "60 min", distance: "", marker: 2, location: { lat: 48.85, lng: 2.34 } },
+    ];
+    expect(scheduleActivitiesWithRouteLegs(activities, [])).toBe(activities);
+  });
+
 });
