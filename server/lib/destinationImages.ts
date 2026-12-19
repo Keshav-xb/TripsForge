@@ -33,18 +33,18 @@ function cleanHtml(value: string | undefined): string {
   // Keep entity references encoded. Decoding &amp; to & can create a new
   // entity sequence that a later consumer decodes a second time (CodeQL alert).
   return (value ?? "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ")
-    .replace(/\\s+/g, " ").trim();
+    .replace(/\s+/g, " ").trim();
 }
 
 function candidateScore(file: CommonsFile, destination: string): number {
   const title = (file.title ?? "").toLowerCase();
-  const terms = destination.toLowerCase().split(/[\s,]+/).filter(term => term.length > 2);
+  const terms = destination.toLowerCase().split(/[\s,]+/).filter(term => term.length > 2 && !["france","united","states","kingdom","republic"].includes(term));
   let score = terms.reduce((total, term) => total + (title.includes(term) ? 5 : 0), 0);
-  if (/skyline|cityscape|panorama|city view|aerial view|landscape/.test(title)) score += 4;
+  if (/skyline|cityscape|panorama|city view|aerial view|landscape|street|historic centre|old town|landmark/.test(title)) score += 4;
   if (/map|logo|flag|coat of arms|icon|diagram|locator|route/.test(title)) score -= 30;
   if (/interior|museum exhibit|food|portrait/.test(title)) score -= 5;
   const info = file.imageinfo?.[0];
-  if ((info?.width ?? 0) < 900 || (info?.height ?? 0) < 450) score -= 8;
+  if ((info?.width ?? 0) < 600 || (info?.height ?? 0) < 350) score -= 8;
   return score;
 }
 
@@ -62,9 +62,9 @@ export async function resolveDestinationImage(destination: string): Promise<Dest
     url.search = new URLSearchParams({
       action: "query",
       generator: "search",
-      gsrsearch: `filetype:bitmap "${query}" (skyline OR cityscape OR panorama OR landscape)`,
+      gsrsearch: `filetype:bitmap ${query.split(",")[0].trim()}`,
       gsrnamespace: "6",
-      gsrlimit: "12",
+      gsrlimit: "30",
       prop: "imageinfo",
       iiprop: "url|extmetadata",
       iiurlwidth: "1600",
@@ -86,7 +86,7 @@ export async function resolveDestinationImage(destination: string): Promise<Dest
     const selected = files[0];
     const info = selected?.imageinfo?.[0];
     const imageUrl = info?.thumburl ?? info?.url;
-    if (!selected || !info || !imageUrl || candidateScore(selected, query) < 1) return null;
+    if (!selected || !info || !imageUrl || candidateScore(selected, query) < 0) return null;
     const metadata = info.extmetadata ?? {};
     const attribution = cleanHtml(metadata.Artist?.value) || cleanHtml(metadata.Credit?.value) || "Wikimedia Commons contributor";
     const license = cleanHtml(metadata.LicenseShortName?.value) || cleanHtml(metadata.UsageTerms?.value) || "See source page for licence";
