@@ -78,7 +78,7 @@ export default function AttractionDiscovery({
       </div>
       <div className="mt-6"><p className="text-[10px] font-bold uppercase tracking-[.16em] text-[#71857e]">01 · Choose an experience</p><div className="mt-2 flex gap-2 overflow-x-auto border-b border-[#123a35]/15 pb-2" role="tablist" aria-label="Place categories">
         {categories.map(item => <button key={item.id} type="button" role="tab" aria-selected={category === item.id} onClick={() => setCategory(item.id)} className={`shrink-0 border-b-2 px-3 py-2.5 text-sm font-semibold transition-colors ${category === item.id ? "border-[#a84c1b] text-[#123a35]" : "border-transparent text-[#71857e] hover:text-[#123a35]"}`}>{item.label}</button>)}
-      </div>
+      </div></div>
       {!validLocation ? (
         <p className="py-7 text-sm text-[#6b8078]">A verified map location is not available for this destination yet.</p>
       ) : result.isLoading && places.length === 0 ? (
@@ -95,9 +95,9 @@ export default function AttractionDiscovery({
           <p className="mt-1 text-sm text-[#71857e]">Try another interest. A category with no mapped results does not mean the destination has no experiences.</p>
         </div>
       ) : (
-        <div className="mt-4">
-          <div className="mb-3 flex items-center justify-between gap-3">
-            <p className="text-xs font-semibold text-[#71857e]">{places.length} places · {destination}</p>
+        <div className="mt-5">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <div><p className="text-[10px] font-bold uppercase tracking-[.16em] text-[#71857e]">02 · Explore place types</p><p className="mt-1 text-xs font-semibold text-[#71857e]">{visiblePlaces.length} places · {destination}</p></div>
             {result.isFetching && <span className="inline-flex items-center gap-1.5 text-[11px] text-[#71857e]"><RefreshCw className="h-3 w-3 animate-spin" />Updating</span>}
           </div>
           <div className="mb-3 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Filter by place type"><button type="button" onClick={() => setPlaceType("all")} className={`shrink-0 rounded-full px-3 py-1.5 text-[11px] font-semibold ${placeType === "all" ? "bg-[#123a35] text-white" : "bg-[#e9eee8] text-[#567068]"}`}>All types</button>{placeTypes.map(type => <button key={type} type="button" onClick={() => setPlaceType(type)} className={`shrink-0 rounded-full px-3 py-1.5 text-[11px] font-semibold capitalize ${placeType === type ? "bg-[#123a35] text-white" : "bg-[#e9eee8] text-[#567068]"}`}>{type}</button>)}</div>\n          <div className="max-h-[440px] divide-y divide-[#123a35]/10 overflow-y-auto overscroll-contain border-y border-[#123a35]/10 pr-1">
