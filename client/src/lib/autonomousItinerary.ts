@@ -267,13 +267,15 @@ export type RoutedLegEstimate = {
 export function scheduleActivitiesWithRouteLegs(
   activities: Activity[],
   legs: RoutedLegEstimate[],
+  routedStopIds?: string[],
 ): Activity[] {
   if (activities.length < 2 || !legs.length) return activities;
   const routedIndexes = new Map<string, number>();
-  let routeIndex = 0;
-  for (const activity of activities) {
-    if (activity.location && routeIndex <= legs.length) routedIndexes.set(activity.id, routeIndex++);
-  }
+  const routeIds = routedStopIds ?? activities
+    .filter(activity => Boolean(activity.location))
+    .slice(0, legs.length + 1)
+    .map(activity => activity.id);
+  routeIds.slice(0, legs.length + 1).forEach((id, index) => routedIndexes.set(id, index));
   if (routeIndex < 2) return activities;
   let previousEnd: number | null = null;
   let previousRouteIndex: number | null = null;
