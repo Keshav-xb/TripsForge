@@ -779,6 +779,7 @@ export default function Itinerary() {
         >
           <ArrowLeft className="h-4 w-4" /> Refine travel details
         </Link>
+        {researchNotice && <div className="mt-5 border-l-2 border-[#a85b32] bg-[#f1eee5] px-4 py-3 text-sm leading-6 text-[#53675e]" aria-live="polite">{researchNotice}</div>}
         <section className="mt-5 overflow-hidden rounded-[2rem] bg-[#123a35] text-white shadow-[0_22px_50px_-30px_rgba(18,58,53,.6)]">
           <div className="relative grid gap-7 p-6 lg:grid-cols-[1.1fr_.9fr] lg:p-9">
             <div className="relative z-10">
