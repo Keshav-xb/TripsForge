@@ -47,7 +47,7 @@ export default function AttractionDiscovery({
   const [category, setCategory] = useState<Category>("attraction");
   const [targetDay, setTargetDay] = useState(0);
   const [added, setAdded] = useState<string[]>([]);
-  const [failedImages, setFailedImages] = useState<string[]>([]);
+  const [failedImages, setFailedImages] = useState<string[]>([]);\n  const [placeType, setPlaceType] = useState("all");
   const validLocation = Number.isFinite(location.lat) && Number.isFinite(location.lng) &&
     (location.lat !== 0 || location.lng !== 0);
   const result = trpc.places.nearby.useQuery(
@@ -55,7 +55,7 @@ export default function AttractionDiscovery({
     { enabled: validLocation, retry: false, staleTime: 15 * 60 * 1000, refetchOnWindowFocus: false, placeholderData: previous => previous }
   );
   const places = useMemo(() => (result.data?.places ?? []) as Place[], [result.data?.places]);
-  const addPlace = (place: Place) => {
+  const placeTypes = useMemo(() => Array.from(new Set(places.map(place => (place.kind ?? place.category).toLowerCase().replaceAll("_", " ").trim()).filter(Boolean))).sort(), [places]);\n  const visiblePlaces = placeType === "all" ? places : places.filter(place => (place.kind ?? place.category).toLowerCase().replaceAll("_", " ").trim() === placeType);\n  const addPlace = (place: Place) => {
     if (added.includes(place.id)) return;
     onAdd(place, Math.min(targetDay, Math.max(0, days.length - 1)));
     setAdded(current => [...current, place.id]);
@@ -65,8 +65,8 @@ export default function AttractionDiscovery({
     <section id="discover-attractions" className="mt-8 scroll-mt-24 border-y border-[#123a35]/15 py-7" aria-labelledby="attraction-discovery-title">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="atlas-label text-[#a84c1b]">Build your days</p>
-          <h2 id="attraction-discovery-title" className="mt-2 font-display text-3xl tracking-[-.05em] sm:text-4xl">Find places worth your time.</h2>
+          <p className="atlas-label text-[#a84c1b]">Explore the destination</p>
+          <h2 id="attraction-discovery-title" className="mt-2 font-display text-3xl tracking-[-.05em] sm:text-4xl">Discover by interest, then by place type.</h2>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-[#627a72]">Explore nearby places, preview them on your trip map and add selected stops to a day.</p>
         </div>
         <label className="flex items-center gap-2 text-xs font-semibold text-[#647d75]">
@@ -76,7 +76,7 @@ export default function AttractionDiscovery({
           </select>
         </label>
       </div>
-      <div className="mt-5 flex gap-2 overflow-x-auto border-b border-[#123a35]/15 pb-2" role="tablist" aria-label="Place categories">
+      <div className="mt-6"><p className="text-[10px] font-bold uppercase tracking-[.16em] text-[#71857e]">01 · Choose an experience</p><div className="mt-2 flex gap-2 overflow-x-auto border-b border-[#123a35]/15 pb-2" role="tablist" aria-label="Place categories">
         {categories.map(item => <button key={item.id} type="button" role="tab" aria-selected={category === item.id} onClick={() => setCategory(item.id)} className={`shrink-0 border-b-2 px-3 py-2.5 text-sm font-semibold transition-colors ${category === item.id ? "border-[#a84c1b] text-[#123a35]" : "border-transparent text-[#71857e] hover:text-[#123a35]"}`}>{item.label}</button>)}
       </div>
       {!validLocation ? (
@@ -100,8 +100,8 @@ export default function AttractionDiscovery({
             <p className="text-xs font-semibold text-[#71857e]">{places.length} places · {destination}</p>
             {result.isFetching && <span className="inline-flex items-center gap-1.5 text-[11px] text-[#71857e]"><RefreshCw className="h-3 w-3 animate-spin" />Updating</span>}
           </div>
-          <div className="max-h-[440px] divide-y divide-[#123a35]/10 overflow-y-auto overscroll-contain border-y border-[#123a35]/10 pr-1">
-            {places.map(place => {
+          <div className="mb-3 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Filter by place type"><button type="button" onClick={() => setPlaceType("all")} className={`shrink-0 rounded-full px-3 py-1.5 text-[11px] font-semibold ${placeType === "all" ? "bg-[#123a35] text-white" : "bg-[#e9eee8] text-[#567068]"}`}>All types</button>{placeTypes.map(type => <button key={type} type="button" onClick={() => setPlaceType(type)} className={`shrink-0 rounded-full px-3 py-1.5 text-[11px] font-semibold capitalize ${placeType === type ? "bg-[#123a35] text-white" : "bg-[#e9eee8] text-[#567068]"}`}>{type}</button>)}</div>\n          <div className="max-h-[440px] divide-y divide-[#123a35]/10 overflow-y-auto overscroll-contain border-y border-[#123a35]/10 pr-1">
+            {visiblePlaces.map(place => {
               const alreadyAdded = added.includes(place.id);
               const hasImage = Boolean(place.image && !failedImages.includes(place.id));
               return (
@@ -124,7 +124,7 @@ export default function AttractionDiscovery({
                     </div>
                   </div>
                   <button type="button" disabled={alreadyAdded || days.length === 0} onClick={() => addPlace(place)} className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full border border-[#a84c1b]/40 px-3 py-2 text-[10px] font-bold text-[#a84c1b] transition-colors hover:bg-[#fff3e8] disabled:cursor-not-allowed disabled:opacity-50">{alreadyAdded ? "Added" : <><Plus className="h-3 w-3" /> Add</>}</button>
-                </article>      </article>
+                </article>
               );
             })}
           </div>
