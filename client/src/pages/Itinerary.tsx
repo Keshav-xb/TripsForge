@@ -55,6 +55,8 @@ import {
   type ForgedTrip,
 } from "@/lib/tripData";
 import { formatCurrency } from "@/lib/currency";
+import { estimateDestinationBudget, getDestinationBudgetCurrency } from "@/lib/budgetEstimate";
+import { calculateAllBudgetScenarios, getTripNights } from "@/lib/tripBudget";
 import { curateResearchPlaces, getSchedulableResearchPlaces, scheduleActivitiesWithRouteLegs } from "@/lib/autonomousItinerary";
 import {
   applyOptimizedDay,
@@ -120,6 +122,48 @@ export default function Itinerary() {
       }))
     : [];
   const [stage, setStage] = useState(0);
+  const [loadingFocus, setLoadingFocus] = useState("places");
+  const [researchNotice, setResearchNotice] = useState<string | null>(null);
+  const [budgetExchangeRate, setBudgetExchangeRate] = useState<number | undefined>(undefined);
+  const destinationBudgetCurrency = getDestinationBudgetCurrency(trip.plan.destination);
+  useEffect(() => {
+    if (!destinationBudgetCurrency || destinationBudgetCurrency === trip.plan.currency) {
+      setBudgetExchangeRate(undefined);
+      return;
+    }
+    const controller = new AbortController();
+    fetch("https://open.er-api.com/v6/latest/" + encodeURIComponent(destinationBudgetCurrency), {
+      headers: { accept: "application/json" }, signal: controller.signal,
+    }).then(response => {
+      if (!response.ok) throw new Error("Exchange rate unavailable");
+      return response.json() as Promise<{ rates?: Record<string, number> }>;
+    }).then(data => {
+      const rate = data.rates?.[trip.plan.currency];
+      setBudgetExchangeRate(Number.isFinite(rate) && rate! > 0 ? rate : undefined);
+    }).catch(() => setBudgetExchangeRate(undefined));
+    return () => controller.abort();
+  }, [destinationBudgetCurrency, trip.plan.currency]);
+  const modeledBudget = estimateDestinationBudget({
+    destination: trip.plan.destination, currency: trip.plan.currency,
+    nights: getTripNights(trip.plan.startDate, trip.plan.endDate),
+    adults: trip.plan.adults, children: trip.plan.children, rooms: 1,
+    travelMonth: Number(trip.plan.startDate.slice(5, 7)), exchangeRate: budgetExchangeRate,
+  });
+  const modeledScenarios = modeledBudget.profileFound ? calculateAllBudgetScenarios({
+    startDate: trip.plan.startDate, endDate: trip.plan.endDate,
+    adults: trip.plan.adults, children: trip.plan.children, infants: 0, rooms: 1,
+    currency: trip.plan.currency, items: modeledBudget.items,
+  }) : null;
+  const scenarioKey = trip.plan.budgetLevel === "Budget" ? "economy" : trip.plan.budgetLevel === "Premium" ? "comfort" : "expected";
+  const selectedEstimate = modeledScenarios?.[scenarioKey];
+  const displayedBudget = trip.budget.total > 0 ? trip.budget : selectedEstimate ? {
+    transportation: 0,
+    hotels: selectedEstimate.categoryTotals.accommodation,
+    food: selectedEstimate.categoryTotals.food,
+    activities: selectedEstimate.categoryTotals.activities,
+    miscellaneous: selectedEstimate.categoryTotals.miscellaneous + selectedEstimate.categoryTotals.shopping + selectedEstimate.categoryTotals.contingency,
+    total: selectedEstimate.total,
+  } : trip.budget;
   const [activeDay, setActiveDay] = useState(0);
   const [selectedId, setSelectedId] = useState(trip.days?.[0]?.activities?.[0]?.id);
   const [saved, setSaved] = useState<string[]>([]);
@@ -209,10 +253,10 @@ export default function Itinerary() {
     ].join("|");
     if (autoResearchKey.current === researchKey) return;
     if (researchResult.isFetching || (!researchResult.isFetched && !researchResult.isError)) {
-      toast.loading("Researching real places and organizing your days…", { id: "trip-autonomous-research" });
+      setResearchNotice("Finding real places around your destination…");
       return;
     }
-    toast.dismiss("trip-autonomous-research");
+    
     if (researchResult.isError) {
       // Keep the key unset so a manual retry can process the same destination.
       autoResearchKey.current = null;
@@ -244,21 +288,17 @@ export default function Itinerary() {
         updateTrip(curatedTrip);
         const dailyCapacity = trip.plan.travelStyle === "Relaxed" ? 3 : trip.plan.travelStyle === "Packed" ? 5 : 4;
         const recommendedDays = Math.max(1, Math.ceil(eligiblePlaces.length / dailyCapacity));
-        toast.success(
-          "Added " + (afterCount - beforeCount) + " researched places. " +
-          (aiAssisted ? "AI grouped your days around interests and geography." : "Geographic scheduling fallback applied.") +
-          (recommendedDays > trip.days.length ? " For a comfortable visit to all " + eligiblePlaces.length + " mapped places, plan around " + recommendedDays + " days; your current dates allow " + trip.days.length + "." : "")
-        );
+        setResearchNotice("Added " + (afterCount - beforeCount) + " researched places. Places are arranged by your interests and geography.");
       } else {
-        toast.info("Research found no additional verified places that fit this itinerary.");
+        setResearchNotice("Research found no additional verified places that fit this itinerary.");
       }
     };
     if (!eligiblePlaces.length) {
       toast.dismiss("trip-autonomous-research");
-      toast.info("No named, mapped places were returned for this destination. Your itinerary is still editable.");
+      setResearchNotice("No named, mapped places were returned. You can still add places manually.");
       return;
     }
-    toast.loading("Organizing places into a practical day-by-day route…", { id: "trip-autonomous-research" });
+    setResearchNotice("Arranging researched places into a practical day-by-day route…");
     void itineraryPlanner.mutateAsync({
       destination: trip.plan.destination,
       startDate: trip.plan.startDate,
@@ -321,7 +361,6 @@ export default function Itinerary() {
         setStage(current => {
           if (current >= stages.length - 1) {
             window.clearInterval(timer);
-            window.setTimeout(finishGeneration, 650);
             return current;
           }
           return current + 1;
@@ -330,6 +369,15 @@ export default function Itinerary() {
     );
     return () => window.clearInterval(timer);
   }, [isGenerating, finishGeneration]);
+  useEffect(() => {
+    if (!isGenerating || stage < stages.length - 1) return;
+    const destinationReady = hasDestinationCoordinates || destinationResolve.isFetched || destinationResolve.isError;
+    const researchReady = !canResearchDestination || researchResult.isFetched || researchResult.isError;
+    if (destinationReady && researchReady && !itineraryPlanner.isPending) {
+      const timer = window.setTimeout(finishGeneration, 350);
+      return () => window.clearTimeout(timer);
+    }
+  }, [isGenerating, stage, hasDestinationCoordinates, destinationResolve.isFetched, destinationResolve.isError, canResearchDestination, researchResult.isFetched, researchResult.isError, itineraryPlanner.isPending, finishGeneration]);
   const day = itineraryDays[activeDay] ?? itineraryDays[0] ?? {
     day: 1,
     title: "Your day plan",
@@ -651,35 +699,31 @@ export default function Itinerary() {
     return (
       <div className="min-h-screen bg-[#f7f2e7] text-[#123a35]">
         <SiteHeader />
-        <main className="mx-auto max-w-5xl px-5 py-12 lg:px-10 lg:py-20">
-          <div className="rounded-[2.2rem] bg-[#123a35] px-6 py-10 text-center text-white shadow-[0_25px_60px_-32px_rgba(18,58,53,.65)] sm:px-10 sm:py-14">
-            <div className="relative mx-auto grid h-16 w-16 place-items-center rounded-full border border-[#ffb34b]/50">
-              <Compass className="h-7 w-7 animate-[spin_4s_linear_infinite] text-[#ffb34b]" />
-              <span className="absolute inset-[-5px] rounded-full border border-dashed border-[#ffb34b]/40" />
-            </div>
-            <p className="mt-7 atlas-label text-[#ffb34b]">
-              TripsForge is working
-            </p>
-            <h1 className="mt-3 font-display text-4xl tracking-[-.06em] sm:text-5xl">
-              {stages[stage]}
-            </h1>
-            <p className="mx-auto mt-4 max-w-md text-sm leading-6 text-[#c3d5cc]">
-              We’re assembling the trip pieces into an itinerary with a useful
-              rhythm.
-            </p>
-            <div className="mx-auto mt-8 flex max-w-md justify-between gap-2">
-              {stages.map((item, index) => (
-                <div className="flex-1" key={item}>
-                  <div
-                    className={`h-1.5 rounded-full ${index <= stage ? "bg-[#ffb34b]" : "bg-white/15"}`}
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
-          <div className="mt-8 grid gap-4 lg:grid-cols-2">
-            <DaySkeleton />
-            <DaySkeleton />
+        <main className="mx-auto max-w-5xl px-5 py-8 lg:px-10 lg:py-14">
+          <div className="grid gap-8 lg:grid-cols-[1fr_.8fr] lg:items-center">
+            <section className="min-w-0">
+              <p className="atlas-label text-[#a85b32]">Preparing your trip</p>
+              <h1 className="mt-3 max-w-2xl font-display text-4xl tracking-[-.06em] sm:text-6xl">{trip.destination.name}</h1>
+              <p className="mt-4 max-w-xl text-base leading-7 text-[#60736b]">We are checking real places and shaping a day plan around your dates and travel pace.</p>
+              <div className="mt-8 flex flex-wrap gap-2" role="tablist" aria-label="Trip planning details">
+                <button type="button" role="tab" aria-selected={loadingFocus === "places"} onClick={() => setLoadingFocus("places")} className={loadingFocus === "places" ? "rounded-full bg-[#123a35] px-4 py-2 text-sm font-semibold text-white" : "rounded-full border border-[#123a35]/15 px-4 py-2 text-sm font-semibold text-[#52675f]"}>Places</button>
+                <button type="button" role="tab" aria-selected={loadingFocus === "days"} onClick={() => setLoadingFocus("days")} className={loadingFocus === "days" ? "rounded-full bg-[#123a35] px-4 py-2 text-sm font-semibold text-white" : "rounded-full border border-[#123a35]/15 px-4 py-2 text-sm font-semibold text-[#52675f]"}>Day flow</button>
+                <button type="button" role="tab" aria-selected={loadingFocus === "details"} onClick={() => setLoadingFocus("details")} className={loadingFocus === "details" ? "rounded-full bg-[#123a35] px-4 py-2 text-sm font-semibold text-white" : "rounded-full border border-[#123a35]/15 px-4 py-2 text-sm font-semibold text-[#52675f]"}>Your trip</button>
+              </div>
+              <div className="mt-4 min-h-24 border-l-2 border-[#c8d8ce] pl-5" role="tabpanel">
+                {loadingFocus === "places" && <><p className="font-semibold">Local places, not generic suggestions</p><p className="mt-2 text-sm leading-6 text-[#60736b]">We are finding mapped attractions and useful stops around {trip.destination.name}.</p></>}
+                {loadingFocus === "days" && <><p className="font-semibold">A day plan that respects your pace</p><p className="mt-2 text-sm leading-6 text-[#60736b]">{trip.plan.travelStyle} pace, from {trip.plan.startDate} to {trip.plan.endDate}.</p></>}
+                {loadingFocus === "details" && <><p className="font-semibold">Your trip settings</p><p className="mt-2 text-sm leading-6 text-[#60736b]">{trip.plan.adults + trip.plan.children} travellers, {trip.plan.interests.slice(0, 4).join(", ") || "flexible interests"}, currency {trip.plan.currency}.</p></>}
+              </div>
+            </section>
+            <aside className="border-y border-[#123a35]/15 py-6">
+              <p className="atlas-label text-[#71857e]">Planning progress</p>
+              <p className="mt-3 font-display text-3xl tracking-[-.05em]">{stages[stage]}</p>
+              <div className="mt-6 h-1.5 overflow-hidden rounded-full bg-[#e4e9e1]"><div className="h-full rounded-full bg-[#a85b32] transition-all duration-700" style={{ width: `${((stage + 1) / stages.length) * 100}%` }} /></div>
+              <ol className="mt-5 space-y-3 text-sm text-[#60736b]">
+                {stages.map((item, index) => <li key={item} className="flex items-center gap-3"><span className={index <= stage ? "grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#dfeae1] text-xs font-bold text-[#123a35]" : "grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#ebe7dd] text-xs font-bold text-[#8a9189]"}>{index < stage ? "✓" : index + 1}</span><span className={index === stage ? "font-semibold text-[#123a35]" : ""}>{item}</span></li>)}
+              </ol>
+            </aside>
           </div>
         </main>
       </div>
@@ -786,59 +830,25 @@ export default function Itinerary() {
         >
           <ArrowLeft className="h-4 w-4" /> Refine travel details
         </Link>
-        <section className="mt-5 overflow-hidden rounded-[2rem] bg-[#123a35] text-white shadow-[0_22px_50px_-30px_rgba(18,58,53,.6)]">
-          <div className="relative grid gap-7 p-6 lg:grid-cols-[1.1fr_.9fr] lg:p-9">
-            <div className="relative z-10">
-              <p className="atlas-label text-[#ffb34b]">
-                Your forged itinerary
-              </p>
-              <div className="mt-3 flex flex-wrap items-end gap-x-5 gap-y-2">
-                <h1 className="font-display text-5xl tracking-[-.07em] sm:text-6xl">
-                  {trip.destination.name}
-                </h1>
-                <span className="mb-1 rounded-full bg-[#e6651b] px-3 py-1 text-xs font-bold">
-                  {trip.score > 0 ? `${trip.score}/100 trip fit` : "Draft itinerary"}
-                </span>
-              </div>
-              <p className="mt-4 max-w-lg text-base leading-7 text-[#c2d4cb]">
-                {trip.destination.description}
-              </p>
-              <div className="mt-7 flex flex-wrap gap-x-6 gap-y-3 text-sm font-semibold text-[#e0ebe4]">
-                <span className="flex items-center gap-2">
-                  <CalendarDays className="h-4 w-4 text-[#ffb34b]" />{" "}
-                  {formatDateRange(trip.plan.startDate, trip.plan.endDate)}
-                </span>
-                <span className="flex items-center gap-2">
-                  <UsersRound className="h-4 w-4 text-[#ffb34b]" /> {travellers}{" "}
-                  traveller{travellers === 1 ? "" : "s"}
-                </span>
-                <span className="flex items-center gap-2">
-                  <WalletCards className="h-4 w-4 text-[#ffb34b]" />{" "}
-                  {trip.budget.total > 0 ? formatCurrency(trip.budget.total, trip.plan.currency) : "Budget not set"}
-                </span>
+        {researchNotice && <div className="mt-5 border-l-2 border-[#a85b32] bg-[#f1eee5] px-4 py-3 text-sm leading-6 text-[#53675e]" aria-live="polite">{researchNotice}</div>}
+        <section className="mt-8 border-b border-[#123a35]/15 pb-8 text-[#243b35]">
+          <div className="grid gap-7 lg:grid-cols-[1.05fr_.95fr] lg:items-center">
+            <div className="min-w-0">
+              <p className="atlas-label text-[#a85b32]">Your trip, taking shape</p>
+              <h1 className="mt-3 font-display text-5xl tracking-[-.07em] sm:text-6xl">{trip.destination.name}</h1>
+              <p className="mt-4 max-w-lg text-base leading-7 text-[#5d7068]">{trip.destination.description}</p>
+              <p className="mt-3 text-sm font-semibold text-[#71857e]">{activityCount > 0 ? activityCount + " places in your plan" : "Ready to personalize"}</p>
+              <div className="mt-7 flex flex-wrap gap-x-6 gap-y-3 text-sm font-semibold text-[#52675f]">
+                <span className="flex items-center gap-2"><CalendarDays className="h-4 w-4 text-[#a85b32]" /> {formatDateRange(trip.plan.startDate, trip.plan.endDate)}</span>
+                <span className="flex items-center gap-2"><UsersRound className="h-4 w-4 text-[#a85b32]" /> {travellers} traveller{travellers === 1 ? "" : "s"}</span>
+                <span className="flex items-center gap-2"><WalletCards className="h-4 w-4 text-[#a85b32]" /> {displayedBudget.total > 0 ? formatCurrency(displayedBudget.total, trip.plan.currency) : "Estimate unavailable"}</span>
               </div>
             </div>
             <figure className="min-w-0">
               <div className="relative min-h-[220px] overflow-hidden bg-[#e9e4d8] sm:min-h-[280px]">
-                {(destinationImage.data?.image?.url || trip.destination.image) ? (
-                  <img
-                    src={destinationImage.data?.image?.url || trip.destination.image || ""}
-                    alt={trip.destination.name + " destination photography"}
-                    className="absolute inset-0 h-full w-full object-cover"
-                    loading="lazy"
-                    referrerPolicy="no-referrer"
-                  />
-                ) : (
-                  <div className="absolute inset-0 grid place-items-center px-6 text-center text-[#66766d]">
-                    <p className="font-display text-2xl">{destinationImage.isLoading ? "Finding a view of the city…" : "A closer look at " + trip.destination.name}</p>
-                  </div>
-                )}
+                {(destinationImage.data?.image?.url || trip.destination.image) ? <img src={destinationImage.data?.image?.url || trip.destination.image || ""} alt={trip.destination.name + " destination"} className="absolute inset-0 h-full w-full object-cover" loading="lazy" referrerPolicy="no-referrer" /> : <div className="absolute inset-0 grid place-items-center px-6 text-center text-[#66766d]"><p className="font-display text-xl">{destinationImage.isLoading ? "Finding destination photography…" : "Destination photograph unavailable"}</p></div>}
               </div>
-              {destinationImage.data?.image && (
-                <figcaption className="mt-2 text-[10px] leading-4 text-[#7b8981]">
-                  Photo: {destinationImage.data.image.attribution} · {destinationImage.data.image.license} · <a className="underline underline-offset-2" href={destinationImage.data.image.sourceUrl} target="_blank" rel="noreferrer">Wikimedia Commons</a>
-                </figcaption>
-              )}
+              {destinationImage.data?.image && <figcaption className="mt-2 text-[10px] leading-4 text-[#7b8981]">Photo: {destinationImage.data.image.attribution} · {destinationImage.data.image.license} · <a className="underline underline-offset-2" href={destinationImage.data.image.sourceUrl} target="_blank" rel="noreferrer">Wikimedia Commons</a></figcaption>}
             </figure>
           </div>
         </section>
@@ -1191,7 +1201,7 @@ export default function Itinerary() {
             )}
           </div>
           <aside className="xl:sticky xl:top-24 xl:h-fit">
-            <BudgetSummary trip={trip} />
+            <BudgetSummary trip={trip} budget={displayedBudget} />
             <TripSummary
               trip={trip}
               onShare={share}
@@ -1426,13 +1436,13 @@ function ActivityCard({
     </div>
   );
 }
-function BudgetSummary({ trip }: { trip: ForgedTrip }) {
+function BudgetSummary({ trip, budget }: { trip: ForgedTrip; budget: ForgedTrip["budget"] }) {
   const rows = [
-    ["Transportation", trip.budget.transportation, "#97b8b0"],
-    ["Hotels", trip.budget.hotels, "#456e66"],
-    ["Food", trip.budget.food, "#e6651b"],
-    ["Activities", trip.budget.activities, "#f0ae54"],
-    ["Miscellaneous", trip.budget.miscellaneous, "#b5c8c1"],
+    ["Transportation", budget.transportation, "#97b8b0"],
+    ["Hotels", budget.hotels, "#456e66"],
+    ["Food", budget.food, "#e6651b"],
+    ["Activities", budget.activities, "#f0ae54"],
+    ["Miscellaneous", budget.miscellaneous, "#b5c8c1"],
   ];
   return (
     <section className="mt-5 rounded-[1.5rem] border border-[#123a35]/10 bg-[#fffdf8] p-5">
@@ -1456,7 +1466,7 @@ function BudgetSummary({ trip }: { trip: ForgedTrip }) {
               <div
                 className="h-full rounded-full"
                 style={{
-                  width: `${trip.budget.total > 0 ? ((value as number) / trip.budget.total) * 100 : 0}%`,
+                  width: `${budget.total > 0 ? ((value as number) / budget.total) * 100 : 0}%`,
                   backgroundColor: colour as string,
                 }}
               />
