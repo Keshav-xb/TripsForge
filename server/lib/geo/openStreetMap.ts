@@ -64,6 +64,14 @@ async function getJson<T>(url: URL): Promise<T> {
 }
 
 export type GeoPoint = { lat: number; lng: number };
+function distanceKm(a: GeoPoint, b: GeoPoint) {
+  const radians = (value: number) => value * Math.PI / 180;
+  const dLat = radians(b.lat - a.lat);
+  const dLng = radians(b.lng - a.lng);
+  const value = Math.sin(dLat / 2) ** 2 +
+    Math.cos(radians(a.lat)) * Math.cos(radians(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(value), Math.sqrt(1 - value));
+}
 
 export async function searchPlaces(query: string) {
   const url = new URL("https://geocoding-api.open-meteo.com/v1/search");
@@ -193,6 +201,9 @@ export async function findNearbyPlaces(input: {
       sourceUrl: "https://www.openstreetmap.org/" + item.type + "/" + item.id,
     };
   }).filter(item => item.name && item.location.lat !== 0 && item.location.lng !== 0)
+    // Some OSM relations have stale or malformed centroids. Never return out-of-area
+    // records that can create absurd cross-country itinerary legs.
+    .filter(item => distanceKm({ lat: input.lat, lng: input.lng }, item.location) <= radius / 1000 + 1)
     .filter(item => {
       if (!input.category) return true;
       const matches: Record<NonNullable<typeof input.category>, string[]> = {
