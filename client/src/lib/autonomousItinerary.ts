@@ -230,6 +230,28 @@ function visitDuration(place: ResearchPlace) {
   return 90;
 }
 
+/**
+ * Existing stops may not be stored in chronological order after manual edits.
+ * Base new research scheduling on the latest occupied time, not the final array
+ * item, and carry forward the last located stop for transfer estimates.
+ */
+function existingScheduleState(activities: Activity[]) {
+  let latestEnd = 9 * 60;
+  let lastLocated: Activity | undefined;
+  const chronological = [...activities].sort(
+    (a, b) => timeToMinutes(a.time) - timeToMinutes(b.time),
+  );
+  for (const activity of chronological) {
+    const end = timeToMinutes(activity.time) + durationToMinutes(activity.duration);
+    latestEnd = Math.max(latestEnd, end);
+    if (activity.location) lastLocated = activity;
+  }
+  return {
+    cursor: latestEnd,
+    previous: lastLocated?.location,
+  };
+}
+
 export type PlaceDayAssignment = { day: number; placeIds: string[] };
 
 export function getSchedulableResearchPlaces(
@@ -331,11 +353,9 @@ export function curateResearchPlaces(
   const days = trip.days.map(day => ({ ...day, activities: [...day.activities] }));
   const nextDays = days.map((day, dayIndex) => {
     const ordered = dayGroups[dayIndex] ?? [];
-    const lastExisting = day.activities[day.activities.length - 1];
-    let cursor = lastExisting
-      ? timeToMinutes(lastExisting.time) + durationToMinutes(lastExisting.duration)
-      : 9 * 60;
-    let previous = lastExisting?.location ?? trip.destination.location;
+    const existingState = existingScheduleState(day.activities);
+    let cursor = existingState.cursor;
+    let previous = existingState.previous ?? trip.destination.location;
     let lunchAdded = day.activities.some(activity => activity.kind === "meal_break");
     const additions: Activity[] = [];
     for (const place of ordered) {
