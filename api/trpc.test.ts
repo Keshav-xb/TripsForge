@@ -87,7 +87,7 @@ describe("TripsForge API request guardrails", () => {
       if (String(input).includes("routing.openstreetmap.de/routed-foot")) {
         return new Response(JSON.stringify({
           code: "Ok",
-          routes: [{ distance: 1200, duration: 720, geometry: "encoded-route" }],
+          routes: [{ distance: 1200, duration: 720, geometry: "encoded-route", legs: [{ distance: 1200, duration: 720 }] }],
           waypoints: [{ waypoint_index: 0 }, { waypoint_index: 1 }],
         }), { status: 200, headers: { "content-type": "application/json" } });
       }
@@ -107,6 +107,9 @@ describe("TripsForge API request guardrails", () => {
       expect(response.body.result.data.json.available).toBe(true);
       expect(response.body.result.data.json.mode).toBe("walking");
       expect(response.body.result.data.json.provider).toBe("OSRM / OpenStreetMap");
+      expect(response.body.result.data.json.legs).toEqual([
+        { distanceKm: 1.2, durationMinutes: 12, duration: "12m" },
+      ]);
     } finally {
       globalThis.fetch = originalFetch;
     }
