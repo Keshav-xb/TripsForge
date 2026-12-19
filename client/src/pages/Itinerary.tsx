@@ -246,18 +246,13 @@ export default function Itinerary() {
         updateTrip(curatedTrip);
         const dailyCapacity = trip.plan.travelStyle === "Relaxed" ? 3 : trip.plan.travelStyle === "Packed" ? 5 : 4;
         const recommendedDays = Math.max(1, Math.ceil(eligiblePlaces.length / dailyCapacity));
-        toast.success(
-          "Added " + (afterCount - beforeCount) + " researched places. " +
-          (aiAssisted ? "AI grouped your days around interests and geography." : "Geographic scheduling fallback applied.") +
-          (recommendedDays > trip.days.length ? " For a comfortable visit to all " + eligiblePlaces.length + " mapped places, plan around " + recommendedDays + " days; your current dates allow " + trip.days.length + "." : "")
-        );
+        setResearchNotice("Added " + (afterCount - beforeCount) + " researched places. Places are arranged by your interests and geography.");
       } else {
-        toast.info("Research found no additional verified places that fit this itinerary.");
-      }
+        setResearchNotice("Research found no additional verified places that fit this itinerary.");
     };
     if (!eligiblePlaces.length) {
       toast.dismiss("trip-autonomous-research");
-      toast.info("No named, mapped places were returned for this destination. Your itinerary is still editable.");
+      setResearchNotice("No named, mapped places were returned. You can still add places manually.");
       return;
     }
     setResearchNotice("Arranging researched places into a practical day-by-day route…");
