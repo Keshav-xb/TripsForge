@@ -19,7 +19,6 @@ import {
   Sparkles,
   Timer,
   Trash2,
-  MoveRight,
   Undo2,
   UsersRound,
   WalletCards,
