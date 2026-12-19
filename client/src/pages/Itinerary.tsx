@@ -367,7 +367,11 @@ export default function Itinerary() {
       activeActivities.map(activity => `${activity.id}:${activity.time}`).join("|"),
     ].join("::");
     if (appliedRouteSchedule.current === scheduleKey) return;
-    const activities = scheduleActivitiesWithRouteLegs(activeActivities, liveRoute.data.legs);
+    const activities = scheduleActivitiesWithRouteLegs(
+      activeActivities,
+      liveRoute.data.legs,
+      routableStops.map(stop => stop.id),
+    );
     if (activities === activeActivities) {
       appliedRouteSchedule.current = scheduleKey;
       return;
