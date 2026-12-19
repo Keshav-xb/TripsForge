@@ -810,7 +810,7 @@ export default function Itinerary() {
                 </span>
                 <span className="flex items-center gap-2">
                   <WalletCards className="h-4 w-4 text-[#ffb34b]" />{" "}
-                  {formatCurrency(trip.budget.total, trip.plan.currency)}
+                  {trip.budget.total > 0 ? formatCurrency(trip.budget.total, trip.plan.currency) : "Budget not set"}
                 </span>
               </div>
             </div>
@@ -862,9 +862,7 @@ export default function Itinerary() {
           />
           <Metric
             label="Cost per person"
-            value={formatInr(
-              Math.round(trip.budget.total / Math.max(1, travellers))
-            )}
+            value={trip.budget.total > 0 ? formatInr(Math.round(trip.budget.total / Math.max(1, travellers))) : "Budget not set"}
             icon={<UsersRound className="h-5 w-5" />}
           />
           <Metric
@@ -1388,10 +1386,10 @@ function ActivityCard({
             <p className="break-words text-sm leading-6 text-[#627d75] [overflow-wrap:anywhere]">{activity.description}</p>
             {activity.address && <p className="mt-1 text-xs text-[#71857e]">{activity.address}</p>}
             <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs font-semibold text-[#69827c]">
-              <span>{activity.duration}</span><span>•</span><span>{activity.distance === "Not calculated" ? "Distance not calculated" : activity.distance.startsWith("~") ? activity.distance + " straight-line estimate" : `${activity.distance} from last stop`}</span>
-              {routeLeg
-                ? <><span>•</span><span>{routeLeg.distanceKm} km road · {routeLeg.duration}</span></>
-                : activity.travelTime && <><span>•</span><span>{activity.travelTime}</span></>}
+              <span>{activity.duration}</span><span>•</span>{routeLeg
+                ? <><span>{routeLeg.distanceKm} km road · {routeLeg.duration}</span></>
+                : <span>{activity.distance === "Not calculated" ? "Distance not calculated" : activity.distance.startsWith("~") ? activity.distance + " straight-line estimate" : `${activity.distance} from last stop`}</span>}
+              {!routeLeg && activity.travelTime && <><span>•</span><span>{activity.travelTime}</span></>}
               {activity.openingHours && <span>• {activity.openingHours}</span>}
             </div>
             <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs font-bold">
