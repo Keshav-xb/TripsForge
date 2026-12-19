@@ -122,7 +122,6 @@ export default function Itinerary() {
       }))
     : [];
   const [stage, setStage] = useState(0);
-  const [loadingFocus, setLoadingFocus] = useState("places");
   const [researchNotice, setResearchNotice] = useState<string | null>(null);
   const [budgetExchangeRate, setBudgetExchangeRate] = useState<number | undefined>(undefined);
   const destinationBudgetCurrency = getDestinationBudgetCurrency(trip.plan.destination);
