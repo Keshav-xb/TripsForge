@@ -134,6 +134,10 @@ export default function Itinerary() {
     { query: trip.plan.destination },
     { enabled: !savedTripId && !hasDestinationCoordinates && trip.plan.destination.trim().length >= 2, retry: false, staleTime: 60 * 60 * 1000 }
   );
+  const destinationImage = trpc.destination.image.useQuery(
+    { name: trip.destination.name || trip.plan.destination },
+    { enabled: !trip.destination.image && Boolean((trip.destination.name || trip.plan.destination).trim()), retry: false, staleTime: 24 * 60 * 60 * 1000 }
+  );
   const destinationPoint = hasDestinationCoordinates
     ? storedDestinationPoint
     : destinationResolve.data?.location ?? storedDestinationPoint;
@@ -814,21 +818,28 @@ export default function Itinerary() {
                 </span>
               </div>
             </div>
-            <div className="relative overflow-hidden rounded-[1.5rem] bg-[#254d47]">
-              <img
-                src={trip.destination.image}
-                alt={trip.destination.name}
-                className="absolute inset-0 h-full w-full object-cover opacity-65"
-              />
-              <div className="absolute inset-0 bg-gradient-to-br from-[#123a35]/20 to-[#123a35]/65" />
-              <div className="absolute bottom-5 left-5 right-5 rounded-2xl bg-[#fffdf8]/92 p-4 text-[#123a35]">
-                <p className="atlas-label text-[#e6651b]">Trip signal</p>
-                <p className="mt-1 font-display text-xl tracking-[-.04em]">
-                  {trip.plan.travelStyle} pace ·{" "}
-                  {trip.plan.interests.slice(0, 3).join(" · ")}
-                </p>
+            <figure className="min-w-0">
+              <div className="relative min-h-[220px] overflow-hidden bg-[#e9e4d8] sm:min-h-[280px]">
+                {(trip.destination.image || destinationImage.data?.image?.url) ? (
+                  <img
+                    src={trip.destination.image || destinationImage.data?.image?.url || ""}
+                    alt={trip.destination.name + " destination photography"}
+                    className="absolute inset-0 h-full w-full object-cover"
+                    loading="lazy"
+                    referrerPolicy="no-referrer"
+                  />
+                ) : (
+                  <div className="absolute inset-0 grid place-items-center px-6 text-center text-[#66766d]">
+                    <p className="font-display text-2xl">{destinationImage.isLoading ? "Finding a view of the city…" : "A closer look at " + trip.destination.name}</p>
+                  </div>
+                )}
               </div>
-            </div>
+              {destinationImage.data?.image && !trip.destination.image && (
+                <figcaption className="mt-2 text-[10px] leading-4 text-[#7b8981]">
+                  Photo: {destinationImage.data.image.attribution} · {destinationImage.data.image.license} · <a className="underline underline-offset-2" href={destinationImage.data.image.sourceUrl} target="_blank" rel="noreferrer">Wikimedia Commons</a>
+                </figcaption>
+              )}
+            </figure>
           </div>
         </section>
         {(trip.transportLegs ?? []).length > 0 && (
