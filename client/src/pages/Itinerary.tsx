@@ -834,32 +834,21 @@ export default function Itinerary() {
           </section>
         )}
         <section className="mt-8 grid gap-5 border-y border-[#123a35]/10 py-6 sm:grid-cols-3">
-          <Metric
-            label="Estimated total"
-            value={displayedBudget.total > 0 ? formatCurrency(displayedBudget.total, trip.plan.currency) : "Estimate unavailable"}
-            icon={<WalletCards className="h-5 w-5" />}
-          />
-          <Metric
-            label="Cost per person"
-            value={displayedBudget.total > 0 ? formatInr(Math.round(displayedBudget.total / Math.max(1, travellers))) : "Estimate unavailable"}
-            icon={<UsersRound className="h-5 w-5" />}
-          />
-          <Metric
-            label="Route movement"
-            value={
-              liveRoute.data?.available
-                ? `${liveRoute.data.distanceKm} km · ${liveRoute.data.duration}`
-                : liveRoute.isLoading && routableStops.length >= 2
-                  ? "Calculating…"
-                  : "Not calculated"
-            }
-            note={
-              liveRoute.data?.available
-                ? "Selected day's local route · estimate only"
-                : "Requires at least two mapped stops on this day"
-            }
-            icon={<Navigation className="h-5 w-5" />}
-          />
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[.16em] text-[#71857e]">Estimated trip cost</p>
+            <p className="mt-2 font-display text-3xl tracking-tight">{displayedBudget.total > 0 ? formatCurrency(displayedBudget.total, trip.plan.currency) : "Estimate unavailable"}</p>
+            <p className="mt-1 text-xs text-[#7b8981]">{trip.budget.total > 0 ? "Your budget input" : "TripsForge planning estimate"}</p>
+          </div>
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[.16em] text-[#71857e]">Per traveller</p>
+            <p className="mt-2 font-display text-3xl tracking-tight">{displayedBudget.total > 0 ? formatInr(Math.round(displayedBudget.total / Math.max(1, travellers))) : "Estimate unavailable"}</p>
+            <p className="mt-1 text-xs text-[#7b8981]">For {travellers} traveller{travellers === 1 ? "" : "s"}</p>
+          </div>
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[.16em] text-[#71857e]">Local route</p>
+            <p className="mt-2 font-display text-3xl tracking-tight">{liveRoute.data?.available ? liveRoute.data.distanceKm + " km · " + liveRoute.data.duration : liveRoute.isLoading && routableStops.length >= 2 ? "Calculating…" : "Not calculated"}</p>
+            <p className="mt-1 text-xs text-[#7b8981]">{liveRoute.data?.available ? "Selected day's mapped route" : "Needs two or more mapped stops"}</p>
+          </div>
         </section>
         <section className="mt-5 rounded-2xl border border-[#e6651b]/25 bg-[#fff7e8] px-5 py-4 text-sm leading-6 text-[#6f5635]">
           <div className="flex gap-3">
@@ -1396,11 +1385,11 @@ function ActivityCard({
 }
 function BudgetSummary({ trip }: { trip: ForgedTrip }) {
   const rows = [
-    ["Transportation", trip.budget.transportation, "#97b8b0"],
-    ["Hotels", trip.budget.hotels, "#456e66"],
-    ["Food", trip.budget.food, "#e6651b"],
-    ["Activities", trip.budget.activities, "#f0ae54"],
-    ["Miscellaneous", trip.budget.miscellaneous, "#b5c8c1"],
+    ["Transportation", displayedBudget.transportation, "#97b8b0"],
+    ["Hotels", displayedBudget.hotels, "#456e66"],
+    ["Food", displayedBudget.food, "#e6651b"],
+    ["Activities", displayedBudget.activities, "#f0ae54"],
+    ["Miscellaneous", displayedBudget.miscellaneous, "#b5c8c1"],
   ];
   return (
     <section className="mt-5 rounded-[1.5rem] border border-[#123a35]/10 bg-[#fffdf8] p-5">
@@ -1424,7 +1413,7 @@ function BudgetSummary({ trip }: { trip: ForgedTrip }) {
               <div
                 className="h-full rounded-full"
                 style={{
-                  width: `${trip.budget.total > 0 ? ((value as number) / trip.budget.total) * 100 : 0}%`,
+                  width: `${displayedBudget.total > 0 ? ((value as number) / displayedBudget.total) * 100 : 0}%`,
                   backgroundColor: colour as string,
                 }}
               />
@@ -1435,7 +1424,7 @@ function BudgetSummary({ trip }: { trip: ForgedTrip }) {
       <div className="mt-5 flex items-end justify-between border-t border-[#123a35]/10 pt-4">
         <span className="text-sm font-bold">Total estimate</span>
         <span className="font-display text-2xl tracking-[-.04em]">
-          {trip.budget.total > 0 ? formatCurrency(trip.budget.total, trip.plan.currency) : "Budget not set"}
+          {displayedBudget.total > 0 ? formatCurrency(displayedBudget.total, trip.plan.currency) : "Estimate unavailable"}
         </span>
       </div>
     </section>
