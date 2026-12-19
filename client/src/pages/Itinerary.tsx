@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   ArrowLeft,
+  ArrowDown,
+  ArrowUp,
   CalendarDays,
   ChevronDown,
   Compass,
@@ -16,6 +18,7 @@ import {
   ShieldAlert,
   Sparkles,
   Timer,
+  Trash2,
   Undo2,
   UsersRound,
   WalletCards,
@@ -420,6 +423,50 @@ export default function Itinerary() {
         ? "Removed from saved moments"
         : "Saved to your trip notes"
     );
+  };
+  const updateActivityOrder = (dayIndex: number, activityId: string, direction: -1 | 1) => {
+    const nextDays = itineraryDays.map((item, index) => {
+      if (index !== dayIndex) return item;
+      const from = item.activities.findIndex(activity => activity.id === activityId);
+      const to = from + direction;
+      if (from < 0 || to < 0 || to >= item.activities.length) return item;
+      const activities = [...item.activities];
+      [activities[from], activities[to]] = [activities[to], activities[from]];
+      return { ...item, activities: activities.map((activity, marker) => ({ ...activity, marker: marker + 1 })) };
+    });
+    const nextTrip = { ...trip, days: nextDays };
+    updateTrip(nextTrip);
+    if (user) void persistTrip(nextTrip, false);
+  };
+  const removeActivity = (dayIndex: number, activityId: string) => {
+    const nextDays = itineraryDays.map((item, index) => index !== dayIndex ? item : {
+      ...item,
+      activities: item.activities.filter(activity => activity.id !== activityId)
+        .map((activity, marker) => ({ ...activity, marker: marker + 1 })),
+      subtitle: `${Math.max(0, item.activities.length - 1)} selected places`,
+    });
+    const nextTrip = { ...trip, days: nextDays };
+    updateTrip(nextTrip);
+    if (user) void persistTrip(nextTrip, false);
+    if (selectedId === activityId) setSelectedId(nextDays[dayIndex]?.activities[0]?.id);
+    toast.success("Stop removed from this day");
+  };
+  const moveActivityToDay = (fromDay: number, activityId: string, toDay: number) => {
+    if (fromDay === toDay || toDay < 0 || toDay >= itineraryDays.length) return;
+    const source = itineraryDays[fromDay];
+    const activity = source?.activities.find(item => item.id === activityId);
+    if (!activity) return;
+    const nextDays = itineraryDays.map((item, index) => {
+      if (index === fromDay) return { ...item, activities: item.activities.filter(entry => entry.id !== activityId) };
+      if (index === toDay) return { ...item, activities: [...item.activities, activity] };
+      return item;
+    }).map(item => ({ ...item, activities: item.activities.map((entry, marker) => ({ ...entry, marker: marker + 1 })) }));
+    const nextTrip = { ...trip, days: nextDays };
+    updateTrip(nextTrip);
+    if (user) void persistTrip(nextTrip, false);
+    setActiveDay(toDay);
+    setSelectedId(activityId);
+    toast.success(`Moved to Day ${nextDays[toDay].day}`);
   };
   const adjustDay = (kind: "cheaper" | "relaxed" | "regenerate") => {
     const updatedDays = itineraryDays.map((item, index) => {
@@ -1021,29 +1068,63 @@ export default function Itinerary() {
                             </button>
                           </div>
                         )}
-                        <div className="divide-y divide-[#123a35]/10">
-                          {item.activities.map(activity => (
-                            <ActivityCard
-                              key={activity.id}
-                              activity={activity}
-                              routeLeg={(() => {
-                                if (!liveRoute.data?.available || !liveRoute.data.legs) return undefined;
-                                const stopIndex = routableStops.findIndex(stop => stop.id === activity.id);
-                                return stopIndex > 0 ? liveRoute.data.legs[stopIndex - 1] : undefined;
-                              })()}
-                              currency={trip.plan.currency}
-                              selected={selectedId === activity.id}
-                              saved={saved.includes(activity.id)}
-                              onSelect={() => setSelectedId(activity.id)}
-                              onShowOnMap={() => {
-                                setSelectedId(activity.id);
-                                document.getElementById("itinerary-map")?.scrollIntoView({ behavior: "smooth", block: "start" });
-                              }}
-                              onSave={() => saveActivity(activity.id)}
-                              onReplace={() => setReplaceTarget(activity)}
-                            />
-                          ))}
-                        </div>
+                        {item.activities.length === 0 ? (
+                          <div className="py-8 text-center">
+                            <p className="font-display text-xl">This day is still open.</p>
+                            <p className="mt-1 text-sm text-[#71857e]">Add places from discovery to build your schedule.</p>
+                          </div>
+                        ) : (
+                          <ol className="relative mt-3">
+                            {item.activities.map((activity, activityIndex) => {
+                              const hour = Number((activity.time || "").split(":")[0]);
+                              const period = Number.isFinite(hour)
+                                ? hour < 12 ? "Morning" : hour < 17 ? "Afternoon" : "Evening"
+                                : "Time to confirm";
+                              const previousHour = activityIndex > 0 ? Number((item.activities[activityIndex - 1].time || "").split(":")[0]) : -1;
+                              const previousPeriod = Number.isFinite(previousHour)
+                                ? previousHour < 12 ? "Morning" : previousHour < 17 ? "Afternoon" : "Evening"
+                                : "Time to confirm";
+                              const showPeriod = activityIndex === 0 || period !== previousPeriod;
+                              return (
+                                <li key={activity.id} className="grid grid-cols-[76px_minmax(0,1fr)] gap-3 sm:grid-cols-[92px_minmax(0,1fr)]">
+                                  <div className="relative flex flex-col items-center">
+                                    {showPeriod && <span className="mb-2 mt-1 text-[9px] font-bold uppercase tracking-[.12em] text-[#a84c1b]">{period}</span>}
+                                    <span className="z-10 mt-1 h-2.5 w-2.5 rounded-full border-2 border-[#a84c1b] bg-[#fffdf8]" />
+                                    {activityIndex < item.activities.length - 1 && <span className="absolute bottom-0 top-7 w-px bg-[#123a35]/15" />}
+                                    <span className="mt-2 font-mono text-[10px] font-semibold text-[#71857e]">{activity.time || "TBC"}</span>
+                                  </div>
+                                  <div className="min-w-0 border-b border-[#123a35]/10 pb-3">
+                                    <ActivityCard
+                                      activity={activity}
+                                      routeLeg={(() => {
+                                        if (!liveRoute.data?.available || !liveRoute.data.legs) return undefined;
+                                        const stopIndex = routableStops.findIndex(stop => stop.id === activity.id);
+                                        return stopIndex > 0 ? liveRoute.data.legs[stopIndex - 1] : undefined;
+                                      })()}
+                                      currency={trip.plan.currency}
+                                      selected={selectedId === activity.id}
+                                      saved={saved.includes(activity.id)}
+                                      onSelect={() => setSelectedId(activity.id)}
+                                      onShowOnMap={() => {
+                                        setSelectedId(activity.id);
+                                        document.getElementById("itinerary-map")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                                      }}
+                                      onSave={() => saveActivity(activity.id)}
+                                      onReplace={() => setReplaceTarget(activity)}
+                                      dayIndex={index}
+                                      days={itineraryDays.map((entry, dayIndex) => ({ day: entry.day, title: entry.title, index: dayIndex }))}
+                                      activityIndex={activityIndex}
+                                      onMoveUp={() => updateActivityOrder(index, activity.id, -1)}
+                                      onMoveDown={() => updateActivityOrder(index, activity.id, 1)}
+                                      onRemove={() => removeActivity(index, activity.id)}
+                                      onMoveDay={target => moveActivityToDay(index, activity.id, target)}
+                                    />
+                                  </div>
+                                </li>
+                              );
+                            })}
+                          </ol>
+                        )}
                         <div className="mt-5 flex flex-wrap gap-2">
                           <ActionButton
                             icon={<Sparkles className="h-3.5 w-3.5" />}
@@ -1239,6 +1320,13 @@ function ActivityCard({
   onShowOnMap,
   onSave,
   onReplace,
+  dayIndex,
+  days,
+  activityIndex,
+  onMoveUp,
+  onMoveDown,
+  onRemove,
+  onMoveDay,
 }: {
   activity: Activity;
   routeLeg?: { distanceKm: number; durationMinutes: number; duration: string };
@@ -1249,6 +1337,13 @@ function ActivityCard({
   onShowOnMap: () => void;
   onSave: () => void;
   onReplace: () => void;
+  dayIndex: number;
+  days: Array<{ day: number; title: string; index: number }>;
+  activityIndex: number;
+  onMoveUp: () => void;
+  onMoveDown: () => void;
+  onRemove: () => void;
+  onMoveDay: (target: number) => void;
 }) {
   return (
     <div
@@ -1285,6 +1380,12 @@ function ActivityCard({
         <div className="flex gap-1">
           <button onClick={event => { event.stopPropagation(); onSave(); }} className={`grid h-8 w-8 place-items-center rounded-full border transition-colors ${saved ? "border-[#e6651b] bg-[#e6651b] text-white" : "border-[#123a35]/12 bg-white text-[#53716a] hover:text-[#e6651b]"}`} aria-label="Save activity"><Heart className={`h-3.5 w-3.5 ${saved ? "fill-current" : ""}`} /></button>
           <button onClick={event => { event.stopPropagation(); onReplace(); }} className="grid h-8 w-8 place-items-center rounded-full border border-[#123a35]/12 bg-white text-[#53716a] hover:text-[#e6651b]" aria-label="Replace activity"><PencilLine className="h-3.5 w-3.5" /></button>
+          <button type="button" disabled={activityIndex === 0} onClick={event => { event.stopPropagation(); onMoveUp(); }} className="grid h-8 w-8 place-items-center rounded-full border border-[#123a35]/12 bg-white text-[#53716a] disabled:opacity-30" aria-label="Move stop earlier"><ArrowUp className="h-3.5 w-3.5" /></button>
+          <button type="button" disabled={activityIndex === days.length - 1} onClick={event => { event.stopPropagation(); onMoveDown(); }} className="grid h-8 w-8 place-items-center rounded-full border border-[#123a35]/12 bg-white text-[#53716a] disabled:opacity-30" aria-label="Move stop later"><ArrowDown className="h-3.5 w-3.5" /></button>
+          <select aria-label="Move stop to another day" value={dayIndex} onClick={event => event.stopPropagation()} onChange={event => { event.stopPropagation(); onMoveDay(Number(event.target.value)); }} className="h-8 max-w-[105px] rounded-full border border-[#123a35]/12 bg-white px-2 text-[10px] font-semibold text-[#53716a]">
+            {days.map(option => <option key={option.index} value={option.index}>Day {option.day}</option>)}
+          </select>
+          <button type="button" onClick={event => { event.stopPropagation(); onRemove(); }} className="grid h-8 w-8 place-items-center rounded-full border border-red-200 bg-white text-red-600" aria-label="Remove stop"><Trash2 className="h-3.5 w-3.5" /></button>
         </div>
       </div>
     </div>
