@@ -291,6 +291,7 @@ export default function Itinerary() {
         setResearchNotice("Added " + (afterCount - beforeCount) + " researched places. Places are arranged by your interests and geography.");
       } else {
         setResearchNotice("Research found no additional verified places that fit this itinerary.");
+      }
     };
     if (!eligiblePlaces.length) {
       toast.dismiss("trip-autonomous-research");
