@@ -782,57 +782,36 @@ export default function Itinerary() {
         >
           <ArrowLeft className="h-4 w-4" /> Refine travel details
         </Link>
-        <section className="mt-5 overflow-hidden rounded-[2rem] bg-[#123a35] text-white shadow-[0_22px_50px_-30px_rgba(18,58,53,.6)]">
-          <div className="relative grid gap-7 p-6 lg:grid-cols-[1.1fr_.9fr] lg:p-9">
-            <div className="relative z-10">
-              <p className="atlas-label text-[#ffb34b]">
-                Your forged itinerary
-              </p>
+        <section className="mt-8 border-b border-[#123a35]/15 pb-8 text-[#243b35]">
+          <div className="grid gap-7 lg:grid-cols-[1.05fr_.95fr] lg:items-center">
+            <div className="min-w-0">
+              <p className="atlas-label text-[#a85b32]">Your trip, taking shape</p>
               <div className="mt-3 flex flex-wrap items-end gap-x-5 gap-y-2">
-                <h1 className="font-display text-5xl tracking-[-.07em] sm:text-6xl">
-                  {trip.destination.name}
-                </h1>
-                <span className="mb-1 rounded-full bg-[#e6651b] px-3 py-1 text-xs font-bold">
-                  {trip.score > 0 ? `${trip.score}/100 trip fit` : "Draft itinerary"}
+                <h1 className="font-display text-5xl tracking-[-.07em] sm:text-6xl">{trip.destination.name}</h1>
+                <span className="mb-1 text-sm font-semibold text-[#71857e]">
+                  {activityCount > 0 ? `${activityCount} places in your plan` : "Ready to personalize"}
                 </span>
               </div>
-              <p className="mt-4 max-w-lg text-base leading-7 text-[#c2d4cb]">
-                {trip.destination.description}
-              </p>
-              <div className="mt-7 flex flex-wrap gap-x-6 gap-y-3 text-sm font-semibold text-[#e0ebe4]">
-                <span className="flex items-center gap-2">
-                  <CalendarDays className="h-4 w-4 text-[#ffb34b]" />{" "}
-                  {formatDateRange(trip.plan.startDate, trip.plan.endDate)}
-                </span>
-                <span className="flex items-center gap-2">
-                  <UsersRound className="h-4 w-4 text-[#ffb34b]" /> {travellers}{" "}
-                  traveller{travellers === 1 ? "" : "s"}
-                </span>
-                <span className="flex items-center gap-2">
-                  <WalletCards className="h-4 w-4 text-[#ffb34b]" />{" "}
-                  {trip.budget.total > 0 ? formatCurrency(trip.budget.total, trip.plan.currency) : "Budget not set"}
-                </span>
+              <p className="mt-4 max-w-lg text-base leading-7 text-[#5d7068]">{trip.destination.description}</p>
+              <div className="mt-7 flex flex-wrap gap-x-6 gap-y-3 text-sm font-semibold text-[#52675f]">
+                <span className="flex items-center gap-2"><CalendarDays className="h-4 w-4 text-[#a85b32]" /> {formatDateRange(trip.plan.startDate, trip.plan.endDate)}</span>
+                <span className="flex items-center gap-2"><UsersRound className="h-4 w-4 text-[#a85b32]" /> {travellers} traveller{travellers === 1 ? "" : "s"}</span>
+                <span className="flex items-center gap-2"><WalletCards className="h-4 w-4 text-[#a85b32]" /> {displayedBudget.total > 0 ? formatCurrency(displayedBudget.total, trip.plan.currency) : "Estimate unavailable"}</span>
               </div>
             </div>
-            <div className="relative overflow-hidden rounded-[1.5rem] bg-[#254d47]">
-              <img
-                src={trip.destination.image}
-                alt={trip.destination.name}
-                className="absolute inset-0 h-full w-full object-cover opacity-65"
-              />
-              <div className="absolute inset-0 bg-gradient-to-br from-[#123a35]/20 to-[#123a35]/65" />
-              <div className="absolute bottom-5 left-5 right-5 rounded-2xl bg-[#fffdf8]/92 p-4 text-[#123a35]">
-                <p className="atlas-label text-[#e6651b]">Trip signal</p>
-                <p className="mt-1 font-display text-xl tracking-[-.04em]">
-                  {trip.plan.travelStyle} pace ·{" "}
-                  {trip.plan.interests.slice(0, 3).join(" · ")}
-                </p>
-              </div>
+            <div className="relative min-h-[220px] overflow-hidden bg-[#e9e4d8] sm:min-h-[280px]">
+              {trip.destination.image ? (
+                <img src={trip.destination.image} alt={`${trip.destination.name} city view`} className="absolute inset-0 h-full w-full object-cover" />
+              ) : (
+                <div className="absolute inset-0 flex items-center justify-center px-6 text-center text-[#6b786f]">
+                  <p className="font-display text-2xl">A closer look at {trip.destination.name}</p>
+                </div>
+              )}
             </div>
           </div>
         </section>
         {(trip.transportLegs ?? []).length > 0 && (
-          <section className="mt-5 rounded-[1.7rem] border border-[#123a35]/10 bg-[#fffdf8] p-5 shadow-sm sm:p-6">
+          <section className="mt-7 border-y border-[#123a35]/10 py-5 sm:py-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p className="atlas-label text-[#e6651b]">Transport plan</p>
@@ -842,7 +821,7 @@ export default function Itinerary() {
             </div>
             <ol className="mt-4 space-y-3">
               {(trip.transportLegs ?? []).map((leg: TransportLeg, index: number) => (
-                <li key={leg.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#f5f7f2] p-3">
+                <li key={leg.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-[#123a35]/10 py-3 last:border-0">
                   <div className="min-w-0">
                     <p className="font-bold">{leg.origin} <span className="text-[#e6651b]">→</span> {leg.destination}</p>
                     <p className="mt-1 text-xs capitalize text-[#71857e]">{leg.mode} · {leg.travelDate || "Travel date not set"} · {leg.enabled ? "Included" : "Excluded"}</p>
@@ -854,15 +833,15 @@ export default function Itinerary() {
             <p className="mt-3 text-xs leading-5 text-[#87958f]">Transport amounts are traveller-entered estimates, not live supplier fares.</p>
           </section>
         )}
-        <section className="mt-7 grid gap-5 md:grid-cols-3">
+        <section className="mt-8 grid gap-5 border-y border-[#123a35]/10 py-6 sm:grid-cols-3">
           <Metric
             label="Estimated total"
-            value={trip.budget.total > 0 ? formatCurrency(trip.budget.total, trip.plan.currency) : "Budget not set"}
+            value={displayedBudget.total > 0 ? formatCurrency(displayedBudget.total, trip.plan.currency) : "Estimate unavailable"}
             icon={<WalletCards className="h-5 w-5" />}
           />
           <Metric
             label="Cost per person"
-            value={trip.budget.total > 0 ? formatInr(Math.round(trip.budget.total / Math.max(1, travellers))) : "Budget not set"}
+            value={displayedBudget.total > 0 ? formatInr(Math.round(displayedBudget.total / Math.max(1, travellers))) : "Estimate unavailable"}
             icon={<UsersRound className="h-5 w-5" />}
           />
           <Metric
