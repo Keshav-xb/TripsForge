@@ -837,16 +837,27 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       url.searchParams.set("steps", "false");
       const response = await fetch(url, { signal: AbortSignal.timeout(20000) });
       if (!response.ok) throw new Error(`OSRM_HTTP_${response.status}`);
-      const result = await response.json() as { code: string; routes?: Array<{ distance: number; duration: number; geometry: string }>; waypoints?: Array<{ waypoint_index: number }> };
+      const result = await response.json() as { code: string; routes?: Array<{ distance: number; duration: number; geometry: string; legs?: Array<{ distance: number; duration: number }> }>; waypoints?: Array<{ waypoint_index: number }> };
       const route = result.routes?.[0];
       if (result.code !== "Ok" || !route) return send(req, res, 200, trpcData({ available: false, provider: "OpenStreetMap routing", status: result.code, resolvedStops: stops }));
+      const formatDuration = (seconds: number) => {
+        const totalMinutes = Math.round(seconds / 60);
+        const hours = Math.floor(totalMinutes / 60);
+        const remainingMinutes = totalMinutes % 60;
+        return hours ? `${hours}h ${remainingMinutes}m` : `${totalMinutes}m`;
+      };
       const hours = Math.floor(route.duration / 3600);
       const minutes = Math.round((route.duration % 3600) / 60);
+      const legs = (route.legs ?? []).map(leg => ({
+        distanceKm: Math.round(leg.distance / 100) / 10,
+        durationMinutes: Math.round(leg.duration / 60),
+        duration: formatDuration(leg.duration),
+      }));
       return send(req, res, 200, trpcData({
         available: true, provider: "OSRM / OpenStreetMap", retrievedAt: new Date().toISOString(),
         mode, distanceKm: Math.round(route.distance / 100) / 10,
         duration: hours ? `${hours}h ${minutes}m` : `${minutes}m`,
-        durationSeconds: route.duration, warnings: [], summary: "Road-network route estimate",
+        durationSeconds: route.duration, legs, warnings: [], summary: "Road-network route estimate",
         geometry: route.geometry, waypointOrder: (result.waypoints ?? []).map(point => point.waypoint_index), alternatives: [],
         resolvedStops: stops,
       }));
