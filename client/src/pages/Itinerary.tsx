@@ -900,6 +900,22 @@ export default function Itinerary() {
                 </p>
               </div>
             )}
+            {itineraryDays.length > 0 && (
+              <nav aria-label="Jump to itinerary day" className="mt-5 flex gap-2 overflow-x-auto pb-2">
+                {itineraryDays.map((item, index) => (
+                  <button
+                    key={item.day}
+                    type="button"
+                    onClick={() => selectDay(index, item.activities[0]?.id)}
+                    aria-current={activeDay === index ? "step" : undefined}
+                    className={`min-w-[116px] shrink-0 rounded-xl border px-3 py-2.5 text-left transition-colors ${activeDay === index ? "border-[#123a35] bg-[#123a35] text-white" : "border-[#123a35]/12 bg-[#fffdf8] text-[#123a35]"}`}
+                  >
+                    <span className="block text-[10px] font-bold uppercase tracking-[.13em] opacity-70">Day {item.day}</span>
+                    <span className="mt-1 block text-sm font-bold">{item.activities.length} stop{item.activities.length === 1 ? "" : "s"}</span>
+                  </button>
+                ))}
+              </nav>
+            )}
             {activityCount === 0 && itineraryDays.length > 0 && (
               <div className="mt-6 rounded-2xl border border-[#b45d32]/25 bg-[#fffaf1] p-5 sm:p-6">
                 <p className="text-[10px] font-bold uppercase tracking-[.16em] text-[#a84c1b]">Destination draft</p>
