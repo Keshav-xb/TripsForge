@@ -209,6 +209,28 @@ export async function findNearbyPlaces(input: {
     .slice(0, input.limit ?? 40);
 }
 
+export async function getWikipediaPlaceMedia(wikipediaTag: string): Promise<{ url: string; pageUrl: string } | null> {
+  const raw = wikipediaTag.trim();
+  if (!raw) return null;
+  const separator = raw.indexOf(":");
+  const language = separator > 0 ? raw.slice(0, separator) : "en";
+  const title = separator > 0 ? raw.slice(separator + 1) : raw;
+  if (!/^[a-z-]{2,12}$/i.test(language) || !title) return null;
+  const url = new URL(`https://${language}.wikipedia.org/w/api.php`);
+  url.searchParams.set("action", "query");
+  url.searchParams.set("format", "json");
+  url.searchParams.set("prop", "pageimages");
+  url.searchParams.set("pithumbsize", "640");
+  url.searchParams.set("titles", title);
+  const data = await getJson<{ query?: { pages?: Record<string, { thumbnail?: { source?: string } }> } }>(url);
+  const image = Object.values(data.query?.pages ?? {}).find(page => page.thumbnail?.source)?.thumbnail?.source;
+  if (!image) return null;
+  return {
+    url: image,
+    pageUrl: `https://${language}.wikipedia.org/wiki/${encodeURIComponent(title.replace(/ /g, "_"))}`,
+  };
+}
+
 export async function getRoadRoute(stops: GeoPoint[]) {
   if (stops.length < 2 || stops.length > 12) throw new Error("ROUTE_REQUIRES_2_TO_12_STOPS");
   const coordinates = stops.map(point => `${point.lng},${point.lat}`).join(";");
