@@ -272,7 +272,7 @@ export function scheduleActivitiesWithRouteLegs(
   const routedIndexes = new Map<string, number>();
   let routeIndex = 0;
   for (const activity of activities) {
-    if (activity.location) routedIndexes.set(activity.id, routeIndex++);
+    if (activity.location && routeIndex <= legs.length) routedIndexes.set(activity.id, routeIndex++);
   }
   if (routeIndex < 2) return activities;
   let previousEnd: number | null = null;
