@@ -49,7 +49,6 @@ import {
   formatDateRange,
   type Activity,
   type DayPlan,
-  type DiscoveredPlace,
   type ForgedTrip,
 } from "@/lib/tripData";
 import { formatCurrency } from "@/lib/currency";
@@ -358,38 +357,6 @@ export default function Itinerary() {
     () => itineraryDays.reduce((sum, item) => sum + item.activities.length, 0),
     [itineraryDays]
   );
-  const applyDiscoveredPlaces = (places: DiscoveredPlace[]) => {
-    if (!places.length) return;
-    const currentDay = itineraryDays[activeDay];
-    if (!currentDay) return;
-    const existing = new Set(currentDay.activities.map(activity => activity.id));
-    const additions: Activity[] = places
-      .filter(place => !existing.has(`live-${place.id}`))
-      .map((place, index) => ({
-        id: `live-${place.id}`,
-        time: "",
-        title: place.name,
-        description: "A locally mapped place. Confirm visitor details before setting out.",
-        category: place.category,
-        cost: 0,
-        duration: "Not specified",
-        distance: "Not calculated",
-        marker: currentDay.activities.length + index + 1,
-        location: place.location,
-        sourceUrl: place.sourceUrl,
-      }));
-    if (!additions.length) {
-      toast.info("Those places are already in this day");
-      return;
-    }
-    const nextDays = itineraryDays.map((item, index) =>
-      index === activeDay ? { ...item, activities: [...item.activities, ...additions] } : item
-    );
-    const nextTrip = { ...trip, days: nextDays };
-    updateTrip(nextTrip);
-    if (user) void persistTrip(nextTrip, false);
-    toast.success(`${additions.length} mapped place${additions.length === 1 ? "" : "s"} added to Day ${currentDay.day}`);
-  };
   const addAttractionToDay = (place: AttractionPlace, dayIndex: number) => {
     const existing = itineraryDays.some(item => item.activities.some(activity => activity.id === `osm-${place.id}`));
     if (existing) {
