@@ -360,7 +360,6 @@ export default function Itinerary() {
         setStage(current => {
           if (current >= stages.length - 1) {
             window.clearInterval(timer);
-            window.setTimeout(finishGeneration, 650);
             return current;
           }
           return current + 1;
@@ -369,6 +368,15 @@ export default function Itinerary() {
     );
     return () => window.clearInterval(timer);
   }, [isGenerating, finishGeneration]);
+  useEffect(() => {
+    if (!isGenerating || stage < stages.length - 1) return;
+    const destinationReady = hasDestinationCoordinates || destinationResolve.isFetched || destinationResolve.isError;
+    const researchReady = !canResearchDestination || researchResult.isFetched || researchResult.isError;
+    if (destinationReady && researchReady && !itineraryPlanner.isPending) {
+      const timer = window.setTimeout(finishGeneration, 350);
+      return () => window.clearTimeout(timer);
+    }
+  }, [isGenerating, stage, hasDestinationCoordinates, destinationResolve.isFetched, destinationResolve.isError, canResearchDestination, researchResult.isFetched, researchResult.isError, itineraryPlanner.isPending, finishGeneration]);
   const day = itineraryDays[activeDay] ?? itineraryDays[0] ?? {
     day: 1,
     title: "Your day plan",
