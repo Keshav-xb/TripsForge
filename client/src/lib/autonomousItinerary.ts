@@ -276,7 +276,7 @@ export function scheduleActivitiesWithRouteLegs(
     .slice(0, legs.length + 1)
     .map(activity => activity.id);
   routeIds.slice(0, legs.length + 1).forEach((id, index) => routedIndexes.set(id, index));
-  if (routeIndex < 2) return activities;
+  if (routedIndexes.size < 2) return activities;
   let previousEnd: number | null = null;
   let previousRouteIndex: number | null = null;
   let changed = false;
