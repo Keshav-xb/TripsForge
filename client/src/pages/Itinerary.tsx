@@ -1249,6 +1249,7 @@ function ActivityCard({
   selected,
   saved,
   onSelect,
+  onShowOnMap,
   onSave,
   onReplace,
 }: {
@@ -1258,6 +1259,7 @@ function ActivityCard({
   selected: boolean;
   saved: boolean;
   onSelect: () => void;
+  onShowOnMap: () => void;
   onSave: () => void;
   onReplace: () => void;
 }) {
@@ -1284,11 +1286,10 @@ function ActivityCard({
                 : activity.travelTime && <><span>•</span><span>{activity.travelTime}</span></>}
               {activity.openingHours && <span>• {activity.openingHours}</span>}
             </div>
-            {(activity.directionsUrl || activity.website || activity.sourceUrl) && <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs font-bold">
-              {activity.directionsUrl && <a href={activity.directionsUrl} target="_blank" rel="noreferrer" onClick={event => event.stopPropagation()} className="text-[#a84c1b] underline underline-offset-2">Directions</a>}
+            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs font-bold">
+              <button type="button" onClick={event => { event.stopPropagation(); onShowOnMap(); }} className="text-[#a84c1b] underline underline-offset-2">Show on TripsForge map</button>
               {activity.website && <a href={activity.website} target="_blank" rel="noreferrer" onClick={event => event.stopPropagation()} className="text-[#45645b] underline underline-offset-2">Official site</a>}
-              {activity.sourceUrl && <a href={activity.sourceUrl} target="_blank" rel="noreferrer" onClick={event => event.stopPropagation()} className="text-[#87958f] underline underline-offset-2">Source</a>}
-            </div>}
+            </div>
           </div>
         </div>
       </div>
