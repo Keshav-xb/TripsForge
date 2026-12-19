@@ -359,15 +359,16 @@ export default function Itinerary() {
   );
   const appliedRouteSchedule = useRef("");
   useEffect(() => {
-    if (!liveRoute.data?.available || !liveRoute.data.legs?.length || !day.activities.length) return;
+    const activeActivities = itineraryDays[activeDay]?.activities ?? [];
+    if (!liveRoute.data?.available || !liveRoute.data.legs?.length || !activeActivities.length) return;
     const scheduleKey = [
       activeDay,
       liveRoute.data.legs.map(leg => `${leg.durationMinutes}:${leg.distanceKm}`).join("|"),
-      day.activities.map(activity => `${activity.id}:${activity.time}`).join("|"),
+      activeActivities.map(activity => `${activity.id}:${activity.time}`).join("|"),
     ].join("::");
     if (appliedRouteSchedule.current === scheduleKey) return;
-    const activities = scheduleActivitiesWithRouteLegs(day.activities, liveRoute.data.legs);
-    if (activities === day.activities) {
+    const activities = scheduleActivitiesWithRouteLegs(activeActivities, liveRoute.data.legs);
+    if (activities === activeActivities) {
       appliedRouteSchedule.current = scheduleKey;
       return;
     }
@@ -377,7 +378,7 @@ export default function Itinerary() {
     );
     updateTrip({ ...trip, days: nextDays });
     toast.message("Day timings adjusted using routed travel times");
-  }, [activeDay, day.activities, itineraryDays, liveRoute.data, trip, updateTrip]);
+  }, [activeDay, itineraryDays, liveRoute.data, trip, updateTrip]);
   const travellers = trip.plan.adults + trip.plan.children;
   const activityCount = useMemo(
     () => itineraryDays.reduce((sum, item) => sum + item.activities.length, 0),
