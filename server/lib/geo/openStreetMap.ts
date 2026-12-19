@@ -115,7 +115,7 @@ export async function resolvePlace(query: string) {
 }
 
 export async function findNearbyPlaces(input: {
-  lat: number; lng: number; radiusMeters?: number; limit?: number;
+  lat: number; lng: number; radiusMeters?: number; limit?: number; category?: "attraction" | "culture" | "nature" | "food" | "family" | "heritage" | "adventure";
 }) {
   const radius = Math.min(Math.max(input.radiusMeters ?? 5000, 500), 20_000);
   const around = "(around:" + radius + "," + input.lat + "," + input.lng + ")";
@@ -125,8 +125,8 @@ export async function findNearbyPlaces(input: {
     + "node" + around + "[name][heritage];way" + around + "[name][heritage];"
     + "node" + around + "[name][amenity~\"museum|restaurant|cafe|theatre|arts_centre|zoo|aquarium|food_court\"];"
     + "way" + around + "[name][amenity~\"museum|restaurant|cafe|theatre|arts_centre|zoo|aquarium|food_court\"];"
-    + "node" + around + "[name][leisure~\"park|nature_reserve|garden|water_park\"];"
-    + "way" + around + "[name][leisure~\"park|nature_reserve|garden|water_park\"];"
+    + "node" + around + "[name][leisure~\"park|nature_reserve|garden|water_park|playground|miniature_golf\"];"
+    + "way" + around + "[name][leisure~\"park|nature_reserve|garden|water_park|playground|miniature_golf\"];"
     + "node" + around + "[name][natural~\"beach|waterfall|cave|peak\"];"
     + "way" + around + "[name][natural~\"beach|waterfall|cave|peak\"];"
     + "node" + around + "[name][sport];"
@@ -160,6 +160,7 @@ export async function findNearbyPlaces(input: {
     const leisure = tags.leisure ?? "";
     const category = /hotel|hostel|guest_house|motel|apartment|camp_site|chalet|alpine_hut/.test(tourism) ? "lodging"
       : /restaurant|cafe|food_court/.test(amenity) ? "food"
+      : /playground|theme_park|zoo|aquarium|miniature_golf/.test(leisure + " " + tourism + " " + amenity) ? "family"
       : /park|nature_reserve|garden|water_park/.test(leisure) || /beach|waterfall|cave|peak/.test(tags.natural ?? "") ? "nature"
       : Boolean(tags.historic || tags.heritage) ? "heritage"
       : /museum|gallery|artwork/.test(tourism) || /theatre|arts_centre/.test(amenity) ? "culture"
@@ -192,6 +193,19 @@ export async function findNearbyPlaces(input: {
       sourceUrl: "https://www.openstreetmap.org/" + item.type + "/" + item.id,
     };
   }).filter(item => item.name && item.location.lat !== 0 && item.location.lng !== 0)
+    .filter(item => {
+      if (!input.category) return true;
+      const matches: Record<NonNullable<typeof input.category>, string[]> = {
+        attraction: ["attraction", "culture", "heritage", "family", "nature"],
+        culture: ["culture", "heritage"],
+        nature: ["nature"],
+        food: ["food"],
+        family: ["family"],
+        heritage: ["heritage"],
+        adventure: ["adventure"],
+      };
+      return matches[input.category].includes(item.category);
+    })
     .slice(0, input.limit ?? 40);
 }
 
