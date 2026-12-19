@@ -30,9 +30,10 @@ const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const MAX_CACHE = 500;
 
 function cleanHtml(value: string | undefined): string {
+  // Keep entity references encoded. Decoding &amp; to & can create a new
+  // entity sequence that a later consumer decodes a second time (CodeQL alert).
   return (value ?? "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ")
-    .replace(/&amp;/gi, "&").replace(/&#039;/g, "'").replace(/&quot;/g, '"')
-    .replace(/\s+/g, " ").trim();
+    .replace(/\\s+/g, " ").trim();
 }
 
 function candidateScore(file: CommonsFile, destination: string): number {
