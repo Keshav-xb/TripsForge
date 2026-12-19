@@ -822,59 +822,24 @@ export default function Itinerary() {
           <ArrowLeft className="h-4 w-4" /> Refine travel details
         </Link>
         {researchNotice && <div className="mt-5 border-l-2 border-[#a85b32] bg-[#f1eee5] px-4 py-3 text-sm leading-6 text-[#53675e]" aria-live="polite">{researchNotice}</div>}
-        <section className="mt-5 overflow-hidden rounded-[2rem] bg-[#123a35] text-white shadow-[0_22px_50px_-30px_rgba(18,58,53,.6)]">
-          <div className="relative grid gap-7 p-6 lg:grid-cols-[1.1fr_.9fr] lg:p-9">
-            <div className="relative z-10">
-              <p className="atlas-label text-[#ffb34b]">
-                Your forged itinerary
-              </p>
-              <div className="mt-3 flex flex-wrap items-end gap-x-5 gap-y-2">
-                <h1 className="font-display text-5xl tracking-[-.07em] sm:text-6xl">
-                  {trip.destination.name}
-                </h1>
-                <span className="mb-1 rounded-full bg-[#e6651b] px-3 py-1 text-xs font-bold">
-                  {trip.score > 0 ? `${trip.score}/100 trip fit` : "Draft itinerary"}
-                </span>
-              </div>
-              <p className="mt-4 max-w-lg text-base leading-7 text-[#c2d4cb]">
-                {trip.destination.description}
-              </p>
-              <div className="mt-7 flex flex-wrap gap-x-6 gap-y-3 text-sm font-semibold text-[#e0ebe4]">
-                <span className="flex items-center gap-2">
-                  <CalendarDays className="h-4 w-4 text-[#ffb34b]" />{" "}
-                  {formatDateRange(trip.plan.startDate, trip.plan.endDate)}
-                </span>
-                <span className="flex items-center gap-2">
-                  <UsersRound className="h-4 w-4 text-[#ffb34b]" /> {travellers}{" "}
-                  traveller{travellers === 1 ? "" : "s"}
-                </span>
-                <span className="flex items-center gap-2">
-                  <WalletCards className="h-4 w-4 text-[#ffb34b]" />{" "}
-                  {budget.total > 0 ? formatCurrency(budget.total, trip.plan.currency) : "Estimate unavailable"}
-                </span>
+        <section className="mt-8 border-b border-[#123a35]/15 pb-8 text-[#243b35]">
+          <div className="grid gap-7 lg:grid-cols-[1.05fr_.95fr] lg:items-center">
+            <div className="min-w-0">
+              <p className="atlas-label text-[#a85b32]">Your trip, taking shape</p>
+              <h1 className="mt-3 font-display text-5xl tracking-[-.07em] sm:text-6xl">{trip.destination.name}</h1>
+              <p className="mt-4 max-w-lg text-base leading-7 text-[#5d7068]">{trip.destination.description}</p>
+              <p className="mt-3 text-sm font-semibold text-[#71857e]">{activityCount > 0 ? activityCount + " places in your plan" : "Ready to personalize"}</p>
+              <div className="mt-7 flex flex-wrap gap-x-6 gap-y-3 text-sm font-semibold text-[#52675f]">
+                <span className="flex items-center gap-2"><CalendarDays className="h-4 w-4 text-[#a85b32]" /> {formatDateRange(trip.plan.startDate, trip.plan.endDate)}</span>
+                <span className="flex items-center gap-2"><UsersRound className="h-4 w-4 text-[#a85b32]" /> {travellers} traveller{travellers === 1 ? "" : "s"}</span>
+                <span className="flex items-center gap-2"><WalletCards className="h-4 w-4 text-[#a85b32]" /> {displayedBudget.total > 0 ? formatCurrency(displayedBudget.total, trip.plan.currency) : "Estimate unavailable"}</span>
               </div>
             </div>
             <figure className="min-w-0">
               <div className="relative min-h-[220px] overflow-hidden bg-[#e9e4d8] sm:min-h-[280px]">
-                {(destinationImage.data?.image?.url || trip.destination.image) ? (
-                  <img
-                    src={destinationImage.data?.image?.url || trip.destination.image || ""}
-                    alt={trip.destination.name + " destination photography"}
-                    className="absolute inset-0 h-full w-full object-cover"
-                    loading="lazy"
-                    referrerPolicy="no-referrer"
-                  />
-                ) : (
-                  <div className="absolute inset-0 grid place-items-center px-6 text-center text-[#66766d]">
-                    <p className="font-display text-2xl">{destinationImage.isLoading ? "Finding a view of the city…" : "A closer look at " + trip.destination.name}</p>
-                  </div>
-                )}
+                {(destinationImage.data?.image?.url || trip.destination.image) ? <img src={destinationImage.data?.image?.url || trip.destination.image || ""} alt={trip.destination.name + " destination"} className="absolute inset-0 h-full w-full object-cover" loading="lazy" referrerPolicy="no-referrer" /> : <div className="absolute inset-0 grid place-items-center px-6 text-center text-[#66766d]"><p className="font-display text-xl">{destinationImage.isLoading ? "Finding destination photography…" : "Destination photograph unavailable"}</p></div>}
               </div>
-              {destinationImage.data?.image && (
-                <figcaption className="mt-2 text-[10px] leading-4 text-[#7b8981]">
-                  Photo: {destinationImage.data.image.attribution} · {destinationImage.data.image.license} · <a className="underline underline-offset-2" href={destinationImage.data.image.sourceUrl} target="_blank" rel="noreferrer">Wikimedia Commons</a>
-                </figcaption>
-              )}
+              {destinationImage.data?.image && <figcaption className="mt-2 text-[10px] leading-4 text-[#7b8981]">Photo: {destinationImage.data.image.attribution} · {destinationImage.data.image.license} · <a className="underline underline-offset-2" href={destinationImage.data.image.sourceUrl} target="_blank" rel="noreferrer">Wikimedia Commons</a></figcaption>}
             </figure>
           </div>
         </section>
