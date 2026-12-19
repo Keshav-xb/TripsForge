@@ -55,7 +55,7 @@ import {
   type ForgedTrip,
 } from "@/lib/tripData";
 import { formatCurrency } from "@/lib/currency";
-import { curateResearchPlaces, getSchedulableResearchPlaces } from "@/lib/autonomousItinerary";
+import { curateResearchPlaces, getSchedulableResearchPlaces, scheduleActivitiesWithRouteLegs } from "@/lib/autonomousItinerary";
 import {
   applyOptimizedDay,
   optimizeDay,
@@ -357,6 +357,27 @@ export default function Itinerary() {
     },
     { enabled: routableStops.length >= 2, staleTime: 1000 * 60 * 30, retry: false }
   );
+  const appliedRouteSchedule = useRef("");
+  useEffect(() => {
+    if (!liveRoute.data?.available || !liveRoute.data.legs?.length || !day.activities.length) return;
+    const scheduleKey = [
+      activeDay,
+      liveRoute.data.legs.map(leg => `${leg.durationMinutes}:${leg.distanceKm}`).join("|"),
+      day.activities.map(activity => `${activity.id}:${activity.time}`).join("|"),
+    ].join("::");
+    if (appliedRouteSchedule.current === scheduleKey) return;
+    const activities = scheduleActivitiesWithRouteLegs(day.activities, liveRoute.data.legs);
+    if (activities === day.activities) {
+      appliedRouteSchedule.current = scheduleKey;
+      return;
+    }
+    appliedRouteSchedule.current = scheduleKey;
+    const nextDays = itineraryDays.map((item, index) =>
+      index === activeDay ? { ...item, activities } : item
+    );
+    updateTrip({ ...trip, days: nextDays });
+    toast.message("Day timings adjusted using routed travel times");
+  }, [activeDay, day.activities, itineraryDays, liveRoute.data, trip, updateTrip]);
   const travellers = trip.plan.adults + trip.plan.children;
   const activityCount = useMemo(
     () => itineraryDays.reduce((sum, item) => sum + item.activities.length, 0),
