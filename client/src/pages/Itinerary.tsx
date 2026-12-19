@@ -336,7 +336,9 @@ export default function Itinerary() {
       id: activity.id,
       title: activity.title,
       location: activity.location,
-      geocode: true,
+      // Activity coordinates are already sourced from the place record. Re-geocoding
+      // names can resolve a different city and create cross-country route distances.
+      geocode: false,
     })),
     [day.activities]
   );
