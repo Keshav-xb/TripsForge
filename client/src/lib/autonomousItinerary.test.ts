@@ -265,6 +265,53 @@ describe("autonomous itinerary curation", () => {
     expect(result.days.flatMap(day => day.activities).map(item => item.title)).toEqual(["浅草寺"]);
   });
 
+
+  it("schedules new research after the latest existing stop even when the day array is out of order", () => {
+    const trip = buildTrip({
+      ...blankPlan, destination: "Tokyo, Japan",
+      destinationLocation: { lat: 35.6762, lng: 139.6503 },
+      startDate: "2027-01-14", endDate: "2027-01-14",
+    });
+    trip.days[0].activities = [
+      {
+        id: "late", time: "18:00", title: "Evening visit",
+        description: "An existing evening stop.", category: "Culture",
+        cost: 0, duration: "1 hr", distance: "0 km", marker: 1,
+        location: { lat: 35.68, lng: 139.65 },
+      },
+      {
+        id: "early", time: "10:00", title: "Morning visit",
+        description: "An existing morning stop.", category: "Culture",
+        cost: 0, duration: "2 hr", distance: "0 km", marker: 2,
+        location: { lat: 35.681, lng: 139.651 },
+      },
+    ];
+    const result = curateResearchPlaces(trip, [
+      place("new", "Night Garden", 35.682, 139.652, "nature"),
+    ]);
+    const added = result.days[0].activities.find(item => item.id === "research-new");
+    expect(added).toBeDefined();
+    expect(Number(added!.time.slice(0, 2))).toBeGreaterThanOrEqual(19);
+  });
+
+  it("does not add a researched stop when existing activities already occupy the day past the planning cutoff", () => {
+    const trip = buildTrip({
+      ...blankPlan, destination: "Tokyo, Japan",
+      destinationLocation: { lat: 35.6762, lng: 139.6503 },
+      startDate: "2027-01-14", endDate: "2027-01-14",
+    });
+    trip.days[0].activities = [{
+      id: "late", time: "20:00", title: "Late existing visit",
+      description: "An existing late stop.", category: "Culture",
+      cost: 0, duration: "2 hr", distance: "0 km", marker: 1,
+      location: { lat: 35.68, lng: 139.65 },
+    }];
+    const result = curateResearchPlaces(trip, [
+      place("new", "Night Garden", 35.682, 139.652, "nature"),
+    ]);
+    expect(result.days[0].activities.some(item => item.id === "research-new")).toBe(false);
+  });
+
   it("does not invent activities when research returns nothing", () => {
     const trip = buildTrip({
       ...blankPlan, destination: "Unlisted City",
