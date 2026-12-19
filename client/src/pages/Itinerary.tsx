@@ -120,6 +120,8 @@ export default function Itinerary() {
       }))
     : [];
   const [stage, setStage] = useState(0);
+  const [loadingFocus, setLoadingFocus] = useState("places");
+  const [researchNotice, setResearchNotice] = useState<string | null>(null);
   const [activeDay, setActiveDay] = useState(0);
   const [selectedId, setSelectedId] = useState(trip.days?.[0]?.activities?.[0]?.id);
   const [saved, setSaved] = useState<string[]>([]);
@@ -209,10 +211,10 @@ export default function Itinerary() {
     ].join("|");
     if (autoResearchKey.current === researchKey) return;
     if (researchResult.isFetching || (!researchResult.isFetched && !researchResult.isError)) {
-      toast.loading("Researching real places and organizing your days…", { id: "trip-autonomous-research" });
+      setResearchNotice("Finding real places around your destination…");
       return;
     }
-    toast.dismiss("trip-autonomous-research");
+    
     if (researchResult.isError) {
       // Keep the key unset so a manual retry can process the same destination.
       autoResearchKey.current = null;
@@ -258,7 +260,7 @@ export default function Itinerary() {
       toast.info("No named, mapped places were returned for this destination. Your itinerary is still editable.");
       return;
     }
-    toast.loading("Organizing places into a practical day-by-day route…", { id: "trip-autonomous-research" });
+    setResearchNotice("Arranging researched places into a practical day-by-day route…");
     void itineraryPlanner.mutateAsync({
       destination: trip.plan.destination,
       startDate: trip.plan.startDate,
