@@ -330,28 +330,16 @@ export default function Itinerary() {
     subtitle: "No activities have been added yet.",
     activities: [],
   };
+  // A sightseeing route is scoped to the selected day. The inter-city origin and
+  // destination belong to the transport plan, never to every day's local route.
   const routeStops = useMemo(
-    () => [
-      {
-        id: "trip-start",
-        title: trip.plan.startLocation,
-        location: trip.plan.startLocationPoint,
-      },
-      ...day.activities.map(activity => ({
-        id: activity.id,
-        title: activity.title,
-        location: activity.location,
-        geocode: true,
-      })),
-      { id: "trip-destination", title: trip.destination.name, location: trip.destination.location },
-    ],
-    [
-      day.activities,
-      trip.destination.location,
-      trip.destination.name,
-      trip.plan.startLocation,
-      trip.plan.startLocationPoint,
-    ]
+    () => day.activities.map(activity => ({
+      id: activity.id,
+      title: activity.title,
+      location: activity.location,
+      geocode: true,
+    })),
+    [day.activities]
   );
   const routableStops = routeStops.filter(
     (stop): stop is typeof stop & { location: { lat: number; lng: number } } =>
@@ -381,7 +369,7 @@ export default function Itinerary() {
         id: `live-${place.id}`,
         time: "",
         title: place.name,
-        description: "Place discovered from OpenStreetMap. Check local details before visiting.",
+        description: "A locally mapped place. Confirm visitor details before setting out.",
         category: place.category,
         cost: 0,
         duration: "Not specified",
@@ -419,7 +407,7 @@ export default function Itinerary() {
         id: `osm-${place.id}`,
         time: times[Math.min(item.activities.length, times.length - 1)],
         title: place.name,
-        description: place.description || `Listed as a ${(place.kind ?? place.category).replaceAll("_", " ")} in OpenStreetMap. No further description is available from the source.`,
+        description: place.description || `A locally mapped ${(place.kind ?? place.category).replaceAll("_", " ")}. Visitor details have not been independently verified.`,
         category: categoryMap[place.category] ?? "Local pick",
         cost: 0,
         duration: "Time not verified",
@@ -434,7 +422,6 @@ export default function Itinerary() {
         source: place.source,
         sourceUrl: place.sourceUrl,
         wikipediaUrl: place.wikipediaUrl,
-        directionsUrl: `https://www.google.com/maps/dir/?api=1&destination=${place.location.lat},${place.location.lng}`,
       };
       return { ...item, activities: [...item.activities, activity], subtitle: `${item.activities.length + 1} selected places` };
     });
@@ -900,6 +887,15 @@ export default function Itinerary() {
             Open Travel Guardian <ShieldAlert className="h-4 w-4" />
           </Link>
         </section>
+        <div className="mt-8">
+          <LiveRouteMap
+            destination={trip.destination}
+            activities={day.activities}
+            selectedId={selectedId}
+            onSelect={setSelectedId}
+            route={liveRoute.data}
+          />
+        </div>
         <AttractionDiscovery
           destination={trip.destination.name}
           location={trip.destination.location}
@@ -1052,6 +1048,10 @@ export default function Itinerary() {
                               selected={selectedId === activity.id}
                               saved={saved.includes(activity.id)}
                               onSelect={() => setSelectedId(activity.id)}
+                              onShowOnMap={() => {
+                                setSelectedId(activity.id);
+                                document.getElementById("itinerary-map")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                              }}
                               onSave={() => saveActivity(activity.id)}
                               onReplace={() => setReplaceTarget(activity)}
                             />
@@ -1088,14 +1088,6 @@ export default function Itinerary() {
             )}
           </div>
           <aside className="xl:sticky xl:top-24 xl:h-fit">
-            <LiveRouteMap
-              destination={trip.destination}
-              activities={day.activities}
-              selectedId={selectedId}
-              onSelect={setSelectedId}
-              onPlacesDiscovered={applyDiscoveredPlaces}
-              route={liveRoute.data}
-            />
             <BudgetSummary trip={trip} />
             <TripSummary
               trip={trip}
