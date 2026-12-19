@@ -824,7 +824,7 @@ export default function Itinerary() {
             <div className="min-w-0">
               <p className="atlas-label text-[#a85b32]">Your trip, taking shape</p>
               <h1 className="mt-3 font-display text-5xl tracking-[-.07em] sm:text-6xl">{trip.destination.name}</h1>
-              <p className="mt-4 max-w-lg text-base leading-7 text-[#5d7068]">{trip.destination.description}</p>
+              <p className="mt-4 max-w-lg text-base leading-7 text-[#5d7068]">{activityCount > 0 ? `A first look at ${trip.destination.name}, with ${activityCount} places to explore across ${trip.days.length} days.` : `Shape your time in ${trip.destination.name} around the places and experiences that matter to you.`}</p>
               <p className="mt-3 text-sm font-semibold text-[#71857e]">{activityCount > 0 ? activityCount + " places in your plan" : "Ready to personalize"}</p>
               <div className="mt-7 flex flex-wrap gap-x-6 gap-y-3 text-sm font-semibold text-[#52675f]">
                 <span className="flex items-center gap-2"><CalendarDays className="h-4 w-4 text-[#a85b32]" /> {formatDateRange(trip.plan.startDate, trip.plan.endDate)}</span>
