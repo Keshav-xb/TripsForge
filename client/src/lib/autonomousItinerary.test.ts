@@ -345,6 +345,19 @@ describe("autonomous itinerary curation", () => {
     ])).toBe(activities);
   });
 
+  it("aligns routed legs to the exact routed stop IDs when an activity has no coordinates", () => {
+    const activities = [
+      { id: "a", time: "09:00", title: "First", description: "", category: "Culture" as const, cost: 0, duration: "60 min", distance: "", marker: 1, location: { lat: 48.86, lng: 2.33 } },
+      { id: "unmapped", time: "10:00", title: "Unmapped pause", description: "", category: "Culture" as const, cost: 0, duration: "30 min", distance: "", marker: 2 },
+      { id: "c", time: "10:30", title: "Third", description: "", category: "Culture" as const, cost: 0, duration: "60 min", distance: "", marker: 3, location: { lat: 48.84, lng: 2.35 } },
+    ];
+    const result = scheduleActivitiesWithRouteLegs(activities, [
+      { distanceKm: 4, durationMinutes: 35, duration: "35m" },
+    ], ["a", "c"]);
+    expect(result[2].time).toBe("11:05");
+    expect(result[2].travelTime).toBe("~35 min routed travel");
+  });
+
   it("does not change an itinerary when route legs are unavailable", () => {
     const activities = [
       { id: "a", time: "09:00", title: "First", description: "", category: "Culture" as const, cost: 0, duration: "60 min", distance: "", marker: 1, location: { lat: 48.86, lng: 2.33 } },
