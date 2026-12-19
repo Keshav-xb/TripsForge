@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { searchPlaces, resolvePlace, findNearbyPlaces, getRoadRoute } from "./lib/geo/openStreetMap.js";
+import { searchPlaces, resolvePlace, findNearbyPlaces, getRoadRoute, getWikipediaPlaceMedia } from "./lib/geo/openStreetMap.js";
 import { convertFlightPrice } from "./lib/transport/currencyConversion.js";
 import { invokeLLM } from "./_core/llm.js";
 import { publicProcedure, router } from "./_core/trpc.js";
@@ -398,6 +398,7 @@ export const appRouter = router({
           lng: input.lng,
           radiusMeters: input.radius,
           limit: 100,
+          category: input.category,
         });
         const categoryMatches: Record<typeof input.category, string[]> = {
           attraction: ["attraction", "culture", "heritage", "family", "nature"],
@@ -409,9 +410,20 @@ export const appRouter = router({
           adventure: ["adventure"],
         };
         const allowed = new Set(categoryMatches[input.category]);
-        const places = discovered
+        const selected = discovered
           .filter(place => allowed.has(place.category))
           .slice(0, 60);
+        // Use the exact Wikipedia article attached to the map record for photo
+        // enrichment. Never guess an image from a broad place-name search.
+        const places = await Promise.all(selected.map(async (place, index) => {
+          if (index >= 12 || place.image || !place.wikipedia) return place;
+          const media = await getWikipediaPlaceMedia(place.wikipedia).catch(() => null);
+          return media ? {
+            ...place,
+            image: media.url,
+            wikipediaUrl: media.pageUrl,
+          } : place;
+        }));
         return {
           provider: "OpenStreetMap",
           retrievedAt: new Date().toISOString(),

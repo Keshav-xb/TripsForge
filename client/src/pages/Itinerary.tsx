@@ -49,7 +49,6 @@ import {
   formatDateRange,
   type Activity,
   type DayPlan,
-  type DiscoveredPlace,
   type ForgedTrip,
 } from "@/lib/tripData";
 import { formatCurrency } from "@/lib/currency";
@@ -330,28 +329,16 @@ export default function Itinerary() {
     subtitle: "No activities have been added yet.",
     activities: [],
   };
+  // A sightseeing route is scoped to the selected day. The inter-city origin and
+  // destination belong to the transport plan, never to every day's local route.
   const routeStops = useMemo(
-    () => [
-      {
-        id: "trip-start",
-        title: trip.plan.startLocation,
-        location: trip.plan.startLocationPoint,
-      },
-      ...day.activities.map(activity => ({
-        id: activity.id,
-        title: activity.title,
-        location: activity.location,
-        geocode: true,
-      })),
-      { id: "trip-destination", title: trip.destination.name, location: trip.destination.location },
-    ],
-    [
-      day.activities,
-      trip.destination.location,
-      trip.destination.name,
-      trip.plan.startLocation,
-      trip.plan.startLocationPoint,
-    ]
+    () => day.activities.map(activity => ({
+      id: activity.id,
+      title: activity.title,
+      location: activity.location,
+      geocode: true,
+    })),
+    [day.activities]
   );
   const routableStops = routeStops.filter(
     (stop): stop is typeof stop & { location: { lat: number; lng: number } } =>
@@ -370,38 +357,6 @@ export default function Itinerary() {
     () => itineraryDays.reduce((sum, item) => sum + item.activities.length, 0),
     [itineraryDays]
   );
-  const applyDiscoveredPlaces = (places: DiscoveredPlace[]) => {
-    if (!places.length) return;
-    const currentDay = itineraryDays[activeDay];
-    if (!currentDay) return;
-    const existing = new Set(currentDay.activities.map(activity => activity.id));
-    const additions: Activity[] = places
-      .filter(place => !existing.has(`live-${place.id}`))
-      .map((place, index) => ({
-        id: `live-${place.id}`,
-        time: "",
-        title: place.name,
-        description: "Place discovered from OpenStreetMap. Check local details before visiting.",
-        category: place.category,
-        cost: 0,
-        duration: "Not specified",
-        distance: "Not calculated",
-        marker: currentDay.activities.length + index + 1,
-        location: place.location,
-        sourceUrl: place.sourceUrl,
-      }));
-    if (!additions.length) {
-      toast.info("Those places are already in this day");
-      return;
-    }
-    const nextDays = itineraryDays.map((item, index) =>
-      index === activeDay ? { ...item, activities: [...item.activities, ...additions] } : item
-    );
-    const nextTrip = { ...trip, days: nextDays };
-    updateTrip(nextTrip);
-    if (user) void persistTrip(nextTrip, false);
-    toast.success(`${additions.length} mapped place${additions.length === 1 ? "" : "s"} added to Day ${currentDay.day}`);
-  };
   const addAttractionToDay = (place: AttractionPlace, dayIndex: number) => {
     const existing = itineraryDays.some(item => item.activities.some(activity => activity.id === `osm-${place.id}`));
     if (existing) {
@@ -419,7 +374,7 @@ export default function Itinerary() {
         id: `osm-${place.id}`,
         time: times[Math.min(item.activities.length, times.length - 1)],
         title: place.name,
-        description: place.description || `Listed as a ${(place.kind ?? place.category).replaceAll("_", " ")} in OpenStreetMap. No further description is available from the source.`,
+        description: place.description || `A locally mapped ${(place.kind ?? place.category).replaceAll("_", " ")}. Visitor details have not been independently verified.`,
         category: categoryMap[place.category] ?? "Local pick",
         cost: 0,
         duration: "Time not verified",
@@ -434,7 +389,6 @@ export default function Itinerary() {
         source: place.source,
         sourceUrl: place.sourceUrl,
         wikipediaUrl: place.wikipediaUrl,
-        directionsUrl: `https://www.google.com/maps/dir/?api=1&destination=${place.location.lat},${place.location.lng}`,
       };
       return { ...item, activities: [...item.activities, activity], subtitle: `${item.activities.length + 1} selected places` };
     });
@@ -843,12 +797,14 @@ export default function Itinerary() {
             value={
               liveRoute.data?.available
                 ? `${liveRoute.data.distanceKm} km · ${liveRoute.data.duration}`
-                : `${trip.totalDistance} km · ${trip.travelTime}`
+                : liveRoute.isLoading && routableStops.length >= 2
+                  ? "Calculating…"
+                  : "Not calculated"
             }
             note={
               liveRoute.data?.available
-                ? "OSRM road estimate · no live traffic"
-                : "Planned route estimate"
+                ? "Selected day's local route · estimate only"
+                : "Requires at least two mapped stops on this day"
             }
             icon={<Navigation className="h-5 w-5" />}
           />
@@ -900,6 +856,15 @@ export default function Itinerary() {
             Open Travel Guardian <ShieldAlert className="h-4 w-4" />
           </Link>
         </section>
+        <div className="mt-8">
+          <LiveRouteMap
+            destination={trip.destination}
+            activities={day.activities}
+            selectedId={selectedId}
+            onSelect={setSelectedId}
+            route={liveRoute.data}
+          />
+        </div>
         <AttractionDiscovery
           destination={trip.destination.name}
           location={trip.destination.location}
@@ -934,6 +899,22 @@ export default function Itinerary() {
                     : " Your selected dates provide enough planning days for the current place set."}
                 </p>
               </div>
+            )}
+            {itineraryDays.length > 0 && (
+              <nav aria-label="Jump to itinerary day" className="mt-5 flex gap-2 overflow-x-auto pb-2">
+                {itineraryDays.map((item, index) => (
+                  <button
+                    key={item.day}
+                    type="button"
+                    onClick={() => selectDay(index, item.activities[0]?.id)}
+                    aria-current={activeDay === index ? "step" : undefined}
+                    className={`min-w-[116px] shrink-0 rounded-xl border px-3 py-2.5 text-left transition-colors ${activeDay === index ? "border-[#123a35] bg-[#123a35] text-white" : "border-[#123a35]/12 bg-[#fffdf8] text-[#123a35]"}`}
+                  >
+                    <span className="block text-[10px] font-bold uppercase tracking-[.13em] opacity-70">Day {item.day}</span>
+                    <span className="mt-1 block text-sm font-bold">{item.activities.length} stop{item.activities.length === 1 ? "" : "s"}</span>
+                  </button>
+                ))}
+              </nav>
             )}
             {activityCount === 0 && itineraryDays.length > 0 && (
               <div className="mt-6 rounded-2xl border border-[#b45d32]/25 bg-[#fffaf1] p-5 sm:p-6">
@@ -1052,6 +1033,10 @@ export default function Itinerary() {
                               selected={selectedId === activity.id}
                               saved={saved.includes(activity.id)}
                               onSelect={() => setSelectedId(activity.id)}
+                              onShowOnMap={() => {
+                                setSelectedId(activity.id);
+                                document.getElementById("itinerary-map")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                              }}
                               onSave={() => saveActivity(activity.id)}
                               onReplace={() => setReplaceTarget(activity)}
                             />
@@ -1088,14 +1073,6 @@ export default function Itinerary() {
             )}
           </div>
           <aside className="xl:sticky xl:top-24 xl:h-fit">
-            <LiveRouteMap
-              destination={trip.destination}
-              activities={day.activities}
-              selectedId={selectedId}
-              onSelect={setSelectedId}
-              onPlacesDiscovered={applyDiscoveredPlaces}
-              route={liveRoute.data}
-            />
             <BudgetSummary trip={trip} />
             <TripSummary
               trip={trip}
@@ -1257,6 +1234,7 @@ function ActivityCard({
   selected,
   saved,
   onSelect,
+  onShowOnMap,
   onSave,
   onReplace,
 }: {
@@ -1266,6 +1244,7 @@ function ActivityCard({
   selected: boolean;
   saved: boolean;
   onSelect: () => void;
+  onShowOnMap: () => void;
   onSave: () => void;
   onReplace: () => void;
 }) {
@@ -1292,11 +1271,10 @@ function ActivityCard({
                 : activity.travelTime && <><span>•</span><span>{activity.travelTime}</span></>}
               {activity.openingHours && <span>• {activity.openingHours}</span>}
             </div>
-            {(activity.directionsUrl || activity.website || activity.sourceUrl) && <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs font-bold">
-              {activity.directionsUrl && <a href={activity.directionsUrl} target="_blank" rel="noreferrer" onClick={event => event.stopPropagation()} className="text-[#a84c1b] underline underline-offset-2">Directions</a>}
+            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs font-bold">
+              <button type="button" onClick={event => { event.stopPropagation(); onShowOnMap(); }} className="text-[#a84c1b] underline underline-offset-2">Show on TripsForge map</button>
               {activity.website && <a href={activity.website} target="_blank" rel="noreferrer" onClick={event => event.stopPropagation()} className="text-[#45645b] underline underline-offset-2">Official site</a>}
-              {activity.sourceUrl && <a href={activity.sourceUrl} target="_blank" rel="noreferrer" onClick={event => event.stopPropagation()} className="text-[#87958f] underline underline-offset-2">Source</a>}
-            </div>}
+            </div>
           </div>
         </div>
       </div>

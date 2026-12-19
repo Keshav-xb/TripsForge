@@ -115,7 +115,7 @@ export async function resolvePlace(query: string) {
 }
 
 export async function findNearbyPlaces(input: {
-  lat: number; lng: number; radiusMeters?: number; limit?: number;
+  lat: number; lng: number; radiusMeters?: number; limit?: number; category?: "attraction" | "culture" | "nature" | "food" | "family" | "heritage" | "adventure";
 }) {
   const radius = Math.min(Math.max(input.radiusMeters ?? 5000, 500), 20_000);
   const around = "(around:" + radius + "," + input.lat + "," + input.lng + ")";
@@ -123,10 +123,10 @@ export async function findNearbyPlaces(input: {
     + "node" + around + "[name][tourism];way" + around + "[name][tourism];relation" + around + "[name][tourism];"
     + "node" + around + "[name][historic];way" + around + "[name][historic];relation" + around + "[name][historic];"
     + "node" + around + "[name][heritage];way" + around + "[name][heritage];"
-    + "node" + around + "[name][amenity~\"museum|restaurant|cafe|theatre|arts_centre|zoo|aquarium|food_court\"];"
-    + "way" + around + "[name][amenity~\"museum|restaurant|cafe|theatre|arts_centre|zoo|aquarium|food_court\"];"
-    + "node" + around + "[name][leisure~\"park|nature_reserve|garden|water_park\"];"
-    + "way" + around + "[name][leisure~\"park|nature_reserve|garden|water_park\"];"
+    + "node" + around + "[name][amenity~\"museum|restaurant|cafe|theatre|arts_centre|zoo|aquarium|food_court|playground\"];"
+    + "way" + around + "[name][amenity~\"museum|restaurant|cafe|theatre|arts_centre|zoo|aquarium|food_court|playground\"];"
+    + "node" + around + "[name][leisure~\"park|nature_reserve|garden|water_park|playground|miniature_golf\"];"
+    + "way" + around + "[name][leisure~\"park|nature_reserve|garden|water_park|playground|miniature_golf\"];"
     + "node" + around + "[name][natural~\"beach|waterfall|cave|peak\"];"
     + "way" + around + "[name][natural~\"beach|waterfall|cave|peak\"];"
     + "node" + around + "[name][sport];"
@@ -160,6 +160,7 @@ export async function findNearbyPlaces(input: {
     const leisure = tags.leisure ?? "";
     const category = /hotel|hostel|guest_house|motel|apartment|camp_site|chalet|alpine_hut/.test(tourism) ? "lodging"
       : /restaurant|cafe|food_court/.test(amenity) ? "food"
+      : /playground|theme_park|zoo|aquarium|miniature_golf/.test(leisure + " " + tourism + " " + amenity) ? "family"
       : /park|nature_reserve|garden|water_park/.test(leisure) || /beach|waterfall|cave|peak/.test(tags.natural ?? "") ? "nature"
       : Boolean(tags.historic || tags.heritage) ? "heritage"
       : /museum|gallery|artwork/.test(tourism) || /theatre|arts_centre/.test(amenity) ? "culture"
@@ -192,7 +193,42 @@ export async function findNearbyPlaces(input: {
       sourceUrl: "https://www.openstreetmap.org/" + item.type + "/" + item.id,
     };
   }).filter(item => item.name && item.location.lat !== 0 && item.location.lng !== 0)
+    .filter(item => {
+      if (!input.category) return true;
+      const matches: Record<NonNullable<typeof input.category>, string[]> = {
+        attraction: ["attraction", "culture", "heritage", "family", "nature"],
+        culture: ["culture", "heritage"],
+        nature: ["nature"],
+        food: ["food"],
+        family: ["family"],
+        heritage: ["heritage"],
+        adventure: ["adventure"],
+      };
+      return matches[input.category].includes(item.category);
+    })
     .slice(0, input.limit ?? 40);
+}
+
+export async function getWikipediaPlaceMedia(wikipediaTag: string): Promise<{ url: string; pageUrl: string } | null> {
+  const raw = wikipediaTag.trim();
+  if (!raw) return null;
+  const separator = raw.indexOf(":");
+  const language = separator > 0 ? raw.slice(0, separator) : "en";
+  const title = separator > 0 ? raw.slice(separator + 1) : raw;
+  if (!/^[a-z-]{2,12}$/i.test(language) || !title) return null;
+  const url = new URL(`https://${language}.wikipedia.org/w/api.php`);
+  url.searchParams.set("action", "query");
+  url.searchParams.set("format", "json");
+  url.searchParams.set("prop", "pageimages");
+  url.searchParams.set("pithumbsize", "640");
+  url.searchParams.set("titles", title);
+  const data = await getJson<{ query?: { pages?: Record<string, { thumbnail?: { source?: string } }> } }>(url);
+  const image = Object.values(data.query?.pages ?? {}).find(page => page.thumbnail?.source)?.thumbnail?.source;
+  if (!image) return null;
+  return {
+    url: image,
+    pageUrl: `https://${language}.wikipedia.org/wiki/${encodeURIComponent(title.replace(/ /g, "_"))}`,
+  };
 }
 
 export async function getRoadRoute(stops: GeoPoint[]) {
