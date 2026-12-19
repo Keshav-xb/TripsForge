@@ -2,6 +2,7 @@ import { z } from "zod";
 import { searchPlaces, resolvePlace, findNearbyPlaces, getRoadRoute, getWikipediaPlaceMedia } from "./lib/geo/openStreetMap.js";
 import { convertFlightPrice } from "./lib/transport/currencyConversion.js";
 import { invokeLLM } from "./_core/llm.js";
+import { resolveDestinationImage } from "./lib/destinationImages.js";
 import { publicProcedure, router } from "./_core/trpc.js";
 
 function hasEnglishText(value: string | undefined) {
@@ -56,6 +57,14 @@ const guardianAssistantSchema = z.object({
 });
 
 export const appRouter = router({
+  destination: router({
+    image: publicProcedure
+      .input(z.object({ name: z.string().trim().min(2).max(160) }))
+      .query(async ({ input }) => ({
+        destination: input.name,
+        image: await resolveDestinationImage(input.name),
+      })),
+  }),
   location: router({
     search: publicProcedure
       .input(z.object({ query: z.string().trim().min(2).max(160) }))
