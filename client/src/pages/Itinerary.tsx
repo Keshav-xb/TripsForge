@@ -136,7 +136,7 @@ export default function Itinerary() {
   );
   const destinationImage = trpc.destination.image.useQuery(
     { name: trip.destination.name || trip.plan.destination },
-    { enabled: !trip.destination.image && Boolean((trip.destination.name || trip.plan.destination).trim()), retry: false, staleTime: 24 * 60 * 60 * 1000 }
+    { enabled: Boolean((trip.destination.name || trip.plan.destination).trim()), retry: false, staleTime: 24 * 60 * 60 * 1000 }
   );
   const destinationPoint = hasDestinationCoordinates
     ? storedDestinationPoint
@@ -820,9 +820,9 @@ export default function Itinerary() {
             </div>
             <figure className="min-w-0">
               <div className="relative min-h-[220px] overflow-hidden bg-[#e9e4d8] sm:min-h-[280px]">
-                {(trip.destination.image || destinationImage.data?.image?.url) ? (
+                {(destinationImage.data?.image?.url || trip.destination.image) ? (
                   <img
-                    src={trip.destination.image || destinationImage.data?.image?.url || ""}
+                    src={destinationImage.data?.image?.url || trip.destination.image || ""}
                     alt={trip.destination.name + " destination photography"}
                     className="absolute inset-0 h-full w-full object-cover"
                     loading="lazy"
@@ -834,7 +834,7 @@ export default function Itinerary() {
                   </div>
                 )}
               </div>
-              {destinationImage.data?.image && !trip.destination.image && (
+              {destinationImage.data?.image && (
                 <figcaption className="mt-2 text-[10px] leading-4 text-[#7b8981]">
                   Photo: {destinationImage.data.image.attribution} · {destinationImage.data.image.license} · <a className="underline underline-offset-2" href={destinationImage.data.image.sourceUrl} target="_blank" rel="noreferrer">Wikimedia Commons</a>
                 </figcaption>
