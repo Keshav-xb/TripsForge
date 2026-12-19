@@ -398,6 +398,7 @@ export const appRouter = router({
           lng: input.lng,
           radiusMeters: input.radius,
           limit: 100,
+          category: input.category,
         });
         const categoryMatches: Record<typeof input.category, string[]> = {
           attraction: ["attraction", "culture", "heritage", "family", "nature"],
