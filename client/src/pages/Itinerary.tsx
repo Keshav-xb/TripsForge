@@ -810,7 +810,7 @@ export default function Itinerary() {
                 </span>
                 <span className="flex items-center gap-2">
                   <WalletCards className="h-4 w-4 text-[#ffb34b]" />{" "}
-                  {formatCurrency(trip.budget.total, trip.plan.currency)}
+                  {trip.budget.total > 0 ? formatCurrency(trip.budget.total, trip.plan.currency) : "Budget not set"}
                 </span>
               </div>
             </div>
@@ -862,9 +862,7 @@ export default function Itinerary() {
           />
           <Metric
             label="Cost per person"
-            value={formatInr(
-              Math.round(trip.budget.total / Math.max(1, travellers))
-            )}
+            value={trip.budget.total > 0 ? formatInr(Math.round(trip.budget.total / Math.max(1, travellers))) : "Budget not set"}
             icon={<UsersRound className="h-5 w-5" />}
           />
           <Metric
@@ -1062,7 +1060,7 @@ export default function Itinerary() {
                             {item.title}
                           </h3>
                           <p className="mt-1 text-xs text-[#6a837c]">
-                            {item.subtitle}
+                            {item.activities.length ? `${item.activities.length} ${item.activities.length === 1 ? "stop" : "stops"} scheduled` : "No places added yet. Add verified places from discovery."}
                           </p>
                         </div>
                       </div>
@@ -1112,7 +1110,7 @@ export default function Itinerary() {
                                 : "Time to confirm";
                               const showPeriod = activityIndex === 0 || period !== previousPeriod;
                               return (
-                                <li key={activity.id} className="grid grid-cols-[76px_minmax(0,1fr)] gap-3 sm:grid-cols-[92px_minmax(0,1fr)]">
+                                <li key={activity.id} className="grid min-w-0 grid-cols-[52px_minmax(0,1fr)] gap-2 sm:grid-cols-[92px_minmax(0,1fr)] sm:gap-3">
                                   <div className="relative flex flex-col items-center">
                                     {showPeriod && <span className="mb-2 mt-1 text-[9px] font-bold uppercase tracking-[.12em] text-[#a84c1b]">{period}</span>}
                                     <span className="z-10 mt-1 h-2.5 w-2.5 rounded-full border-2 border-[#a84c1b] bg-[#fffdf8]" />
@@ -1382,16 +1380,16 @@ function ActivityCard({
           <p className="font-bold">{activity.title}</p>
           <span className={`rounded-full px-2 py-1 text-[10px] font-black ${hues[activity.category] ?? hues["Local pick"]}`}>{activity.category}</span>
         </div>
-        <div className="mt-2 flex gap-3">
-          {activity.image && <img src={activity.image} alt={`${activity.title} photo`} loading="lazy" className="h-20 w-28 shrink-0 object-cover" />}
-          <div className="min-w-0">
-            <p className="text-sm leading-6 text-[#627d75]">{activity.description}</p>
+        <div className="mt-2 flex min-w-0 flex-col gap-3 sm:flex-row">
+          {activity.image && <img src={activity.image} alt={`${activity.title} photo`} loading="lazy" className="h-36 w-full max-w-[220px] shrink-0 rounded-lg object-cover sm:h-20 sm:w-28" />}
+          <div className="min-w-0 flex-1 break-words [overflow-wrap:anywhere]">
+            <p className="break-words text-sm leading-6 text-[#627d75] [overflow-wrap:anywhere]">{activity.description}</p>
             {activity.address && <p className="mt-1 text-xs text-[#71857e]">{activity.address}</p>}
             <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs font-semibold text-[#69827c]">
-              <span>{activity.duration}</span><span>•</span><span>{activity.distance === "Not calculated" ? "Distance not calculated" : activity.distance.startsWith("~") ? activity.distance + " straight-line estimate" : `${activity.distance} from last stop`}</span>
-              {routeLeg
-                ? <><span>•</span><span>{routeLeg.distanceKm} km road · {routeLeg.duration}</span></>
-                : activity.travelTime && <><span>•</span><span>{activity.travelTime}</span></>}
+              <span>{activity.duration}</span><span>•</span>{routeLeg
+                ? <><span>{routeLeg.distanceKm} km road · {routeLeg.duration}</span></>
+                : <span>{activity.distance === "Not calculated" ? "Distance not calculated" : activity.distance.startsWith("~") ? activity.distance + " straight-line estimate" : `${activity.distance} from last stop`}</span>}
+              {!routeLeg && activity.travelTime && <><span>•</span><span>{activity.travelTime}</span></>}
               {activity.openingHours && <span>• {activity.openingHours}</span>}
             </div>
             <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs font-bold">
@@ -1402,7 +1400,7 @@ function ActivityCard({
         </div>
       </div>
       <div className="flex items-start justify-between gap-2 sm:flex-col sm:items-end">
-        <p className="text-sm font-bold text-[#e6651b]">{activity.cost ? formatCurrency(activity.cost, currency) : "Price not provided"}</p>
+        <p className="max-w-[120px] rounded-full bg-[#f4f0e6] px-2.5 py-1 text-center text-[11px] font-semibold leading-4 text-[#71857e]">{activity.cost > 0 ? formatCurrency(activity.cost, currency) : "Price unavailable"}</p>
         <div className="flex gap-1">
           <button onClick={event => { event.stopPropagation(); onSave(); }} className={`grid h-8 w-8 place-items-center rounded-full border transition-colors ${saved ? "border-[#e6651b] bg-[#e6651b] text-white" : "border-[#123a35]/12 bg-white text-[#53716a] hover:text-[#e6651b]"}`} aria-label="Save activity"><Heart className={`h-3.5 w-3.5 ${saved ? "fill-current" : ""}`} /></button>
           <button onClick={event => { event.stopPropagation(); onReplace(); }} className="grid h-8 w-8 place-items-center rounded-full border border-[#123a35]/12 bg-white text-[#53716a] hover:text-[#e6651b]" aria-label="Replace activity"><PencilLine className="h-3.5 w-3.5" /></button>
