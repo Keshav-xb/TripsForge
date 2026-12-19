@@ -55,6 +55,8 @@ import {
   type ForgedTrip,
 } from "@/lib/tripData";
 import { formatCurrency } from "@/lib/currency";
+import { estimateDestinationBudget, getDestinationBudgetCurrency } from "@/lib/budgetEstimate";
+import { calculateAllBudgetScenarios, getTripNights } from "@/lib/tripBudget";
 import { curateResearchPlaces, getSchedulableResearchPlaces, scheduleActivitiesWithRouteLegs } from "@/lib/autonomousItinerary";
 import {
   applyOptimizedDay,
@@ -122,6 +124,46 @@ export default function Itinerary() {
   const [stage, setStage] = useState(0);
   const [loadingFocus, setLoadingFocus] = useState("places");
   const [researchNotice, setResearchNotice] = useState<string | null>(null);
+  const [budgetExchangeRate, setBudgetExchangeRate] = useState<number | undefined>(undefined);
+  const destinationBudgetCurrency = getDestinationBudgetCurrency(trip.plan.destination);
+  useEffect(() => {
+    if (!destinationBudgetCurrency || destinationBudgetCurrency === trip.plan.currency) {
+      setBudgetExchangeRate(undefined);
+      return;
+    }
+    const controller = new AbortController();
+    fetch("https://open.er-api.com/v6/latest/" + encodeURIComponent(destinationBudgetCurrency), {
+      headers: { accept: "application/json" }, signal: controller.signal,
+    }).then(response => {
+      if (!response.ok) throw new Error("Exchange rate unavailable");
+      return response.json() as Promise<{ rates?: Record<string, number> }>;
+    }).then(data => {
+      const rate = data.rates?.[trip.plan.currency];
+      setBudgetExchangeRate(Number.isFinite(rate) && rate! > 0 ? rate : undefined);
+    }).catch(() => setBudgetExchangeRate(undefined));
+    return () => controller.abort();
+  }, [destinationBudgetCurrency, trip.plan.currency]);
+  const modeledBudget = estimateDestinationBudget({
+    destination: trip.plan.destination, currency: trip.plan.currency,
+    nights: getTripNights(trip.plan.startDate, trip.plan.endDate),
+    adults: trip.plan.adults, children: trip.plan.children, rooms: 1,
+    travelMonth: Number(trip.plan.startDate.slice(5, 7)), exchangeRate: budgetExchangeRate,
+  });
+  const modeledScenarios = modeledBudget.profileFound ? calculateAllBudgetScenarios({
+    startDate: trip.plan.startDate, endDate: trip.plan.endDate,
+    adults: trip.plan.adults, children: trip.plan.children, infants: 0, rooms: 1,
+    currency: trip.plan.currency, items: modeledBudget.items,
+  }) : null;
+  const scenarioKey = trip.plan.budgetLevel === "Budget" ? "economy" : trip.plan.budgetLevel === "Premium" ? "comfort" : "expected";
+  const selectedEstimate = modeledScenarios?.[scenarioKey];
+  const displayedBudget = trip.budget.total > 0 ? trip.budget : selectedEstimate ? {
+    transportation: 0,
+    hotels: selectedEstimate.categoryTotals.accommodation,
+    food: selectedEstimate.categoryTotals.food,
+    activities: selectedEstimate.categoryTotals.activities,
+    miscellaneous: selectedEstimate.categoryTotals.miscellaneous + selectedEstimate.categoryTotals.shopping + selectedEstimate.categoryTotals.contingency,
+    total: selectedEstimate.total,
+  } : trip.budget;
   const [activeDay, setActiveDay] = useState(0);
   const [selectedId, setSelectedId] = useState(trip.days?.[0]?.activities?.[0]?.id);
   const [saved, setSaved] = useState<string[]>([]);
@@ -808,7 +850,7 @@ export default function Itinerary() {
                 </span>
                 <span className="flex items-center gap-2">
                   <WalletCards className="h-4 w-4 text-[#ffb34b]" />{" "}
-                  {trip.budget.total > 0 ? formatCurrency(trip.budget.total, trip.plan.currency) : "Budget not set"}
+                  {budget.total > 0 ? formatCurrency(budget.total, trip.plan.currency) : "Estimate unavailable"}
                 </span>
               </div>
             </div>
@@ -1185,7 +1227,7 @@ export default function Itinerary() {
             )}
           </div>
           <aside className="xl:sticky xl:top-24 xl:h-fit">
-            <BudgetSummary trip={trip} />
+            <BudgetSummary trip={trip} budget={displayedBudget} />
             <TripSummary
               trip={trip}
               onShare={share}
@@ -1420,13 +1462,13 @@ function ActivityCard({
     </div>
   );
 }
-function BudgetSummary({ trip }: { trip: ForgedTrip }) {
+function BudgetSummary({ trip, budget }: { trip: ForgedTrip; budget: ForgedTrip["budget"] }) {
   const rows = [
-    ["Transportation", trip.budget.transportation, "#97b8b0"],
-    ["Hotels", trip.budget.hotels, "#456e66"],
-    ["Food", trip.budget.food, "#e6651b"],
-    ["Activities", trip.budget.activities, "#f0ae54"],
-    ["Miscellaneous", trip.budget.miscellaneous, "#b5c8c1"],
+    ["Transportation", budget.transportation, "#97b8b0"],
+    ["Hotels", budget.hotels, "#456e66"],
+    ["Food", budget.food, "#e6651b"],
+    ["Activities", budget.activities, "#f0ae54"],
+    ["Miscellaneous", budget.miscellaneous, "#b5c8c1"],
   ];
   return (
     <section className="mt-5 rounded-[1.5rem] border border-[#123a35]/10 bg-[#fffdf8] p-5">
@@ -1450,7 +1492,7 @@ function BudgetSummary({ trip }: { trip: ForgedTrip }) {
               <div
                 className="h-full rounded-full"
                 style={{
-                  width: `${trip.budget.total > 0 ? ((value as number) / trip.budget.total) * 100 : 0}%`,
+                  width: `${budget.total > 0 ? ((value as number) / budget.total) * 100 : 0}%`,
                   backgroundColor: colour as string,
                 }}
               />
