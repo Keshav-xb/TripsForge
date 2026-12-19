@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Clock3, Compass, MapPin, Plus, RefreshCw, ExternalLink } from "lucide-react";
+import { Clock3, Compass, MapPin, Plus, RefreshCw, ExternalLink, MapPinned } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 
 type Category = "attraction" | "culture" | "nature" | "food" | "family" | "heritage" | "adventure";
@@ -67,7 +67,7 @@ export default function AttractionDiscovery({
         <div>
           <p className="atlas-label text-[#a84c1b]">Build your days</p>
           <h2 id="attraction-discovery-title" className="mt-2 font-display text-3xl tracking-[-.05em] sm:text-4xl">Find places worth your time.</h2>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-[#627a72]">Browse nearby experiences, choose a day and add only the places you want.</p>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-[#627a72]">Explore nearby places, preview them on your trip map and add selected stops to a day.</p>
         </div>
         <label className="flex items-center gap-2 text-xs font-semibold text-[#647d75]">
           Add selected places to
@@ -77,7 +77,7 @@ export default function AttractionDiscovery({
         </label>
       </div>
       <div className="mt-5 flex gap-2 overflow-x-auto border-b border-[#123a35]/15 pb-2" role="tablist" aria-label="Place categories">
-        {categories.map(item => <button key={item.id} type="button" role="tab" aria-selected={category === item.id} onClick={() => setCategory(item.id)} className={`shrink-0 rounded-full px-4 py-2.5 text-sm font-semibold transition-colors ${category === item.id ? "bg-[#123a35] text-white" : "bg-white/70 text-[#71857e] hover:bg-[#e7eee8] hover:text-[#123a35]"}`}>{item.label}</button>)}
+        {categories.map(item => <button key={item.id} type="button" role="tab" aria-selected={category === item.id} onClick={() => setCategory(item.id)} className={`shrink-0 border-b-2 px-3 py-2.5 text-sm font-semibold transition-colors ${category === item.id ? "border-[#a84c1b] text-[#123a35]" : "border-transparent text-[#71857e] hover:text-[#123a35]"}`}>{item.label}</button>)}
       </div>
       {!validLocation ? (
         <p className="py-7 text-sm text-[#6b8078]">A verified map location is not available for this destination yet.</p>
@@ -100,28 +100,31 @@ export default function AttractionDiscovery({
             <p className="text-xs font-semibold text-[#71857e]">{places.length} places · {destination}</p>
             {result.isFetching && <span className="inline-flex items-center gap-1.5 text-[11px] text-[#71857e]"><RefreshCw className="h-3 w-3 animate-spin" />Updating</span>}
           </div>
-          <div className="grid max-h-[620px] gap-3 overflow-y-auto overscroll-contain pr-1 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="max-h-[440px] divide-y divide-[#123a35]/10 overflow-y-auto overscroll-contain border-y border-[#123a35]/10 pr-1">
             {places.map(place => {
               const alreadyAdded = added.includes(place.id);
               const hasImage = Boolean(place.image && !failedImages.includes(place.id));
               return (
-                <article key={place.id} className="flex min-w-0 gap-3 rounded-2xl border border-[#123a35]/10 bg-[#fffdf8] p-3 transition-colors hover:border-[#a84c1b]/35">
-                  <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-[#e7ece5] sm:h-28 sm:w-28">
-                    {hasImage ? <img src={place.image} alt={`${place.name} in ${destination}`} loading="lazy" className="h-full w-full object-cover" onError={() => setFailedImages(current => [...current, place.id])} /> : <div className="flex h-full flex-col items-center justify-center gap-1 text-[#70877e]"><Compass className="h-5 w-5" /><span className="text-[9px]">Photo unavailable</span></div>}
+                <article key={place.id} className="flex min-w-0 items-center gap-3 py-3">
+                  <div className="relative h-[76px] w-[88px] shrink-0 overflow-hidden rounded-lg bg-[#e7ece5]">
+                    {hasImage ? <img src={place.image} alt={`${place.name} in ${destination}`} loading="lazy" className="h-full w-full object-cover" onError={() => setFailedImages(current => [...current, place.id])} /> : <div className="flex h-full flex-col items-center justify-center gap-1 text-[#70877e]"><Compass className="h-5 w-5" /><span className="text-[9px]">No photo</span></div>}
                   </div>
-                  <div className="flex min-w-0 flex-1 flex-col">
-                    <p className="text-[9px] font-bold uppercase tracking-[.13em] text-[#a84c1b]">{(place.kind ?? place.category).replaceAll("_", " ")}</p>
-                    <h3 className="mt-1 line-clamp-2 font-display text-lg leading-tight tracking-[-.03em] text-[#123a35]">{place.name}</h3>
-                    <p className="mt-1 line-clamp-2 text-xs leading-5 text-[#647d75]">{place.description || "Local place listing. Visitor details have not been independently verified."}</p>
-                    <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-2 pt-2">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-x-2">
+                      <p className="text-[9px] font-bold uppercase tracking-[.13em] text-[#a84c1b]">{(place.kind ?? place.category).replaceAll("_", " ")}</p>
                       {place.openingHours && <span className="inline-flex items-center gap-1 text-[10px] text-[#71857e]"><Clock3 className="h-3 w-3" />Hours listed</span>}
-                      {place.website && <a href={place.website} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#45645b]">Website <ExternalLink className="h-3 w-3" /></a>}
-                      {place.wikipediaUrl && <a href={place.wikipediaUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#45645b]">Details <ExternalLink className="h-3 w-3" /></a>}
                     </div>
+                    <h3 className="mt-0.5 line-clamp-1 font-display text-lg leading-tight tracking-[-.03em] text-[#123a35]">{place.name}</h3>
+                    <p className="mt-1 line-clamp-2 text-xs leading-5 text-[#647d75]">{place.description || "Local map listing. Visitor details have not been independently verified."}</p>
                     {place.address && <p className="mt-1 flex items-start gap-1 text-[10px] text-[#87958f]"><MapPin className="mt-0.5 h-3 w-3 shrink-0" /><span className="line-clamp-1">{place.address}</span></p>}
-                    <button type="button" disabled={alreadyAdded || days.length === 0} onClick={() => addPlace(place)} className="mt-2 inline-flex min-h-8 items-center justify-center gap-1.5 self-start rounded-full border border-[#a84c1b]/40 px-3 py-1.5 text-[10px] font-bold text-[#a84c1b] transition-colors hover:bg-[#fff3e8] disabled:cursor-not-allowed disabled:opacity-50">{alreadyAdded ? "Added to trip" : <><Plus className="h-3 w-3" /> Add to Day {days[Math.min(targetDay, Math.max(0, days.length - 1))]?.day ?? 1}</>}</button>
+                    <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <button type="button" onClick={() => document.getElementById("itinerary-map")?.scrollIntoView({ behavior: "smooth", block: "start" })} className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#45645b]"><MapPinned className="h-3 w-3" />View trip map</button>
+                      {place.website && <a href={place.website} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#45645b]">Official site <ExternalLink className="h-3 w-3" /></a>}
+                      {place.wikipediaUrl && <a href={place.wikipediaUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#45645b]">Background <ExternalLink className="h-3 w-3" /></a>}
+                    </div>
                   </div>
-                </article>
+                  <button type="button" disabled={alreadyAdded || days.length === 0} onClick={() => addPlace(place)} className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full border border-[#a84c1b]/40 px-3 py-2 text-[10px] font-bold text-[#a84c1b] transition-colors hover:bg-[#fff3e8] disabled:cursor-not-allowed disabled:opacity-50">{alreadyAdded ? "Added" : <><Plus className="h-3 w-3" /> Add</>}</button>
+                </article>      </article>
               );
             })}
           </div>
