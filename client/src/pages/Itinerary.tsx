@@ -1021,29 +1021,56 @@ export default function Itinerary() {
                             </button>
                           </div>
                         )}
-                        <div className="divide-y divide-[#123a35]/10">
-                          {item.activities.map(activity => (
-                            <ActivityCard
-                              key={activity.id}
-                              activity={activity}
-                              routeLeg={(() => {
-                                if (!liveRoute.data?.available || !liveRoute.data.legs) return undefined;
-                                const stopIndex = routableStops.findIndex(stop => stop.id === activity.id);
-                                return stopIndex > 0 ? liveRoute.data.legs[stopIndex - 1] : undefined;
-                              })()}
-                              currency={trip.plan.currency}
-                              selected={selectedId === activity.id}
-                              saved={saved.includes(activity.id)}
-                              onSelect={() => setSelectedId(activity.id)}
-                              onShowOnMap={() => {
-                                setSelectedId(activity.id);
-                                document.getElementById("itinerary-map")?.scrollIntoView({ behavior: "smooth", block: "start" });
-                              }}
-                              onSave={() => saveActivity(activity.id)}
-                              onReplace={() => setReplaceTarget(activity)}
-                            />
-                          ))}
-                        </div>
+                        {item.activities.length === 0 ? (
+                          <div className="py-8 text-center">
+                            <p className="font-display text-xl">This day is still open.</p>
+                            <p className="mt-1 text-sm text-[#71857e]">Add places from discovery to build your schedule.</p>
+                          </div>
+                        ) : (
+                          <ol className="relative mt-3">
+                            {item.activities.map((activity, activityIndex) => {
+                              const hour = Number((activity.time || "").split(":")[0]);
+                              const period = Number.isFinite(hour)
+                                ? hour < 12 ? "Morning" : hour < 17 ? "Afternoon" : "Evening"
+                                : "Time to confirm";
+                              const previousHour = activityIndex > 0 ? Number((item.activities[activityIndex - 1].time || "").split(":")[0]) : -1;
+                              const previousPeriod = Number.isFinite(previousHour)
+                                ? previousHour < 12 ? "Morning" : previousHour < 17 ? "Afternoon" : "Evening"
+                                : "Time to confirm";
+                              const showPeriod = activityIndex === 0 || period !== previousPeriod;
+                              return (
+                                <li key={activity.id} className="grid grid-cols-[76px_minmax(0,1fr)] gap-3 sm:grid-cols-[92px_minmax(0,1fr)]">
+                                  <div className="relative flex flex-col items-center">
+                                    {showPeriod && <span className="mb-2 mt-1 text-[9px] font-bold uppercase tracking-[.12em] text-[#a84c1b]">{period}</span>}
+                                    <span className="z-10 mt-1 h-2.5 w-2.5 rounded-full border-2 border-[#a84c1b] bg-[#fffdf8]" />
+                                    {activityIndex < item.activities.length - 1 && <span className="absolute bottom-0 top-7 w-px bg-[#123a35]/15" />}
+                                    <span className="mt-2 font-mono text-[10px] font-semibold text-[#71857e]">{activity.time || "TBC"}</span>
+                                  </div>
+                                  <div className="min-w-0 border-b border-[#123a35]/10 pb-3">
+                                    <ActivityCard
+                                      activity={activity}
+                                      routeLeg={(() => {
+                                        if (!liveRoute.data?.available || !liveRoute.data.legs) return undefined;
+                                        const stopIndex = routableStops.findIndex(stop => stop.id === activity.id);
+                                        return stopIndex > 0 ? liveRoute.data.legs[stopIndex - 1] : undefined;
+                                      })()}
+                                      currency={trip.plan.currency}
+                                      selected={selectedId === activity.id}
+                                      saved={saved.includes(activity.id)}
+                                      onSelect={() => setSelectedId(activity.id)}
+                                      onShowOnMap={() => {
+                                        setSelectedId(activity.id);
+                                        document.getElementById("itinerary-map")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                                      }}
+                                      onSave={() => saveActivity(activity.id)}
+                                      onReplace={() => setReplaceTarget(activity)}
+                                    />
+                                  </div>
+                                </li>
+                              );
+                            })}
+                          </ol>
+                        )}
                         <div className="mt-5 flex flex-wrap gap-2">
                           <ActionButton
                             icon={<Sparkles className="h-3.5 w-3.5" />}
