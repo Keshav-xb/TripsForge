@@ -797,12 +797,14 @@ export default function Itinerary() {
             value={
               liveRoute.data?.available
                 ? `${liveRoute.data.distanceKm} km · ${liveRoute.data.duration}`
-                : `${trip.totalDistance} km · ${trip.travelTime}`
+                : liveRoute.isLoading && routableStops.length >= 2
+                  ? "Calculating…"
+                  : "Not calculated"
             }
             note={
               liveRoute.data?.available
-                ? "OSRM road estimate · no live traffic"
-                : "Planned route estimate"
+                ? "Selected day's local route · estimate only"
+                : "Requires at least two mapped stops on this day"
             }
             icon={<Navigation className="h-5 w-5" />}
           />
