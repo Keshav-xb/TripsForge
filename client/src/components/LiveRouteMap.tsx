@@ -27,6 +27,7 @@ export default function LiveRouteMap({ destination, activities, selectedId, onSe
       : [];
   }), [activities, route?.resolvedStops]);
   const handleMarkerClick = useCallback((id: string) => onSelect(id), [onSelect]);
+  const handleMapError = useCallback(() => setMapError(true), []);
   const mappedIds = useMemo(() => new Set(markers.map(marker => marker.id)), [markers]);
   const mappedCount = markers.length;
   const routeReady = Boolean(route?.available && route.geometry);
@@ -51,7 +52,7 @@ export default function LiveRouteMap({ destination, activities, selectedId, onSe
         routeGeometry={route?.available ? route.geometry : null}
         selectedMarkerId={selectedId}
         onMarkerClick={handleMarkerClick}
-        onMapError={() => setMapError(true)}
+        onMapError={handleMapError}
         className="h-[340px] sm:h-[500px]"
       />
       {mapError && (
