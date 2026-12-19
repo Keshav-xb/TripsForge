@@ -405,7 +405,6 @@ export function curateResearchPlaces(
         openingHours: place.openingHours || undefined, website: place.website || undefined,
         source: place.source || "OpenStreetMap", sourceUrl: place.sourceUrl,
         wikipediaUrl: place.wikipediaUrl,
-        directionsUrl: "https://www.google.com/maps/dir/?api=1&destination=" + place.location.lat + "," + place.location.lng,
       });
       cursor = start + duration;
       previous = place.location;
