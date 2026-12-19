@@ -653,35 +653,31 @@ export default function Itinerary() {
     return (
       <div className="min-h-screen bg-[#f7f2e7] text-[#123a35]">
         <SiteHeader />
-        <main className="mx-auto max-w-5xl px-5 py-12 lg:px-10 lg:py-20">
-          <div className="rounded-[2.2rem] bg-[#123a35] px-6 py-10 text-center text-white shadow-[0_25px_60px_-32px_rgba(18,58,53,.65)] sm:px-10 sm:py-14">
-            <div className="relative mx-auto grid h-16 w-16 place-items-center rounded-full border border-[#ffb34b]/50">
-              <Compass className="h-7 w-7 animate-[spin_4s_linear_infinite] text-[#ffb34b]" />
-              <span className="absolute inset-[-5px] rounded-full border border-dashed border-[#ffb34b]/40" />
-            </div>
-            <p className="mt-7 atlas-label text-[#ffb34b]">
-              TripsForge is working
-            </p>
-            <h1 className="mt-3 font-display text-4xl tracking-[-.06em] sm:text-5xl">
-              {stages[stage]}
-            </h1>
-            <p className="mx-auto mt-4 max-w-md text-sm leading-6 text-[#c3d5cc]">
-              We’re assembling the trip pieces into an itinerary with a useful
-              rhythm.
-            </p>
-            <div className="mx-auto mt-8 flex max-w-md justify-between gap-2">
-              {stages.map((item, index) => (
-                <div className="flex-1" key={item}>
-                  <div
-                    className={`h-1.5 rounded-full ${index <= stage ? "bg-[#ffb34b]" : "bg-white/15"}`}
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
-          <div className="mt-8 grid gap-4 lg:grid-cols-2">
-            <DaySkeleton />
-            <DaySkeleton />
+        <main className="mx-auto max-w-5xl px-5 py-8 lg:px-10 lg:py-14">
+          <div className="grid gap-8 lg:grid-cols-[1fr_.8fr] lg:items-center">
+            <section className="min-w-0">
+              <p className="atlas-label text-[#a85b32]">Preparing your trip</p>
+              <h1 className="mt-3 max-w-2xl font-display text-4xl tracking-[-.06em] sm:text-6xl">{trip.destination.name}</h1>
+              <p className="mt-4 max-w-xl text-base leading-7 text-[#60736b]">We are checking real places and shaping a day plan around your dates and travel pace.</p>
+              <div className="mt-8 flex flex-wrap gap-2" role="tablist" aria-label="Trip planning details">
+                <button type="button" role="tab" aria-selected={loadingFocus === "places"} onClick={() => setLoadingFocus("places")} className={loadingFocus === "places" ? "rounded-full bg-[#123a35] px-4 py-2 text-sm font-semibold text-white" : "rounded-full border border-[#123a35]/15 px-4 py-2 text-sm font-semibold text-[#52675f]"}>Places</button>
+                <button type="button" role="tab" aria-selected={loadingFocus === "days"} onClick={() => setLoadingFocus("days")} className={loadingFocus === "days" ? "rounded-full bg-[#123a35] px-4 py-2 text-sm font-semibold text-white" : "rounded-full border border-[#123a35]/15 px-4 py-2 text-sm font-semibold text-[#52675f]"}>Day flow</button>
+                <button type="button" role="tab" aria-selected={loadingFocus === "details"} onClick={() => setLoadingFocus("details")} className={loadingFocus === "details" ? "rounded-full bg-[#123a35] px-4 py-2 text-sm font-semibold text-white" : "rounded-full border border-[#123a35]/15 px-4 py-2 text-sm font-semibold text-[#52675f]"}>Your trip</button>
+              </div>
+              <div className="mt-4 min-h-24 border-l-2 border-[#c8d8ce] pl-5" role="tabpanel">
+                {loadingFocus === "places" && <><p className="font-semibold">Local places, not generic suggestions</p><p className="mt-2 text-sm leading-6 text-[#60736b]">We are finding mapped attractions and useful stops around {trip.destination.name}.</p></>}
+                {loadingFocus === "days" && <><p className="font-semibold">A day plan that respects your pace</p><p className="mt-2 text-sm leading-6 text-[#60736b]">{trip.plan.travelStyle} pace, from {trip.plan.startDate} to {trip.plan.endDate}.</p></>}
+                {loadingFocus === "details" && <><p className="font-semibold">Your trip settings</p><p className="mt-2 text-sm leading-6 text-[#60736b]">{trip.plan.adults + trip.plan.children} travellers, {trip.plan.interests.slice(0, 4).join(", ") || "flexible interests"}, currency {trip.plan.currency}.</p></>}
+              </div>
+            </section>
+            <aside className="border-y border-[#123a35]/15 py-6">
+              <p className="atlas-label text-[#71857e]">Planning progress</p>
+              <p className="mt-3 font-display text-3xl tracking-[-.05em]">{stages[stage]}</p>
+              <div className="mt-6 h-1.5 overflow-hidden rounded-full bg-[#e4e9e1]"><div className="h-full rounded-full bg-[#a85b32] transition-all duration-700" style={{ width: `${((stage + 1) / stages.length) * 100}%` }} /></div>
+              <ol className="mt-5 space-y-3 text-sm text-[#60736b]">
+                {stages.map((item, index) => <li key={item} className="flex items-center gap-3"><span className={index <= stage ? "grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#dfeae1] text-xs font-bold text-[#123a35]" : "grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#ebe7dd] text-xs font-bold text-[#8a9189]"}>{index < stage ? "✓" : index + 1}</span><span className={index === stage ? "font-semibold text-[#123a35]" : ""}>{item}</span></li>)}
+              </ol>
+            </aside>
           </div>
         </main>
       </div>
