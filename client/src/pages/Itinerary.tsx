@@ -819,26 +819,40 @@ export default function Itinerary() {
           <ArrowLeft className="h-4 w-4" /> Refine travel details
         </Link>
         {researchNotice && <div className="mt-5 border-l-2 border-[#a85b32] bg-[#f1eee5] px-4 py-3 text-sm leading-6 text-[#53675e]" aria-live="polite">{researchNotice}</div>}
-        <section className="mt-8 border-b border-[#123a35]/15 pb-8 text-[#243b35]">
-          <div className="grid gap-7 lg:grid-cols-[1.05fr_.95fr] lg:items-center">
-            <div className="min-w-0">
-              <p className="atlas-label text-[#a85b32]">Your trip, taking shape</p>
-              <h1 className="mt-3 font-display text-5xl tracking-[-.07em] sm:text-6xl">{trip.destination.name}</h1>
-              <p className="mt-4 max-w-lg text-base leading-7 text-[#5d7068]">{activityCount > 0 ? `A first look at ${trip.destination.name}, with ${activityCount} places to explore across ${trip.days.length} days.` : `Shape your time in ${trip.destination.name} around the places and experiences that matter to you.`}</p>
-              <p className="mt-3 text-sm font-semibold text-[#71857e]">{activityCount > 0 ? activityCount + " places in your plan" : "Ready to personalize"}</p>
-              <div className="mt-7 flex flex-wrap gap-x-6 gap-y-3 text-sm font-semibold text-[#52675f]">
-                <span className="flex items-center gap-2"><CalendarDays className="h-4 w-4 text-[#a85b32]" /> {formatDateRange(trip.plan.startDate, trip.plan.endDate)}</span>
-                <span className="flex items-center gap-2"><UsersRound className="h-4 w-4 text-[#a85b32]" /> {travellers} traveller{travellers === 1 ? "" : "s"}</span>
-                <span className="flex items-center gap-2"><WalletCards className="h-4 w-4 text-[#a85b32]" /> {displayedBudget.total > 0 ? formatCurrency(displayedBudget.total, trip.plan.currency) : "Estimate unavailable"}</span>
-              </div>
+        <section className="relative isolate mt-6 min-h-[390px] overflow-hidden rounded-[1.6rem] bg-[#183d36] text-white shadow-[0_18px_55px_rgba(18,58,53,.14)] sm:min-h-[440px]">
+          {(destinationImage.data?.image?.url || trip.destination.image) && (
+            <img
+              src={destinationImage.data?.image?.url || trip.destination.image || ""}
+              alt={trip.destination.name + " destination"}
+              className="absolute inset-0 -z-20 h-full w-full object-cover"
+              loading="eager"
+              fetchPriority="high"
+              referrerPolicy="no-referrer"
+            />
+          )}
+          <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#102d29]/90 via-[#102d29]/62 to-[#102d29]/12" />
+          <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#102d29]/55 via-transparent to-[#102d29]/10" />
+          <div className="relative flex min-h-[390px] flex-col justify-end p-6 sm:min-h-[440px] sm:p-10 lg:max-w-[780px]">
+            <p className="atlas-label text-[#f4c28c]">Your trip, taking shape</p>
+            <h1 className="mt-3 font-display text-5xl leading-[.98] tracking-[-.065em] text-white sm:text-7xl">{trip.destination.name}</h1>
+            <p className="mt-4 max-w-xl text-base leading-7 text-white/90 sm:text-lg">{activityCount > 0 ? `A first look at ${trip.destination.name}, with ${activityCount} places to explore across ${trip.days.length} days.` : `Shape your time in ${trip.destination.name} around the places and experiences that matter to you.`}</p>
+            <div className="mt-6 flex flex-wrap gap-2 text-sm font-semibold text-white">
+              <span className="rounded-full border border-white/30 bg-black/20 px-3 py-2 backdrop-blur-sm"><CalendarDays className="mr-2 inline h-4 w-4" />{formatDateRange(trip.plan.startDate, trip.plan.endDate)}</span>
+              <span className="rounded-full border border-white/30 bg-black/20 px-3 py-2 backdrop-blur-sm"><UsersRound className="mr-2 inline h-4 w-4" />{travellers} traveller{travellers === 1 ? "" : "s"}</span>
+              <span className="rounded-full border border-white/30 bg-black/20 px-3 py-2 backdrop-blur-sm"><WalletCards className="mr-2 inline h-4 w-4" />{displayedBudget.total > 0 ? formatCurrency(displayedBudget.total, trip.plan.currency) : "Estimate unavailable"}</span>
             </div>
-            <figure className="min-w-0">
-              <div className="relative min-h-[220px] overflow-hidden bg-[#e9e4d8] sm:min-h-[280px]">
-                {(destinationImage.data?.image?.url || trip.destination.image) ? <img src={destinationImage.data?.image?.url || trip.destination.image || ""} alt={trip.destination.name + " destination"} className="absolute inset-0 h-full w-full object-cover" loading="lazy" referrerPolicy="no-referrer" /> : <div className="absolute inset-0 grid place-items-center px-6 text-center text-[#66766d]"><p className="font-display text-xl">{destinationImage.isLoading ? "Finding destination photography…" : "Destination photograph unavailable"}</p></div>}
-              </div>
-              {destinationImage.data?.image && <figcaption className="mt-2 text-[10px] leading-4 text-[#7b8981]">Photo: {destinationImage.data.image.attribution} · {destinationImage.data.image.license} · <a className="underline underline-offset-2" href={destinationImage.data.image.sourceUrl} target="_blank" rel="noreferrer">Wikimedia Commons</a></figcaption>}
-            </figure>
+            <p className="mt-4 text-xs font-semibold tracking-wide text-white/75">{activityCount > 0 ? activityCount + " places in your plan" : "Ready to personalize"}</p>
           </div>
+          {destinationImage.data?.image && (
+            <p className="absolute bottom-3 right-4 max-w-[55%] text-right text-[9px] leading-4 text-white/75 drop-shadow">
+              Photo: {destinationImage.data.image.attribution} · {destinationImage.data.image.license} · <a className="underline" href={destinationImage.data.image.sourceUrl} target="_blank" rel="noreferrer">Source</a>
+            </p>
+          )}
+          {!destinationImage.data?.image && !trip.destination.image && (
+            <div className="absolute right-4 top-4 rounded-full border border-white/25 bg-black/20 px-3 py-1 text-[10px] font-semibold text-white/80 backdrop-blur-sm">
+              Destination image loading
+            </div>
+          )}
         </section>
         {(trip.transportLegs ?? []).length > 0 && (
           <section className="mt-5 rounded-[1.7rem] border border-[#123a35]/10 bg-[#fffdf8] p-5 shadow-sm sm:p-6">
