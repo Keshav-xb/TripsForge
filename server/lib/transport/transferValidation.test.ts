@@ -11,11 +11,11 @@ function leg(overrides: Partial<NormalizedServiceLeg> = {}): NormalizedServiceLe
     toNodeId: "airport:iata:BBB",
     fromLabel: "Airport A",
     toLabel: "Airport B",
-    departureAt: "2026-12-20T06:00:00.000Z",
-    arrivalAt: "2026-12-20T08:00:00.000Z",
+    departureAt: "2027-01-20T06:00:00.000Z",
+    arrivalAt: "2027-01-20T08:00:00.000Z",
     evidence: "live_offer",
-    retrievedAt: "2025-01-01T05:00:00.000Z",
-    validUntil: "2027-01-01T00:00:00.000Z",
+    retrievedAt: new Date().toISOString(),
+    validUntil: "2027-02-01T00:00:00.000Z",
     ...overrides,
   };
 }
@@ -28,8 +28,8 @@ describe("normalized transfer validation", () => {
       mode: "train",
       fromNodeId: "airport:iata:BBB",
       toNodeId: "rail:station:CCC",
-      departureAt: "2026-12-20T10:00:00.000Z",
-      arrivalAt: "2026-12-20T15:00:00.000Z",
+      departureAt: "2027-01-20T10:00:00.000Z",
+      arrivalAt: "2027-01-20T15:00:00.000Z",
     });
     expect(assessNormalizedTransfer(incoming, outgoing)).toMatchObject({
       status: "feasible",
@@ -44,8 +44,8 @@ describe("normalized transfer validation", () => {
       id: "leg-2",
       fromNodeId: "airport:iata:BBB",
       toNodeId: "airport:iata:CCC",
-      departureAt: "2026-12-20T08:45:00.000Z",
-      arrivalAt: "2026-12-20T10:00:00.000Z",
+      departureAt: "2027-01-20T08:45:00.000Z",
+      arrivalAt: "2027-01-20T10:00:00.000Z",
     });
     expect(assessNormalizedTransfer(incoming, outgoing)).toMatchObject({
       status: "impossible",
@@ -66,8 +66,8 @@ describe("normalized transfer validation", () => {
       id: "leg-2",
       fromNodeId: "airport:iata:BBB",
       toNodeId: "airport:iata:CCC",
-      departureAt: "2026-12-21T00:30:00.000Z",
-      arrivalAt: "2026-12-21T03:00:00.000Z",
+      departureAt: "2027-01-21T00:30:00.000Z",
+      arrivalAt: "2027-01-21T03:00:00.000Z",
     });
     expect(assessNormalizedTransfer(incoming, outgoing)).toMatchObject({ status: "impossible", transferMinutes: 990 });
   });
