@@ -1,5 +1,6 @@
 import { researchTrip, researchCityGuide } from "../lib/webIntelligence.js";
 import { appRouter } from "../../server/routers.js";
+import { resolveDestinationImage } from "../../server/lib/destinationImages.js";
 import { nodeHTTPRequestHandler } from "@trpc/server/adapters/node-http";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { buildRouteResearch, type InfrastructureEvidence, type TransportResearchMode } from "../../server/lib/transport/routeResearch.js";
@@ -290,6 +291,13 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
         retrievedAt: new Date().toISOString(),
         places: result,
       }));
+    }
+    if (path === "destination.image") {
+      const name = String(input.name ?? "").trim();
+      if (name.length < 2 || name.length > 160) throw new Error("INVALID_DESTINATION_IMAGE_QUERY");
+      const image = await resolveDestinationImage(name);
+      res.setHeader("cache-control", "public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800");
+      return send(req, res, 200, trpcData({ destination: name, image }));
     }
     if (path === "places.research") {
       const caller = appRouter.createCaller({ req, res } as never);
