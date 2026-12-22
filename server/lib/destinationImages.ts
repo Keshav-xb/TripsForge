@@ -62,11 +62,11 @@ export async function resolveDestinationImage(destination: string): Promise<Dest
     url.search = new URLSearchParams({
       action: "query",
       generator: "search",
-      gsrsearch: `filetype:bitmap ${query.split(",")[0].trim()}`,
+      gsrsearch: query.split(",")[0].trim(),
       gsrnamespace: "6",
-      gsrlimit: "30",
+      gsrlimit: "50",
       prop: "imageinfo",
-      iiprop: "url|extmetadata",
+      iiprop: "url|extmetadata|size|mime",
       iiurlwidth: "1600",
       format: "json",
       origin: "*",
@@ -81,7 +81,7 @@ export async function resolveDestinationImage(destination: string): Promise<Dest
     if (!response.ok) throw new Error("COMMONS_IMAGE_SEARCH_HTTP_" + response.status);
     const payload = await response.json() as { query?: { pages?: Record<string, CommonsFile> } };
     const files = Object.values(payload.query?.pages ?? [])
-      .filter(file => Boolean(file.imageinfo?.[0]?.thumburl || file.imageinfo?.[0]?.url))
+      .filter(file => { const info = file.imageinfo?.[0]; return Boolean((info?.thumburl || info?.url) && (info?.mime?.startsWith("image/") ?? true)); })
       .sort((a, b) => candidateScore(b, query) - candidateScore(a, query));
     const selected = files[0];
     const info = selected?.imageinfo?.[0];
