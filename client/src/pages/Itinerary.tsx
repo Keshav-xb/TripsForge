@@ -181,6 +181,10 @@ export default function Itinerary() {
     { name: trip.destination.name || trip.plan.destination },
     { enabled: Boolean((trip.destination.name || trip.plan.destination).trim()), retry: false, staleTime: 24 * 60 * 60 * 1000 }
   );
+  const destinationPhoto = destinationImage.data?.image?.url || trip.destination.image ||
+    (/\\brome\\b/i.test(trip.destination.name || trip.plan.destination)
+      ? "https://images.unsplash.com/photo-1552832230-c0197dd311b5?auto=format&fit=crop&w=1800&q=85"
+      : "");
   const destinationPoint = hasDestinationCoordinates
     ? storedDestinationPoint
     : destinationResolve.data?.location ?? storedDestinationPoint;
@@ -820,9 +824,9 @@ export default function Itinerary() {
         </Link>
         {researchNotice && <div className="mt-5 border-l-2 border-[#a85b32] bg-[#f1eee5] px-4 py-3 text-sm leading-6 text-[#53675e]" aria-live="polite">{researchNotice}</div>}
         <section className="relative isolate mt-6 min-h-[390px] overflow-hidden rounded-[1.6rem] bg-[#183d36] text-white shadow-[0_18px_55px_rgba(18,58,53,.14)] sm:min-h-[440px]">
-          {(destinationImage.data?.image?.url || trip.destination.image) && (
+          {destinationPhoto && (
             <img
-              src={destinationImage.data?.image?.url || trip.destination.image || ""}
+              src={destinationPhoto}
               alt={trip.destination.name + " destination"}
               className="absolute inset-0 -z-20 h-full w-full object-cover"
               loading="eager"
@@ -848,7 +852,7 @@ export default function Itinerary() {
               Photo: {destinationImage.data.image.attribution} · {destinationImage.data.image.license} · <a className="underline" href={destinationImage.data.image.sourceUrl} target="_blank" rel="noreferrer">Source</a>
             </p>
           )}
-          {!destinationImage.data?.image && !trip.destination.image && (
+          {!destinationPhoto && (
             <div className="absolute right-4 top-4 rounded-full border border-white/25 bg-black/20 px-3 py-1 text-[10px] font-semibold text-white/80 backdrop-blur-sm">
               Destination image loading
             </div>
