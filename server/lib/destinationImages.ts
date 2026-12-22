@@ -81,7 +81,7 @@ export async function resolveDestinationImage(destination: string): Promise<Dest
     if (!response.ok) throw new Error("COMMONS_IMAGE_SEARCH_HTTP_" + response.status);
     const payload = await response.json() as { query?: { pages?: Record<string, CommonsFile> } };
     const files = Object.values(payload.query?.pages ?? [])
-      .filter(file => { const info = file.imageinfo?.[0]; return Boolean((info?.thumburl || info?.url) && (info?.mime?.startsWith("image/") ?? true)); })
+      .filter(file => Boolean(file.imageinfo?.[0]?.thumburl || file.imageinfo?.[0]?.url))
       .sort((a, b) => candidateScore(b, query) - candidateScore(a, query));
     const selected = files[0];
     const info = selected?.imageinfo?.[0];
