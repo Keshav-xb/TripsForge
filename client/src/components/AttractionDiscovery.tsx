@@ -121,11 +121,20 @@ export default function AttractionDiscovery({
                     <h3 className="mt-0.5 line-clamp-1 font-display text-lg leading-tight tracking-[-.03em] text-[#123a35]">{place.name}</h3>
                     <p className="mt-1 line-clamp-2 text-xs leading-5 text-[#647d75]">{place.description || "Local map listing. Visitor details have not been independently verified."}</p>
                     {place.address && <p className="mt-1 flex items-start gap-1 text-[10px] text-[#87958f]"><MapPin className="mt-0.5 h-3 w-3 shrink-0" /><span className="line-clamp-1">{place.address}</span></p>}
-                    <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-                      <button type="button" onClick={() => document.getElementById("itinerary-map")?.scrollIntoView({ behavior: "smooth", block: "start" })} className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#45645b]"><MapPinned className="h-3 w-3" />View trip map</button>
-                      {place.website && <a href={place.website} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#45645b]">Official site <ExternalLink className="h-3 w-3" /></a>}
-                      {place.wikipediaUrl && <a href={place.wikipediaUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#45645b]">Background <ExternalLink className="h-3 w-3" /></a>}
-                    </div>
+                    <details className="mt-2">
+                      <summary className="w-fit cursor-pointer text-[10px] font-bold text-[#45645b] underline decoration-[#45645b]/35 underline-offset-4">Place details & how to get there</summary>
+                      <div className="mt-2 space-y-2 border-l-2 border-[#d9e3d9] pl-3">
+                        <p className="text-xs leading-5 text-[#536d64]">{place.description || `${place.name} is listed in OpenStreetMap. A detailed visitor description is not currently available.`}</p>
+                        {place.address && <p className="text-[11px] leading-5 text-[#71857e]">{place.address}</p>}
+                        <div className="flex flex-wrap gap-x-4 gap-y-2">
+                          <a href={`https://www.openstreetmap.org/?mlat=${place.location.lat}&mlon=${place.location.lng}#map=16/${place.location.lat}/${place.location.lng}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#a84c1b]"><MapPinned className="h-3 w-3" />Open exact location</a>
+                          {place.website && <a href={place.website} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#45645b]">Official site <ExternalLink className="h-3 w-3" /></a>}
+                          {place.wikipediaUrl && <a href={place.wikipediaUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#45645b]">Background <ExternalLink className="h-3 w-3" /></a>}
+                          {place.sourceUrl && <a href={place.sourceUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#45645b]">Listing source <ExternalLink className="h-3 w-3" /></a>}
+                        </div>
+                        <p className="text-[10px] text-[#87958f]">Map pin shows the mapped place location. Confirm opening hours and access conditions with the venue before visiting.</p>
+                      </div>
+                    </details>
                   </div>
                   <button type="button" disabled={alreadyAdded || days.length === 0} onClick={() => addPlace(place)} className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full border border-[#a84c1b]/40 px-3 py-2 text-[10px] font-bold text-[#a84c1b] transition-colors hover:bg-[#fff3e8] disabled:cursor-not-allowed disabled:opacity-50">{alreadyAdded ? "Added" : <><Plus className="h-3 w-3" /> Add</>}</button>
                 </article>
