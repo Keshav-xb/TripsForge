@@ -126,7 +126,7 @@ function renderPage(template: string, page: PublicPage) {
   }
   if (page.schema) schemaGraph.push(...page.schema);
 
-  const jsonLd = JSON.stringify({ "@context": "https://schema.org", "@graph": schemaGraph }).replace(/</g, "\\\\u003c");
+  const jsonLd = JSON.stringify({ "@context": "https://schema.org", "@graph": schemaGraph }).replace(/</g, "\\u003c");
   const script = '<script type="application/ld+json">' + jsonLd + "</script>";
   return html.replace("</head>", "    " + script + "\\n  </head>");
 }
