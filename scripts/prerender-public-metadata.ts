@@ -78,12 +78,12 @@ function replaceMeta(html: string, attribute: "name" | "property", key: string, 
   const escapedKey = key.replace(/:/g, "\\:");
   const pattern = new RegExp("<meta\\s+" + attribute + "=[\\"']" + escapedKey + "[\\"'][^>]*>", "i");
   const tag = "<meta " + attribute + "=\\"" + key + "\\" content=\\"" + escapeHtml(value) + "\\" />";
-  return pattern.test(html) ? html.replace(pattern, tag) : html.replace("</head>", "    " + tag + "\\n  </head>");
+  return pattern.test(html) ? html.replace(pattern, tag) : html.replace("</head>", "    " + tag + "\n  </head>");
 }
 
 function renderPage(template: string, page: PublicPage) {
   const canonical = new URL(page.path, ORIGIN).toString();
-  let html = template.replace(/<title>[\\s\\S]*?<\\/title>/i, "<title>" + escapeHtml(page.title) + "</title>");
+  let html = template.replace(new RegExp("<title>[\\s\\S]*?</title>", "i"), "<title>" + escapeHtml(page.title) + "</title>");
   html = replaceMeta(html, "name", "description", page.description);
   html = replaceMeta(html, "property", "og:site_name", "TripsForge");
   html = replaceMeta(html, "property", "og:type", "website");
@@ -96,7 +96,7 @@ function renderPage(template: string, page: PublicPage) {
   html = replaceMeta(html, "name", "twitter:title", page.title);
   html = replaceMeta(html, "name", "twitter:description", page.description);
   html = replaceMeta(html, "name", "twitter:image", SOCIAL_IMAGE);
-  html = html.replace(/<link\\s+rel=["']canonical["'][^>]*>/i, '<link rel="canonical" href="' + canonical + '" />');
+  html = html.replace(new RegExp("<link\\s+rel=[\\"']canonical[\\"'][^>]*>", "i"), '<link rel="canonical" href="' + canonical + '" />');
 
   const segments = page.path.split("/").filter(Boolean);
   const schemaGraph: Record<string, unknown>[] = [{
@@ -112,8 +112,8 @@ function renderPage(template: string, page: PublicPage) {
     const items = [{ "@type": "ListItem", position: 1, name: "Home", item: ORIGIN + "/" }];
     segments.forEach((segment, index) => {
       const name = index === segments.length - 1
-        ? page.title.replace(/\\s*\\|\\s*TripsForge\\s*$/i, "").replace(/\\s+Itinerary\\s*$/i, "")
-        : segment.replace(/-/g, " ").replace(/\\b\\w/g, (letter) => letter.toUpperCase());
+        ? page.title.replace(" | TripsForge", "").replace(" Itinerary", "")
+        : segment.replace(/-/g, " ").replace(/(^|\s)\S/g, (letter) => letter.toUpperCase());
       items.push({
         "@type": "ListItem",
         position: index + 2,
@@ -128,7 +128,7 @@ function renderPage(template: string, page: PublicPage) {
 
   const jsonLd = JSON.stringify({ "@context": "https://schema.org", "@graph": schemaGraph }).replace(/</g, "\\u003c");
   const script = '<script type="application/ld+json">' + jsonLd + "</script>";
-  return html.replace("</head>", "    " + script + "\\n  </head>");
+  return html.replace("</head>", "    " + script + "\n  </head>");
 }
 
 const outputRoot = path.resolve("dist/public");
