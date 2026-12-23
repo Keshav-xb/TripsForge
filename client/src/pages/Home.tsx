@@ -32,7 +32,7 @@ export default function Home() {
                   Start with the places. We’ll help you connect them.
                 </h1>
                 <p className="mt-5 max-w-[420px] text-sm leading-6 text-[#5d7771] sm:text-base">
-                  Plan multi-stop journeys. Compare ways to travel. Keep every stop in one place.
+                  Plan your next journey with TripsForge.
                 </p>
                 <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 sm:mt-8 sm:gap-x-6 sm:gap-y-3">
                   <Link href="/planner" className={primaryLink}>
