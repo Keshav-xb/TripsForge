@@ -182,7 +182,7 @@ export default function Itinerary() {
     { enabled: Boolean((trip.destination.name || trip.plan.destination).trim()), retry: false, staleTime: 24 * 60 * 60 * 1000 }
   );
   const destinationPhoto = destinationImage.data?.image?.url || trip.destination.image ||
-    (/\\brome\\b/i.test(trip.destination.name || trip.plan.destination)
+    (/\brome\b/i.test(trip.destination.name || trip.plan.destination)
       ? "https://images.unsplash.com/photo-1552832230-c0197dd311b5?auto=format&fit=crop&w=1800&q=85"
       : "");
   const destinationPoint = hasDestinationCoordinates
@@ -249,7 +249,8 @@ export default function Itinerary() {
     };
   }, [authLoading, isAuthenticated, savedTripId, updateTrip]);
   useEffect(() => {
-    if (!canResearchDestination) return;
+    // Destination research belongs to the preparation screen, never the finished itinerary.
+    if (!isGenerating || !canResearchDestination) return;
     const researchKey = [
       trip.plan.destination, trip.plan.startDate, trip.plan.endDate,
       destinationPoint.lat.toFixed(4), destinationPoint.lng.toFixed(4),
@@ -261,14 +262,18 @@ export default function Itinerary() {
     }
     
     if (researchResult.isError) {
-      // Keep the key unset so a manual retry can process the same destination.
       autoResearchKey.current = null;
+      setResearchNotice(null);
+      finishGeneration();
+      toast.error("We couldn't retrieve places just now. Your itinerary is ready to edit.");
       return;
     }
     autoResearchKey.current = researchKey;
     const places = researchResult.data?.places ?? [];
     if (!places.length) {
-      toast.info("No mapped places were returned for this destination. Try another discovery category or move the destination pin.");
+      setResearchNotice(null);
+      finishGeneration();
+      toast.info("No verified nearby places were found. You can add places from discovery.");
       return;
     }
     const researchReadyTrip = {
@@ -291,17 +296,19 @@ export default function Itinerary() {
         updateTrip(curatedTrip);
         const dailyCapacity = trip.plan.travelStyle === "Relaxed" ? 3 : trip.plan.travelStyle === "Packed" ? 5 : 4;
         const recommendedDays = Math.max(1, Math.ceil(eligiblePlaces.length / dailyCapacity));
-        setResearchNotice("Added " + (afterCount - beforeCount) + " researched places. Places are arranged by your interests and geography.");
+        setResearchNotice(null);
       } else {
-        setResearchNotice("Research found no additional verified places that fit this itinerary.");
+        setResearchNotice(null);
       }
+      finishGeneration();
     };
     if (!eligiblePlaces.length) {
       toast.dismiss("trip-autonomous-research");
-      setResearchNotice("No named, mapped places were returned. You can still add places manually.");
+      setResearchNotice(null);
+      finishGeneration();
       return;
     }
-    setResearchNotice("Arranging researched places into a practical day-by-day route…");
+    setResearchNotice("Arranging places into your day-by-day route…");
     void itineraryPlanner.mutateAsync({
       destination: trip.plan.destination,
       startDate: trip.plan.startDate,
@@ -321,9 +328,9 @@ export default function Itinerary() {
     }).then(result => applyPlan(result.days, result.mode === "ai"))
       .catch(() => applyPlan([], false));
   }, [
-    canResearchDestination, destinationPoint.lat, destinationPoint.lng, trip,
+    isGenerating, canResearchDestination, destinationPoint.lat, destinationPoint.lng, trip,
     researchResult.data, researchResult.isFetched, researchResult.isFetching, researchResult.isError,
-    updateTrip, itineraryPlanner.mutateAsync,
+    updateTrip, itineraryPlanner.mutateAsync, finishGeneration,
   ]);
 
   const persistTrip = async (nextTrip: ForgedTrip, announce = true) => {
@@ -371,13 +378,27 @@ export default function Itinerary() {
     return () => window.clearInterval(timer);
   }, [isGenerating]);
 
-  // Reveal the editable itinerary after the short preparation sequence.
-  // Place research continues on the result page and must never hold this screen open.
+  // Keep preparation visible until destination resolution/research settles.
+  // A hard ceiling prevents a slow third-party provider trapping the user.
   useEffect(() => {
-    if (!isGenerating || stage < stages.length - 1) return;
-    const timer = window.setTimeout(finishGeneration, 450);
+    if (!isGenerating) return;
+    const timer = window.setTimeout(() => {
+      setResearchNotice(null);
+      finishGeneration();
+      toast.info("Your trip is ready. You can continue editing while place discovery is unavailable.");
+    }, 25000);
     return () => window.clearTimeout(timer);
-  }, [isGenerating, stage, finishGeneration]);
+  }, [isGenerating, finishGeneration]);
+
+  useEffect(() => {
+    if (!isGenerating || savedTripId || hasDestinationCoordinates) return;
+    if (!destinationResolve.isFetched && !destinationResolve.isError) return;
+    if (!destinationResolve.data?.location) {
+      setResearchNotice(null);
+      finishGeneration();
+      toast.error("We couldn't locate that destination. Please check its name and map pin.");
+    }
+  }, [isGenerating, savedTripId, hasDestinationCoordinates, destinationResolve.isFetched, destinationResolve.isError, destinationResolve.data, finishGeneration]);
 
   const day = itineraryDays[activeDay] ?? itineraryDays[0] ?? {
     day: 1,
@@ -881,7 +902,7 @@ export default function Itinerary() {
             <p className="mt-3 text-xs leading-5 text-[#87958f]">Transport amounts are traveller-entered estimates, not live supplier fares.</p>
           </section>
         )}
-        <section className="mt-7 grid gap-5 md:grid-cols-3">
+        <section className="mt-7 grid gap-x-8 border-y border-[#123a35]/15 py-3 sm:grid-cols-3">
           <Metric
             label="Estimated total"
             value={trip.budget.total > 0 ? formatCurrency(trip.budget.total, trip.plan.currency) : "Budget not set"}
@@ -1241,12 +1262,12 @@ function Metric({
   icon: React.ReactNode;
 }) {
   return (
-    <div className="rounded-2xl border border-[#123a35]/10 bg-[#fffdf8] p-5">
+    <div className="min-w-0 py-3">
       <div className="flex items-center gap-2 text-[#e6651b]">
         {icon}
         <span className="atlas-label">{label}</span>
       </div>
-      <p className="mt-3 font-display text-2xl tracking-[-.04em]">{value}</p>
+      <p className="mt-2 font-display text-xl tracking-[-.04em] sm:text-2xl">{value}</p>
       {note && (
         <p className="mt-1 text-[11px] font-bold text-[#6a837c]">{note}</p>
       )}
