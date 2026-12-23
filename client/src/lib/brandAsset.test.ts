@@ -2,12 +2,9 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-const headerAsset = "https://raw.githubusercontent.com/Keshav-xb/TripsForge/main/brand-assets/tripforge-mark-hightech-premium-768.png";
-const faviconAsset = "https://raw.githubusercontent.com/Keshav-xb/TripsForge/main/brand-assets/tripforge-mark-hightech-premium-512.png";
+const headerAsset = "https://raw.githubusercontent.com/Keshav-xb/TripsForge/main/brand-assets/tripsforge-official-logo.png";
+const faviconAsset = "https://raw.githubusercontent.com/Keshav-xb/TripsForge/main/brand-assets/tripsforge-official-logo.png";
 const socialAsset = "https://raw.githubusercontent.com/Keshav-xb/TripsForge/main/brand-assets/tripsforge-social-og-final.jpg";
-const appleIcon180 = "https://raw.githubusercontent.com/Keshav-xb/TripsForge/main/brand-assets/apple-touch-icon-180.png";
-const appleIcon152 = "https://raw.githubusercontent.com/Keshav-xb/TripsForge/main/brand-assets/apple-touch-icon-152.png";
-const appleIcon120 = "https://raw.githubusercontent.com/Keshav-xb/TripsForge/main/brand-assets/apple-touch-icon-120.png";
 
 describe("TripsForge brand asset", () => {
   it("uses the refined transparent asset in the shared mark and favicon", () => {
@@ -27,9 +24,7 @@ describe("TripsForge brand asset", () => {
     expect(document).toContain(socialAsset);
     expect(document).toContain(`content="${socialAsset}"`);
     expect(document).toContain('name="twitter:url" content="https://www.tripsforge.com/"');
-    expect(document).toContain(appleIcon180);
-    expect(document).toContain(appleIcon152);
-    expect(document).toContain(appleIcon120);
+    expect(document).toContain(`rel="apple-touch-icon" href="${official}"`);
     expect(document).toContain('name="twitter:card" content="summary_large_image"');
     expect(document).not.toContain("tripforge-mark-premium-transparent-final-clean_dfa3931d.png");
     for (const destination of ["jaipur", "goa", "manali", "kerala", "srinagar"]) {
