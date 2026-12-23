@@ -181,10 +181,19 @@ export default function Itinerary() {
     { name: trip.destination.name || trip.plan.destination },
     { enabled: Boolean((trip.destination.name || trip.plan.destination).trim()), retry: false, staleTime: 24 * 60 * 60 * 1000 }
   );
+  const destinationName = trip.destination.name || trip.plan.destination;
+  const destinationPhotoFallbacks: Array<{ match: RegExp; url: string }> = [
+    { match: /\bnew york\b|\bnyc\b/i, url: "https://images.unsplash.com/photo-1496442226666-8d4d0e62e6e9?auto=format&fit=crop&w=1800&q=85" },
+    { match: /\brome\b/i, url: "https://images.unsplash.com/photo-1552832230-c0197dd311b5?auto=format&fit=crop&w=1800&q=85" },
+    { match: /\bparis\b/i, url: "https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=1800&q=85" },
+    { match: /\blondon\b/i, url: "https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=1800&q=85" },
+    { match: /\btokyo\b/i, url: "https://images.unsplash.com/photo-1540959733332-eab4de120e73?auto=format&fit=crop&w=1800&q=85" },
+    { match: /\bbarcelona\b/i, url: "https://images.unsplash.com/photo-1583422409516-2895a77efded?auto=format&fit=crop&w=1800&q=85" },
+    { match: /\bjaipur\b/i, url: "https://images.unsplash.com/photo-1599661046827-dacff0c0f09a?auto=format&fit=crop&w=1800&q=85" },
+    { match: /\bdelhi\b/i, url: "https://images.unsplash.com/photo-1587474260584-136574528ed5?auto=format&fit=crop&w=1800&q=85" },
+  ];
   const destinationPhoto = destinationImage.data?.image?.url || trip.destination.image ||
-    (/\brome\b/i.test(trip.destination.name || trip.plan.destination)
-      ? "https://images.unsplash.com/photo-1552832230-c0197dd311b5?auto=format&fit=crop&w=1800&q=85"
-      : "");
+    destinationPhotoFallbacks.find(item => item.match.test(destinationName))?.url || "";
   const destinationPoint = hasDestinationCoordinates
     ? storedDestinationPoint
     : destinationResolve.data?.location ?? storedDestinationPoint;
@@ -905,12 +914,12 @@ export default function Itinerary() {
         <section className="mt-7 grid gap-x-8 border-y border-[#123a35]/15 py-3 sm:grid-cols-3">
           <Metric
             label="Estimated total"
-            value={trip.budget.total > 0 ? formatCurrency(trip.budget.total, trip.plan.currency) : "Budget not set"}
+            value={displayedBudget.total > 0 ? formatCurrency(displayedBudget.total, trip.plan.currency) : "Estimate unavailable"}
             icon={<WalletCards className="h-5 w-5" />}
           />
           <Metric
             label="Cost per person"
-            value={trip.budget.total > 0 ? formatInr(Math.round(trip.budget.total / Math.max(1, travellers))) : "Budget not set"}
+            value={displayedBudget.total > 0 ? formatInr(Math.round(displayedBudget.total / Math.max(1, travellers))) : "Estimate unavailable"}
             icon={<UsersRound className="h-5 w-5" />}
           />
           <Metric
