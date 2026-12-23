@@ -926,7 +926,7 @@ export default function Itinerary() {
           <Metric
             label="Estimated total"
             value={displayedBudget.total > 0 ? formatCurrency(displayedBudget.total, trip.plan.currency) : "Estimate unavailable"}
-            note={`${getTripNights(trip.plan.startDate, trip.plan.endDate)} nights · stay, meals, activities and local travel`}
+            note={`${getTripNights(trip.plan.startDate, trip.plan.endDate)} nights · indicative baseline, not live supplier pricing`}
             icon={<WalletCards className="h-5 w-5" />}
           />
           <Metric
@@ -939,14 +939,18 @@ export default function Itinerary() {
             value={
               tripRoute.data?.available
                 ? `${tripRoute.data.distanceKm} km · ${tripRoute.data.duration}`
-                : tripRoute.isLoading && tripRouteDays.length > 0
-                  ? "Calculating trip routes…"
-                  : "Add mapped stops"
+                : liveRoute.data?.available
+                  ? `${liveRoute.data.distanceKm} km · ${liveRoute.data.duration}`
+                  : tripRoute.isLoading && tripRouteDays.length > 0
+                    ? "Calculating trip routes…"
+                    : "Add mapped stops"
             }
             note={
               tripRoute.data?.available
-                ? `Across ${tripRoute.data.routedDays} day routes · road estimate`
-                : "Route totals appear when a day has at least two mapped places"
+                ? `Across ${tripRoute.data.routedDays} day routes · OSRM road estimate`
+                : liveRoute.data?.available
+                  ? "Selected day's OSRM road route · other days are not yet routable"
+                  : "Each day needs at least two mapped places for a road route"
             }
             icon={<Navigation className="h-5 w-5" />}
           />
