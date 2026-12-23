@@ -76,7 +76,7 @@ function escapeHtml(value: string) {
 
 function replaceMeta(html: string, attribute: "name" | "property", key: string, value: string) {
   const escapedKey = key.replace(/:/g, "\\:");
-  const pattern = new RegExp("<meta\\s+" + attribute + "=[\\"']" + escapedKey + "[\\"'][^>]*>", "i");
+  const pattern = new RegExp('<meta\\s+' + attribute + '="' + escapedKey + '"[^>]*>', "i");
   const tag = "<meta " + attribute + "=\\"" + key + "\\" content=\\"" + escapeHtml(value) + "\\" />";
   return pattern.test(html) ? html.replace(pattern, tag) : html.replace("</head>", "    " + tag + "\n  </head>");
 }
@@ -96,7 +96,7 @@ function renderPage(template: string, page: PublicPage) {
   html = replaceMeta(html, "name", "twitter:title", page.title);
   html = replaceMeta(html, "name", "twitter:description", page.description);
   html = replaceMeta(html, "name", "twitter:image", SOCIAL_IMAGE);
-  html = html.replace(new RegExp("<link\\s+rel=[\\"']canonical[\\"'][^>]*>", "i"), '<link rel="canonical" href="' + canonical + '" />');
+  html = html.replace(new RegExp('<link\\s+rel="canonical"[^>]*>', "i"), '<link rel="canonical" href="' + canonical + '" />');
 
   const segments = page.path.split("/").filter(Boolean);
   const schemaGraph: Record<string, unknown>[] = [{
