@@ -27,8 +27,7 @@ export default function Home() {
           <div className="mx-auto max-w-[1320px]">
             <div className="grid gap-10 min-[900px]:grid-cols-[.95fr_1.05fr] min-[900px]:items-center min-[900px]:gap-8 xl:gap-16">
               <div className="max-w-[650px]">
-                <p className="atlas-label text-[#a84c1b]">TripsForge · Make room for the journey</p>
-                <h1 className="mt-4 max-w-[15ch] font-display text-[clamp(2.35rem,5.8vw,5.2rem)] leading-[1.01] tracking-[-.065em] sm:mt-5 sm:max-w-[12ch] sm:text-[clamp(2.65rem,6.2vw,5.2rem)] sm:leading-[.98] min-[900px]:max-w-[12ch] min-[900px]:text-[clamp(2.7rem,4.6vw,4.5rem)]">
+                <h1 className="mt-0 max-w-[15ch] font-display text-[clamp(2.65rem,6.2vw,5.35rem)] leading-[.99] tracking-[-.055em] sm:max-w-[12ch] sm:text-[clamp(3rem,6.4vw,5.35rem)] sm:leading-[.96] min-[900px]:max-w-[12ch] min-[900px]:text-[clamp(3.1rem,4.8vw,4.65rem)]">
                   Start with the places. We’ll help you connect them.
                 </h1>
                 <p className="mt-5 max-w-[420px] text-sm leading-6 text-[#5d7771] sm:text-base">
