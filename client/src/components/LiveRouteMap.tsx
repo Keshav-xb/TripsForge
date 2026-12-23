@@ -8,7 +8,7 @@ type LiveRouteMapProps = {
   activities: Activity[];
   selectedId?: string;
   onSelect: (activityId: string) => void;
-  route?: { available: boolean; distanceKm?: number; duration?: string; geometry?: string | null; resolvedStops?: Array<{ id?: string; title: string; location?: { lat: number; lng: number }; geocoded?: boolean; formattedAddress?: string }> };
+  route?: { available: boolean; distanceKm?: number; duration?: string; geometry?: string | null; legs?: Array<{ distanceKm: number; durationMinutes: number; duration?: string }>; resolvedStops?: Array<{ id?: string; title: string; location?: { lat: number; lng: number }; geocoded?: boolean; formattedAddress?: string }> };
 };
 
 export default function LiveRouteMap({ destination, activities, selectedId, onSelect, route }: LiveRouteMapProps) {
@@ -61,31 +61,48 @@ export default function LiveRouteMap({ destination, activities, selectedId, onSe
           <button type="button" onClick={() => { setMapError(false); setMapAttempt(value => value + 1); }} className="inline-flex items-center gap-2 rounded-full border border-[#123a35]/15 px-3 py-2 text-xs font-bold text-[#123a35]"><RefreshCw className="h-3.5 w-3.5" /> Retry map</button>
         </div>
       )}
-      <div className="border-t border-[#123a35]/10 bg-[#fffdf8] px-4 py-4 sm:px-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-[10px] font-black uppercase tracking-[.16em] text-[#a84c1b]">Day route sequence</p>
-          <p className="text-xs text-[#698078]">{routeReady ? "Road route returned by the routing service" : mappedCount > 1 ? "Mapped stops · road route not available" : "Add mapped places to build a route"}</p>
+      <div className="border-t border-[#123a35]/10 bg-[#fffdf8] px-4 py-5 sm:px-6">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-[10px] font-black uppercase tracking-[.16em] text-[#a84c1b]">Your day, stop by stop</p>
+            <p className="mt-1 font-display text-xl text-[#123a35]">The route in order</p>
+          </div>
+          <p className="text-xs text-[#698078]">{routeReady ? "Road geometry from OSRM" : mappedCount > 1 ? "Places mapped · road route unavailable" : "Add mapped places to build a route"}</p>
         </div>
         {activities.length ? (
-          <ol className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          <ol className="mt-5">
             {activities.map((activity, index) => {
               const mapped = mappedIds.has(activity.id);
               const selected = selectedId === activity.id;
+              const mappedBefore = activities.slice(0, index).filter(item => mappedIds.has(item.id)).length;
+              const leg = route?.legs?.[mappedBefore - 1];
               return (
-                <li key={activity.id}>
-                  <button type="button" onClick={() => onSelect(activity.id)} aria-pressed={selected} className={`flex w-full items-start gap-3 rounded-xl border px-3 py-3 text-left transition-colors ${selected ? "border-[#123a35] bg-[#e8f0e9]" : "border-[#123a35]/10 bg-white hover:border-[#a84c1b]/50"}`}>
-                    <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-black ${selected ? "bg-[#123a35] text-white" : "bg-[#f4e8d8] text-[#a84c1b]"}`}>{index + 1}</span>
+                <li key={activity.id} className="relative">
+                  {index > 0 && mapped && leg && (
+                    <div className="ml-[13px] flex min-h-10 items-center gap-3 border-l border-dashed border-[#aab9af] pl-7 py-2">
+                      <span className="text-[11px] font-semibold text-[#647d76]">{leg.distanceKm} km</span>
+                      <span className="text-[11px] text-[#8a978f]">·</span>
+                      <span className="text-[11px] font-semibold text-[#647d76]">{leg.duration || (leg.durationMinutes + " min")} drive</span>
+                    </div>
+                  )}
+                  <button type="button" onClick={() => onSelect(activity.id)} aria-pressed={selected}
+                    className={`group flex w-full items-start gap-4 border-b border-[#123a35]/10 py-4 text-left transition-colors ${selected ? "bg-[#edf3ed]" : "hover:bg-[#f7f6ef]"}`}>
+                    <span className={`relative z-10 grid h-7 w-7 shrink-0 place-items-center rounded-full border text-xs font-bold ${selected ? "border-[#123a35] bg-[#123a35] text-white" : mapped ? "border-[#123a35] bg-white text-[#123a35]" : "border-[#c9c8bb] bg-[#f2efe5] text-[#8a9188]"}`}>{index + 1}</span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-bold text-[#123a35]">{activity.title}</span>
-                      <span className="mt-1 block text-[11px] text-[#698078]">{activity.time || "Time to confirm"} · {mapped ? "Mapped stop" : "Location unavailable"}</span>
+                      <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                        <span className="font-semibold text-[#123a35]">{activity.title}</span>
+                        <span className="text-xs tabular-nums text-[#647d76]">{activity.time || "Time to confirm"}</span>
+                      </span>
+                      <span className="mt-1 block text-xs text-[#849087]">{mapped ? "Mapped location" : "No verified map coordinates"}</span>
                     </span>
+                    {selected && <span className="self-center text-[10px] font-bold uppercase tracking-wider text-[#a84c1b]">Selected</span>}
                   </button>
                 </li>
               );
             })}
           </ol>
         ) : (
-          <p className="mt-3 text-sm text-[#698078]">This day has no stops yet. Add places from discovery to start the route.</p>
+          <p className="mt-4 text-sm text-[#698078]">This day has no stops yet. Add places from discovery to start the route.</p>
         )}
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#123a35]/10 bg-[#fffdf8] px-4 py-3 text-xs text-[#698078] sm:px-5">
