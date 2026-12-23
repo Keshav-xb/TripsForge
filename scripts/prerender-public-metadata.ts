@@ -78,7 +78,7 @@ function replaceMeta(html: string, attribute: "name" | "property", key: string, 
   const attributePattern = attribute === "name"
     ? /\bname\s*=\s*"([^"]+)"/i
     : /\bproperty\s*=\s*"([^"]+)"/i;
-  const tag = \`<meta \${attribute}="\${key}" content="\${escapeHtml(value)}" />\`;
+  const tag = "<meta " + attribute + "=\"" + key + "\" content=\"" + escapeHtml(value) + "\" />";
 
   for (const match of html.matchAll(/<meta\b[^>]*>/gi)) {
     const existingKey = match[0].match(attributePattern)?.[1];
