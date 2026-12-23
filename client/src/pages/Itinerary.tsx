@@ -902,7 +902,7 @@ export default function Itinerary() {
             <p className="mt-3 text-xs leading-5 text-[#87958f]">Transport amounts are traveller-entered estimates, not live supplier fares.</p>
           </section>
         )}
-        <section className="mt-7 grid gap-5 md:grid-cols-3">
+        <section className="mt-7 grid gap-x-8 border-y border-[#123a35]/15 py-3 sm:grid-cols-3">
           <Metric
             label="Estimated total"
             value={trip.budget.total > 0 ? formatCurrency(trip.budget.total, trip.plan.currency) : "Budget not set"}
@@ -1262,12 +1262,12 @@ function Metric({
   icon: React.ReactNode;
 }) {
   return (
-    <div className="rounded-2xl border border-[#123a35]/10 bg-[#fffdf8] p-5">
+    <div className="min-w-0 py-3">
       <div className="flex items-center gap-2 text-[#e6651b]">
         {icon}
         <span className="atlas-label">{label}</span>
       </div>
-      <p className="mt-3 font-display text-2xl tracking-[-.04em]">{value}</p>
+      <p className="mt-2 font-display text-xl tracking-[-.04em] sm:text-2xl">{value}</p>
       {note && (
         <p className="mt-1 text-[11px] font-bold text-[#6a837c]">{note}</p>
       )}
