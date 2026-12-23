@@ -2,10 +2,10 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-const headerAsset = "https://raw.githubusercontent.com/Keshav-xb/TripsForge/main/brand-assets/tripsforge-official-logo.png";
-const faviconAsset = "https://raw.githubusercontent.com/Keshav-xb/TripsForge/main/brand-assets/tripsforge-official-logo.png";
+const headerAsset = "https://raw.githubusercontent.com/Keshav-xb/TripsForge/main/brand-assets/file_00000000b99c9211b0e07f9932cfaca6.png";
+const faviconAsset = "https://raw.githubusercontent.com/Keshav-xb/TripsForge/main/brand-assets/file_00000000b99c9211b0e07f9932cfaca6.png";
 const socialAsset = "https://raw.githubusercontent.com/Keshav-xb/TripsForge/main/brand-assets/tripsforge-social-og-final.jpg";
-const official = "https://raw.githubusercontent.com/Keshav-xb/TripsForge/main/brand-assets/tripsforge-official-logo.png";
+const official = "https://raw.githubusercontent.com/Keshav-xb/TripsForge/main/brand-assets/file_00000000b99c9211b0e07f9932cfaca6.png";
 
 describe("TripsForge brand asset", () => {
   it("uses the refined transparent asset in the shared mark and favicon", () => {
