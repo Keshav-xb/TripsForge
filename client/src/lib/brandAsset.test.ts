@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 const headerAsset = "https://raw.githubusercontent.com/Keshav-xb/TripsForge/main/brand-assets/tripsforge-official-logo.png";
 const faviconAsset = "https://raw.githubusercontent.com/Keshav-xb/TripsForge/main/brand-assets/tripsforge-official-logo.png";
 const socialAsset = "https://raw.githubusercontent.com/Keshav-xb/TripsForge/main/brand-assets/tripsforge-social-og-final.jpg";
+const official = "https://raw.githubusercontent.com/Keshav-xb/TripsForge/main/brand-assets/tripsforge-official-logo.png";
 
 describe("TripsForge brand asset", () => {
   it("uses the refined transparent asset in the shared mark and favicon", () => {
