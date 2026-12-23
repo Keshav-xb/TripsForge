@@ -793,6 +793,34 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       res.setHeader("cache-control", "no-store");
       return send(req, res, 200, trpcData(result));
     }
+    if (path === "route.tripPreview") {
+      const days = Array.isArray(input.days) ? input.days as Array<{ day: number; stops: Point[] }> : [];
+      if (!days.length || days.length > 14) throw new Error("INVALID_TRIP_ROUTE_DAYS");
+      const results = await Promise.all(days.map(async day => {
+        if (!Array.isArray(day.stops) || day.stops.length < 2 || day.stops.length > 12) return null;
+        if (day.stops.some(point => !Number.isFinite(point.lat) || !Number.isFinite(point.lng) || Math.abs(point.lat) > 90 || Math.abs(point.lng) > 180)) return null;
+        try {
+          const coordinates = day.stops.map(point => String(point.lng) + "," + String(point.lat)).join(";");
+          const url = new URL("https://router.project-osrm.org/route/v1/driving/" + coordinates);
+          url.searchParams.set("overview", "false");
+          url.searchParams.set("steps", "false");
+          const response = await fetch(url, { signal: AbortSignal.timeout(15000) });
+          if (!response.ok) return null;
+          const payload = await response.json() as { code?: string; routes?: Array<{ distance: number; duration: number }> };
+          const route = payload.routes?.[0];
+          if (payload.code !== "Ok" || !route) return null;
+          return { day: day.day, distanceKm: Math.round(route.distance / 100) / 10, durationSeconds: Math.round(route.duration) };
+        } catch { return null; }
+      }));
+      const routed = results.filter((item): item is NonNullable<typeof item> => item !== null);
+      const distanceKm = Math.round(routed.reduce((sum, item) => sum + item.distanceKm, 0) * 10) / 10;
+      const durationSeconds = routed.reduce((sum, item) => sum + item.durationSeconds, 0);
+      const totalMinutes = Math.round(durationSeconds / 60);
+      const hours = Math.floor(totalMinutes / 60);
+      const minutes = totalMinutes % 60;
+      res.setHeader("cache-control", "no-store");
+      return send(req, res, 200, trpcData({ available: routed.length > 0, provider: "OSRM / OpenStreetMap", routedDays: routed.length, skippedDays: days.length - routed.length, distanceKm, durationSeconds, duration: hours ? hours + "h " + minutes + "m" : minutes + "m", days: routed, disclaimer: "Road-network estimates, not live traffic ETAs." }));
+    }
     if (path === "route.preview") {
       const rawStops = Array.isArray(input.stops) ? input.stops as Array<{ id?: string; title: string; location?: Point; geocode?: boolean }> : [];
       if (rawStops.length < 2) throw new Error("ROUTE_REQUIRES_TWO_STOPS");
