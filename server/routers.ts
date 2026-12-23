@@ -674,6 +674,30 @@ export const appRouter = router({
             error: error instanceof Error ? error.message : "ROUTE_UNAVAILABLE" };
         }
       }),
+    tripPreview: publicProcedure
+      .input(z.object({
+        days: z.array(z.object({
+          day: z.number().int().min(1).max(31),
+          stops: z.array(coordinateSchema).min(2).max(12),
+        })).min(1).max(14),
+      }))
+      .query(async ({ input }) => {
+        const results = await Promise.all(input.days.map(async day => {
+          try {
+            const route = await getRoadRoute(day.stops);
+            return route ? { day: day.day, distanceKm: route.distanceKm, durationSeconds: route.durationSeconds } : null;
+          } catch {
+            return null;
+          }
+        }));
+        const routed = results.filter((item): item is NonNullable<typeof item> => item !== null);
+        if (!routed.length) return { available: false as const, routedDays: 0, distanceKm: 0, durationSeconds: 0, duration: "Unavailable" };
+        const distanceKm = Math.round(routed.reduce((sum, item) => sum + item.distanceKm, 0) * 10) / 10;
+        const durationSeconds = routed.reduce((sum, item) => sum + item.durationSeconds, 0);
+        const hours = Math.floor(durationSeconds / 3600);
+        const minutes = Math.round((durationSeconds % 3600) / 60);
+        return { available: true as const, provider: "OSRM public demo (OpenStreetMap data)", routedDays: routed.length, distanceKm, durationSeconds, duration: hours ? hours + "h " + minutes + "m" : minutes + "m" };
+      }),
   }),
 });
 

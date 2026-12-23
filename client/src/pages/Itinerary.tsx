@@ -440,6 +440,17 @@ export default function Itinerary() {
     },
     { enabled: routableStops.length >= 2, staleTime: 1000 * 60 * 30, retry: false }
   );
+  const tripRouteDays = useMemo(() => itineraryDays.map(item => ({
+    day: item.day,
+    stops: item.activities
+      .filter(activity => activity.location && Number.isFinite(activity.location.lat) && Number.isFinite(activity.location.lng))
+      .slice(0, 12)
+      .map(activity => ({ lat: activity.location!.lat, lng: activity.location!.lng })),
+  })).filter(item => item.stops.length >= 2), [itineraryDays]);
+  const tripRoute = trpc.route.tripPreview.useQuery(
+    { days: tripRouteDays },
+    { enabled: tripRouteDays.length > 0, staleTime: 1000 * 60 * 30, retry: false }
+  );
   const appliedRouteSchedule = useRef("");
   useEffect(() => {
     const activeActivities = itineraryDays[activeDay]?.activities ?? [];
@@ -915,6 +926,7 @@ export default function Itinerary() {
           <Metric
             label="Estimated total"
             value={displayedBudget.total > 0 ? formatCurrency(displayedBudget.total, trip.plan.currency) : "Estimate unavailable"}
+            note={`${getTripNights(trip.plan.startDate, trip.plan.endDate)} nights · stay, meals, activities and local travel`}
             icon={<WalletCards className="h-5 w-5" />}
           />
           <Metric
@@ -925,66 +937,19 @@ export default function Itinerary() {
           <Metric
             label="Route movement"
             value={
-              liveRoute.data?.available
-                ? `${liveRoute.data.distanceKm} km · ${liveRoute.data.duration}`
-                : liveRoute.isLoading && routableStops.length >= 2
-                  ? "Calculating…"
-                  : "Not calculated"
+              tripRoute.data?.available
+                ? `${tripRoute.data.distanceKm} km · ${tripRoute.data.duration}`
+                : tripRoute.isLoading && tripRouteDays.length > 0
+                  ? "Calculating trip routes…"
+                  : "Add mapped stops"
             }
             note={
-              liveRoute.data?.available
-                ? "Selected day's local route · estimate only"
-                : "Requires at least two mapped stops on this day"
+              tripRoute.data?.available
+                ? `Across ${tripRoute.data.routedDays} day routes · road estimate`
+                : "Route totals appear when a day has at least two mapped places"
             }
             icon={<Navigation className="h-5 w-5" />}
           />
-        </section>
-        <section className="mt-5 rounded-2xl border border-[#e6651b]/25 bg-[#fff7e8] px-5 py-4 text-sm leading-6 text-[#6f5635]">
-          <div className="flex gap-3">
-            <Compass className="mt-0.5 h-5 w-5 shrink-0 text-[#e6651b]" />
-            <p>
-              <strong>Planning estimate:</strong> route timing and budget
-              figures are intended to guide your planning. Confirm opening
-              hours, availability, transport, and final prices before you
-              travel.
-            </p>
-          </div>
-        </section>
-        <section className="mt-5 flex flex-col justify-between gap-4 rounded-[1.5rem] border border-[#123a35]/10 bg-[#fffdf8] p-5 shadow-sm sm:flex-row sm:items-center">
-          <div>
-            <p className="atlas-label text-[#e6651b]">TripForge Simulator</p>
-            <h2 className="mt-1 font-display text-2xl tracking-[-.04em]">
-              Explore What If?
-            </h2>
-            <p className="mt-1 text-sm leading-6 text-[#667e76]">
-              Test a different budget, duration, destination or transport mode
-              before changing your real route.
-            </p>
-          </div>
-          <Link
-            href="/simulator"
-            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-[#123a35] px-5 py-3 text-sm font-bold text-white"
-          >
-            Open simulator <Sparkles className="h-4 w-4 text-[#ffb34b]" />
-          </Link>
-        </section>
-        <section className="mt-5 flex flex-col justify-between gap-4 rounded-[1.5rem] border border-[#e6651b]/25 bg-[#fff7e8] p-5 shadow-sm sm:flex-row sm:items-center">
-          <div>
-            <p className="atlas-label text-[#e6651b]">Travel safety</p>
-            <h2 className="mt-1 font-display text-2xl tracking-[-.04em]">
-              Check my trip reality.
-            </h2>
-            <p className="mt-1 text-sm leading-6 text-[#6f5635]">
-              Keep trusted contacts, check in safely, find nearby help and
-              review live trip conditions.
-            </p>
-          </div>
-          <Link
-            href="/guardian"
-            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-[#e6651b] px-5 py-3 text-sm font-bold text-white"
-          >
-            Open Travel Guardian <ShieldAlert className="h-4 w-4" />
-          </Link>
         </section>
         <div className="mt-8">
           <LiveRouteMap
@@ -1248,6 +1213,47 @@ export default function Itinerary() {
               isSaved={Boolean(savedTripId)}
             />
           </aside>
+        </section>
+        <section className="mt-12 border-t border-[#123a35]/15 pt-8">
+          <p className="atlas-label text-[#a85b32]">More trip tools</p>
+          <div className="mt-4 grid gap-8 md:grid-cols-2">
+            <section className="mt-5 flex flex-col justify-between gap-4 rounded-[1.5rem] border border-[#123a35]/10 bg-[#fffdf8] p-5 shadow-sm sm:flex-row sm:items-center">
+                      <div>
+                        <p className="atlas-label text-[#e6651b]">TripForge Simulator</p>
+                        <h2 className="mt-1 font-display text-2xl tracking-[-.04em]">
+                          Explore What If?
+                        </h2>
+                        <p className="mt-1 text-sm leading-6 text-[#667e76]">
+                          Test a different budget, duration, destination or transport mode
+                          before changing your real route.
+                        </p>
+                      </div>
+                      <Link
+                        href="/simulator"
+                        className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-[#123a35] px-5 py-3 text-sm font-bold text-white"
+                      >
+                        Open simulator <Sparkles className="h-4 w-4 text-[#ffb34b]" />
+                      </Link>
+                    </section>
+                    <section className="mt-5 flex flex-col justify-between gap-4 rounded-[1.5rem] border border-[#e6651b]/25 bg-[#fff7e8] p-5 shadow-sm sm:flex-row sm:items-center">
+                      <div>
+                        <p className="atlas-label text-[#e6651b]">Travel safety</p>
+                        <h2 className="mt-1 font-display text-2xl tracking-[-.04em]">
+                          Check my trip reality.
+                        </h2>
+                        <p className="mt-1 text-sm leading-6 text-[#6f5635]">
+                          Keep trusted contacts, check in safely, find nearby help and
+                          review live trip conditions.
+                        </p>
+                      </div>
+                      <Link
+                        href="/guardian"
+                        className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-[#e6651b] px-5 py-3 text-sm font-bold text-white"
+                      >
+                        Open Travel Guardian <ShieldAlert className="h-4 w-4" />
+                      </Link>
+                    </section>
+          </div>
         </section>
       </main>
       <ReplaceDialog
