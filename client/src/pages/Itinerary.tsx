@@ -922,6 +922,19 @@ export default function Itinerary() {
             <p className="mt-3 text-xs leading-5 text-[#87958f]">Transport amounts are traveller-entered estimates, not live supplier fares.</p>
           </section>
         )}
+        {selectedEstimate && trip.budget.total <= 0 && (
+          <details className="mt-3 border-b border-[#123a35]/15 pb-4 text-sm text-[#64786f]">
+            <summary className="cursor-pointer py-2 font-semibold text-[#123a35]">How this estimate is calculated</summary>
+            <p className="mt-2 leading-6">Indicative planning model based on destination-level averages and {getTripNights(trip.plan.startDate, trip.plan.endDate)} nights. These are not live hotel, restaurant or attraction quotes.</p>
+            <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-xs">
+              <span>Stay {formatCurrency(displayedBudget.hotels, trip.plan.currency)}</span>
+              <span>Food {formatCurrency(displayedBudget.food, trip.plan.currency)}</span>
+              <span>Activities {formatCurrency(displayedBudget.activities, trip.plan.currency)}</span>
+              <span>Other {formatCurrency(displayedBudget.miscellaneous, trip.plan.currency)}</span>
+            </div>
+            <p className="mt-2 text-xs">Flights, intercity transport, visa and insurance are excluded.</p>
+          </details>
+        )}
         <section className="mt-7 grid gap-x-8 border-y border-[#123a35]/15 py-3 sm:grid-cols-3">
           <Metric
             label="Estimated total"
@@ -941,12 +954,16 @@ export default function Itinerary() {
                 ? `${tripRoute.data.distanceKm} km · ${tripRoute.data.duration}`
                 : tripRoute.isLoading && tripRouteDays.length > 0
                   ? "Calculating trip routes…"
-                  : "Add mapped stops"
+                  : tripRoute.isError
+                    ? "Trip route unavailable"
+                    : "Add mapped stops"
             }
             note={
               tripRoute.data?.available
                 ? `Across ${tripRoute.data.routedDays} day routes · road estimate`
-                : "Route totals appear when a day has at least two mapped places"
+                : tripRoute.isError
+                  ? "The routing service did not return trip-wide totals. Daily routes remain available below."
+                  : "Route totals appear when a day has at least two mapped places"
             }
             icon={<Navigation className="h-5 w-5" />}
           />
