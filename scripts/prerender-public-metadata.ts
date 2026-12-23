@@ -13,7 +13,7 @@ type PublicPage = {
 };
 
 const pages: PublicPage[] = [
-  { path: "/", title: "TripsForge | Global Trip Planning & Travel Routes", description: "Plan multi-stop journeys with TripsForge. Explore destinations and curated routes, compare ways to travel, and shape an itinerary around your time, interests and budget." },
+  { path: "/", title: "TripsForge | Global Trip Planning & Travel Routes", description: "Plan your next journey with TripsForge. Discover destinations, uncover inspiring places and create travel experiences shaped around you." },
   { path: "/explore", title: "Explore Destinations Worldwide | TripsForge", description: "Search cities, countries and landmarks around the world, see them on the map and start building a personalized travel itinerary." },
   { path: "/routes", title: "Worldwide Multi-Destination Travel Routes | TripsForge", description: "Explore curated multi-stop travel routes across continents. Compare destinations, trip length, travel styles and budget ranges before planning your itinerary." },
   { path: "/guides", title: "City Travel Guides | TripsForge", description: "Detailed city handbooks for planning, arrival, local experiences and practical travel." },
