@@ -4,16 +4,12 @@ import {
   ArrowRight,
   Check,
   CircleDollarSign,
-  Compass,
   Minus,
   Plus,
-  Sparkles,
-  UsersRound,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useLocation } from "wouter";
 import SiteHeader from "@/components/SiteHeader";
-import RouteMotif from "@/components/RouteMotif";
 import {
   INDIAN_DESTINATIONS,
   type Interest,
@@ -46,8 +42,8 @@ const interests: Interest[] = [
 ];
 const styleCopy = {
   Relaxed: "Fewer stops, longer pauses and time to follow a whim.",
-  Balanced: "The best of both: anchors, air and a few unexpected turns.",
-  Packed: "A fuller route for travellers who like to see it all.",
+  Balanced: "A mix of planned stops and free time.",
+  Packed: "More stops, with less free time.",
 };
 
 function CountControl({
@@ -143,13 +139,11 @@ export default function Planner() {
   const content = [
     <div key="destination" className="space-y-6">
       <div>
-        <p className="atlas-label text-[#e6651b]">Step 01 · Begin here</p>
-        <h1 className="mt-4 font-display text-4xl tracking-[-.06em] sm:text-5xl">
-          Where are you going?
+        <h1 className="mt-0 font-display text-4xl tracking-[-.06em] sm:text-5xl">
+          Choose your destination
         </h1>
         <p className="mt-3 text-lg leading-7 text-[#5d7771]">
-          Search any city, landmark or country. TripsForge will resolve it to a
-          real place before routing.
+          Search any city, landmark or country. TripsForge will resolve it to a real place before routing.
         </p>
       </div>
       <LocationSearch
@@ -183,20 +177,18 @@ export default function Planner() {
         }
       />
       <div className="rounded-2xl bg-[#e4f0e8] p-4 text-sm leading-6 text-[#345d55]">
-        <Compass className="mr-2 inline h-4 w-4 text-[#e6651b]" /> Your resolved
-        departure and destination coordinates will power the real route preview.
+        Your resolved departure and destination coordinates will power the real route preview.
       </div>
       {draft.destination.trim() && (draft.destinationLocation || INDIAN_DESTINATIONS.some(destination => destination.name.toLocaleLowerCase() === draft.destination.trim().toLocaleLowerCase())) ? (
         <SelectedLocationMap key={selectedDestination.name} destination={selectedDestination} />
       ) : (
         <p className="rounded-2xl border border-[#123a35]/10 bg-[#fffdf8] p-4 text-sm leading-6 text-[#6b827c]">
-          {draft.destination.trim() ? "Choose a matching place from the search results to preview its location." : "Your itinerary starts empty. Choose a destination to begin."}
+          {draft.destination.trim() ? "Choose a matching place from the search results to preview its location." : "Choose a destination to begin."}
         </p>
       )}
     </div>,
     <div key="dates" className="space-y-6">
       <div>
-        <p className="atlas-label text-[#e6651b]">Step 02 · Set the horizon</p>
         <h1 className="mt-4 font-display text-4xl tracking-[-.06em] sm:text-5xl">
           When are you going?
         </h1>
@@ -231,7 +223,6 @@ export default function Planner() {
     </div>,
     <div key="travellers" className="space-y-6">
       <div>
-        <p className="atlas-label text-[#e6651b]">Step 03 · Your company</p>
         <h1 className="mt-4 font-display text-4xl tracking-[-.06em] sm:text-5xl">
           Who’s going?
         </h1>
@@ -260,7 +251,6 @@ export default function Planner() {
     </div>,
     <div key="budget" className="space-y-6">
       <div>
-        <p className="atlas-label text-[#e6651b]">Step 04 · Give it a shape</p>
         <h1 className="mt-4 font-display text-4xl tracking-[-.06em] sm:text-5xl">
           What’s your budget?
         </h1>
@@ -306,13 +296,11 @@ export default function Planner() {
     </div>,
     <div key="interests" className="space-y-6">
       <div>
-        <p className="atlas-label text-[#e6651b]">Step 05 · The good stuff</p>
         <h1 className="mt-4 font-display text-4xl tracking-[-.06em] sm:text-5xl">
           What do you enjoy?
         </h1>
         <p className="mt-3 text-lg leading-7 text-[#5d7771]">
-          Choose a few true interests. The route will favour them, not just
-          name-check them.
+          Choose a few true interests. The route will favour them, not just name-check them.
         </p>
       </div>
       <div className="flex flex-wrap gap-3">
@@ -338,7 +326,6 @@ export default function Planner() {
     </div>,
     <div key="pace" className="space-y-6">
       <div>
-        <p className="atlas-label text-[#e6651b]">Step 06 · Your tempo</p>
         <h1 className="mt-4 font-display text-4xl tracking-[-.06em] sm:text-5xl">
           How do you like to move?
         </h1>
@@ -380,14 +367,9 @@ export default function Planner() {
       <SiteHeader />
       <main className="mx-auto grid max-w-[1440px] gap-8 px-5 py-7 lg:grid-cols-[270px_minmax(0,760px)] lg:gap-16 lg:px-10 lg:py-14">
         <aside className="relative lg:sticky lg:top-24 lg:h-fit">
-          <RouteMotif className="absolute -left-12 top-7 hidden h-[330px] w-[145px] opacity-45 lg:block" />
           <div className="relative">
             <LinkBack />
             <div className="mt-7 hidden lg:block">
-              <p className="atlas-label text-[#e6651b]">Your travel dossier</p>
-              <p className="mt-2 max-w-[210px] text-xs leading-5 text-[#71877f]">
-                Every decision becomes a waypoint in a route built around you.
-              </p>
               <ol className="mt-6 grid gap-0">
                 {labels.map((label, index) => (
                   <li
@@ -425,7 +407,6 @@ export default function Planner() {
           </div>
         </aside>
         <section className="relative overflow-hidden rounded-[2rem] border border-[#123a35]/5 bg-[#fffdf8] p-6 shadow-[0_18px_46px_-32px_rgba(18,58,53,.38)] sm:p-9">
-          <RouteMotif className="absolute -right-8 top-2 h-[260px] w-[125px] opacity-30" />
           <div className="relative">
             <div className="hidden lg:block">
               <div className="flex items-center justify-between gap-5">
@@ -440,7 +421,7 @@ export default function Planner() {
                 </span>
               </div>
             </div>
-            <div className="mt-9">{content}</div>
+            <div className="mt-7">{content}</div>
             {error && (
               <p
                 role="alert"
@@ -463,8 +444,7 @@ export default function Planner() {
               >
                 {step === labels.length - 1 ? (
                   <>
-                    Forge my trip{" "}
-                    <Sparkles className="h-4 w-4 text-[#ffb34b]" />
+                    Forge my trip
                   </>
                 ) : (
                   <>

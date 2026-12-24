@@ -92,7 +92,7 @@ export default function SiteHeader() {
     }
   };
 
-  return <>{signingOut && <SigningOutOverlay />}<header className="sticky top-0 z-[60] border-b border-[#173e3a]/10 bg-[#fffdf8]/95 backdrop-blur-xl">
+  return <>{signingOut && <SigningOutOverlay />}<header className="sticky top-0 z-[1200] border-b border-[#173e3a]/10 bg-[#fffdf8]/95 backdrop-blur-xl">
     <div className="mx-auto flex w-full max-w-[1440px] min-w-0 items-center gap-3 px-4 py-3 sm:px-6 lg:gap-4 lg:px-7 xl:px-8">
       <Link href="/" aria-label="TripsForge home" onClick={closeMenus} className="flex shrink-0 items-center gap-2">
         <BrandMark /><span className="brand-wordmark whitespace-nowrap text-[#123a35]">TripsForge</span>
@@ -120,8 +120,8 @@ export default function SiteHeader() {
     </div>
   </header>
   {menuMounted && <>
-    <button type="button" aria-label="Close navigation" onClick={closeMenus} tabIndex={open ? 0 : -1} className={`fixed inset-x-0 top-[64px] bottom-0 z-[50] bg-[#123a35]/12 transition-opacity duration-150 ease-out motion-reduce:transition-none lg:hidden ${open ? "opacity-100" : "pointer-events-none opacity-0"}`} />
-    <div aria-hidden={!open} className={`fixed inset-x-0 top-[64px] bottom-0 z-[55] overflow-y-auto overscroll-contain border-t border-[#173e3a]/10 bg-[#fffdf8] px-4 pb-[env(safe-area-inset-bottom)] pt-3 sm:px-6 lg:hidden transition-[transform,opacity] duration-150 ease-out motion-reduce:transition-none ${open ? "translate-y-0 opacity-100" : "-translate-y-1 opacity-0 pointer-events-none"}`}>
+    <button type="button" aria-label="Close navigation" onClick={closeMenus} tabIndex={open ? 0 : -1} className={`fixed inset-x-0 top-[64px] bottom-0 z-[1100] bg-[#123a35]/12 transition-opacity duration-150 ease-out motion-reduce:transition-none lg:hidden ${open ? "opacity-100" : "pointer-events-none opacity-0"}`} />
+    <div aria-hidden={!open} className={`fixed inset-x-0 top-[64px] bottom-0 z-[1110] overflow-y-auto overscroll-contain border-t border-[#173e3a]/10 bg-[#fffdf8] px-4 pb-[env(safe-area-inset-bottom)] pt-3 sm:px-6 lg:hidden transition-[transform,opacity] duration-150 ease-out motion-reduce:transition-none ${open ? "translate-y-0 opacity-100" : "-translate-y-1 opacity-0 pointer-events-none"}`}>
       <nav aria-label="Mobile navigation" className="mx-auto grid max-w-5xl gap-0.5">
         {links.map((link, index) => <Link onClick={closeMenus} key={link.label} href={link.href} tabIndex={open ? 0 : -1} style={{ transitionDelay: open ? `${index * 22}ms` : "0ms" }} className={`rounded-xl px-3 py-2.5 text-[15px] font-semibold text-[#123a35] transition-[background-color,opacity,transform] duration-150 hover:bg-[#f3eee3] motion-reduce:transition-none ${open ? "translate-y-0 opacity-100" : "translate-y-1 opacity-0"}`}>{link.label}</Link>)}
         <div className="my-2 border-t border-[#173e3a]/10" />

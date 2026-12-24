@@ -101,35 +101,34 @@ export default function Flights() {
   };
   return <div className="min-h-screen bg-[#f7f2e7] text-[#123a35]">
     <SiteHeader />
-    <main className="mx-auto max-w-5xl px-5 py-10 sm:py-16">
-      <div className="mx-auto max-w-3xl text-center">
-        <p className="text-xs font-bold uppercase tracking-[.18em] text-[#65766d]">TripsForge / Flights</p>
-        <h1 className="mt-5 font-display text-4xl leading-tight tracking-tight sm:text-6xl">Compare flights for your journey.</h1>
-        {origin.trim() && destination.trim() && <p className="mx-auto mt-3 text-sm font-semibold text-[#45645b]">From {origin} to {destination}</p>}
-        <p className="mx-auto mt-4 max-w-xl text-base leading-7 text-[#637e76]">Start with your route and date. We’ll show available options and clearly label what can and cannot be verified. TripsForge does not book or ticket flights yet.</p>
-        <a href="/transportation" className="mx-auto mt-4 inline-flex items-center gap-2 border-b border-[#123a35]/20 px-1 py-2.5 text-sm font-bold text-[#123a35] transition hover:border-[#65766d]">My Journey <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#e9eee7] px-1 text-[10px]">{transportJourney?.transportLegs.length ?? 0}</span></a>
-        {transportJourney && <p className="mx-auto mt-3 text-xs font-semibold text-[#526a61]">Adding transport to: {transportJourney.origin} → {transportJourney.destination}{transportJourney.travelDate ? " · " + transportJourney.travelDate : ""}</p>}
-      </div>
-      <form onSubmit={search} className="mx-auto mt-9 max-w-4xl rounded-[2rem] border border-[#123a35]/10 bg-[#fffdf8] p-5 shadow-[0_18px_60px_rgba(18,58,53,.08)] sm:p-8">
-        <div className="grid gap-4 sm:grid-cols-2">
+    <main className="mx-auto w-full max-w-5xl px-5 pb-16 pt-3 sm:px-8 sm:pt-8 lg:px-10">
+      <div className="mb-5 flex flex-col items-start justify-between gap-4 pb-0 pt-0 sm:mb-7 sm:flex-row sm:items-end sm:gap-8">
+        <div className="max-w-3xl">
+          <h1 className="max-w-[18ch] font-display text-[2.55rem] leading-[1.08] tracking-[-.045em] sm:max-w-[20ch] sm:text-5xl sm:leading-[1.08] lg:text-6xl">Compare flights for your journey.</h1>
+          <p className="mt-3 max-w-[38rem] text-base leading-[1.55] text-[#637e76] sm:mt-4 sm:text-lg sm:leading-[1.55]">Search live flight options by route and date. TripsForge compares journeys; booking takes place with the provider.</p>
+          {transportJourney && <p className="mt-3 text-xs font-semibold text-[#526a61]">Journey: {transportJourney.origin} → {transportJourney.destination}{transportJourney.travelDate ? " · " + transportJourney.travelDate : ""}</p>}
+        </div>
+        <a href="/transportation" className="inline-flex min-h-10 items-center gap-2 border-b border-[#123a35]/20 px-1 py-2 text-sm font-bold text-[#123a35] hover:border-[#a85b32]">My Journey <span className="rounded-md bg-[#e9eee7] px-2 py-1 text-xs">{transportJourney?.transportLegs.length ?? 0}</span></a>
+      </div>      <form onSubmit={search} className="mx-auto max-w-5xl border-y border-[#123a35]/15 py-5 sm:py-7">
+        <div className="grid min-w-0 gap-x-7 gap-y-5 sm:grid-cols-2">
           <LocationSearch label="From" suggestionType="departure" required minLength={2} value={origin} onChange={setOrigin} onSelect={location => setOrigin(location.label)} placeholder="Search departure city or airport" />
           <LocationSearch label="To" suggestionType="destination" required minLength={2} value={destination} onChange={setDestination} onSelect={location => setDestination(location.label)} placeholder="Search destination city or airport" />
           <TransportDatePicker value={departureDate} min={today} onChange={setDepartureDate} />
           <DepartureTimeWindow value={timeWindow} onChange={setTimeWindow} />
-          <div className="grid grid-cols-2 gap-3">
-            <label className="grid gap-2 text-sm font-bold"><span className="flex items-center gap-2"><Users className="h-4 w-4 text-[#e6651b]" /> Adults</span><input type="number" inputMode="numeric" min="1" max="9" step="1" value={adults} onChange={e => { const value = e.target.value; if (value === "") { setAdults(""); return; } const parsed = Number(value); if (Number.isInteger(parsed)) setAdults(Math.max(1, Math.min(9, parsed))); }} onBlur={() => { if (adults === "") setAdults(1); }} aria-label="Number of adults" className="rounded-xl border border-[#123a35]/15 bg-white px-4 py-3.5 font-medium" /></label>
-            <label className="grid gap-2 text-sm font-bold">Currency<select value={currency} onChange={e => setCurrency(e.target.value)} className="rounded-xl border border-[#123a35]/15 bg-white px-3 py-3.5 font-medium">{currencies.map(code => <option key={code}>{code}</option>)}</select></label>
+          <div className="grid min-w-0 grid-cols-2 gap-4">
+            <label className="grid gap-2 text-sm font-bold"><span className="flex items-center gap-2"><Users className="h-4 w-4 text-[#e6651b]" /> Adults</span><input type="number" inputMode="numeric" min="1" max="9" step="1" value={adults} onChange={e => { const value = e.target.value; if (value === "") { setAdults(""); return; } const parsed = Number(value); if (Number.isInteger(parsed)) setAdults(Math.max(1, Math.min(9, parsed))); }} onBlur={() => { if (adults === "") setAdults(1); }} aria-label="Number of adults" className="border-b border-[#123a35]/20 bg-transparent px-1 py-3.5 font-medium outline-none focus:border-[#a85b32]" /></label>
+            <label className="grid gap-2 text-sm font-bold">Currency<select value={currency} onChange={e => setCurrency(e.target.value)} className="border-b border-[#123a35]/20 bg-transparent px-1 py-3.5 font-medium outline-none focus:border-[#a85b32]">{currencies.map(code => <option key={code}>{code}</option>)}</select></label>
           </div>
         </div>
-        <button disabled={loading} className="mt-6 flex w-full items-center justify-center rounded-xl bg-[#123a35] px-5 py-4 font-bold text-white transition hover:bg-[#1d514a] disabled:opacity-60">{loading ? "Searching available offers…" : "Search flights"}</button>
+        <button disabled={loading} className="mt-5 flex min-h-12 w-full items-center justify-center rounded-md bg-[#123a35] px-5 py-3 font-bold text-white transition hover:bg-[#1d514a] disabled:opacity-60 sm:w-auto sm:min-w-52">{loading ? "Searching available offers…" : "Search flights"}</button>
         {error && <p role="alert" className="mt-4 flex items-start gap-2 rounded-xl bg-red-50 p-3 text-sm text-red-800"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />{error}</p>}
       </form>
-      {result && <section className="mx-auto mt-8 max-w-4xl space-y-5">
+      {result && <section className="mx-auto mt-10 max-w-4xl space-y-7 sm:mt-12">
         {result.environment === "live" && <div className="border-y border-[#c9dfd1] py-3 text-sm leading-6 text-[#45645b]"><strong className="block text-[#123a35]">Live flight search results</strong><span>Prices and availability can change. TripsForge is for viewing and comparing flights. No booking has been made.</span></div>}
         {result.status === "provider_not_configured" && <p className="border-y border-[#ead9c8] py-3 text-sm text-[#8b542d]">Flight search is temporarily unavailable in this preview. Please try again later.</p>}
         {result.status === "no_offers" && <div className="border-y border-[#ead9c8] py-5 sm:py-6">
-          <div className="flex items-start gap-3"><span className="rounded-xl bg-[#fff0df] p-2 text-[#a9571d]"><AlertCircle className="h-5 w-5" /></span><div><h3 className="text-lg font-extrabold text-[#123a35]">We couldn't build a verified flight journey for this date</h3><p className="mt-1 text-sm leading-6 text-[#637e76]">We checked {result.originCode} to {result.destinationCode}, searched for connecting flights through major hubs, and checked nearby departure airports where supported. We could not verify a complete option for this date, so we will not invent a flight or price.</p></div></div>
-          <div className="mt-4 border-l-2 border-[#e9cda9] pl-3 text-xs leading-5 text-[#71857e]"><strong className="block text-[#45645b]">What you can try</strong>Choose another date, search from a nearby airport, or check the route in separate stages. Any connection shown by TripsForge must be supported by actual flight results for both legs.</div>
+          <div className="flex items-start gap-3"><div><h3 className="text-lg font-extrabold text-[#123a35]">We couldn't build a verified flight journey for this date</h3><p className="mt-1 text-sm leading-6 text-[#637e76]">No complete flight option could be verified for this date. We don't display unverified flights or prices.</p></div></div>
+          <div className="mt-4 border-l-2 border-[#e9cda9] pl-3 text-xs leading-5 text-[#71857e]"><strong className="block text-[#45645b]">What you can try</strong>Try another date or a nearby airport. Connections are shown only when both flight legs can be verified.</div>
           <p className="mt-5 text-xs font-bold uppercase tracking-[.12em] text-[#87958f]">Try a nearby departure date</p>
           <div className="mt-2 grid grid-cols-2 gap-2">
             {([-1, 1] as const).map(offset => {
@@ -137,20 +136,20 @@ export default function Flights() {
               date.setDate(date.getDate() + offset);
               const value = date.toISOString().slice(0, 10);
               const label = offset < 0 ? "Previous day" : "Next day";
-              return <button key={offset} type="button" disabled={value < today} onClick={() => { setDepartureDate(value); setError(""); }} className="rounded-xl border border-[#123a35]/15 bg-white px-3 py-3 text-sm font-bold text-[#123a35] transition hover:border-[#e6651b] disabled:opacity-40">{label}<span className="mt-1 block text-xs font-medium text-[#87958f]">{new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short" }).format(date)}</span></button>;
+              return <button key={offset} type="button" disabled={value < today} onClick={() => { setDepartureDate(value); setError(""); }} className="border-b border-[#123a35]/15 px-2 py-3 text-sm font-bold text-[#123a35] transition hover:border-[#e6651b] disabled:opacity-40">{label}<span className="mt-1 block text-xs font-medium text-[#87958f]">{new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short" }).format(date)}</span></button>;
             })}
           </div>
           <p className="mt-3 text-xs text-[#87958f]">Change the date above, then tap Search flights to check again. You can also try a nearby airport or a different date.</p>
         </div>}
         {result.status === "offers_found" && <>
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div><p className="text-xs font-bold uppercase tracking-[.16em] text-[#e6651b]">Your flight shortlist</p><h2 className="mt-1 font-display text-3xl">Compare your options</h2><p className="mt-1 text-sm text-[#71857e]">{result.originCode} <ArrowLeftRight className="mx-1 inline h-3 w-3" /> {result.destinationCode} · {sortedOffers.length} options in selected time window</p><p className="mt-2 text-xs leading-5 text-[#87958f]">Fares are a search snapshot. Confirm the final price and availability before purchase.</p>
+          <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#123a35]/15 pb-5">
+            <div><p className="text-xs font-bold uppercase tracking-[.16em] text-[#e6651b]">Your flight shortlist</p><h2 className="mt-1 font-display text-3xl leading-tight sm:text-4xl">Compare your options</h2><p className="mt-1 text-sm text-[#71857e]">{result.originCode} <ArrowLeftRight className="mx-1 inline h-3 w-3" /> {result.destinationCode} · {sortedOffers.length} options in selected time window</p><p className="mt-2 text-xs leading-5 text-[#87958f]">Fares are a search snapshot. Confirm the final price and availability before purchase.</p>
             {destination.toLowerCase().includes("meghalaya") && result.destinationCode === "GAU" && <p className="mt-2 text-xs leading-5 text-[#637e76]">Meghalaya searches use Guwahati (GAU) as the practical regional gateway. Airport and ground-transfer details are shown in the flight itinerary.</p>}</div>
             <span className="rounded-full bg-[#e9eee7] px-3 py-1.5 text-xs font-bold text-[#45645b]">View only · No booking</span>
           </div>
-          {sortedOffers.length === 0 && <div className="rounded-xl border border-[#ead9c8] bg-[#fffaf3] p-4 text-sm leading-6 text-[#85551f]">No returned flight offers depart within the selected time window. Choose All day or widen the time range and search again.</div>}
-          <div className="grid grid-cols-3 gap-2 rounded-2xl border border-[#123a35]/10 bg-[#fffdf8] p-2 shadow-sm">
-            {([{id:"recommended",label:"Best overall",hint:"Balanced"},{id:"cheapest",label:"Cheapest",hint:"Lowest price"},{id:"fastest",label:"Fastest",hint:"Shortest trip"}] as const).map(option => <button key={option.id} type="button" onClick={() => setSort(option.id)} aria-pressed={sort === option.id} className={`rounded-xl px-2 py-3 text-center transition ${sort === option.id ? "bg-[#123a35] text-white shadow-sm" : "text-[#637e76] hover:bg-[#f1f4ee]"}`}><span className="block text-xs font-bold sm:text-sm">{option.label}</span><span className={`mt-1 block text-[10px] sm:text-xs ${sort === option.id ? "text-white/70" : "text-[#87958f]"}`}>{option.hint}</span></button>)}
+          {sortedOffers.length === 0 && <div className="border-y border-[#ead9c8] py-4 text-sm leading-6 text-[#85551f]">No returned flight offers depart within the selected time window. Choose All day or widen the time range and search again.</div>}
+          <div className="grid grid-cols-3 gap-0 border-y border-[#123a35]/15">
+            {([{id:"recommended",label:"Best overall",hint:"Balanced"},{id:"cheapest",label:"Cheapest",hint:"Lowest price"},{id:"fastest",label:"Fastest",hint:"Shortest trip"}] as const).map(option => <button key={option.id} type="button" onClick={() => setSort(option.id)} aria-pressed={sort === option.id} className={`rounded-xl px-2 py-3 text-center transition ${sort === option.id ? "border-b-2 border-[#123a35] text-[#123a35]" : "border-b-2 border-transparent text-[#637e76] hover:text-[#123a35]"}`}><span className="block text-xs font-bold sm:text-sm">{option.label}</span><span className={`mt-1 block text-[10px] sm:text-xs ${sort === option.id ? "text-white/70" : "text-[#87958f]"}`}>{option.hint}</span></button>)}
           </div>
           <div className="space-y-4">{sortedOffers.map((offer, index) => {
             const stops = Math.max(0, offer.segments.length - 1);
@@ -159,13 +158,12 @@ export default function Flights() {
             const price = offer.priceDisplay?.displayAmount ? formatPrice(offer.priceDisplay.displayAmount, offer.priceDisplay.displayCurrency) : formatPrice(offer.amount, offer.currency);
             const total = durationMinutes(offer);
             const isTop = index === 0;
-            return <article key={offer.id} className={`border-b border-[#123a35]/12 py-6 ${isTop && sort === "recommended" ? "border-t-2 border-t-[#e6651b]" : ""}`}>
-              <div className="p-5 sm:p-6">
+            return <article key={offer.id} className="border-b border-[#123a35]/15 py-5 sm:py-6">
+              <div className="px-0 py-1">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">{isTop && <span className="rounded-full bg-[#fff0df] px-3 py-1 text-[11px] font-black uppercase tracking-wide text-[#a9571d]">{sort === "recommended" ? "Best overall" : sort === "cheapest" ? "Lowest price" : "Shortest journey"}</span>}<span className="rounded-full bg-[#e9eee7] px-3 py-1 text-[11px] font-bold text-[#45645b]">{stops === 0 ? "Nonstop" : `${stops} stop${stops > 1 ? "s" : ""}`}</span></div>
                     <h3 className="mt-3 text-lg font-extrabold text-[#123a35]">{offer.segments[0]?.carrier || "Airline details unavailable"}</h3>
-                    
                   </div>
                   <div className="text-right"><p className="text-2xl font-black tracking-tight text-[#123a35] sm:text-3xl">{price}</p><p className="mt-1 text-[11px] text-[#87958f]">Displayed fare</p></div>
                 </div>

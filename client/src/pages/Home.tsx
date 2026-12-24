@@ -46,8 +46,8 @@ export default function Home() {
               <div className="min-w-0 border-t border-[#123a35]/15 pt-6 min-[900px]:border-l min-[900px]:border-t-0 min-[900px]:pl-8 min-[900px]:pt-0 xl:pl-10">
                 <div className="mb-5 flex items-center justify-between gap-3">
                   <div>
-                    <p className="atlas-label text-[#a84c1b]">Explore routes</p>
-                    <h2 className="mt-2 font-display text-2xl tracking-[-.045em] sm:text-3xl">Where could you go?</h2>
+                    
+                    <h2 className="font-display text-2xl tracking-[-.045em] sm:text-3xl">Where could you go?</h2>
                   </div>
                   <Link href="/routes" className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-[#a84c1b] hover:underline">All routes <ArrowRight className="h-3.5 w-3.5" /></Link>
                 </div>
@@ -75,8 +75,8 @@ export default function Home() {
         <section id="how-it-works" className="scroll-mt-28 border-y border-[#123a35]/12 bg-[#f4f0e6] px-5 py-12 sm:px-8 lg:px-10 lg:py-16">
           <div className="mx-auto grid max-w-[1320px] gap-8 md:grid-cols-[.7fr_1.3fr] md:items-start">
             <div>
-              <p className="atlas-label text-[#a84c1b]">A better way to plan</p>
-              <h2 className="mt-4 max-w-sm font-display text-3xl leading-[1.05] tracking-[-.05em] sm:text-4xl">
+              
+              <h2 className="max-w-sm font-display text-3xl leading-[1.05] tracking-[-.05em] sm:text-4xl">
                 Keep the whole journey in view.
               </h2>
             </div>
@@ -99,8 +99,8 @@ export default function Home() {
         <section className="bg-[#e9e3d6] px-5 py-12 sm:px-8 lg:px-10 lg:py-16">
           <div className="mx-auto flex max-w-[1320px] flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="atlas-label text-[#a84c1b]">Your trip starts somewhere</p>
-              <h2 className="mt-3 font-display text-3xl tracking-[-.05em] sm:text-4xl">
+              
+              <h2 className="font-display text-3xl tracking-[-.05em] sm:text-4xl">
                 Start with a place you love.
               </h2>
             </div>

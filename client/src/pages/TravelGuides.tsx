@@ -127,8 +127,8 @@ export default function TravelGuides() {
       <section className="bg-[#f2eddf] px-5 pb-12 pt-12 sm:px-8 sm:pb-16 sm:pt-16 lg:px-10">
         <div className="mx-auto grid max-w-[1280px] gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(360px,.82fr)] lg:items-center">
           <div>
-          <p className="text-[10px] font-black uppercase tracking-[.2em] text-[#a84c1b] sm:text-xs">TripsForge <span className="px-2 text-[#c8a98f]">/</span> City handbooks</p>
-          <h1 className="mt-5 max-w-4xl font-display text-[clamp(2.8rem,7vw,6.4rem)] leading-[.94] tracking-[-.07em]">Arrive informed.<br/><em>Travel deeper.</em></h1>
+          
+          <h1 className="mt-0 max-w-4xl font-display text-[clamp(2.8rem,7vw,6.4rem)] leading-[.94] tracking-[-.07em]">Arrive informed.<br/><em>Travel deeper.</em></h1>
           <p className="mt-5 max-w-2xl text-base leading-7 text-[#5d7771] sm:text-lg sm:leading-8">Practical city advice for planning, arrival and getting around.</p>
           <div className="mt-10 max-w-2xl border-y border-[#123a35]/20 py-5 sm:py-6">
             <LocationSearch label="Build a handbook for which city?" value={query} placeholder="Search any city worldwide" variant="editorial" onChange={value => {setQuery(value);setCity(null);setGuide(null);}} onSelect={value => {setCity({label:value.label,lat:value.lat,lng:value.lng,placeId:value.placeId,placeType:value.placeType});setQuery(value.label);setGuide(null);setError("");}} />
@@ -137,7 +137,7 @@ export default function TravelGuides() {
           </div>
           </div>
           <aside className="hidden lg:block">
-            <p className="text-[10px] font-black uppercase tracking-[.18em] text-[#a84c1b]">Featured city handbooks</p>
+            
             <div className="mt-4 grid grid-cols-2 gap-3">
               {[
                 {name:"Udaipur",country:"India",slug:"udaipur-india",image:"https://images.unsplash.com/photo-1589901164570-f9de6556e1c1?auto=format&fit=crop&w=800&q=80"},
@@ -152,7 +152,7 @@ export default function TravelGuides() {
 
       <section className="mx-auto max-w-[1280px] px-5 py-10 sm:px-8 sm:py-14 lg:px-10">
         {!guide && !loading && !error && <div className="grid gap-8 border-b border-[#123a35]/12 pb-10 md:grid-cols-[.8fr_1.2fr] md:items-center">
-          <div><p className="text-[10px] font-black uppercase tracking-[.18em] text-[#a84c1b]">A useful guide, not a list of links</p><h2 className="mt-3 max-w-md font-display text-3xl leading-tight tracking-[-.05em] sm:text-4xl">Eight chapters. One clear plan for the city.</h2></div>
+          <div><h2 className="max-w-md font-display text-3xl leading-tight tracking-[-.05em] sm:text-4xl">Eight chapters. One clear plan for the city.</h2></div>
           <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2">{chapterMeta.map((chapter,index) => <div key={chapter.id} className="flex gap-3 border-b border-[#123a35]/10 pb-4"><span className="font-display text-xl text-[#c76b35]">0{index+1}</span><div><h3 className="text-sm font-bold">{chapter.title}</h3><p className="mt-1 text-xs leading-5 text-[#71857e]">{chapter.description}</p></div></div>)}</div>
         </div>}
         {loading && <div role="status" aria-live="polite" className="border-y border-[#123a35]/12 py-12"><p className="font-display text-3xl">Researching your city handbook…</p><p className="mt-2 text-sm text-[#71857e]">Checking local sources and organising practical guidance into eight chapters.</p><div className="mt-6 h-1 max-w-sm overflow-hidden rounded-full bg-[#e9e4d8]"><div className="h-full w-1/3 animate-pulse rounded-full bg-[#e6651b]"/></div></div>}
