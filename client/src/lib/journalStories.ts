@@ -21,6 +21,7 @@ export const JOURNAL_STORIES: JournalStory[] = [
     relatedSlug: "kanazawa-to-kyoto",
     sources: [
       { label: "JR East: Hokuriku Shinkansen route information", url: "https://www.jreast.co.jp/en/multi/routemaps/hokurikushinkansen.html" },
+      { label: "JR East: 2026 Fact Book (route frequency and fares)", url: "https://www.jreast.co.jp/company/ir/library/factbook/pdf/data.pdf#page=19" },
       { label: "JR East: Tokyo–Kanazawa train timetable", url: "https://timetables.jreast.co.jp/en/2701/train/035/039301.html" },
       { label: "Visit Kanazawa: Getting to Kanazawa", url: "https://visitkanazawa.jp/en/getting-to-kanazawa" },
       { label: "Hokutetsu: Komatsu Airport limousine bus", url: "https://www.hokutetsu.co.jp/en/airport/kanazawa/" },
