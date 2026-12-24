@@ -50,9 +50,9 @@ export default function ExploreHomeSection() {
           <div className="flex flex-col gap-5 border-b border-[#123a35]/15 pb-7 md:flex-row md:items-end md:justify-between">
             <div className="max-w-2xl">
               <h2 className="mt-3 max-w-[18ch] font-display text-[clamp(2.05rem,4.8vw,3.75rem)] leading-[1.06] tracking-[-.055em] sm:mt-4 sm:max-w-[13ch] sm:text-[clamp(2.25rem,5vw,3.75rem)] sm:leading-[1.02]">The world is open.<br className="hidden sm:block" /> Where will you go?</h2>
-              <p className="mt-3 max-w-xl text-sm leading-6 text-[#5d7771] sm:mt-4 sm:text-base sm:leading-7">Browse by region.</p>
+              <p className="mt-3 max-w-xl text-sm leading-6 text-[#5d7771] sm:mt-4 sm:text-base sm:leading-7">From iconic cities to faraway coastlines, discover destinations across continents. Find the right journey, then shape every stop with TripsForge.</p>
             </div>
-            <Link href="/routes" className="inline-flex min-h-11 items-center gap-2 self-start text-sm font-bold text-[#123a35] transition hover:text-[#a84c1b] md:self-auto">Browse routes <ArrowRight className="h-4 w-4" /></Link>
+            <Link href="/routes" className="inline-flex min-h-11 items-center gap-2 self-start text-sm font-bold text-[#123a35] transition hover:text-[#a84c1b] md:self-auto">Explore all route ideas <ArrowRight className="h-4 w-4" /></Link>
           </div>
 
           <div className="mt-6 flex flex-wrap gap-2 sm:mt-7" aria-label="Explore destinations by region">
@@ -70,7 +70,7 @@ export default function ExploreHomeSection() {
                   <div className="relative aspect-[5/4] overflow-hidden rounded-[1.15rem] bg-[#ded8c9] min-[1280px]:aspect-[4/5]">
                     <img src={destination.image} alt={`${destination.name}, ${destination.region}`} loading="lazy" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.045]" />
                     <div className="absolute inset-0 bg-gradient-to-t from-[#102d29]/85 via-[#102d29]/5 to-transparent" />
-                    
+                    <span className="absolute left-4 top-4 rounded-full border border-white/35 bg-[#102d29]/45 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[.12em] text-white">{destination.category}</span>
                     <div className="absolute bottom-4 left-4 right-4 text-white">
                       <p className="text-[11px] font-semibold text-white/75">{destination.region}</p>
                       <h3 className="mt-1 font-display text-2xl tracking-[-.035em]">{destination.name}</h3>
@@ -92,7 +92,7 @@ export default function ExploreHomeSection() {
       <section className="px-5 py-14 sm:px-8 lg:px-10 lg:py-20">
         <div className="mx-auto max-w-[1320px]">
           <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
-            <div><h2 className="font-display text-3xl tracking-[-.05em] sm:text-4xl">Multi-stop routes</h2></div>
+            <div><h2 className="font-display text-3xl tracking-[-.05em] sm:text-4xl">Ready-made journeys to shape your own.</h2><p className="mt-3 max-w-2xl text-sm leading-6 text-[#5d7771]">Use these multi-stop route outlines as a starting structure. Open a guide to see the route line, highlights, duration and planning estimate.</p></div>
             <Link href="/routes" className="inline-flex items-center gap-2 text-sm font-bold text-[#123a35] hover:text-[#a84c1b]">Browse route library <ArrowRight className="h-4 w-4" /></Link>
           </div>
           <div className="grid gap-5 lg:grid-cols-3">
