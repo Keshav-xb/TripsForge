@@ -65,7 +65,7 @@ export default function Blog() {
           </div>
           <div className="grid gap-x-7 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
             {visible.map((story) => <article key={story.slug} className="group min-w-0">
-              <Link href={story.href ?? `/blog/${story.slug}`} className="block">
+              {story.href ? <a href={story.href} className="block"> : <Link href={`/blog/${story.slug}`} className="block">}
                 <div className="aspect-[5/3] overflow-hidden bg-[#e8e5dc]">
                   <img src={story.image} alt={story.imageAlt ?? story.title} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.035]"/>
                 </div>
@@ -75,7 +75,7 @@ export default function Blog() {
                 <h3 className="mt-3 font-display text-2xl leading-tight tracking-[-.035em] group-hover:underline decoration-1 underline-offset-4">{story.title}</h3>
                 <p className="mt-3 text-sm leading-6 text-[#526a62]">{story.summary}</p>
                 <span className="mt-4 inline-flex items-center gap-2 text-sm font-bold">Read guide <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1"/></span>
-              </Link>
+              {story.href ? </a> : </Link>}
             </article>)}
           </div>
           <div className="mt-14 flex flex-col gap-4 border-t border-[#123a35]/15 pt-6 sm:flex-row sm:items-center sm:justify-between">
