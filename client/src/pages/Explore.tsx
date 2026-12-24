@@ -62,17 +62,17 @@ export default function Explore() {
     <div className="min-h-screen bg-[#fffdf8] text-[#123a35]">
       <SiteHeader />
       <main>
-        <section className="relative overflow-visible border-b border-[#123a35]/10 bg-[#f2eddf] px-5 pb-12 pt-12 sm:px-8 sm:pb-16 sm:pt-16 lg:px-10 lg:pb-20 lg:pt-20">
+        <section className="relative overflow-visible border-b border-[#123a35]/10 bg-[#f2eddf] px-5 pb-10 pt-9 sm:px-8 sm:pb-14 sm:pt-14 lg:px-10 lg:pb-16 lg:pt-16">
           <div className="pointer-events-none absolute right-0 top-0 hidden h-full w-[38%] bg-[radial-gradient(ellipse_at_80%_20%,rgba(230,101,27,.10),transparent_60%)] lg:block" />
           <div className="relative mx-auto max-w-[1320px]">
-            <h1 className="mt-5 max-w-4xl font-display text-[3.35rem] leading-[.94] tracking-[-.07em] sm:text-7xl lg:text-[5.6rem]">
+            <h1 className="mt-0 max-w-4xl font-display text-[3.35rem] leading-[.94] tracking-[-.07em] sm:text-7xl lg:text-[5.6rem]">
               Find a place. Plan a route.
             </h1>
-            <p className="mt-5 max-w-xl text-base leading-7 text-[#5d7771] sm:text-lg sm:leading-8">
+            <p className="mt-4 max-w-xl text-base leading-7 text-[#5d7771] sm:text-lg sm:leading-8">
               Search for a place to see it on the map.
             </p>
 
-            <div className="mt-9 max-w-[920px]">
+            <div className="mt-7 max-w-[920px]">
               <LocationSearch
                 variant="editorial"
                 label="Where would you like to go?"
@@ -84,7 +84,7 @@ export default function Explore() {
                 }}
                 onSelect={selectPlace}
               />
-              <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
+              <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
                 <span className="text-[10px] font-bold uppercase tracking-[.14em] text-[#71857e]">Popular places</span>
                 {FEATURED_PLACES.map(place => (
                   <button key={place.placeId} type="button" onClick={() => selectPlace(place)} className="text-xs font-semibold text-[#355b53] underline decoration-[#a84c1b]/35 underline-offset-4 transition hover:text-[#a84c1b]">
@@ -96,9 +96,9 @@ export default function Explore() {
           </div>
         </section>
 
-        <section className="px-5 py-10 sm:px-8 sm:py-14 lg:px-10 lg:py-16">
+        <section className="px-5 py-9 sm:px-8 sm:py-12 lg:px-10 lg:py-14">
           <div className="mx-auto max-w-[1320px]">
-            <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-[#123a35]/15 pb-5">
+            <div className="mb-5 border-b border-[#123a35]/15 pb-4">
               <div>
                 <h2 className="font-display text-3xl tracking-[-.05em] sm:text-4xl">Find your place on the map.</h2>
               </div>
@@ -107,8 +107,8 @@ export default function Explore() {
             <div className="grid gap-8 lg:grid-cols-[minmax(0,1.45fr)_minmax(280px,.55fr)] lg:gap-12">
               <div className="min-w-0">
                 <div className="flex items-center justify-between border-b border-[#123a35]/15 pb-3">
-                  <div className="text-sm font-semibold">Interactive world map</div>
-                  <span className="text-[9px] font-bold uppercase tracking-[.16em] text-[#71857e]">OpenStreetMap</span>
+                  
+                  
                 </div>
                 {mapError ? (
                   <div className="grid min-h-[360px] place-items-center border-b border-[#123a35]/15 px-6 text-center sm:min-h-[520px]">
@@ -124,7 +124,7 @@ export default function Explore() {
                     initialZoom={selectedPlace ? 11 : 2}
                     markers={markers}
                     onMapError={handleMapError}
-                    className="h-[360px] border-b border-[#123a35]/15 sm:h-[520px]"
+                    className="relative z-0 h-[340px] border-b border-[#123a35]/15 sm:h-[500px]"
                   />
                 )}
                 <p className="pt-3 text-[10px] leading-5 text-[#87978f]">Map data © OpenStreetMap contributors. Select a place to focus the map.</p>
