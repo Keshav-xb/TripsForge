@@ -28,10 +28,10 @@ export default function Home() {
             <div className="grid gap-10 min-[900px]:grid-cols-[.95fr_1.05fr] min-[900px]:items-center min-[900px]:gap-8 xl:gap-16">
               <div className="max-w-[650px]">
                 <h1 className="mt-0 max-w-[15ch] font-display text-[clamp(2.65rem,6.2vw,5.35rem)] leading-[.99] tracking-[-.055em] sm:max-w-[12ch] sm:text-[clamp(3rem,6.4vw,5.35rem)] sm:leading-[.96] min-[900px]:max-w-[12ch] min-[900px]:text-[clamp(3.1rem,4.8vw,4.65rem)]">
-                  Start with the places. We’ll help you connect them.
+                  Plan the route. Enjoy the places.
                 </h1>
                 <p className="mt-5 max-w-[420px] text-sm leading-6 text-[#5d7771] sm:text-base">
-                  Plan your next journey with TripsForge.
+                  Build an itinerary and compare ways to get between stops.
                 </p>
                 <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 sm:mt-8 sm:gap-x-6 sm:gap-y-3">
                   <Link href="/planner" className={primaryLink}>
@@ -75,16 +75,16 @@ export default function Home() {
         <section id="how-it-works" className="scroll-mt-28 border-y border-[#123a35]/12 bg-[#f4f0e6] px-5 py-12 sm:px-8 lg:px-10 lg:py-16">
           <div className="mx-auto grid max-w-[1320px] gap-8 md:grid-cols-[.7fr_1.3fr] md:items-start">
             <div>
-              <p className="atlas-label text-[#a84c1b]">A better way to plan</p>
+              <p className="atlas-label text-[#a84c1b]">How it works</p>
               <h2 className="mt-4 max-w-sm font-display text-3xl leading-[1.05] tracking-[-.05em] sm:text-4xl">
-                Keep the whole journey in view.
+                Plan in three steps.
               </h2>
             </div>
             <div className="grid gap-0 sm:grid-cols-3">
               {[
-                { n: "01", title: "Choose places", copy: "Start with the cities, towns and sights you care about." },
-                { n: "02", title: "Shape your days", copy: "Set your dates and put the stops in a sensible order." },
-                { n: "03", title: "Stay flexible", copy: "Move a night, swap a stop or take the slower way." },
+                { n: "01", title: "Choose places", copy: "Choose your destinations." },
+                { n: "02", title: "Shape your days", copy: "Set dates and order your stops." },
+                { n: "03", title: "Stay flexible", copy: "Change the route whenever you need." },
               ].map((step) => (
                 <article key={step.n} className="border-t border-[#123a35]/15 py-5 sm:ml-5 sm:border-l sm:border-t-0 sm:pl-5 sm:first:ml-0 sm:first:pl-0">
                   <p className="font-mono text-xs text-[#a84c1b]">{step.n}</p>
@@ -99,13 +99,13 @@ export default function Home() {
         <section className="bg-[#e9e3d6] px-5 py-12 sm:px-8 lg:px-10 lg:py-16">
           <div className="mx-auto flex max-w-[1320px] flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="atlas-label text-[#a84c1b]">Your trip starts somewhere</p>
+              <p className="atlas-label text-[#a84c1b]">Start planning</p>
               <h2 className="mt-3 font-display text-3xl tracking-[-.05em] sm:text-4xl">
-                Start with a place you love.
+                Where do you want to go?
               </h2>
             </div>
             <Link href="/planner" className={primaryLink}>
-              Build your itinerary <ArrowRight className="h-4 w-4 text-[#faf7f0]" />
+              Build my trip <ArrowRight className="h-4 w-4 text-[#faf7f0]" />
             </Link>
           </div>
         </section>
