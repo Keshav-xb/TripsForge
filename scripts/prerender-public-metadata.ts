@@ -19,7 +19,7 @@ const pages: PublicPage[] = [
   { path: "/", title: "TripsForge", description: "Plan your next journey with TripsForge. Discover destinations, uncover inspiring places and create travel experiences shaped around you." },
   { path: "/explore", title: "Explore Destinations Worldwide | TripsForge", description: "Search cities, countries and landmarks around the world, see them on the map and start building a personalized travel itinerary." },
   { path: "/routes", title: "Worldwide Multi-Destination Travel Routes | TripsForge", description: "Explore curated multi-stop travel routes across continents. Compare destinations, trip length, travel styles and budget ranges before planning your itinerary." },
-  { path: "/guides", title: "City Travel Guides | TripsForge", description: "Detailed city handbooks for planning, arrival, local experiences and practical travel." },
+  { path: "/guides", title: "City Handbooks | TripsForge", description: "Detailed city handbooks for planning, arrival, local experiences and practical travel." },
   { path: "/blog", title: "Travel Planning Journal | TripsForge", description: "Practical travel planning notes from TripsForge on multi-stop routes, destination choices, realistic travel days and building more flexible itineraries." },
   { path: "/about", title: "About TripsForge | Thoughtful Multi-stop Travel Planning", description: "TripsForge helps travellers shape connected, realistic multi-stop journeys with transparent route and transport research." },
   { path: "/pricing", title: "Pricing | TripsForge", description: "TripsForge is free during early access. Preview capabilities being considered for a future Pro plan." },
