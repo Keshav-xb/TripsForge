@@ -70,7 +70,7 @@ export default function TravelGuides() {
   const [checkedItems, setCheckedItems] = useState<string[]>([]);
 
   useEffect(() => {
-    setPageSEO({ title: "City Travel Guides | TripsForge", description: "Detailed city handbooks for planning, arrival, local experiences and practical travel.", path: "/guides" });
+    setPageSEO({ title: "City Handbooks | TripsForge", description: "Detailed city handbooks for planning, arrival, local experiences and practical travel.", path: "/guides" });
   }, []);
 
   const selectedTopic = useMemo(() => guide?.status === "results_found" ? guide.topics.find(topic => topic.id === activeTopic) ?? guide.topics[0] : undefined, [guide, activeTopic]);
