@@ -69,10 +69,10 @@ export default function Explore() {
               TripsForge / World explorer
             </p>
             <h1 className="mt-5 max-w-4xl font-display text-[3.35rem] leading-[.94] tracking-[-.07em] sm:text-7xl lg:text-[5.6rem]">
-              The world is your <em>starting point.</em>
+              Find a place. Plan a route.
             </h1>
             <p className="mt-5 max-w-xl text-base leading-7 text-[#5d7771] sm:text-lg sm:leading-8">
-              Find a place, view it on the map and plan your route.
+              Search a destination and view it on the map.
             </p>
 
             <div className="mt-9 max-w-[920px]">
@@ -155,9 +155,9 @@ export default function Explore() {
                   </>
                 ) : (
                   <div className="flex flex-1 flex-col justify-center py-8 lg:py-0">
-                    <p className="text-[10px] font-bold uppercase tracking-[.17em] text-[#a84c1b]">Your next stop</p>
-                    <h3 className="mt-3 font-display text-3xl leading-tight tracking-[-.05em]">Every journey begins somewhere.</h3>
-                    <p className="mt-4 text-sm leading-7 text-[#637e76]">Search for a place or choose a popular destination to view it on the map.</p>
+                    <p className="text-[10px] font-bold uppercase tracking-[.17em] text-[#a84c1b]">Selected place</p>
+                    <h3 className="mt-3 font-display text-3xl leading-tight tracking-[-.05em]">Choose a destination.</h3>
+                    <p className="mt-4 text-sm leading-7 text-[#637e76]">Search a place or select a popular destination.</p>
                   </div>
                 )}
               </aside>
