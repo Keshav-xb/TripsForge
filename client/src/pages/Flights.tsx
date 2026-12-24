@@ -101,26 +101,26 @@ export default function Flights() {
   };
   return <div className="min-h-screen bg-[#f7f2e7] text-[#123a35]">
     <SiteHeader />
-    <main className="mx-auto w-full max-w-5xl px-5 pb-16 pt-9 sm:px-8 sm:pt-14 lg:px-10">
-      <div className="mb-8 flex flex-col items-start justify-between gap-5 pb-1 pt-1 sm:mb-10 sm:flex-row sm:items-end sm:gap-8">
+    <main className="mx-auto w-full max-w-5xl px-5 pb-16 pt-3 sm:px-8 sm:pt-8 lg:px-10">
+      <div className="mb-5 flex flex-col items-start justify-between gap-4 pb-0 pt-0 sm:mb-7 sm:flex-row sm:items-end sm:gap-8">
         <div className="max-w-3xl">
           <h1 className="max-w-[18ch] font-display text-[2.55rem] leading-[1.08] tracking-[-.045em] sm:max-w-[20ch] sm:text-5xl sm:leading-[1.08] lg:text-6xl">Compare flights for your journey.</h1>
-          <p className="mt-5 max-w-[38rem] text-base leading-[1.65] text-[#637e76] sm:mt-6 sm:text-lg sm:leading-[1.65]">Search live flight options by route and date. TripsForge compares journeys; booking takes place with the provider.</p>
+          <p className="mt-3 max-w-[38rem] text-base leading-[1.55] text-[#637e76] sm:mt-4 sm:text-lg sm:leading-[1.55]">Search live flight options by route and date. TripsForge compares journeys; booking takes place with the provider.</p>
           {transportJourney && <p className="mt-3 text-xs font-semibold text-[#526a61]">Journey: {transportJourney.origin} → {transportJourney.destination}{transportJourney.travelDate ? " · " + transportJourney.travelDate : ""}</p>}
         </div>
         <a href="/transportation" className="inline-flex min-h-10 items-center gap-2 border-b border-[#123a35]/20 px-1 py-2 text-sm font-bold text-[#123a35] hover:border-[#a85b32]">My Journey <span className="rounded-md bg-[#e9eee7] px-2 py-1 text-xs">{transportJourney?.transportLegs.length ?? 0}</span></a>
-      </div>      <form onSubmit={search} className="mx-auto max-w-5xl border-y border-[#123a35]/15 py-6 sm:py-8">
-        <div className="grid min-w-0 gap-x-7 gap-y-7 sm:grid-cols-2">
+      </div>      <form onSubmit={search} className="mx-auto max-w-5xl border-y border-[#123a35]/15 py-5 sm:py-7">
+        <div className="grid min-w-0 gap-x-7 gap-y-5 sm:grid-cols-2">
           <LocationSearch label="From" suggestionType="departure" required minLength={2} value={origin} onChange={setOrigin} onSelect={location => setOrigin(location.label)} placeholder="Search departure city or airport" />
           <LocationSearch label="To" suggestionType="destination" required minLength={2} value={destination} onChange={setDestination} onSelect={location => setDestination(location.label)} placeholder="Search destination city or airport" />
           <TransportDatePicker value={departureDate} min={today} onChange={setDepartureDate} />
           <DepartureTimeWindow value={timeWindow} onChange={setTimeWindow} />
-          <div className="grid min-w-0 grid-cols-2 gap-5">
+          <div className="grid min-w-0 grid-cols-2 gap-4">
             <label className="grid gap-2 text-sm font-bold"><span className="flex items-center gap-2"><Users className="h-4 w-4 text-[#e6651b]" /> Adults</span><input type="number" inputMode="numeric" min="1" max="9" step="1" value={adults} onChange={e => { const value = e.target.value; if (value === "") { setAdults(""); return; } const parsed = Number(value); if (Number.isInteger(parsed)) setAdults(Math.max(1, Math.min(9, parsed))); }} onBlur={() => { if (adults === "") setAdults(1); }} aria-label="Number of adults" className="border-b border-[#123a35]/20 bg-transparent px-1 py-3.5 font-medium outline-none focus:border-[#a85b32]" /></label>
             <label className="grid gap-2 text-sm font-bold">Currency<select value={currency} onChange={e => setCurrency(e.target.value)} className="border-b border-[#123a35]/20 bg-transparent px-1 py-3.5 font-medium outline-none focus:border-[#a85b32]">{currencies.map(code => <option key={code}>{code}</option>)}</select></label>
           </div>
         </div>
-        <button disabled={loading} className="mt-7 flex min-h-12 w-full items-center justify-center bg-[#123a35] px-5 py-4 font-bold text-white transition hover:bg-[#1d514a] disabled:opacity-60 sm:w-auto sm:min-w-52">{loading ? "Searching available offers…" : "Search flights"}</button>
+        <button disabled={loading} className="mt-5 flex min-h-12 w-full items-center justify-center rounded-md bg-[#123a35] px-5 py-3 font-bold text-white transition hover:bg-[#1d514a] disabled:opacity-60 sm:w-auto sm:min-w-52">{loading ? "Searching available offers…" : "Search flights"}</button>
         {error && <p role="alert" className="mt-4 flex items-start gap-2 rounded-xl bg-red-50 p-3 text-sm text-red-800"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />{error}</p>}
       </form>
       {result && <section className="mx-auto mt-10 max-w-4xl space-y-7 sm:mt-12">
