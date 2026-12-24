@@ -86,24 +86,24 @@ export default function Hotels() {
   };
   return <div className="min-h-screen bg-[#f7f4eb] text-[#123a35]">
     <SiteHeader />
-    <main className="mx-auto max-w-6xl px-5 pb-16 pt-7 sm:px-8 sm:pt-12">
-      <section className="pb-7 pt-4 sm:pb-9 sm:pt-7">
+    <main className="mx-auto w-full max-w-6xl px-5 pb-16 pt-8 sm:px-8 sm:pt-12 lg:px-10">
+      <section className="mb-8 max-w-4xl pb-1 pt-2 sm:mb-10 sm:pt-4">
         <div className="max-w-3xl">
-          <h1 className="font-display text-4xl leading-[1.02] tracking-[-.05em] sm:text-6xl">A better stay starts<br className="hidden sm:block"/> with the right place.</h1>
-          <p className="mt-4 max-w-xl text-sm leading-6 text-[#65766e] sm:text-base">Search available hotels and compare provider rates for your dates.</p>
+          <h1 className="max-w-[18ch] font-display text-[2.55rem] leading-[1.08] tracking-[-.045em] sm:max-w-[20ch] sm:text-5xl sm:leading-[1.08] lg:text-6xl">A better stay starts with the right place.</h1>
+          <p className="mt-5 max-w-[38rem] text-base leading-[1.65] text-[#65766e] sm:mt-6 sm:text-lg sm:leading-[1.65]">Search available hotels and compare provider rates for your dates.</p>
         </div>
       </section>
-      <form onSubmit={search} className="relative z-10 border-y border-[#123a35]/15 py-5 sm:py-6">
-        <div className="grid gap-x-6 gap-y-6 sm:grid-cols-2 lg:grid-cols-12 lg:items-end">
+      <form onSubmit={search} className="relative z-10 border-y border-[#123a35]/15 py-6 sm:py-8">
+        <div className="grid min-w-0 gap-x-7 gap-y-7 sm:grid-cols-2 lg:grid-cols-12 lg:items-end">
           <div className="sm:col-span-2 lg:col-span-5"><LocationSearch label="Destination" value={cityName} placeholder="Search city or country" onChange={value=>{setCityName(value);setResult(null);}} onSelect={place=>{setCityName(getCityName(place.label));setCountryCode(getCountryCode(place.label));setResult(null);}} required minLength={2}/></div>
-          <div className="grid grid-cols-2 gap-5 border-b border-[#123a35]/12 pb-2 sm:col-span-2 lg:col-span-4"><StayDateField label="Check in" value={checkin} min={today} onChange={value=>{setCheckin(value);if(checkout<=value)setCheckout(addDays(value,1));}}/><StayDateField label="Check out" value={checkout} min={addDays(checkin,1)} onChange={setCheckout}/></div>
-          <div className="grid grid-cols-2 gap-5 border-b border-[#123a35]/12 pb-2 sm:col-span-2 lg:col-span-3">
+          <div className="grid min-w-0 grid-cols-2 gap-4 border-b border-[#123a35]/12 pb-3 sm:col-span-2 sm:gap-6 lg:col-span-4"><StayDateField label="Check in" value={checkin} min={today} onChange={value=>{setCheckin(value);if(checkout<=value)setCheckout(addDays(value,1));}}/><StayDateField label="Check out" value={checkout} min={addDays(checkin,1)} onChange={setCheckout}/></div>
+          <div className="grid min-w-0 grid-cols-2 gap-4 border-b border-[#123a35]/12 pb-3 sm:col-span-2 sm:gap-6 lg:col-span-3">
             <div><span className="mb-2 block text-[10px] font-bold uppercase tracking-[.14em] text-[#718078]">Adults</span><div className="flex h-12 items-center justify-between border-b border-[#123a35]/20"><button type="button" aria-label="Remove adult" onClick={()=>setAdults(v=>Math.max(1,v-1))} className="grid h-8 w-8 place-items-center text-[#718078]"><Minus className="h-4 w-4"/></button><span className="text-sm font-semibold tabular-nums">{adults}</span><button type="button" aria-label="Add adult" onClick={()=>setAdults(v=>Math.min(9,v+1))} className="grid h-8 w-8 place-items-center text-[#a85b32]"><Plus className="h-4 w-4"/></button></div></div>
             <div><span className="mb-2 block text-[10px] font-bold uppercase tracking-[.14em] text-[#718078]">Children</span><div className="flex h-12 items-center justify-between border-b border-[#123a35]/20"><button type="button" aria-label="Remove child" onClick={()=>setChildren(v=>Math.max(0,v-1))} className="grid h-8 w-8 place-items-center text-[#718078]"><Minus className="h-4 w-4"/></button><span className="text-sm font-semibold tabular-nums">{children}</span><button type="button" aria-label="Add child" onClick={()=>setChildren(v=>Math.min(6,v+1))} className="grid h-8 w-8 place-items-center text-[#a85b32]"><Plus className="h-4 w-4"/></button></div></div>
           </div>
-          <div className="flex flex-wrap items-end gap-5 border-t border-[#123a35]/12 pt-5 sm:col-span-2 lg:col-span-12"><div className="grid gap-2"><span className="text-[10px] font-bold uppercase tracking-[.14em] text-[#718078]">Currency</span><TripsForgeSelect label="Currency" value={currency} onChange={setCurrency} options={[{value:"INR",label:"INR",hint:"Indian rupee"},{value:"USD",label:"USD",hint:"US dollar"},{value:"EUR",label:"EUR",hint:"Euro"},{value:"GBP",label:"GBP",hint:"Pound sterling"},{value:"AED",label:"AED",hint:"UAE dirham"}]}/></div><button disabled={loading} className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-[#123a35] px-5 text-sm font-bold text-white transition hover:bg-[#24584f] disabled:opacity-60">{loading ? "Finding available stays…" : <><Search className="h-4 w-4"/> Find stays</>}</button></div>
+          <div className="flex w-full flex-col items-stretch gap-5 border-t border-[#123a35]/12 pt-5 sm:col-span-2 sm:flex-row sm:items-end lg:col-span-12"><div className="grid gap-2"><span className="text-[10px] font-bold uppercase tracking-[.14em] text-[#718078]">Currency</span><TripsForgeSelect label="Currency" value={currency} onChange={setCurrency} options={[{value:"INR",label:"INR",hint:"Indian rupee"},{value:"USD",label:"USD",hint:"US dollar"},{value:"EUR",label:"EUR",hint:"Euro"},{value:"GBP",label:"GBP",hint:"Pound sterling"},{value:"AED",label:"AED",hint:"UAE dirham"}]}/></div><button disabled={loading} className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-[#123a35] px-5 text-sm font-bold text-white transition hover:bg-[#24584f] disabled:opacity-60">{loading ? "Finding available stays…" : <><Search className="h-4 w-4"/> Find stays</>}</button></div>
         </div>
-        <p className="mt-4 text-xs text-[#718078]">{countryNames[countryCode] ? `Searching in ${countryNames[countryCode]} · ` : ""}{nights} night{nights===1?"":"s"} · {adults+children} guest{adults+children===1?"":"s"} · Prices shown in {currency}</p>
+        <p className="mt-5 text-xs leading-5 text-[#718078]">{countryNames[countryCode] ? `Searching in ${countryNames[countryCode]} · ` : ""}{nights} night{nights===1?"":"s"} · {adults+children} guest{adults+children===1?"":"s"} · Prices shown in {currency}</p>
       </form>
       {error && <p role="alert" className="mt-6 border-l-2 border-red-600 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>}
       {result && <section className="mt-10">
