@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "wouter";
-import { ArrowRight, MapPin, BookOpen, Route, Sun } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { EXPLORE_DESTINATIONS } from "@/lib/tripData";
 
 
@@ -29,33 +29,6 @@ function matchesRegion(destination: typeof EXPLORE_DESTINATIONS[number], region:
   return destinationRegions[destination.region] === region;
 }
 
-const editorialGuides = [
-  {
-    number: "01",
-    title: "Plan a practical route",
-    copy: "Group nearby stops and allow time for transfers.",
-    tag: "Planning basics",
-    icon: Route,
-    href: "/routes",
-  },
-  {
-    number: "02",
-    title: "Check the season",
-    copy: "Check regional weather before setting your dates.",
-    tag: "When to go",
-    icon: Sun,
-    href: "/guides",
-  },
-  {
-    number: "03",
-    title: "Make time to explore",
-    copy: "Leave time for local food and neighbourhoods.",
-    tag: "Travel better",
-    icon: BookOpen,
-    href: "/blog",
-  },
-];
-
 const regionGuides = [
   { title: "Rajasthan heritage circuit", copy: "Jaipur, Agra and Delhi, with forts, old-city lanes and Mughal architecture.", href: "/routes/golden-triangle", image: "https://images.unsplash.com/photo-1599661046827-dacff0c0f09a?auto=format&fit=crop&w=1000&q=85", label: "6-day route idea" },
   { title: "Kerala, at a slower pace", copy: "Kochi, the highlands and backwaters, with time between each landscape.", href: "/routes/kerala-coast-and-backwaters", image: "https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?auto=format&fit=crop&w=1000&q=85", label: "8-day route idea" },
@@ -76,8 +49,7 @@ export default function ExploreHomeSection() {
         <div className="mx-auto max-w-[1320px]">
           <div className="flex flex-col gap-5 border-b border-[#123a35]/15 pb-7 md:flex-row md:items-end md:justify-between">
             <div className="max-w-2xl">
-              <p className="atlas-label text-[#a84c1b]">Destinations</p>
-              <h2 className="mt-3 max-w-[18ch] font-display text-[clamp(2.05rem,4.8vw,3.75rem)] leading-[1.06] tracking-[-.055em] sm:mt-4 sm:max-w-[13ch] sm:text-[clamp(2.25rem,5vw,3.75rem)] sm:leading-[1.02]">Explore destinations</h2>
+              <h2 className="mt-3 max-w-[18ch] font-display text-[clamp(2.05rem,4.8vw,3.75rem)] leading-[1.06] tracking-[-.055em] sm:mt-4 sm:max-w-[13ch] sm:text-[clamp(2.25rem,5vw,3.75rem)] sm:leading-[1.02]">The world is open.<br className="hidden sm:block" /> Where will you go?</h2>
               <p className="mt-3 max-w-xl text-sm leading-6 text-[#5d7771] sm:mt-4 sm:text-base sm:leading-7">Browse by region.</p>
             </div>
             <Link href="/routes" className="inline-flex min-h-11 items-center gap-2 self-start text-sm font-bold text-[#123a35] transition hover:text-[#a84c1b] md:self-auto">Browse routes <ArrowRight className="h-4 w-4" /></Link>
@@ -98,9 +70,9 @@ export default function ExploreHomeSection() {
                   <div className="relative aspect-[5/4] overflow-hidden rounded-[1.15rem] bg-[#ded8c9] min-[1280px]:aspect-[4/5]">
                     <img src={destination.image} alt={`${destination.name}, ${destination.region}`} loading="lazy" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.045]" />
                     <div className="absolute inset-0 bg-gradient-to-t from-[#102d29]/85 via-[#102d29]/5 to-transparent" />
-                    <span className="absolute left-4 top-4 rounded-full border border-white/35 bg-[#102d29]/45 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[.12em] text-white backdrop-blur">{destination.category}</span>
+                    
                     <div className="absolute bottom-4 left-4 right-4 text-white">
-                      <p className="flex items-center gap-1.5 text-[11px] font-semibold text-white/75"><MapPin className="h-3 w-3 text-[#ffb34b]" /> {destination.region}</p>
+                      <p className="text-[11px] font-semibold text-white/75">{destination.region}</p>
                       <h3 className="mt-1 font-display text-2xl tracking-[-.035em]">{destination.name}</h3>
                       <p className="mt-2 line-clamp-2 text-xs leading-5 text-white/80">{destination.description}</p>
                     </div>
@@ -120,7 +92,7 @@ export default function ExploreHomeSection() {
       <section className="px-5 py-14 sm:px-8 lg:px-10 lg:py-20">
         <div className="mx-auto max-w-[1320px]">
           <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
-            <div><p className="atlas-label text-[#a84c1b]">Route ideas</p><h2 className="mt-3 font-display text-3xl tracking-[-.05em] sm:text-4xl">Multi-stop routes</h2><p className="mt-3 max-w-2xl text-sm leading-6 text-[#5d7771]">Stops, duration and estimated budget.</p></div>
+            <div><h2 className="font-display text-3xl tracking-[-.05em] sm:text-4xl">Multi-stop routes</h2></div>
             <Link href="/routes" className="inline-flex items-center gap-2 text-sm font-bold text-[#123a35] hover:text-[#a84c1b]">Browse route library <ArrowRight className="h-4 w-4" /></Link>
           </div>
           <div className="grid gap-5 lg:grid-cols-3">
@@ -135,18 +107,7 @@ export default function ExploreHomeSection() {
         </div>
       </section>
 
-      <section className="bg-[#123a35] px-5 py-14 text-white sm:px-8 lg:px-10 lg:py-16">
-        <div className="mx-auto grid max-w-[1320px] gap-8 lg:grid-cols-[.8fr_1.2fr] lg:items-center">
-          <div><p className="atlas-label text-[#ffb34b]">Planning notes</p><h2 className="mt-4 font-display text-3xl leading-tight tracking-[-.04em] sm:text-4xl">Check the details before you go.</h2><p className="mt-4 max-w-md text-sm leading-6 text-white/65">Check local conditions before you travel.</p></div>
-          <div className="grid gap-0 sm:grid-cols-3">
-            {editorialGuides.map(guide => {
-              const Icon = guide.icon;
-              const content = <><span className="flex items-center justify-between"><span className="text-[10px] font-bold uppercase tracking-[.16em] text-[#ffb34b]">{guide.tag}</span><Icon className="h-4 w-4 text-[#ffb34b]" /></span><span className="mt-4 block font-display text-xl leading-tight">{guide.title}</span><span className="mt-2 block text-xs leading-5 text-[#f3ede0]">{guide.copy}</span><span className="mt-4 inline-flex items-center gap-2 text-xs font-bold text-[#ffb34b]">Read guide <ArrowRight className="h-3 w-3" /></span></>;
-              return <Link key={guide.number} href={guide.href} className="border-t border-white/15 py-5 transition hover:bg-white/5 sm:ml-5 sm:border-l sm:border-t-0 sm:pl-5 sm:first:ml-0 sm:first:pl-0">{content}</Link>;
-            })}
-          </div>
-        </div>
-      </section>
+
     </>
   );
 }
