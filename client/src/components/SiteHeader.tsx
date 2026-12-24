@@ -6,7 +6,8 @@ import { userFacingError } from "@/lib/userFacingError";
 
 const links = [
   { label: "Explore", href: "/explore" },
-  { label: "Guides", href: "/guides" },
+  { label: "Handbooks", href: "/guides" },
+  { label: "Journal", href: "/blog" },
   { label: "Routes", href: "/routes" },
   { label: "My itinerary", href: "/itinerary" },
 ];
