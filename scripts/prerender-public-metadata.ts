@@ -1,6 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { SAMPLE_ROUTES } from "../client/src/lib/routeData";
+import { JOURNAL_STORIES } from "../client/src/lib/journalStories";
 
 const ORIGIN = "https://www.tripsforge.com";
 const SOCIAL_IMAGE = "https://raw.githubusercontent.com/Keshav-xb/TripsForge/main/brand-assets/tripsforge-social-og-final.jpg";
@@ -10,6 +11,7 @@ type PublicPage = {
   title: string;
   description: string;
   schema?: Record<string, unknown>[];
+  bodyHtml?: string;
 };
 
 const pages: PublicPage[] = [
@@ -24,6 +26,46 @@ const pages: PublicPage[] = [
   { path: "/privacy", title: "Privacy Policy | TripsForge", description: "How TripsForge handles account and trip information." },
   { path: "/terms", title: "Terms and Conditions | TripsForge", description: "Terms for using TripsForge travel planning." },
 ];
+
+
+for (const story of JOURNAL_STORIES) {
+  const title = story.title + " | TripsForge";
+  const description = story.summary;
+  const url = new URL("/blog/" + story.slug, ORIGIN).toString();
+  const esc = escapeHtml;
+  const sectionHtml = story.sections.map((section) =>
+    "<section><h2>" + esc(section.heading) + "</h2><p>" + esc(section.body) + "</p>" +
+    (section.bullets ? "<ul>" + section.bullets.map((item) => "<li>" + esc(item) + "</li>").join("") + "</ul>" : "") +
+    (section.image ? '<figure><img src="' + esc(section.image) + '" alt="' + esc(section.imageAlt || section.heading) + '" loading="lazy"><figcaption>' + esc(section.imageAlt || section.heading) + "</figcaption></figure>" : "") +
+    "</section>"
+  ).join("");
+  const comparisonHtml = story.comparison
+    ? "<section><h2>At a glance</h2><div class=\"table-wrap\"><table><thead><tr>" +
+      story.comparison.headers.map((h) => "<th>" + esc(h) + "</th>").join("") +
+      "</tr></thead><tbody>" +
+      story.comparison.rows.map((row) => "<tr>" + row.map((cell) => "<td>" + esc(cell) + "</td>").join("") + "</tr>").join("") +
+      "</tbody></table></div><p class=\"note\">Indicative editorial reference values, not live fares or availability. Confirm current prices and timetables with operators.</p></section>"
+    : "";
+  const bodyHtml =
+    '<main class="journal-static"><nav aria-label="Breadcrumb"><a href="/">TripsForge</a> / <a href="/blog">Journal</a> / ' + esc(story.title) + "</nav>" +
+    "<article><p class=\"eyebrow\">" + esc(story.category) + " · " + story.minutes + " min read</p>" +
+    "<h1>" + esc(story.title) + "</h1><p class=\"lead\">" + esc(story.summary) + "</p>" +
+    '<figure class="hero"><img src="' + esc(story.image) + '" alt="' + esc(story.imageAlt) + '"><figcaption>' + esc(story.imageAlt) + "</figcaption></figure>" +
+    comparisonHtml + sectionHtml +
+    '<p class="note">Transport schedules, fares and ticket conditions can change. Confirm current details directly with the relevant operator before booking.</p>' +
+    '<p><a href="/blog">All Journal articles</a> · <a href="/planner">Plan your next journey</a></p></article></main>' +
+    "<style>.journal-static{max-width:900px;margin:0 auto;padding:28px 22px 72px;color:#123a35;font-family:Manrope,system-ui,sans-serif;line-height:1.75}.journal-static nav{font-size:13px;color:#71857e;margin-bottom:38px}.journal-static a{color:#123a35;text-underline-offset:4px}.journal-static .eyebrow{font-size:12px;text-transform:uppercase;letter-spacing:.16em;font-weight:800;color:#a84c1b}.journal-static h1{font-family:'DM Serif Display',Georgia,serif;font-size:clamp(38px,7vw,64px);line-height:1.04;letter-spacing:-.04em;margin:12px 0 18px}.journal-static .lead{font-size:20px;line-height:1.65;color:#526a62;max-width:760px}.journal-static figure{margin:28px 0 38px}.journal-static figure img{display:block;width:100%;height:auto;max-height:480px;aspect-ratio:16/9;object-fit:cover}.journal-static figcaption,.journal-static .note{font-size:13px;color:#71857e;margin-top:8px}.journal-static h2{font-family:'DM Serif Display',Georgia,serif;font-size:clamp(27px,4vw,36px);line-height:1.2;margin:48px 0 14px}.journal-static p,.journal-static li{font-size:16px;line-height:1.85;color:#365b53}.journal-static ul{padding-left:24px;margin:14px 0}.journal-static li{margin:7px 0}.journal-static .table-wrap{overflow-x:auto}.journal-static table{border-collapse:collapse;width:100%;min-width:620px;font-size:14px}.journal-static th,.journal-static td{padding:12px;text-align:left;vertical-align:top;border-bottom:1px solid #d8ded4}.journal-static th{background:#e9e6dc;color:#123a35}@media(max-width:600px){.journal-static{padding:24px 20px 56px}.journal-static .lead{font-size:18px}.journal-static h1{font-size:40px}.journal-static h2{font-size:28px}}</style>";
+  pages.push({
+    path: "/blog/" + story.slug, title, description, bodyHtml,
+    schema: [{
+      "@type": "Article", headline: story.title, description, image: [story.image],
+      author: { "@type": "Organization", name: "TripsForge", url: ORIGIN },
+      publisher: { "@id": ORIGIN + "/#organization" },
+      datePublished: "2026-12-24", dateModified: "2026-12-24",
+      mainEntityOfPage: { "@type": "WebPage", "@id": url }, url,
+    }],
+  });
+}
 
 const handbooks = [
   { slug: "udaipur-india", city: "Udaipur", country: "India", region: "Rajasthan", summary: "A practical starting point for exploring Udaipur’s lakeside setting, historic quarters and palace architecture at an unhurried pace.", lat: 24.5854, lng: 73.7125 },
@@ -137,7 +179,9 @@ function renderPage(template: string, page: PublicPage) {
 
   const jsonLd = JSON.stringify({ "@context": "https://schema.org", "@graph": schemaGraph }).replace(/</g, "\\u003c");
   const script = '<script type="application/ld+json">' + jsonLd + "</script>";
-  return html.replace("</head>", "    " + script + "\n  </head>");
+  html = html.replace("</head>", "    " + script + "\n  </head>");
+  if (page.bodyHtml) html = html.replace('<div id="root"></div>', '<div id="root">' + page.bodyHtml + '</div>');
+  return html;
 }
 
 const outputRoot = path.resolve("dist/public");
