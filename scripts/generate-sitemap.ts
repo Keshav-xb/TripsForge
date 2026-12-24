@@ -3,6 +3,12 @@ import { SAMPLE_ROUTES } from "../client/src/lib/routeData";
 import { JOURNAL_STORIES } from "../client/src/lib/journalStories";
 
 const origin = "https://www.tripsforge.com";
+const introImages = [
+  { loc: "https://raw.githubusercontent.com/Keshav-xb/TripsForge/main/brand-assets/file_000000008df49211b3458fb5f12e7162.jpg", title: "TripsForge trip planning experience", caption: "Connect destinations and travel legs into one multi-stop journey." },
+  { loc: "https://raw.githubusercontent.com/Keshav-xb/TripsForge/main/brand-assets/file_00000000650492119beb968ad48d8092.jpg", title: "TripsForge destination discovery", caption: "Discover destinations and places worth connecting around the world." },
+  { loc: "https://raw.githubusercontent.com/Keshav-xb/TripsForge/main/brand-assets/file_0000000090c092119b8cc05cada77dd5.jpg", title: "TripsForge curated journey ideas", caption: "Explore ready-made multi-stop journey ideas and shape your own route." },
+  { loc: "https://raw.githubusercontent.com/Keshav-xb/TripsForge/main/brand-assets/file_00000000b4bc9211bc88e9c057f6eaf0.jpg", title: "TripsForge route library", caption: "Browse multi-stop travel routes with destinations and planning estimates." },
+];
 const staticPaths = [
   "/", "/explore", "/routes", "/guides", "/guides/udaipur-india",
   "/guides/rishikesh-india", "/guides/tokyo-japan", "/guides/paris-france",
