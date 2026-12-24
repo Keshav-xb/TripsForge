@@ -12,6 +12,7 @@ type PublicPage = {
   description: string;
   schema?: Record<string, unknown>[];
   bodyHtml?: string;
+  image?: string;
 };
 
 const pages: PublicPage[] = [
@@ -66,7 +67,7 @@ for (const story of JOURNAL_STORIES) {
     '<p><a href="/blog">All Journal articles</a> · <a href="/planner">Plan your next journey</a></p></article></main>' +
     "<style>.journal-static{max-width:900px;margin:0 auto;padding:28px 22px 72px;color:#123a35;font-family:Manrope,system-ui,sans-serif;line-height:1.75}.journal-static nav{font-size:13px;color:#71857e;margin-bottom:38px}.journal-static a{color:#123a35;text-underline-offset:4px}.journal-static .eyebrow{font-size:12px;text-transform:uppercase;letter-spacing:.16em;font-weight:800;color:#a84c1b}.journal-static h1{font-family:'DM Serif Display',Georgia,serif;font-size:clamp(38px,7vw,64px);line-height:1.04;letter-spacing:-.04em;margin:12px 0 18px}.journal-static .lead{font-size:20px;line-height:1.65;color:#526a62;max-width:760px}.journal-static figure{margin:28px 0 38px}.journal-static figure img{display:block;width:100%;height:auto;max-height:480px;aspect-ratio:16/9;object-fit:cover}.journal-static figcaption,.journal-static .note{font-size:13px;color:#71857e;margin-top:8px}.journal-static h2{font-family:'DM Serif Display',Georgia,serif;font-size:clamp(27px,4vw,36px);line-height:1.2;margin:48px 0 14px}.journal-static p,.journal-static li{font-size:16px;line-height:1.85;color:#365b53}.journal-static ul{padding-left:24px;margin:14px 0}.journal-static li{margin:7px 0}.journal-static .table-wrap{overflow-x:auto}.journal-static table{border-collapse:collapse;width:100%;min-width:620px;font-size:14px}.journal-static th,.journal-static td{padding:12px;text-align:left;vertical-align:top;border-bottom:1px solid #d8ded4}.journal-static th{background:#e9e6dc;color:#123a35}.journal-static .related{margin:42px 0;padding:22px;border-left:4px solid #b45d32;background:#e9e6dc}.journal-static .related h2{margin-top:8px}.journal-static .related a{font-weight:700}@media(max-width:600px){.journal-static{padding:24px 20px 56px}.journal-static .lead{font-size:18px}.journal-static h1{font-size:40px}.journal-static h2{font-size:28px}}</style>";
   pages.push({
-    path: "/blog/" + story.slug, title, description, bodyHtml,
+    path: "/blog/" + story.slug, title, description, bodyHtml, image: story.image,
     schema: [{
       "@type": "Article", headline: story.title, description, image: [story.image],
       author: { "@type": "Organization", name: "TripsForge", url: ORIGIN },
@@ -169,16 +170,18 @@ function renderPage(template: string, page: PublicPage) {
   let html = template.replace(new RegExp("<title>[\\s\\S]*?</title>", "i"), "<title>" + escapeHtml(page.title) + "</title>");
   html = replaceMeta(html, "name", "description", page.description);
   html = replaceMeta(html, "property", "og:site_name", "TripsForge");
-  html = replaceMeta(html, "property", "og:type", "website");
+  const isArticle = page.schema?.some((item) => item["@type"] === "Article") ?? false;
+  const socialImage = page.image || SOCIAL_IMAGE;
+  html = replaceMeta(html, "property", "og:type", isArticle ? "article" : "website");
   html = replaceMeta(html, "property", "og:url", canonical);
   html = replaceMeta(html, "property", "og:title", page.title);
   html = replaceMeta(html, "property", "og:description", page.description);
-  html = replaceMeta(html, "property", "og:image", SOCIAL_IMAGE);
+  html = replaceMeta(html, "property", "og:image", socialImage);
   html = replaceMeta(html, "name", "twitter:card", "summary_large_image");
   html = replaceMeta(html, "name", "twitter:url", canonical);
   html = replaceMeta(html, "name", "twitter:title", page.title);
   html = replaceMeta(html, "name", "twitter:description", page.description);
-  html = replaceMeta(html, "name", "twitter:image", SOCIAL_IMAGE);
+  html = replaceMeta(html, "name", "twitter:image", socialImage);
   html = html.replace(new RegExp('<link\\s+rel="canonical"[^>]*>', "i"), '<link rel="canonical" href="' + canonical + '" />');
 
   const segments = page.path.split("/").filter(Boolean);
