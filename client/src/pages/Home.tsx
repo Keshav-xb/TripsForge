@@ -77,14 +77,14 @@ export default function Home() {
             <div>
               <p className="atlas-label text-[#a84c1b]">How it works</p>
               <h2 className="mt-4 max-w-sm font-display text-3xl leading-[1.05] tracking-[-.05em] sm:text-4xl">
-                Plan in three steps.
+                How it works
               </h2>
             </div>
             <div className="grid gap-0 sm:grid-cols-3">
               {[
                 { n: "01", title: "Choose places", copy: "Choose your destinations." },
                 { n: "02", title: "Shape your days", copy: "Set dates and order your stops." },
-                { n: "03", title: "Stay flexible", copy: "Change the route whenever you need." },
+                { n: "03", title: "Stay flexible", copy: "Edit your route anytime." },
               ].map((step) => (
                 <article key={step.n} className="border-t border-[#123a35]/15 py-5 sm:ml-5 sm:border-l sm:border-t-0 sm:pl-5 sm:first:ml-0 sm:first:pl-0">
                   <p className="font-mono text-xs text-[#a84c1b]">{step.n}</p>
