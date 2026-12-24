@@ -67,6 +67,28 @@ for (const story of JOURNAL_STORIES) {
   });
 }
 
+
+const blogIndexPage = pages.find((page) => page.path === "/blog");
+if (blogIndexPage) {
+  blogIndexPage.bodyHtml =
+    '<main class="journal-static"><p class="eyebrow">TripsForge Journal</p><h1>Plan the journey. Know before you go.</h1><p class="lead">Practical route guides and travel planning advice for building connected, realistic journeys.</p><section class="journal-list">' +
+    JOURNAL_STORIES.map((story) =>
+      '<article><a href="/blog/' + story.slug + '"><img src="' + escapeHtml(story.image) + '" alt="' + escapeHtml(story.imageAlt) + '" loading="lazy"><p class="eyebrow">' + escapeHtml(story.category) + ' · ' + story.minutes + ' min read</p><h2>' + escapeHtml(story.title) + '</h2><p>' + escapeHtml(story.summary) + '</p><span>Read article →</span></a></article>'
+    ).join("") +
+    '</section><p><a href="/planner">Plan your next journey</a></p></main>' +
+    "<style>.journal-static{max-width:1100px;margin:0 auto;padding:42px 22px 72px;color:#123a35;font-family:Manrope,system-ui,sans-serif;line-height:1.7}.journal-static .eyebrow{font-size:12px;text-transform:uppercase;letter-spacing:.16em;font-weight:800;color:#71857e}.journal-static h1,.journal-static h2{font-family:'DM Serif Display',Georgia,serif;line-height:1.12;letter-spacing:-.035em}.journal-static h1{font-size:clamp(38px,7vw,64px);margin:12px 0}.journal-static .lead{font-size:20px;color:#526a62;max-width:700px}.journal-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:32px;margin:40px 0}.journal-list article img{width:100%;aspect-ratio:5/3;object-fit:cover}.journal-list article h2{font-size:28px;margin:10px 0}.journal-list article p{color:#526a62}.journal-list a{color:#123a35;text-decoration:none}.journal-list a span{display:inline-block;margin-top:14px;font-weight:700}.journal-static a{text-underline-offset:4px}@media(max-width:600px){.journal-static{padding:30px 20px 56px}.journal-static .lead{font-size:18px}}</style>";
+  blogIndexPage.schema = [{
+    "@type": "ItemList",
+    name: "TripsForge Travel Journal",
+    itemListElement: JOURNAL_STORIES.map((story, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      url: new URL("/blog/" + story.slug, ORIGIN).toString(),
+      name: story.title,
+    })),
+  }];
+}
+
 const handbooks = [
   { slug: "udaipur-india", city: "Udaipur", country: "India", region: "Rajasthan", summary: "A practical starting point for exploring Udaipur’s lakeside setting, historic quarters and palace architecture at an unhurried pace.", lat: 24.5854, lng: 73.7125 },
   { slug: "rishikesh-india", city: "Rishikesh", country: "India", region: "Uttarakhand", summary: "A planning handbook for the Ganges riverfront, bridge crossings, foothill scenery and outdoor experiences around Rishikesh.", lat: 30.0869, lng: 78.2676 },
