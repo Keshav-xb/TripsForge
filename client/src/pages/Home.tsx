@@ -29,6 +29,7 @@ export default function Home() {
               <div className="max-w-[650px]">
                 <h1 className="mt-0 max-w-[15ch] font-display text-[clamp(2.65rem,6.2vw,5.35rem)] leading-[.99] tracking-[-.055em] sm:max-w-[12ch] sm:text-[clamp(3rem,6.4vw,5.35rem)] sm:leading-[.96] min-[900px]:max-w-[12ch] min-[900px]:text-[clamp(3.1rem,4.8vw,4.65rem)]">
                   Start with the places. We’ll help you connect them.
+                <img src="https://raw.githubusercontent.com/Keshav-xb/TripsForge/main/brand-assets/file_000000008df49211b3458fb5f12e7162.jpg" alt="TripsForge trip planning experience showing how destinations and travel legs connect into one journey" fetchPriority="high" decoding="async" className="mt-7 block w-full max-w-[560px] aspect-[16/9] rounded-xl object-cover shadow-[0_16px_40px_rgba(18,58,53,.12)]" />
                 </h1>
                 <p className="mt-5 max-w-[420px] text-sm leading-6 text-[#5d7771] sm:text-base">
                   Plan your next journey with TripsForge.
