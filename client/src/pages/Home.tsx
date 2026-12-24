@@ -28,7 +28,7 @@ export default function Home() {
             <div className="grid gap-10 min-[900px]:grid-cols-[.95fr_1.05fr] min-[900px]:items-center min-[900px]:gap-8 xl:gap-16">
               <div className="max-w-[650px]">
                 <h1 className="mt-0 max-w-[15ch] font-display text-[clamp(2.65rem,6.2vw,5.35rem)] leading-[.99] tracking-[-.055em] sm:max-w-[12ch] sm:text-[clamp(3rem,6.4vw,5.35rem)] sm:leading-[.96] min-[900px]:max-w-[12ch] min-[900px]:text-[clamp(3.1rem,4.8vw,4.65rem)]">
-                  Plan the route. Enjoy the places.
+                  Start with the places. We’ll help you connect them.
                 </h1>
                 <p className="mt-5 max-w-[420px] text-sm leading-6 text-[#5d7771] sm:text-base">
                   Build an itinerary and compare ways to get between stops.
@@ -46,7 +46,7 @@ export default function Home() {
               <div className="min-w-0 border-t border-[#123a35]/15 pt-6 min-[900px]:border-l min-[900px]:border-t-0 min-[900px]:pl-8 min-[900px]:pt-0 xl:pl-10">
                 <div className="mb-5 flex items-center justify-between gap-3">
                   <div>
-                    <p className="atlas-label text-[#a84c1b]">Explore routes</p>
+                    
                     <h2 className="mt-2 font-display text-2xl tracking-[-.045em] sm:text-3xl">Where could you go?</h2>
                   </div>
                   <Link href="/routes" className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-[#a84c1b] hover:underline">All routes <ArrowRight className="h-3.5 w-3.5" /></Link>
@@ -75,7 +75,7 @@ export default function Home() {
         <section id="how-it-works" className="scroll-mt-28 border-y border-[#123a35]/12 bg-[#f4f0e6] px-5 py-12 sm:px-8 lg:px-10 lg:py-16">
           <div className="mx-auto grid max-w-[1320px] gap-8 md:grid-cols-[.7fr_1.3fr] md:items-start">
             <div>
-              <p className="atlas-label text-[#a84c1b]">How it works</p>
+              
               <h2 className="mt-4 max-w-sm font-display text-3xl leading-[1.05] tracking-[-.05em] sm:text-4xl">
                 How it works
               </h2>
@@ -99,7 +99,7 @@ export default function Home() {
         <section className="bg-[#e9e3d6] px-5 py-12 sm:px-8 lg:px-10 lg:py-16">
           <div className="mx-auto flex max-w-[1320px] flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="atlas-label text-[#a84c1b]">Start planning</p>
+              
               <h2 className="mt-3 font-display text-3xl tracking-[-.05em] sm:text-4xl">
                 Where do you want to go?
               </h2>
