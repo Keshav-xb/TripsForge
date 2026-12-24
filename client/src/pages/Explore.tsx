@@ -69,7 +69,7 @@ export default function Explore() {
               Find a place. Plan a route.
             </h1>
             <p className="mt-4 max-w-xl text-base leading-7 text-[#5d7771] sm:text-lg sm:leading-8">
-              Search for a place to see it on the map.
+              Find a place, view it on the map and plan your route.
             </p>
 
             <div className="mt-7 max-w-[920px]">
@@ -106,11 +106,7 @@ export default function Explore() {
 
             <div className="grid gap-8 lg:grid-cols-[minmax(0,1.45fr)_minmax(280px,.55fr)] lg:gap-12">
               <div className="min-w-0">
-                <div className="flex items-center justify-between border-b border-[#123a35]/15 pb-3">
-                  
-                  
-                </div>
-                {mapError ? (
+                                {mapError ? (
                   <div className="grid min-h-[360px] place-items-center border-b border-[#123a35]/15 px-6 text-center sm:min-h-[520px]">
                     <div>
                       
@@ -124,7 +120,7 @@ export default function Explore() {
                     initialZoom={selectedPlace ? 11 : 2}
                     markers={markers}
                     onMapError={handleMapError}
-                    className="relative z-0 h-[340px] border-b border-[#123a35]/15 sm:h-[500px]"
+                    className="relative z-0 h-[360px] w-full border-b border-[#123a35]/15 sm:h-[520px]"
                   />
                 )}
                 <p className="pt-3 text-[10px] leading-5 text-[#87978f]">Map data © OpenStreetMap contributors. Select a place to focus the map.</p>
