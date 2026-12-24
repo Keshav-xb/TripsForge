@@ -102,14 +102,14 @@ export default function Flights() {
   return <div className="min-h-screen bg-[#f7f2e7] text-[#123a35]">
     <SiteHeader />
     <main className="mx-auto max-w-5xl px-5 py-10 sm:py-16">
-      <div className="mx-auto max-w-3xl text-center">
-        <h1 className="mt-0 font-display text-4xl leading-tight tracking-tight sm:text-6xl">Compare flights for your journey.</h1>
-        {origin.trim() && destination.trim() && <p className="mx-auto mt-3 text-sm font-semibold text-[#45645b]">From {origin} to {destination}</p>}
-        <p className="mx-auto mt-4 max-w-xl text-base leading-7 text-[#637e76]">Compare flight options by route and date. Booking is not available on TripsForge.</p>
-        <a href="/transportation" className="mx-auto mt-4 inline-flex items-center gap-2 border-b border-[#123a35]/20 px-1 py-2.5 text-sm font-bold text-[#123a35] transition hover:border-[#65766d]">My Journey <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#e9eee7] px-1 text-[10px]">{transportJourney?.transportLegs.length ?? 0}</span></a>
-        {transportJourney && <p className="mx-auto mt-3 text-xs font-semibold text-[#526a61]">Adding transport to: {transportJourney.origin} → {transportJourney.destination}{transportJourney.travelDate ? " · " + transportJourney.travelDate : ""}</p>}
-      </div>
-      <form onSubmit={search} className="mx-auto mt-9 max-w-4xl rounded-[2rem] border border-[#123a35]/10 bg-[#fffdf8] p-5 shadow-[0_18px_60px_rgba(18,58,53,.08)] sm:p-8">
+      <div className="flex flex-wrap items-end justify-between gap-4 pb-6 pt-2">
+        <div className="max-w-2xl">
+          <h1 className="font-display text-4xl leading-[1.04] tracking-[-.045em] sm:text-5xl">Compare flights for your journey.</h1>
+          <p className="mt-3 max-w-xl text-sm leading-6 text-[#637e76]">Search live flight options by route and date. TripsForge compares journeys; booking takes place with the provider.</p>
+          {transportJourney && <p className="mt-3 text-xs font-semibold text-[#526a61]">Journey: {transportJourney.origin} → {transportJourney.destination}{transportJourney.travelDate ? " · " + transportJourney.travelDate : ""}</p>}
+        </div>
+        <a href="/transportation" className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[#123a35]/15 bg-[#fffdf8] px-3 text-sm font-bold text-[#123a35] hover:bg-white">My Journey <span className="rounded-md bg-[#e9eee7] px-2 py-1 text-xs">{transportJourney?.transportLegs.length ?? 0}</span></a>
+      </div>      <form onSubmit={search} className="mx-auto max-w-5xl rounded-2xl border border-[#123a35]/12 bg-[#fffdf8] p-4 shadow-[0_16px_44px_-32px_rgba(18,58,53,.35)] sm:p-6">
         <div className="grid gap-4 sm:grid-cols-2">
           <LocationSearch label="From" suggestionType="departure" required minLength={2} value={origin} onChange={setOrigin} onSelect={location => setOrigin(location.label)} placeholder="Search departure city or airport" />
           <LocationSearch label="To" suggestionType="destination" required minLength={2} value={destination} onChange={setDestination} onSelect={location => setDestination(location.label)} placeholder="Search destination city or airport" />
@@ -148,7 +148,7 @@ export default function Flights() {
             <span className="rounded-full bg-[#e9eee7] px-3 py-1.5 text-xs font-bold text-[#45645b]">View only · No booking</span>
           </div>
           {sortedOffers.length === 0 && <div className="rounded-xl border border-[#ead9c8] bg-[#fffaf3] p-4 text-sm leading-6 text-[#85551f]">No returned flight offers depart within the selected time window. Choose All day or widen the time range and search again.</div>}
-          <div className="grid grid-cols-3 gap-2 rounded-2xl border border-[#123a35]/10 bg-[#fffdf8] p-2 shadow-sm">
+          <div className="grid grid-cols-3 gap-1 rounded-xl border border-[#123a35]/10 bg-[#fffdf8] p-1">
             {([{id:"recommended",label:"Best overall",hint:"Balanced"},{id:"cheapest",label:"Cheapest",hint:"Lowest price"},{id:"fastest",label:"Fastest",hint:"Shortest trip"}] as const).map(option => <button key={option.id} type="button" onClick={() => setSort(option.id)} aria-pressed={sort === option.id} className={`rounded-xl px-2 py-3 text-center transition ${sort === option.id ? "bg-[#123a35] text-white shadow-sm" : "text-[#637e76] hover:bg-[#f1f4ee]"}`}><span className="block text-xs font-bold sm:text-sm">{option.label}</span><span className={`mt-1 block text-[10px] sm:text-xs ${sort === option.id ? "text-white/70" : "text-[#87958f]"}`}>{option.hint}</span></button>)}
           </div>
           <div className="space-y-4">{sortedOffers.map((offer, index) => {
@@ -158,8 +158,8 @@ export default function Flights() {
             const price = offer.priceDisplay?.displayAmount ? formatPrice(offer.priceDisplay.displayAmount, offer.priceDisplay.displayCurrency) : formatPrice(offer.amount, offer.currency);
             const total = durationMinutes(offer);
             const isTop = index === 0;
-            return <article key={offer.id} className={`border-b border-[#123a35]/12 py-6 ${isTop && sort === "recommended" ? "border-t-2 border-t-[#e6651b]" : ""}`}>
-              <div className="p-5 sm:p-6">
+            return <article key={offer.id} className="overflow-hidden rounded-2xl border border-[#123a35]/12 bg-[#fffdf8] shadow-[0_12px_32px_-26px_rgba(18,58,53,.45)]">
+              <div className="p-4 sm:p-5">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">{isTop && <span className="rounded-full bg-[#fff0df] px-3 py-1 text-[11px] font-black uppercase tracking-wide text-[#a9571d]">{sort === "recommended" ? "Best overall" : sort === "cheapest" ? "Lowest price" : "Shortest journey"}</span>}<span className="rounded-full bg-[#e9eee7] px-3 py-1 text-[11px] font-bold text-[#45645b]">{stops === 0 ? "Nonstop" : `${stops} stop${stops > 1 ? "s" : ""}`}</span></div>
@@ -183,7 +183,7 @@ export default function Flights() {
                 </div>)}</div>
                 {offer.priceDisplay?.conversionStatus === "converted" && <p className="mt-3 text-[11px] text-[#87958f]">Approximate currency conversion from {offer.amount} {offer.currency} · {offer.priceDisplay.rateSource}</p>}
               </div>
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#123a35]/10 pt-4"><button type="button" disabled={alreadyAdded} onClick={() => addTransportOption({ key: journeyKey, mode: "flight", origin, destination, travelDate: departureDate, label: offer.segments.map(segment => segment.carrier + (segment.flightNumber ? " " + segment.flightNumber : "")).join(" · "), provider: result?.provider ?? "Flight search", details: [`${stops === 0 ? "Nonstop" : stops + " stop(s)"} · ${formatDuration(total) || "duration not supplied"}`, `Travellers: ${adults}`, offer.connectionNote ?? ""], departureTime: offer.segments[0]?.departure, arrivalTime: offer.segments[offer.segments.length - 1]?.arrival, fareAmount: Number(offer.priceDisplay?.displayAmount ?? offer.amount), fareCurrency: offer.priceDisplay?.displayCurrency ?? offer.currency, priceLabel: price, evidence: "live_offer" })} className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-4 py-3 text-xs font-bold transition ${alreadyAdded ? "bg-[#e8eee7] text-[#31584e]" : "bg-[#123a35] text-white hover:bg-[#1b4a42]"}`}>{alreadyAdded ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}{alreadyAdded ? "Added to My Journey" : "Add to My Journey"}</button></div>
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#123a35]/10 bg-[#f8f7f1] px-4 py-3 sm:px-5"><button type="button" disabled={alreadyAdded} onClick={() => addTransportOption({ key: journeyKey, mode: "flight", origin, destination, travelDate: departureDate, label: offer.segments.map(segment => segment.carrier + (segment.flightNumber ? " " + segment.flightNumber : "")).join(" · "), provider: result?.provider ?? "Flight search", details: [`${stops === 0 ? "Nonstop" : stops + " stop(s)"} · ${formatDuration(total) || "duration not supplied"}`, `Travellers: ${adults}`, offer.connectionNote ?? ""], departureTime: offer.segments[0]?.departure, arrivalTime: offer.segments[offer.segments.length - 1]?.arrival, fareAmount: Number(offer.priceDisplay?.displayAmount ?? offer.amount), fareCurrency: offer.priceDisplay?.displayCurrency ?? offer.currency, priceLabel: price, evidence: "live_offer" })} className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-4 py-3 text-xs font-bold transition ${alreadyAdded ? "bg-[#e8eee7] text-[#31584e]" : "bg-[#123a35] text-white hover:bg-[#1b4a42]"}`}>{alreadyAdded ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}{alreadyAdded ? "Added to My Journey" : "Add to My Journey"}</button></div>
             </article>;
           })}</div>
           <p className="flex items-start gap-2 text-xs leading-5 text-[#87958f]"><SlidersHorizontal className="mt-0.5 h-3.5 w-3.5 shrink-0" /> Best overall is a TripsForge ranking based on relative price, total journey time and number of stops among these results. It is not an airline recommendation.</p>
