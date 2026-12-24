@@ -8,7 +8,7 @@ export default function SiteFooter() {
       <div className="grid gap-10 border-b border-white/12 pb-10 lg:grid-cols-[1.1fr_1fr] lg:gap-16 lg:pb-14">
         <div>
           <Link href="/" className="inline-flex items-center gap-3" aria-label="TripsForge home"><img src="https://raw.githubusercontent.com/Keshav-xb/TripsForge/main/brand-assets/Untitled%20design_20261224_094321_0000.png" alt="TripsForge" className="h-14 w-14 shrink-0 object-contain" width="56" height="56" decoding="async" /><span className="brand-wordmark text-[1.8rem] text-white drop-shadow-[0_1px_1px_rgba(0,0,0,.18)]">TripsForge</span></Link>
-          <p className="mt-5 max-w-md text-base leading-7 text-[#bfd1c8]">Thoughtful trip planning, from the first place on your list to the journey between each stop.</p>
+          <p className="mt-5 max-w-md text-base leading-7 text-[#bfd1c8]">Plan routes and compare transport between stops.</p>
           <Link href="/planner" className="mt-7 inline-flex min-h-12 items-center border border-[#d5ded8]/55 bg-[#e8ece7] px-5 text-sm font-bold text-[#203b34] transition-colors hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-white">Start planning</Link>
         </div>
         <div className="grid grid-cols-2 gap-x-6 gap-y-9 sm:grid-cols-3">
@@ -18,8 +18,8 @@ export default function SiteFooter() {
         </div>
       </div>
       <div className="flex flex-col gap-6 py-8 sm:flex-row sm:items-center sm:justify-between">
-        <div><p className="text-sm font-semibold text-[#e9efe7]">Have a question or a trip in mind?</p><a href="mailto:contact@tripsforge.com" className="mt-2 inline-flex min-h-9 items-center text-sm font-semibold text-[#e0e7e2] underline decoration-[#8fa59a] underline-offset-4 transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">contact@tripsforge.com</a></div>
-        <Link href="/blog" className="inline-flex min-h-10 items-center self-start text-sm font-semibold text-[#e0e7e2] underline decoration-[#8fa59a] underline-offset-4 transition-colors hover:text-white sm:self-auto">Read the Journal</Link>
+        <div><p className="text-sm font-semibold text-[#e9efe7]">Questions?</p><a href="mailto:contact@tripsforge.com" className="mt-2 inline-flex min-h-9 items-center text-sm font-semibold text-[#e0e7e2] underline decoration-[#8fa59a] underline-offset-4 transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">contact@tripsforge.com</a></div>
+        <Link href="/blog" className="inline-flex min-h-10 items-center self-start text-sm font-semibold text-[#e0e7e2] underline decoration-[#8fa59a] underline-offset-4 transition-colors hover:text-white sm:self-auto">Travel guides</Link>
       </div>
       <div className="flex flex-col gap-2 border-t border-white/12 pt-5 text-xs leading-5 text-[#c0cdc5] sm:flex-row sm:items-center sm:justify-between"><span>© {new Date().getFullYear()} TripsForge. Made for the journey.</span><span>Some route details and estimates may be illustrative.</span></div>
     </div>
