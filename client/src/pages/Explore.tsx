@@ -69,10 +69,10 @@ export default function Explore() {
               TripsForge / World explorer
             </p>
             <h1 className="mt-5 max-w-4xl font-display text-[3.35rem] leading-[.94] tracking-[-.07em] sm:text-7xl lg:text-[5.6rem]">
-              Find a place. Plan a route.
+              Explore destinations
             </h1>
             <p className="mt-5 max-w-xl text-base leading-7 text-[#5d7771] sm:text-lg sm:leading-8">
-              Search a destination and view it on the map.
+              Search for a place to see it on the map.
             </p>
 
             <div className="mt-9 max-w-[920px]">
@@ -104,9 +104,9 @@ export default function Explore() {
             <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-[#123a35]/15 pb-5">
               <div>
                 <p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#a84c1b]">Explore the world</p>
-                <h2 className="mt-2 font-display text-3xl tracking-[-.05em] sm:text-4xl">Find your place on the map.</h2>
+                <h2 className="mt-2 font-display text-3xl tracking-[-.05em] sm:text-4xl">Destination map</h2>
               </div>
-              <p className="max-w-xs text-xs leading-5 text-[#71857e]">Choose a destination to view it on the map.</p>
+              <p className="max-w-xs text-xs leading-5 text-[#71857e]">Select a destination to focus the map.</p>
             </div>
 
             <div className="grid gap-8 lg:grid-cols-[minmax(0,1.45fr)_minmax(280px,.55fr)] lg:gap-12">
@@ -157,7 +157,7 @@ export default function Explore() {
                   <div className="flex flex-1 flex-col justify-center py-8 lg:py-0">
                     <p className="text-[10px] font-bold uppercase tracking-[.17em] text-[#a84c1b]">Selected place</p>
                     <h3 className="mt-3 font-display text-3xl leading-tight tracking-[-.05em]">Choose a destination.</h3>
-                    <p className="mt-4 text-sm leading-7 text-[#637e76]">Search a place or select a popular destination.</p>
+                    <p className="mt-4 text-sm leading-7 text-[#637e76]">Search or choose a popular destination.</p>
                   </div>
                 )}
               </aside>
