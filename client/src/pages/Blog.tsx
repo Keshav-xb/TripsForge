@@ -5,7 +5,9 @@ import SiteHeader from "@/components/SiteHeader";
 import { useEffect, useMemo, useState } from "react";
 import { setPageSEO } from "@/lib/seo";
 
-const stories = [
+type JournalStory = { slug: string; href?: string; category: string; title: string; summary: string; image: string; imageAlt?: string; minutes: number; sections: [string, string][] };
+
+const stories: JournalStory[] = [
   { slug: "build-a-realistic-multi-city-route", category: "Route planning", title: "How to build a multi-city route that actually works", summary: "A practical way to order destinations, compare transfer days and avoid backtracking.", image: "https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&w=1200&q=85", minutes: 6,
     sections: [
       ["Start with the places, not the transport", "Write down the places you genuinely want to visit and group them by region. Before choosing dates, put them in a sensible geographic order. A route that repeatedly crosses the same region can quietly consume days and money."],
