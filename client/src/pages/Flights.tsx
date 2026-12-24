@@ -103,8 +103,7 @@ export default function Flights() {
     <SiteHeader />
     <main className="mx-auto max-w-5xl px-5 py-10 sm:py-16">
       <div className="mx-auto max-w-3xl text-center">
-        
-        <h1 className="mt-5 font-display text-4xl leading-tight tracking-tight sm:text-6xl">Compare flights for your journey.</h1>
+        <h1 className="mt-0 font-display text-4xl leading-tight tracking-tight sm:text-6xl">Compare flights for your journey.</h1>
         {origin.trim() && destination.trim() && <p className="mx-auto mt-3 text-sm font-semibold text-[#45645b]">From {origin} to {destination}</p>}
         <p className="mx-auto mt-4 max-w-xl text-base leading-7 text-[#637e76]">Compare flight options by route and date. Booking is not available on TripsForge.</p>
         <a href="/transportation" className="mx-auto mt-4 inline-flex items-center gap-2 border-b border-[#123a35]/20 px-1 py-2.5 text-sm font-bold text-[#123a35] transition hover:border-[#65766d]">My Journey <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#e9eee7] px-1 text-[10px]">{transportJourney?.transportLegs.length ?? 0}</span></a>
@@ -165,7 +164,6 @@ export default function Flights() {
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">{isTop && <span className="rounded-full bg-[#fff0df] px-3 py-1 text-[11px] font-black uppercase tracking-wide text-[#a9571d]">{sort === "recommended" ? "Best overall" : sort === "cheapest" ? "Lowest price" : "Shortest journey"}</span>}<span className="rounded-full bg-[#e9eee7] px-3 py-1 text-[11px] font-bold text-[#45645b]">{stops === 0 ? "Nonstop" : `${stops} stop${stops > 1 ? "s" : ""}`}</span></div>
                     <h3 className="mt-3 text-lg font-extrabold text-[#123a35]">{offer.segments[0]?.carrier || "Airline details unavailable"}</h3>
-                    
                   </div>
                   <div className="text-right"><p className="text-2xl font-black tracking-tight text-[#123a35] sm:text-3xl">{price}</p><p className="mt-1 text-[11px] text-[#87958f]">Displayed fare</p></div>
                 </div>
