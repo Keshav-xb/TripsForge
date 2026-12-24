@@ -121,7 +121,8 @@ export default function ExploreHomeSection() {
       <section className="px-5 py-14 sm:px-8 lg:px-10 lg:py-20">
         <div className="mx-auto max-w-[1320px]">
           <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
-            <div><p className="atlas-label text-[#a84c1b]">Routes with a point of view</p><h2 className="mt-3 font-display text-3xl tracking-[-.05em] sm:text-4xl">Ready-made journeys to shape your own.</h2><p className="mt-3 max-w-2xl text-sm leading-6 text-[#5d7771]">Use these multi-stop route outlines as a starting structure. Open a guide to see the route line, highlights, duration and planning estimate.</p></div>
+            <div><p className="atlas-label text-[#a84c1b]">Routes with a point of view</p><h2 className="mt-3 font-display text-3xl tracking-[-.05em] sm:text-4xl">Ready-made journeys to shape your own.</h2><p className="mt-3 max-w-2xl text-sm leading-6 text-[#5d7771]">Use these multi-stop route outlines as a starting structure. Open a guide to see the route line, highlights, duration and planning estimate.
+              <img src="https://raw.githubusercontent.com/Keshav-xb/TripsForge/main/brand-assets/file_0000000090c092119b8cc05cada77dd5.jpg" alt="TripsForge curated journey ideas showing ready-made multi-stop routes to adapt into a personal itinerary" loading="lazy" decoding="async" className="mt-5 block w-full max-w-[560px] aspect-[16/9] rounded-xl object-cover" /></p></div>
             <Link href="/routes" className="inline-flex items-center gap-2 text-sm font-bold text-[#123a35] hover:text-[#a84c1b]">Browse route library <ArrowRight className="h-4 w-4" /></Link>
           </div>
           <div className="grid gap-5 lg:grid-cols-3">
