@@ -103,8 +103,8 @@ export default function Flights() {
     <SiteHeader />
     <main className="mx-auto max-w-5xl px-5 py-10 sm:py-16">
       <div className="mx-auto max-w-3xl text-center">
-        <p className="text-xs font-bold uppercase tracking-[.18em] text-[#65766d]">TripsForge / Flights</p>
-        <h1 className="mt-5 font-display text-4xl leading-tight tracking-tight sm:text-6xl">Search flights</h1>
+        
+        <h1 className="mt-5 font-display text-4xl leading-tight tracking-tight sm:text-6xl">Compare flights for your journey.</h1>
         {origin.trim() && destination.trim() && <p className="mx-auto mt-3 text-sm font-semibold text-[#45645b]">From {origin} to {destination}</p>}
         <p className="mx-auto mt-4 max-w-xl text-base leading-7 text-[#637e76]">Compare flight options by route and date. Booking is not available on TripsForge.</p>
         <a href="/transportation" className="mx-auto mt-4 inline-flex items-center gap-2 border-b border-[#123a35]/20 px-1 py-2.5 text-sm font-bold text-[#123a35] transition hover:border-[#65766d]">My Journey <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#e9eee7] px-1 text-[10px]">{transportJourney?.transportLegs.length ?? 0}</span></a>
@@ -128,7 +128,7 @@ export default function Flights() {
         {result.environment === "live" && <div className="border-y border-[#c9dfd1] py-3 text-sm leading-6 text-[#45645b]"><strong className="block text-[#123a35]">Live flight search results</strong><span>Prices and availability can change. TripsForge is for viewing and comparing flights. No booking has been made.</span></div>}
         {result.status === "provider_not_configured" && <p className="border-y border-[#ead9c8] py-3 text-sm text-[#8b542d]">Flight search is temporarily unavailable in this preview. Please try again later.</p>}
         {result.status === "no_offers" && <div className="border-y border-[#ead9c8] py-5 sm:py-6">
-          <div className="flex items-start gap-3"><span className="rounded-xl bg-[#fff0df] p-2 text-[#a9571d]"><AlertCircle className="h-5 w-5" /></span><div><h3 className="text-lg font-extrabold text-[#123a35]">We couldn't build a verified flight journey for this date</h3><p className="mt-1 text-sm leading-6 text-[#637e76]">No complete flight option could be verified for this date. We don't display unverified flights or prices.</p></div></div>
+          <div className="flex items-start gap-3"><div><h3 className="text-lg font-extrabold text-[#123a35]">We couldn't build a verified flight journey for this date</h3><p className="mt-1 text-sm leading-6 text-[#637e76]">No complete flight option could be verified for this date. We don't display unverified flights or prices.</p></div></div>
           <div className="mt-4 border-l-2 border-[#e9cda9] pl-3 text-xs leading-5 text-[#71857e]"><strong className="block text-[#45645b]">What you can try</strong>Try another date or a nearby airport. Connections are shown only when both flight legs can be verified.</div>
           <p className="mt-5 text-xs font-bold uppercase tracking-[.12em] text-[#87958f]">Try a nearby departure date</p>
           <div className="mt-2 grid grid-cols-2 gap-2">
