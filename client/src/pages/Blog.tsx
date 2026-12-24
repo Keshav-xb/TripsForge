@@ -5,7 +5,11 @@ import SiteHeader from "@/components/SiteHeader";
 import { useEffect, useMemo, useState } from "react";
 import { setPageSEO } from "@/lib/seo";
 
-const stories = [
+type JournalStory = { slug: string; href?: string; category: string; title: string; summary: string; image: string; imageAlt?: string; minutes: number; sections: [string, string][] };
+
+const stories: JournalStory[] = [
+  { slug: "tokyo-to-kanazawa", href: "/guides/tokyo-to-kanazawa", category: "Japan routes", title: "Tokyo to Kanazawa: Shinkansen, Bus or Flight?", summary: "Compare the Hokuriku Shinkansen, overnight highway bus and Haneda–Komatsu flight, including realistic door-to-door journey times.", image: "https://upload.wikimedia.org/wikipedia/commons/7/76/Tsuzumi-mon,_Kanazawa_Station_-_Kanazawa,_Japan_-_DSC09640.jpg", imageAlt: "The wooden Tsuzumi-mon gate outside Kanazawa Station in Japan.", minutes: 8, sections: [] },
+  { slug: "kanazawa-to-kyoto", href: "/guides/kanazawa-to-kyoto", category: "Japan routes", title: "Kanazawa to Kyoto: The Tsuruga Transfer Explained", summary: "Understand the Shinkansen-to-Thunderbird change at Tsuruga, compare direct highway buses and plan the onward journey to Kyoto.", image: "https://upload.wikimedia.org/wikipedia/commons/4/4b/Kyoto-STA_Central.jpg", imageAlt: "The modern glass and steel exterior of Kyoto Station in Japan.", minutes: 6, sections: [] },
   { slug: "build-a-realistic-multi-city-route", category: "Route planning", title: "How to build a multi-city route that actually works", summary: "A practical way to order destinations, compare transfer days and avoid backtracking.", image: "https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&w=1200&q=85", minutes: 6,
     sections: [
       ["Start with the places, not the transport", "Write down the places you genuinely want to visit and group them by region. Before choosing dates, put them in a sensible geographic order. A route that repeatedly crosses the same region can quietly consume days and money."],
@@ -29,7 +33,7 @@ const stories = [
     ] }
 ];
 
-const filters = ["All topics", "Route planning", "Trip design", "Getting around"];
+const filters = ["All topics", "Route planning", "Trip design", "Getting around", "Japan routes"];
 
 export default function Blog() {
   const [filter, setFilter] = useState("All topics");
@@ -61,9 +65,9 @@ export default function Blog() {
           </div>
           <div className="grid gap-x-7 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
             {visible.map((story) => <article key={story.slug} className="group min-w-0">
-              <Link href={`/blog/${story.slug}`} className="block">
+              <Link href={story.href ?? `/blog/${story.slug}`} className="block">
                 <div className="aspect-[5/3] overflow-hidden bg-[#e8e5dc]">
-                  <img src={story.image} alt="" loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.035]"/>
+                  <img src={story.image} alt={story.imageAlt ?? story.title} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.035]"/>
                 </div>
                 <div className="mt-4 flex items-center justify-between gap-3 text-xs font-bold uppercase tracking-[.12em] text-[#71857e]">
                   <span>{story.category}</span><span className="inline-flex items-center gap-1.5 normal-case tracking-normal"><Clock3 className="h-3.5 w-3.5"/>{story.minutes} min read</span>
