@@ -76,11 +76,11 @@ export default function ExploreHomeSection() {
         <div className="mx-auto max-w-[1320px]">
           <div className="flex flex-col gap-5 border-b border-[#123a35]/15 pb-7 md:flex-row md:items-end md:justify-between">
             <div className="max-w-2xl">
-              <p className="atlas-label text-[#a84c1b]">Explore the world · Find your somewhere</p>
-              <h2 className="mt-3 max-w-[18ch] font-display text-[clamp(2.05rem,4.8vw,3.75rem)] leading-[1.06] tracking-[-.055em] sm:mt-4 sm:max-w-[13ch] sm:text-[clamp(2.25rem,5vw,3.75rem)] sm:leading-[1.02]">The world is open.<br className="hidden sm:block" /> Where will you go?</h2>
-              <p className="mt-3 max-w-xl text-sm leading-6 text-[#5d7771] sm:mt-4 sm:text-base sm:leading-7">From iconic cities to faraway coastlines, discover destinations across continents. Find the right journey, then shape every stop with TripsForge.</p>
+              <p className="atlas-label text-[#a84c1b]">Destinations</p>
+              <h2 className="mt-3 max-w-[18ch] font-display text-[clamp(2.05rem,4.8vw,3.75rem)] leading-[1.06] tracking-[-.055em] sm:mt-4 sm:max-w-[13ch] sm:text-[clamp(2.25rem,5vw,3.75rem)] sm:leading-[1.02]">Find your next destination.</h2>
+              <p className="mt-3 max-w-xl text-sm leading-6 text-[#5d7771] sm:mt-4 sm:text-base sm:leading-7">Browse destinations by region.</p>
             </div>
-            <Link href="/routes" className="inline-flex min-h-11 items-center gap-2 self-start text-sm font-bold text-[#123a35] transition hover:text-[#a84c1b] md:self-auto">Explore all route ideas <ArrowRight className="h-4 w-4" /></Link>
+            <Link href="/routes" className="inline-flex min-h-11 items-center gap-2 self-start text-sm font-bold text-[#123a35] transition hover:text-[#a84c1b] md:self-auto">Browse routes <ArrowRight className="h-4 w-4" /></Link>
           </div>
 
           <div className="mt-6 flex flex-wrap gap-2 sm:mt-7" aria-label="Explore destinations by region">
@@ -120,7 +120,7 @@ export default function ExploreHomeSection() {
       <section className="px-5 py-14 sm:px-8 lg:px-10 lg:py-20">
         <div className="mx-auto max-w-[1320px]">
           <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
-            <div><p className="atlas-label text-[#a84c1b]">Routes with a point of view</p><h2 className="mt-3 font-display text-3xl tracking-[-.05em] sm:text-4xl">Ready-made journeys to shape your own.</h2><p className="mt-3 max-w-2xl text-sm leading-6 text-[#5d7771]">Use these multi-stop route outlines as a starting structure. Open a guide to see the route line, highlights, duration and planning estimate.</p></div>
+            <div><p className="atlas-label text-[#a84c1b]">Route ideas</p><h2 className="mt-3 font-display text-3xl tracking-[-.05em] sm:text-4xl">Multi-stop routes</h2><p className="mt-3 max-w-2xl text-sm leading-6 text-[#5d7771]">Open a route to see stops, duration and estimated budget.</p></div>
             <Link href="/routes" className="inline-flex items-center gap-2 text-sm font-bold text-[#123a35] hover:text-[#a84c1b]">Browse route library <ArrowRight className="h-4 w-4" /></Link>
           </div>
           <div className="grid gap-5 lg:grid-cols-3">
@@ -137,7 +137,7 @@ export default function ExploreHomeSection() {
 
       <section className="bg-[#123a35] px-5 py-14 text-white sm:px-8 lg:px-10 lg:py-16">
         <div className="mx-auto grid max-w-[1320px] gap-8 lg:grid-cols-[.8fr_1.2fr] lg:items-center">
-          <div><p className="atlas-label text-[#ffb34b]">The thoughtful traveller's checklist</p><h2 className="mt-4 font-display text-3xl leading-tight tracking-[-.04em] sm:text-4xl">Good trips are made before departure.</h2><p className="mt-4 max-w-md text-sm leading-6 text-white/65">A few useful checks make the difference between a packed schedule and a journey that works in the real world.</p></div>
+          <div><p className="atlas-label text-[#ffb34b]">Planning notes</p><h2 className="mt-4 font-display text-3xl leading-tight tracking-[-.04em] sm:text-4xl">Check the details before you go.</h2><p className="mt-4 max-w-md text-sm leading-6 text-white/65">Check dates, travel times and local conditions before departure.</p></div>
           <div className="grid gap-0 sm:grid-cols-3">
             {editorialGuides.map(guide => {
               const Icon = guide.icon;
