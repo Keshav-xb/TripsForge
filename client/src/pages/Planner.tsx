@@ -139,11 +139,11 @@ export default function Planner() {
   const content = [
     <div key="destination" className="space-y-6">
       <div>
-        <h1 className="mt-4 font-display text-4xl tracking-[-.06em] sm:text-5xl">
+        <h1 className="mt-0 font-display text-4xl tracking-[-.06em] sm:text-5xl">
           Choose your destination
         </h1>
         <p className="mt-3 text-lg leading-7 text-[#5d7771]">
-          Search for a city, landmark or country.
+          Search any city, landmark or country. TripsForge will resolve it to a real place before routing.
         </p>
       </div>
       <LocationSearch
@@ -177,7 +177,7 @@ export default function Planner() {
         }
       />
       <div className="rounded-2xl bg-[#e4f0e8] p-4 text-sm leading-6 text-[#345d55]">
-        The map preview uses your selected locations.
+        Your resolved departure and destination coordinates will power the real route preview.
       </div>
       {draft.destination.trim() && (draft.destinationLocation || INDIAN_DESTINATIONS.some(destination => destination.name.toLocaleLowerCase() === draft.destination.trim().toLocaleLowerCase())) ? (
         <SelectedLocationMap key={selectedDestination.name} destination={selectedDestination} />
@@ -193,7 +193,7 @@ export default function Planner() {
           When are you going?
         </h1>
         <p className="mt-3 text-lg leading-7 text-[#5d7771]">
-          Choose your travel dates.
+          Pick a window and we’ll shape the days in between.
         </p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -227,7 +227,7 @@ export default function Planner() {
           Who’s going?
         </h1>
         <p className="mt-3 text-lg leading-7 text-[#5d7771]">
-          How many people are travelling?
+          A good route accounts for the people moving through it.
         </p>
       </div>
       <div className="grid gap-3">
@@ -255,7 +255,7 @@ export default function Planner() {
           What’s your budget?
         </h1>
         <p className="mt-3 text-lg leading-7 text-[#5d7771]">
-          Set your total trip budget.
+          A realistic budget lets the right kinds of moments rise to the top.
         </p>
       </div>
       <label className="grid gap-2 text-sm font-bold">
@@ -300,7 +300,7 @@ export default function Planner() {
           What do you enjoy?
         </h1>
         <p className="mt-3 text-lg leading-7 text-[#5d7771]">
-          Choose the activities and places you enjoy.
+          Choose a few true interests. The route will favour them, not just name-check them.
         </p>
       </div>
       <div className="flex flex-wrap gap-3">
@@ -330,7 +330,7 @@ export default function Planner() {
           How do you like to move?
         </h1>
         <p className="mt-3 text-lg leading-7 text-[#5d7771]">
-          Choose how much you want to fit into each day.
+          This decision sets the breathing room between your anchor moments.
         </p>
       </div>
       <div className="grid gap-3">
@@ -421,7 +421,7 @@ export default function Planner() {
                 </span>
               </div>
             </div>
-            <div className="mt-9">{content}</div>
+            <div className="mt-7">{content}</div>
             {error && (
               <p
                 role="alert"
