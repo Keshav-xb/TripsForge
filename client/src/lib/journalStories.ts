@@ -1,5 +1,5 @@
 export type JournalSection = { heading: string; body: string; bullets?: string[]; image?: string; imageAlt?: string };
-export type JournalStory = { slug: string; category: string; title: string; summary: string; image: string; imageAlt: string; minutes: number; sections: JournalSection[]; comparison?: { headers: string[]; rows: string[][] }; sources: { label: string; url: string }[]; relatedSlug?: string };
+export type JournalStory = { slug: string; category: string; title: string; summary: string; image: string; imageAlt: string; minutes: number; sections: JournalSection[]; comparison?: { headers: string[]; rows: string[][] }; sources?: { label: string; url: string }[]; relatedSlug?: string };
 
 export const JOURNAL_STORIES: JournalStory[] = [
   {
