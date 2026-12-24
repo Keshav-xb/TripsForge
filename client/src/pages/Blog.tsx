@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUpRight, Clock3, Compass, MapPin } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Clock3, Compass } from "lucide-react";
 import { Link } from "wouter";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
@@ -126,7 +126,7 @@ export default function Blog() {
             </div>
 
             <div className="mt-7 grid gap-x-7 gap-y-12 md:grid-cols-2 lg:grid-cols-3">
-              {visiblePosts.map((post, index) => (
+              {visiblePosts.map((post) => (
                 <article key={post.id} className="group min-w-0">
                   <a href={`#${post.id}`} className="block">
                     <div className="relative aspect-[5/4] overflow-hidden bg-[#e7e2d7]">
