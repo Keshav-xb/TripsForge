@@ -15,6 +15,26 @@ class ErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
+    // A cached HTML shell can outlive its hashed Vite chunks after a deployment.
+    // Recover once with a fresh document URL instead of leaving travellers on
+    // the fatal screen. The query flag prevents an infinite reload loop.
+    const chunkLoadFailure =
+      /ChunkLoadError|Loading chunk .* failed|Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module/i.test(
+        error.message,
+      );
+    if (chunkLoadFailure && typeof window !== "undefined") {
+      try {
+        const url = new URL(window.location.href);
+        if (!url.searchParams.has("__tf_chunk_recovery")) {
+          url.searchParams.set("__tf_chunk_recovery", "1");
+          window.location.replace(url.toString());
+          return;
+        }
+      } catch {
+        // Continue to the visible fallback if navigation cannot be prepared.
+      }
+    }
+
     // Keep diagnostics in developer tooling. Never render stack traces to travellers.
     console.error("[TripsForge] A page failed to render.", error, info.componentStack);
   }
