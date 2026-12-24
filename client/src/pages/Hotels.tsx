@@ -87,25 +87,22 @@ export default function Hotels() {
   return <div className="min-h-screen bg-[#f7f4eb] text-[#123a35]">
     <SiteHeader />
     <main className="mx-auto max-w-6xl px-5 pb-16 pt-7 sm:px-8 sm:pt-12">
-      <div className="mb-8 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.2em] text-[#a85b32]"><span>TripsForge</span><span className="text-[#c7b9a4]">/</span><span>Stays</span></div>
-      <section className="relative overflow-hidden border-y border-[#123a35]/15 py-8 sm:py-11">
-        <div className="pointer-events-none absolute -right-10 -top-12 hidden h-64 w-64 rounded-full border border-[#d8cbb8] sm:block"/><div className="pointer-events-none absolute -right-1 -top-3 hidden h-44 w-44 rounded-full border border-[#d8cbb8] sm:block"/>
-        <div className="relative max-w-3xl">
-          <p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#a85b32]">Stay somewhere worth the journey</p>
-          <h1 className="mt-3 font-display text-4xl leading-[1.02] tracking-[-.05em] sm:text-6xl">A better stay starts<br className="hidden sm:block"/> with the right place.</h1>
-          <p className="mt-4 max-w-xl text-sm leading-6 text-[#65766e] sm:text-base">Compare real availability and live rates around your destination. No made-up listings or estimated hotel prices.</p>
+      <section className="pb-7 pt-4 sm:pb-9 sm:pt-7">
+        <div className="max-w-3xl">
+          <h1 className="font-display text-4xl leading-[1.02] tracking-[-.05em] sm:text-6xl">A better stay starts<br className="hidden sm:block"/> with the right place.</h1>
+          <p className="mt-4 max-w-xl text-sm leading-6 text-[#65766e] sm:text-base">Search available hotels and compare provider rates for your dates.</p>
         </div>
       </section>
-      <form onSubmit={search} className="relative z-10 border-y border-[#123a35]/15 bg-[#fffdf8] p-4 sm:p-6">
-        <div className="grid gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-12 lg:items-end">
+      <form onSubmit={search} className="relative z-10 rounded-3xl border border-[#123a35]/12 bg-[#fffdf8] p-4 shadow-[0_16px_44px_-32px_rgba(18,58,53,.35)] sm:p-6">
+        <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2 lg:grid-cols-12 lg:items-end">
           <div className="sm:col-span-2 lg:col-span-5"><LocationSearch label="Destination" value={cityName} placeholder="Search city or country" onChange={value=>{setCityName(value);setResult(null);}} onSelect={place=>{setCityName(getCityName(place.label));setCountryCode(getCountryCode(place.label));setResult(null);}} required minLength={2}/></div>
-          <div className="lg:col-span-2"><StayDateField label="Check in" value={checkin} min={today} onChange={value=>{setCheckin(value);if(checkout<=value)setCheckout(addDays(value,1));}}/></div>
-          <div className="lg:col-span-2"><StayDateField label="Check out" value={checkout} min={addDays(checkin,1)} onChange={setCheckout}/></div>
+          <div className="grid grid-cols-2 gap-3 sm:col-span-2 lg:col-span-4"><StayDateField label="Check in" value={checkin} min={today} onChange={value=>{setCheckin(value);if(checkout<=value)setCheckout(addDays(value,1));}}/></div>
+          <StayDateField label="Check out" value={checkout} min={addDays(checkin,1)} onChange={setCheckout}/></div>
           <div className="grid grid-cols-2 gap-4 sm:col-span-2 lg:col-span-3">
             <div><span className="mb-2 block text-[10px] font-bold uppercase tracking-[.14em] text-[#718078]">Adults</span><div className="flex h-12 items-center justify-between border-b border-[#123a35]/20"><button type="button" aria-label="Remove adult" onClick={()=>setAdults(v=>Math.max(1,v-1))} className="grid h-8 w-8 place-items-center text-[#718078]"><Minus className="h-4 w-4"/></button><span className="text-sm font-semibold tabular-nums">{adults}</span><button type="button" aria-label="Add adult" onClick={()=>setAdults(v=>Math.min(9,v+1))} className="grid h-8 w-8 place-items-center text-[#a85b32]"><Plus className="h-4 w-4"/></button></div></div>
             <div><span className="mb-2 block text-[10px] font-bold uppercase tracking-[.14em] text-[#718078]">Children</span><div className="flex h-12 items-center justify-between border-b border-[#123a35]/20"><button type="button" aria-label="Remove child" onClick={()=>setChildren(v=>Math.max(0,v-1))} className="grid h-8 w-8 place-items-center text-[#718078]"><Minus className="h-4 w-4"/></button><span className="text-sm font-semibold tabular-nums">{children}</span><button type="button" aria-label="Add child" onClick={()=>setChildren(v=>Math.min(6,v+1))} className="grid h-8 w-8 place-items-center text-[#a85b32]"><Plus className="h-4 w-4"/></button></div></div>
           </div>
-          <div className="flex items-end gap-3 sm:col-span-2 lg:col-span-12"><div className="grid gap-2"><span className="text-[10px] font-bold uppercase tracking-[.14em] text-[#718078]">Currency</span><TripsForgeSelect label="Currency" value={currency} onChange={setCurrency} options={[{value:"INR",label:"INR",hint:"Indian rupee"},{value:"USD",label:"USD",hint:"US dollar"},{value:"EUR",label:"EUR",hint:"Euro"},{value:"GBP",label:"GBP",hint:"Pound sterling"},{value:"AED",label:"AED",hint:"UAE dirham"}]}/></div><button disabled={loading} className="inline-flex h-11 flex-1 items-center justify-center gap-2 bg-[#123a35] px-6 text-sm font-bold text-white transition hover:bg-[#24584f] disabled:opacity-60 sm:flex-none">{loading ? "Finding available stays…" : <><Search className="h-4 w-4"/> Find stays</>}</button></div>
+          <div className="flex items-end gap-3 sm:col-span-2 lg:col-span-12"><div className="grid gap-2"><span className="text-[10px] font-bold uppercase tracking-[.14em] text-[#718078]">Currency</span><TripsForgeSelect label="Currency" value={currency} onChange={setCurrency} options={[{value:"INR",label:"INR",hint:"Indian rupee"},{value:"USD",label:"USD",hint:"US dollar"},{value:"EUR",label:"EUR",hint:"Euro"},{value:"GBP",label:"GBP",hint:"Pound sterling"},{value:"AED",label:"AED",hint:"UAE dirham"}]}/></div><button disabled={loading} className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-[#123a35] px-5 text-sm font-bold text-white transition hover:bg-[#24584f] disabled:opacity-60">{loading ? "Finding available stays…" : <><Search className="h-4 w-4"/> Find stays</>}</button></div>
         </div>
         <p className="mt-4 text-[11px] text-[#819087]">{countryNames[countryCode] ? `Searching in ${countryNames[countryCode]} · ` : ""}{nights} night{nights===1?"":"s"} · {adults+children} guest{adults+children===1?"":"s"} · Prices shown in {currency}</p>
       </form>
