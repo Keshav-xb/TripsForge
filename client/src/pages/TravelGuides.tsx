@@ -128,7 +128,7 @@ export default function TravelGuides() {
         <div className="mx-auto grid max-w-[1280px] gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(360px,.82fr)] lg:items-center">
           <div>
           
-          <h1 className="mt-5 max-w-4xl font-display text-[clamp(2.8rem,7vw,6.4rem)] leading-[.94] tracking-[-.07em]">Arrive informed.<br/><em>Travel deeper.</em></h1>
+          <h1 className="mt-0 max-w-4xl font-display text-[clamp(2.8rem,7vw,6.4rem)] leading-[.94] tracking-[-.07em]">Arrive informed.<br/><em>Travel deeper.</em></h1>
           <p className="mt-5 max-w-2xl text-base leading-7 text-[#5d7771] sm:text-lg sm:leading-8">Practical city advice for planning, arrival and getting around.</p>
           <div className="mt-10 max-w-2xl border-y border-[#123a35]/20 py-5 sm:py-6">
             <LocationSearch label="Build a handbook for which city?" value={query} placeholder="Search any city worldwide" variant="editorial" onChange={value => {setQuery(value);setCity(null);setGuide(null);}} onSelect={value => {setCity({label:value.label,lat:value.lat,lng:value.lng,placeId:value.placeId,placeType:value.placeType});setQuery(value.label);setGuide(null);setError("");}} />
