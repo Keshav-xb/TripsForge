@@ -70,7 +70,7 @@ export default function TravelGuides() {
   const [checkedItems, setCheckedItems] = useState<string[]>([]);
 
   useEffect(() => {
-    setPageSEO({ title: "City Travel Guides | TripsForge", description: "Detailed city handbooks for planning, arrival, local experiences and practical travel.", path: "/guides" });
+    setPageSEO({ title: "City Handbooks | TripsForge", description: "Detailed city handbooks for planning, arrival, local experiences and practical travel.", path: "/guides" });
   }, []);
 
   const selectedTopic = useMemo(() => guide?.status === "results_found" ? guide.topics.find(topic => topic.id === activeTopic) ?? guide.topics[0] : undefined, [guide, activeTopic]);
@@ -127,7 +127,7 @@ export default function TravelGuides() {
       <section className="bg-[#f2eddf] px-5 pb-12 pt-12 sm:px-8 sm:pb-16 sm:pt-16 lg:px-10">
         <div className="mx-auto grid max-w-[1280px] gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(360px,.82fr)] lg:items-center">
           <div>
-          <p className="text-[10px] font-black uppercase tracking-[.2em] text-[#a84c1b] sm:text-xs">TripsForge Journal <span className="px-2 text-[#c8a98f]">/</span> The city handbook</p>
+          <p className="text-[10px] font-black uppercase tracking-[.2em] text-[#a84c1b] sm:text-xs">TripsForge <span className="px-2 text-[#c8a98f]">/</span> City handbooks</p>
           <h1 className="mt-5 max-w-4xl font-display text-[clamp(2.8rem,7vw,6.4rem)] leading-[.94] tracking-[-.07em]">Arrive informed.<br/><em>Travel deeper.</em></h1>
           <p className="mt-5 max-w-2xl text-base leading-7 text-[#5d7771] sm:text-lg sm:leading-8">Practical city advice for planning, arrival and getting around.</p>
           <div className="mt-10 max-w-2xl border-y border-[#123a35]/20 py-5 sm:py-6">
