@@ -13,6 +13,7 @@ const stories = [
       ["Compare the whole connection", "A cheap ticket can become an expensive choice when it requires an overnight stay, a long taxi ride or a risky self-transfer. Compare door-to-door time, total cost and the consequences of a delay, not just the headline fare."],
       ["Leave room to change your mind", "Avoid filling every hour. Keep one flexible block where possible, and don't build a tight connection around separate tickets unless you understand the risk. Confirm schedules and ticket conditions with the operator before paying."]
     ] },
+  { slug: "tokyo-to-kanazawa", href: "/guides/tokyo-to-kanazawa", category: "Getting around", title: "How to Get From Tokyo to Kanazawa (2026)", summary: "Compare the Hokuriku Shinkansen, overnight highway bus and Haneda–Komatsu flight with realistic door-to-door times and practical transfer advice.", image: "https://upload.wikimedia.org/wikipedia/commons/7/76/Tsuzumi-mon,_Kanazawa_Station_-_Kanazawa,_Japan_-_DSC09640.jpg", imageAlt: "The wooden Tsuzumi-mon gate outside Kanazawa Station in Japan.", minutes: 8, sections: [] },
   { slug: "choose-the-right-place-to-stay-longer", category: "Trip design", title: "How many nights should you spend in each place?", summary: "Decide where to slow down by looking at travel time, priorities and the shape of each stop.", image: "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1200&q=85", minutes: 5,
     sections: [
       ["Count usable time, not calendar days", "Arrival and departure days are often only partly usable. A late arrival may leave time for dinner, not a full day of sightseeing. Plan around the hours you will actually have on the ground."],
@@ -61,9 +62,9 @@ export default function Blog() {
           </div>
           <div className="grid gap-x-7 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
             {visible.map((story) => <article key={story.slug} className="group min-w-0">
-              <Link href={`/blog/${story.slug}`} className="block">
+              <Link href={story.href ?? `/blog/${story.slug}`} className="block">
                 <div className="aspect-[5/3] overflow-hidden bg-[#e8e5dc]">
-                  <img src={story.image} alt="" loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.035]"/>
+                  <img src={story.image} alt={story.imageAlt ?? story.title} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.035]"/>
                 </div>
                 <div className="mt-4 flex items-center justify-between gap-3 text-xs font-bold uppercase tracking-[.12em] text-[#71857e]">
                   <span>{story.category}</span><span className="inline-flex items-center gap-1.5 normal-case tracking-normal"><Clock3 className="h-3.5 w-3.5"/>{story.minutes} min read</span>
