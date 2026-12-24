@@ -36,7 +36,7 @@ export const JOURNAL_STORIES: JournalStory[] = [
   },
   {
     slug: "kanazawa-to-kyoto", category: "Japan routes",
-    title: "Kanazawa to Kyoto: The Tsuruga Transfer Explained",
+    title: "Kanazawa to Kyoto: Tsuruga Transfer Explained",
     summary: "Understand the Shinkansen-to-Thunderbird change at Tsuruga, compare direct highway buses and plan the onward journey to Kyoto.",
     image: "https://upload.wikimedia.org/wikipedia/commons/4/4b/Kyoto-STA_Central.jpg",
     imageAlt: "Exterior of JR Kyoto Station's Central side in Kyoto, Japan.",
