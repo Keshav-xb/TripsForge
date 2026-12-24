@@ -65,11 +65,8 @@ export default function Explore() {
         <section className="relative overflow-visible border-b border-[#123a35]/10 bg-[#f2eddf] px-5 pb-12 pt-12 sm:px-8 sm:pb-16 sm:pt-16 lg:px-10 lg:pb-20 lg:pt-20">
           <div className="pointer-events-none absolute right-0 top-0 hidden h-full w-[38%] bg-[radial-gradient(ellipse_at_80%_20%,rgba(230,101,27,.10),transparent_60%)] lg:block" />
           <div className="relative mx-auto max-w-[1320px]">
-            <p className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[.2em] text-[#a84c1b] sm:text-xs">
-              TripsForge / World explorer
-            </p>
             <h1 className="mt-5 max-w-4xl font-display text-[3.35rem] leading-[.94] tracking-[-.07em] sm:text-7xl lg:text-[5.6rem]">
-              Explore destinations
+              Find a place. Plan a route.
             </h1>
             <p className="mt-5 max-w-xl text-base leading-7 text-[#5d7771] sm:text-lg sm:leading-8">
               Search for a place to see it on the map.
@@ -103,10 +100,8 @@ export default function Explore() {
           <div className="mx-auto max-w-[1320px]">
             <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-[#123a35]/15 pb-5">
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#a84c1b]">Explore the world</p>
-                <h2 className="mt-2 font-display text-3xl tracking-[-.05em] sm:text-4xl">Destination map</h2>
+                <h2 className="font-display text-3xl tracking-[-.05em] sm:text-4xl">Find your place on the map.</h2>
               </div>
-              <p className="max-w-xs text-xs leading-5 text-[#71857e]">Select a destination to focus the map.</p>
             </div>
 
             <div className="grid gap-8 lg:grid-cols-[minmax(0,1.45fr)_minmax(280px,.55fr)] lg:gap-12">
@@ -138,13 +133,8 @@ export default function Explore() {
               <aside className="flex min-w-0 flex-col border-t border-[#123a35]/15 pt-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
                 {selectedPlace ? (
                   <>
-                    <p className="text-[10px] font-bold uppercase tracking-[.17em] text-[#a84c1b]">Selected destination</p>
                     <h3 className="mt-3 break-words font-display text-3xl leading-tight tracking-[-.05em]">{selectedPlace.label}</h3>
                     <p className="mt-4 text-sm leading-6 text-[#637e76]">Explore this destination or plan a route.</p>
-                    <div className="mt-5 border-y border-[#123a35]/15 py-4">
-                      <p className="text-[10px] font-bold uppercase tracking-[.14em] text-[#71857e]">Coordinates</p>
-                      <p className="mt-2 font-mono text-xs text-[#355b53]">{selectedPlace.lat.toFixed(5)}, {selectedPlace.lng.toFixed(5)}</p>
-                    </div>
                     <button type="button" onClick={() => setLocation(`/destination?name=${encodeURIComponent(selectedPlace.label)}&lat=${selectedPlace.lat}&lng=${selectedPlace.lng}`)} className="mt-6 inline-flex items-center justify-between border-b border-[#123a35]/20 py-3 text-sm font-semibold hover:text-[#a84c1b]">
                       Explore destination <ArrowRight className="h-4 w-4 text-[#a84c1b]" />
                     </button>
@@ -155,7 +145,6 @@ export default function Explore() {
                   </>
                 ) : (
                   <div className="flex flex-1 flex-col justify-center py-8 lg:py-0">
-                    <p className="text-[10px] font-bold uppercase tracking-[.17em] text-[#a84c1b]">Selected place</p>
                     <h3 className="mt-3 font-display text-3xl leading-tight tracking-[-.05em]">Choose a destination.</h3>
                     <p className="mt-4 text-sm leading-7 text-[#637e76]">Search or choose a popular destination.</p>
                   </div>
