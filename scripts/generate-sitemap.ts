@@ -5,6 +5,7 @@ const origin = "https://www.tripsforge.com";
 const staticPaths = [
   "/", "/explore", "/routes", "/guides", "/guides/udaipur-india",
   "/guides/rishikesh-india", "/guides/tokyo-japan", "/guides/paris-france",
+  "/guides/tokyo-to-kanazawa", "/guides/kanazawa-to-kyoto",
   "/blog", "/about", "/pricing", "/contact", "/privacy", "/terms",
 ];
 const routePaths = SAMPLE_ROUTES.map((route) => `/routes/${route.slug}`);
