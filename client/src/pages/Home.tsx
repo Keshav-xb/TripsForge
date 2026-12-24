@@ -31,7 +31,7 @@ export default function Home() {
                   Start with the places. We’ll help you connect them.
                 </h1>
                 <p className="mt-5 max-w-[420px] text-sm leading-6 text-[#5d7771] sm:text-base">
-                  Build an itinerary and compare ways to get between stops.
+                  Plan your next journey with TripsForge.
                 </p>
                 <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 sm:mt-8 sm:gap-x-6 sm:gap-y-3">
                   <Link href="/planner" className={primaryLink}>
@@ -47,7 +47,7 @@ export default function Home() {
                 <div className="mb-5 flex items-center justify-between gap-3">
                   <div>
                     
-                    <h2 className="mt-2 font-display text-2xl tracking-[-.045em] sm:text-3xl">Where could you go?</h2>
+                    <h2 className="font-display text-2xl tracking-[-.045em] sm:text-3xl">Where could you go?</h2>
                   </div>
                   <Link href="/routes" className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-[#a84c1b] hover:underline">All routes <ArrowRight className="h-3.5 w-3.5" /></Link>
                 </div>
@@ -76,15 +76,15 @@ export default function Home() {
           <div className="mx-auto grid max-w-[1320px] gap-8 md:grid-cols-[.7fr_1.3fr] md:items-start">
             <div>
               
-              <h2 className="mt-4 max-w-sm font-display text-3xl leading-[1.05] tracking-[-.05em] sm:text-4xl">
-                How it works
+              <h2 className="max-w-sm font-display text-3xl leading-[1.05] tracking-[-.05em] sm:text-4xl">
+                Keep the whole journey in view.
               </h2>
             </div>
             <div className="grid gap-0 sm:grid-cols-3">
               {[
-                { n: "01", title: "Choose places", copy: "Choose your destinations." },
-                { n: "02", title: "Shape your days", copy: "Set dates and order your stops." },
-                { n: "03", title: "Stay flexible", copy: "Edit your route anytime." },
+                { n: "01", title: "Choose places", copy: "Start with the cities, towns and sights you care about." },
+                { n: "02", title: "Shape your days", copy: "Set your dates and put the stops in a sensible order." },
+                { n: "03", title: "Stay flexible", copy: "Move a night, swap a stop or take the slower way." },
               ].map((step) => (
                 <article key={step.n} className="border-t border-[#123a35]/15 py-5 sm:ml-5 sm:border-l sm:border-t-0 sm:pl-5 sm:first:ml-0 sm:first:pl-0">
                   <p className="font-mono text-xs text-[#a84c1b]">{step.n}</p>
@@ -100,12 +100,12 @@ export default function Home() {
           <div className="mx-auto flex max-w-[1320px] flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
             <div>
               
-              <h2 className="mt-3 font-display text-3xl tracking-[-.05em] sm:text-4xl">
-                Where do you want to go?
+              <h2 className="font-display text-3xl tracking-[-.05em] sm:text-4xl">
+                Start with a place you love.
               </h2>
             </div>
             <Link href="/planner" className={primaryLink}>
-              Build my trip <ArrowRight className="h-4 w-4 text-[#faf7f0]" />
+              Build your itinerary <ArrowRight className="h-4 w-4 text-[#faf7f0]" />
             </Link>
           </div>
         </section>
