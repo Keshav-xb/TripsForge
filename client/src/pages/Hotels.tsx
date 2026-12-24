@@ -89,7 +89,7 @@ export default function Hotels() {
     <main className="mx-auto w-full max-w-6xl px-5 pb-16 pt-3 sm:px-8 sm:pt-8 lg:px-10">
       <section className="mb-5 max-w-4xl pb-0 pt-0 sm:mb-7 sm:pt-1">
         <div className="max-w-3xl">
-          <h1 className="max-w-[18ch] font-display text-[2.55rem] leading-[1.08] tracking-[-.045em] sm:max-w-[20ch] sm:text-5xl sm:leading-[1.08] lg:text-6xl">Find hotels</h1>
+          <h1 className="max-w-[18ch] font-display text-[2.55rem] leading-[1.08] tracking-[-.045em] sm:max-w-[20ch] sm:text-5xl sm:leading-[1.08] lg:text-6xl">Explore Hotels &amp; Stays Worldwide</h1>
           <p className="mt-3 max-w-[38rem] text-base leading-[1.55] text-[#65766e] sm:mt-4 sm:text-lg sm:leading-[1.55]">Search available stays and compare prices for your destination and dates.</p>
         </div>
       </section>
