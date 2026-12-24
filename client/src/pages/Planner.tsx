@@ -46,8 +46,8 @@ const interests: Interest[] = [
 ];
 const styleCopy = {
   Relaxed: "Fewer stops, longer pauses and time to follow a whim.",
-  Balanced: "The best of both: anchors, air and a few unexpected turns.",
-  Packed: "A fuller route for travellers who like to see it all.",
+  Balanced: "A mix of planned stops and free time.",
+  Packed: "More stops, with less free time.",
 };
 
 function CountControl({
@@ -145,7 +145,7 @@ export default function Planner() {
       <div>
         <p className="atlas-label text-[#e6651b]">Step 01 · Begin here</p>
         <h1 className="mt-4 font-display text-4xl tracking-[-.06em] sm:text-5xl">
-          Where are you going?
+          Choose your destination
         </h1>
         <p className="mt-3 text-lg leading-7 text-[#5d7771]">
           Search for a city, landmark or country.
