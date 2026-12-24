@@ -129,6 +129,16 @@
   ],
   "redirects": [
     {
+      "source": "/guides/tokyo-to-kanazawa",
+      "destination": "/blog/tokyo-to-kanazawa",
+      "permanent": true
+    },
+    {
+      "source": "/guides/kanazawa-to-kyoto",
+      "destination": "/blog/kanazawa-to-kyoto",
+      "permanent": true
+    },
+    {
       "source": "/(.*)",
       "has": [
         {
