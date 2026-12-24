@@ -16,7 +16,12 @@ const staticPaths = [
 ];
 const routePaths = SAMPLE_ROUTES.map((route) => `/routes/${route.slug}`);
 const paths = [...new Set([...staticPaths, ...routePaths])];
-const urls = paths.map((path) => `  <url><loc>${origin}${path === "/" ? "/" : path}</loc></url>`).join("\n");
-const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
+const urls = paths.map((path) => {
+  const images = path === "/" ? introImages.map((image) =>
+    "<image:image><image:loc>" + image.loc + "</image:loc><image:title>" + image.title + "</image:title><image:caption>" + image.caption + "</image:caption></image:image>"
+  ).join("") : "";
+  return "  <url><loc>" + origin + (path === "/" ? "/" : path) + "</loc>" + images + "</url>";
+}).join("\n");
+const xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n' + urls + "\n</urlset>\n";
 await writeFile(new URL("../client/public/sitemap.xml", import.meta.url), xml, "utf8");
 console.log(`Generated sitemap.xml with ${paths.length} canonical public URLs.`);
