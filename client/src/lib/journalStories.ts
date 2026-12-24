@@ -64,7 +64,7 @@ export const JOURNAL_STORIES: JournalStory[] = [
     ]
   },
   {
-    slug: "build-a-realistic-multi-city-route", category: "Route planning", title: "How to build a multi-city route that actually works", summary: "A practical way to order destinations, compare transfer days and avoid backtracking.", image: "https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&w=1200&q=85", imageAlt: "Mountain lake and travel landscape.", minutes: 6,
+    slug: "build-a-realistic-multi-city-route", category: "Route planning", title: "How to Build a Multi-City Route", summary: "A practical way to order destinations, compare transfer days and avoid backtracking.", image: "https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&w=1200&q=85", imageAlt: "Mountain lake and travel landscape.", minutes: 6,
     sections: [
       { heading: "Start with the places, not the transport", body: "Write down the places you genuinely want to visit and group them by region. Before choosing dates, put them in a sensible geographic order. A route that repeatedly crosses the same region can quietly consume days and money." },
       { heading: "Treat transfer days as part of the trip", body: "A journey between two cities is rarely just the time shown for the train or flight. Include the trip to the station or airport, check-in, waiting, arrival transfer and the time needed to settle in. If the day is mostly travel, don't plan it as a full sightseeing day." },
@@ -82,7 +82,7 @@ export const JOURNAL_STORIES: JournalStory[] = [
     ]
   },
   {
-    slug: "compare-transport-door-to-door", category: "Getting around", title: "Compare transport by the whole journey, not the ticket", summary: "A useful checklist for comparing flights, trains, buses and driving between two stops.", image: "https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=1200&q=85", imageAlt: "Passenger aircraft in flight above the clouds.", minutes: 7,
+    slug: "compare-transport-door-to-door", category: "Getting around", title: "Compare Transport Door to Door", summary: "A useful checklist for comparing flights, trains, buses and driving between two stops.", image: "https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=1200&q=85", imageAlt: "Passenger aircraft in flight above the clouds.", minutes: 7,
     sections: [
       { heading: "Measure door to door", body: "Add the journey to the departure point, required arrival buffer, time in transit and the final transfer. This gives a more honest comparison than the timetable alone." },
       { heading: "Check what the fare includes", body: "Look for baggage, seat selection, station or airport transfers, change fees and refund conditions. A low base fare may not represent the cost you will actually pay." },
