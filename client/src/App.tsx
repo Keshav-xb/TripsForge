@@ -34,6 +34,7 @@ const Routes = lazy(() => import("./pages/Routes"));
 const SharedTrip = lazy(() => import("./pages/SharedTrip"));
 const Simulator = lazy(() => import("./pages/Simulator"));
 const Blog = lazy(() => import("./pages/Blog"));
+const BlogArticle = lazy(() => import("./pages/Blog").then((module) => ({ default: module.BlogArticle })));
 const TravelGuides = lazy(() => import("./pages/TravelGuides"));
 const Admin = lazy(() => import("./pages/Admin"));
 const About = lazy(() => import("./pages/About"));
@@ -93,7 +94,7 @@ function Router() {
         <Switch>
           <Route path="/" component={Home} />
           <Route path="/admin" component={Admin} />
-          <Route path="/blog" component={Blog} />
+          <Route path="/blog/:slug" component={BlogArticle} />\n          <Route path="/blog" component={Blog} />
           <Route path="/about" component={About} />
           <Route path="/pricing" component={Pricing} />
           <Route path="/contact" component={Contact} />
