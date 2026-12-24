@@ -79,8 +79,7 @@ export default function Routes() {
             <div className="mt-5 grid gap-6 md:grid-cols-[1.2fr_.8fr] md:items-end">
               <h1 className="max-w-3xl font-display text-5xl leading-[.96] tracking-[-.065em] sm:text-6xl lg:text-7xl">The long way can be the <em>right</em> way.</h1>
               <div className="md:pb-1">
-                <p className="max-w-md text-sm leading-7 text-[#40534b] sm:text-base">Thoughtful multi-stop journeys across the world. Find a route that fits your time, then make it your own.
-                <img src="https://raw.githubusercontent.com/Keshav-xb/TripsForge/main/brand-assets/file_00000000b4bc9211bc88e9c057f6eaf0.jpg" alt="TripsForge route library showing multi-stop travel routes, destinations and planning estimates" loading="eager" decoding="async" className="mt-6 block w-full aspect-[16/9] rounded-xl object-cover" /></p>
+                <p className="max-w-md text-sm leading-7 text-[#40534b] sm:text-base">Thoughtful multi-stop journeys across the world. Find a route that fits your time, then make it your own.</p>
                 <p className="mt-4 text-xs font-semibold uppercase tracking-[.13em] text-[#a84c1b]">{routes.length} published routes <span className="mx-2 text-[#123a35]/30">/</span> {source === "supabase" ? "Published catalogue" : source === "error" ? "Catalogue unavailable" : "No published routes"}</p>
               </div>
             </div>

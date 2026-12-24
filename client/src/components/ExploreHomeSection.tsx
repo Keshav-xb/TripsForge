@@ -78,8 +78,7 @@ export default function ExploreHomeSection() {
             <div className="max-w-2xl">
               <p className="atlas-label text-[#a84c1b]">Explore the world · Find your somewhere</p>
               <h2 className="mt-3 max-w-[18ch] font-display text-[clamp(2.05rem,4.8vw,3.75rem)] leading-[1.06] tracking-[-.055em] sm:mt-4 sm:max-w-[13ch] sm:text-[clamp(2.25rem,5vw,3.75rem)] sm:leading-[1.02]">The world is open.<br className="hidden sm:block" /> Where will you go?</h2>
-              <p className="mt-3 max-w-xl text-sm leading-6 text-[#5d7771] sm:mt-4 sm:text-base sm:leading-7">From iconic cities to faraway coastlines, discover destinations across continents. Find the right journey, then shape every stop with TripsForge.
-                <img src="https://raw.githubusercontent.com/Keshav-xb/TripsForge/main/brand-assets/file_00000000650492119beb968ad48d8092.jpg" alt="TripsForge destination discovery interface featuring curated places around the world" loading="lazy" decoding="async" className="mt-6 block w-full max-w-[560px] aspect-[16/9] rounded-xl object-cover" /></p>
+              <p className="mt-3 max-w-xl text-sm leading-6 text-[#5d7771] sm:mt-4 sm:text-base sm:leading-7">From iconic cities to faraway coastlines, discover destinations across continents. Find the right journey, then shape every stop with TripsForge.</p>
             </div>
             <Link href="/routes" className="inline-flex min-h-11 items-center gap-2 self-start text-sm font-bold text-[#123a35] transition hover:text-[#a84c1b] md:self-auto">Explore all route ideas <ArrowRight className="h-4 w-4" /></Link>
           </div>
@@ -121,8 +120,7 @@ export default function ExploreHomeSection() {
       <section className="px-5 py-14 sm:px-8 lg:px-10 lg:py-20">
         <div className="mx-auto max-w-[1320px]">
           <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
-            <div><p className="atlas-label text-[#a84c1b]">Routes with a point of view</p><h2 className="mt-3 font-display text-3xl tracking-[-.05em] sm:text-4xl">Ready-made journeys to shape your own.</h2><p className="mt-3 max-w-2xl text-sm leading-6 text-[#5d7771]">Use these multi-stop route outlines as a starting structure. Open a guide to see the route line, highlights, duration and planning estimate.
-              <img src="https://raw.githubusercontent.com/Keshav-xb/TripsForge/main/brand-assets/file_0000000090c092119b8cc05cada77dd5.jpg" alt="TripsForge curated journey ideas showing ready-made multi-stop routes to adapt into a personal itinerary" loading="lazy" decoding="async" className="mt-5 block w-full max-w-[560px] aspect-[16/9] rounded-xl object-cover" /></p></div>
+            <div><p className="atlas-label text-[#a84c1b]">Routes with a point of view</p><h2 className="mt-3 font-display text-3xl tracking-[-.05em] sm:text-4xl">Ready-made journeys to shape your own.</h2><p className="mt-3 max-w-2xl text-sm leading-6 text-[#5d7771]">Use these multi-stop route outlines as a starting structure. Open a guide to see the route line, highlights, duration and planning estimate.</p></div>
             <Link href="/routes" className="inline-flex items-center gap-2 text-sm font-bold text-[#123a35] hover:text-[#a84c1b]">Browse route library <ArrowRight className="h-4 w-4" /></Link>
           </div>
           <div className="grid gap-5 lg:grid-cols-3">

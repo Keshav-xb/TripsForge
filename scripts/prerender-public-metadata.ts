@@ -19,40 +19,6 @@ const pages: PublicPage[] = [
   {
     path: "/", title: "TripsForge",
     description: "Plan your next journey with TripsForge. Discover destinations, uncover inspiring places and create travel experiences shaped around you.",
-    schema: [
-      {
-        "@type": "ImageObject",
-        "@id": ORIGIN + "/#" + "trip-planning-experience",
-        "name": "TripsForge trip planning experience",
-        "caption": "Connect destinations and travel legs into one multi-stop journey.",
-        "contentUrl": "https://raw.githubusercontent.com/Keshav-xb/TripsForge/main/brand-assets/file_000000008df49211b3458fb5f12e7162.jpg",
-        "representativeOfPage": true
-      },
-      {
-        "@type": "ImageObject",
-        "@id": ORIGIN + "/#" + "destination-discovery",
-        "name": "TripsForge destination discovery",
-        "caption": "Discover destinations and places worth connecting around the world.",
-        "contentUrl": "https://raw.githubusercontent.com/Keshav-xb/TripsForge/main/brand-assets/file_00000000650492119beb968ad48d8092.jpg",
-        "representativeOfPage": true
-      },
-      {
-        "@type": "ImageObject",
-        "@id": ORIGIN + "/#" + "curated-journey-ideas",
-        "name": "TripsForge curated journey ideas",
-        "caption": "Explore ready-made multi-stop journey ideas and shape your own route.",
-        "contentUrl": "https://raw.githubusercontent.com/Keshav-xb/TripsForge/main/brand-assets/file_0000000090c092119b8cc05cada77dd5.jpg",
-        "representativeOfPage": true
-      },
-      {
-        "@type": "ImageObject",
-        "@id": ORIGIN + "/#" + "route-library",
-        "name": "TripsForge route library",
-        "caption": "Browse multi-stop travel routes with destinations and planning estimates.",
-        "contentUrl": "https://raw.githubusercontent.com/Keshav-xb/TripsForge/main/brand-assets/file_00000000b4bc9211bc88e9c057f6eaf0.jpg",
-        "representativeOfPage": true
-      }
-    ],
   },
   { path: "/explore", title: "Explore Destinations Worldwide | TripsForge", description: "Search cities, countries and landmarks around the world, see them on the map and start building a personalized travel itinerary." },
   { path: "/routes", title: "Worldwide Multi-Destination Travel Routes | TripsForge", description: "Explore curated multi-stop travel routes across continents. Compare destinations, trip length, travel styles and budget ranges before planning your itinerary." },
