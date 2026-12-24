@@ -1,12 +1,12 @@
 import { writeFile } from "node:fs/promises";
 import { SAMPLE_ROUTES } from "../client/src/lib/routeData";
+import { JOURNAL_STORIES } from "../client/src/lib/journalStories";
 
 const origin = "https://www.tripsforge.com";
 const staticPaths = [
   "/", "/explore", "/routes", "/guides", "/guides/udaipur-india",
   "/guides/rishikesh-india", "/guides/tokyo-japan", "/guides/paris-france",
-  "/guides/tokyo-to-kanazawa", "/guides/kanazawa-to-kyoto",
-  "/blog", "/about", "/pricing", "/contact", "/privacy", "/terms",
+  "/blog", ...JOURNAL_STORIES.map((story) => `/blog/${story.slug}`), "/about", "/pricing", "/contact", "/privacy", "/terms",
 ];
 const routePaths = SAMPLE_ROUTES.map((route) => `/routes/${route.slug}`);
 const paths = [...new Set([...staticPaths, ...routePaths])];
