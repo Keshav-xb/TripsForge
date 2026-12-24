@@ -46,9 +46,10 @@ for (const story of JOURNAL_STORIES) {
       story.comparison.rows.map((row) => "<tr>" + row.map((cell) => "<td>" + esc(cell) + "</td>").join("") + "</tr>").join("") +
       "</tbody></table></div><p class=\"note\">Indicative editorial reference values, not live fares or availability. Confirm current prices and timetables with operators.</p></section>"
     : "";
-  const sourcesHtml = story.sources.length
+  const sources = story.sources ?? [];
+  const sourcesHtml = sources.length
     ? '<section><h2>Official sources and current information</h2><p>Use these operator and destination sources to confirm timetables, fares and ticket conditions for your date.</p><ul>' +
-      story.sources.map((source) => '<li><a href="' + esc(source.url) + '" target="_blank" rel="noopener noreferrer">' + esc(source.label) + '</a></li>').join("") +
+      sources.map((source) => '<li><a href="' + esc(source.url) + '" target="_blank" rel="noopener noreferrer">' + esc(source.label) + '</a></li>').join("") +
       "</ul></section>"
     : "";
   const relatedStory = story.relatedSlug ? JOURNAL_STORIES.find((item) => item.slug === story.relatedSlug) : undefined;
