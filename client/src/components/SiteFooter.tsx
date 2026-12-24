@@ -21,7 +21,7 @@ export default function SiteFooter() {
         <div><p className="text-sm font-semibold text-[#e9efe7]">Have a question or a trip in mind?</p><a href="mailto:contact@tripsforge.com" className="mt-2 inline-flex min-h-9 items-center text-sm font-semibold text-[#e0e7e2] underline decoration-[#8fa59a] underline-offset-4 transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">contact@tripsforge.com</a></div>
         <Link href="/blog" className="inline-flex min-h-10 items-center self-start text-sm font-semibold text-[#e0e7e2] underline decoration-[#8fa59a] underline-offset-4 transition-colors hover:text-white sm:self-auto">Read the Journal</Link>
       </div>
-      <div className="flex flex-col gap-2 border-t border-white/12 pt-5 text-xs leading-5 text-[#c0cdc5] sm:flex-row sm:items-center sm:justify-between"><span>© {new Date().getFullYear()} TripsForge. Made for the journey.</span><span>Some route details and estimates may be illustrative.</span></div>
+      <div className="border-t border-white/12 pt-5 text-xs leading-5 text-[#c0cdc5]"><span>© {new Date().getFullYear()} TripsForge. Made for the journey.</span></div>
     </div>
   </footer>;
 }
