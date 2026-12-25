@@ -97,9 +97,9 @@ for select to authenticated using (public.is_trip_member(trip_id));
 -- Activity and impact mutations are performed only by the audited report RPC.
 -- They are intentionally append-only from the authenticated client perspective.
 
-
 -- Atomically create a traveller report, its calculated impacts, and audit events.
--- SECURITY INVOKER preserves the caller's JWT and the table RLS policies.
+-- SECURITY DEFINER is required because authenticated clients have read-only
+-- table grants. The function explicitly checks auth.uid() and trip edit access.
 create or replace function public.report_trip_disruption(
   p_trip_id uuid,
   p_category text,
@@ -126,8 +126,12 @@ begin
   if not public.can_edit_trip(p_trip_id) then
     raise exception 'trip_edit_permission_required' using errcode = '42501';
   end if;
-  if jsonb_typeof(coalesce(p_details, '{}'::jsonb)) <> 'object'
-    or jsonb_typeof(coalesce(p_impacts, '[]'::jsonb)) <> 'array' then
+  if p_category not in ('delay','cancellation','missed_connection','traveller_late','service_change','access_issue','other')
+    or p_summary is null or char_length(p_summary) not between 3 and 500
+    or jsonb_typeof(coalesce(p_details, '{}'::jsonb)) <> 'object'
+    or octet_length(coalesce(p_details, '{}'::jsonb)::text) > 16384
+    or jsonb_typeof(coalesce(p_impacts, '[]'::jsonb)) <> 'array'
+    or jsonb_array_length(coalesce(p_impacts, '[]'::jsonb)) > 100 then
     raise exception 'invalid_disruption_payload' using errcode = '22023';
   end if;
 
@@ -143,6 +147,12 @@ begin
 
   for v_impact in select value from jsonb_array_elements(coalesce(p_impacts, '[]'::jsonb))
   loop
+    if jsonb_typeof(v_impact) <> 'object'
+      or jsonb_typeof(coalesce(v_impact->'evidence', '{}'::jsonb)) <> 'object'
+      or octet_length(v_impact::text) > 8192 then
+      raise exception 'invalid_impact_payload' using errcode = '22023';
+    end if;
+
     insert into public.trip_disruption_impacts (
       disruption_id, trip_id, affected_item_id, affected_booking_id,
       impact_type, impact_level, confidence, explanation, evidence
