@@ -120,3 +120,86 @@ for insert to authenticated with check (
 );
 
 -- Activity is intentionally append-only: no UPDATE or DELETE grants/policies.
+
+
+-- Atomically create a traveller report, its calculated impacts, and audit events.
+-- SECURITY INVOKER preserves the caller's JWT and the table RLS policies.
+create or replace function public.report_trip_disruption(
+  p_trip_id uuid,
+  p_category text,
+  p_summary text,
+  p_related_item_id uuid,
+  p_related_booking_id uuid,
+  p_occurred_at timestamptz,
+  p_details jsonb,
+  p_impacts jsonb
+)
+returns uuid
+language plpgsql
+security invoker
+set search_path = public
+as $$
+declare
+  v_user_id uuid := auth.uid();
+  v_disruption_id uuid;
+  v_impact jsonb;
+begin
+  if v_user_id is null then
+    raise exception 'authentication_required' using errcode = '42501';
+  end if;
+  if not public.can_edit_trip(p_trip_id) then
+    raise exception 'trip_edit_permission_required' using errcode = '42501';
+  end if;
+  if jsonb_typeof(coalesce(p_details, '{}'::jsonb)) <> 'object'
+    or jsonb_typeof(coalesce(p_impacts, '[]'::jsonb)) <> 'array' then
+    raise exception 'invalid_disruption_payload' using errcode = '22023';
+  end if;
+
+  insert into public.trip_disruptions (
+    trip_id, related_item_id, related_booking_id, category, status,
+    source_type, verification_status, severity, occurred_at, summary,
+    details, created_by
+  ) values (
+    p_trip_id, p_related_item_id, p_related_booking_id, p_category, 'reported',
+    'traveller', 'unverified', 'medium', p_occurred_at, p_summary,
+    coalesce(p_details, '{}'::jsonb), v_user_id
+  ) returning id into v_disruption_id;
+
+  for v_impact in select value from jsonb_array_elements(coalesce(p_impacts, '[]'::jsonb))
+  loop
+    insert into public.trip_disruption_impacts (
+      disruption_id, trip_id, affected_item_id, affected_booking_id,
+      impact_type, impact_level, confidence, explanation, evidence
+    ) values (
+      v_disruption_id,
+      p_trip_id,
+      nullif(v_impact->>'affectedItemId', '')::uuid,
+      nullif(v_impact->>'affectedBookingId', '')::uuid,
+      v_impact->>'impactType',
+      v_impact->>'impactLevel',
+      v_impact->>'confidence',
+      v_impact->>'explanation',
+      coalesce(v_impact->'evidence', '{}'::jsonb)
+    );
+  end loop;
+
+  insert into public.trip_disruption_activity (
+    disruption_id, trip_id, actor_user_id, action, to_status, metadata
+  ) values (
+    v_disruption_id, p_trip_id, v_user_id, 'reported', 'reported',
+    jsonb_build_object('category', p_category)
+  );
+
+  insert into public.trip_disruption_activity (
+    disruption_id, trip_id, actor_user_id, action, metadata
+  ) values (
+    v_disruption_id, p_trip_id, v_user_id, 'assessed',
+    jsonb_build_object('impact_count', jsonb_array_length(coalesce(p_impacts, '[]'::jsonb)))
+  );
+
+  return v_disruption_id;
+end;
+$$;
+
+revoke all on function public.report_trip_disruption(uuid,text,text,uuid,uuid,timestamptz,jsonb,jsonb) from public, anon;
+grant execute on function public.report_trip_disruption(uuid,text,text,uuid,uuid,timestamptz,jsonb,jsonb) to authenticated;
