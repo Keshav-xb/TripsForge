@@ -67,7 +67,7 @@ begin
   end if;
 
   v_days := v_saved.itinerary_json -> 'days';
-  if jsonb_typeof(v_days) <> 'array' then
+  if coalesce(jsonb_typeof(v_days), '') <> 'array' then
     v_days := '[]'::jsonb;
   end if;
 
@@ -92,7 +92,7 @@ begin
     returning id into v_day_id;
 
     v_activities := v_day -> 'activities';
-    if jsonb_typeof(v_activities) <> 'array' then
+    if coalesce(jsonb_typeof(v_activities), '') <> 'array' then
       v_activities := '[]'::jsonb;
     end if;
 
