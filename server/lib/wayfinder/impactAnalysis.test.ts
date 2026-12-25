@@ -15,8 +15,8 @@ describe("assessWayfinderImpact", () => {
       summary: "Reported delay",
       details: { revisedArrivalAt: "2027-01-10T14:00:00+05:30" },
     }, items);
-    expect(impacts.map(impact => impact.affectedItemId)).toEqual(["flight", "hotel"]);
-    expect(impacts[1].impactType).toBe("accommodation_at_risk");
+    expect(impacts.map(impact => impact.affectedItemId)).toEqual(["flight", "museum"]);
+    expect(impacts[1].impactType).toBe("activity_at_risk");
     expect(impacts[1].confidence).toBe("possible");
   });
 
