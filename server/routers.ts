@@ -140,7 +140,7 @@ export const appRouter = router({
       .input(z.object({
         tripId: z.string().uuid(),
         disruptionId: z.string().uuid(),
-        status: z.enum(["resolved", "dismissed"]),
+        status: z.enum(["reported", "resolved", "dismissed"]),
       }))
       .mutation(async ({ ctx, input }) => {
         const { data, error } = await ctx.supabase.rpc("update_trip_disruption_status", {
@@ -174,7 +174,56 @@ export const appRouter = router({
         if (error || !data) {
           throw new TRPCError({ code: "BAD_REQUEST", message: "Could not update this stop's schedule right now." });
         }
-        return data;
+
+        let reassessedCount = 0;
+        const [itemsResult, openDisruptionsResult] = await Promise.all([
+          ctx.supabase
+            .from("trip_items")
+            .select("id, item_type, title, starts_at, ends_at")
+            .eq("trip_id", input.tripId)
+            .order("sort_order", { ascending: true }),
+          ctx.supabase
+            .from("trip_disruptions")
+            .select("id, related_item_id, related_booking_id, category, occurred_at, summary, details, status")
+            .eq("trip_id", input.tripId)
+            .not("status", "in", "(resolved,dismissed)"),
+        ]);
+
+        if (!itemsResult.error && !openDisruptionsResult.error && (openDisruptionsResult.data?.length ?? 0) > 0) {
+          const allItems = (itemsResult.data ?? []).map(item => ({
+            id: item.id,
+            itemType: item.item_type,
+            title: item.title,
+            startsAt: item.starts_at,
+            endsAt: item.ends_at,
+          }));
+          for (const disruption of openDisruptionsResult.data ?? []) {
+            const rawDetails = disruption.details && typeof disruption.details === "object"
+              ? (disruption.details as { revisedArrivalAt?: string; delayMinutes?: number })
+              : {};
+            const impacts = assessWayfinderImpact({
+              category: disruption.category,
+              relatedItemId: disruption.related_item_id,
+              relatedBookingId: disruption.related_booking_id,
+              occurredAt: disruption.occurred_at,
+              summary: disruption.summary,
+              details: rawDetails,
+            }, allItems);
+            const { error: reassessError } = await ctx.supabase.rpc("reassess_trip_disruption_impacts", {
+              p_trip_id: input.tripId,
+              p_disruption_id: disruption.id,
+              p_impacts: impacts,
+            });
+            if (reassessError) {
+              // Gracefully continue if migration 014 has not been applied yet.
+              if (reassessError.code === "42883" || reassessError.code === "PGRST202") break;
+              continue;
+            }
+            reassessedCount += 1;
+          }
+        }
+
+        return { item: data, reassessedCount };
       }),
   }),
 

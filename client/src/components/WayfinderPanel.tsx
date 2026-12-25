@@ -81,7 +81,7 @@ type Props = {
   disruptionsLoading?: boolean;
   disruptionsError?: boolean;
   onRetryDisruptions?: () => void;
-  onUpdateDisruptionStatus?: (disruptionId: string, status: "resolved" | "dismissed") => Promise<void>;
+  onUpdateDisruptionStatus?: (disruptionId: string, status: "reported" | "resolved" | "dismissed") => Promise<void>;
   updatingDisruptionId?: string | null;
 };
 
@@ -223,25 +223,36 @@ export default function WayfinderPanel({
           </div>
           <div className="mt-1 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-xs text-[#66766e]">Reported {new Date(item.reported_at).toLocaleString()} · Unverified traveller report</p>
-            {!closed && onUpdateDisruptionStatus && (
-              <div className="flex shrink-0 items-center gap-3">
+            {onUpdateDisruptionStatus && (
+              closed ? (
                 <button
                   type="button"
                   disabled={isUpdating}
-                  onClick={() => void onUpdateDisruptionStatus(item.id, "resolved")}
-                  className="text-xs font-semibold text-[#17312b] underline decoration-[#17312b]/30 underline-offset-4 transition-colors hover:decoration-[#17312b] disabled:opacity-45"
+                  onClick={() => void onUpdateDisruptionStatus(item.id, "reported")}
+                  className="shrink-0 self-start text-xs font-semibold text-[#17312b] underline decoration-[#17312b]/30 underline-offset-4 transition-colors hover:decoration-[#17312b] disabled:opacity-45 sm:self-auto"
                 >
-                  Mark resolved
+                  Reopen
                 </button>
-                <button
-                  type="button"
-                  disabled={isUpdating}
-                  onClick={() => void onUpdateDisruptionStatus(item.id, "dismissed")}
-                  className="text-xs font-medium text-[#52645b] transition-colors hover:text-[#202b28] disabled:opacity-45"
-                >
-                  Dismiss
-                </button>
-              </div>
+              ) : (
+                <div className="flex shrink-0 items-center gap-3">
+                  <button
+                    type="button"
+                    disabled={isUpdating}
+                    onClick={() => void onUpdateDisruptionStatus(item.id, "resolved")}
+                    className="text-xs font-semibold text-[#17312b] underline decoration-[#17312b]/30 underline-offset-4 transition-colors hover:decoration-[#17312b] disabled:opacity-45"
+                  >
+                    Mark resolved
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isUpdating}
+                    onClick={() => void onUpdateDisruptionStatus(item.id, "dismissed")}
+                    className="text-xs font-medium text-[#52645b] transition-colors hover:text-[#202b28] disabled:opacity-45"
+                  >
+                    Dismiss
+                  </button>
+                </div>
+              )
             )}
           </div>
           {item.trip_disruption_impacts?.map(impact => <div key={impact.id} className="mt-4 border-l-2 border-[#65766d] pl-4">
