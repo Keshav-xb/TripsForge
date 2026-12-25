@@ -1,13 +1,13 @@
-# TripShield: Phase 1-2 Technical Specification
+# Wayfinder: Phase 1-2 Technical Specification
 
 **Status:** Proposed implementation specification  
-**Product:** TripShield by TripsForge  
+**Product:** Wayfinder by TripsForge  
 **Scope:** Journey state, manual disruption reporting, and itinerary impact analysis  
 **Out of scope:** Continuous provider monitoring, automatic rebooking, ticket cancellation, and guaranteed recovery availability
 
 ## 1. Product contract
 
-TripShield helps a traveller understand what a disruption means for the rest of their saved journey and what needs attention next.
+Wayfinder helps a traveller understand what a disruption means for the rest of their saved journey and what needs attention next.
 
 It must distinguish four things in both data and UI:
 
@@ -181,22 +181,22 @@ Use the existing tRPC router conventions and Zod validation. Names below are pro
 
 ### Queries
 
-- `tripShield.listDisruptions({ tripId })`
+- `wayfinder.listDisruptions({ tripId })`
   - Returns events ordered newest first, with current impacts and a minimal related-item summary.
-- `tripShield.getDisruption({ tripId, disruptionId })`
+- `wayfinder.getDisruption({ tripId, disruptionId })`
   - Returns one event, its impacts, and its activity history.
-- `tripShield.getTripAttentionSummary({ tripId })`
+- `wayfinder.getTripAttentionSummary({ tripId })`
   - Returns counts for open issues and the highest current impact level.
 
 ### Mutations
 
-- `tripShield.reportDisruption(input)`
+- `wayfinder.reportDisruption(input)`
   - Creates a traveller-reported event, assesses impact, records activity, and returns the persisted result.
-- `tripShield.updateDisruption(input)`
+- `wayfinder.updateDisruption(input)`
   - Allows permitted edits and re-runs assessment.
-- `tripShield.resolveDisruption(input)`
+- `wayfinder.resolveDisruption(input)`
   - Marks the issue resolved with an optional resolution note.
-- `tripShield.dismissDisruption(input)`
+- `wayfinder.dismissDisruption(input)`
   - Dismisses an incorrect or irrelevant report with an audit entry.
 
 Every procedure must:
@@ -209,7 +209,7 @@ Every procedure must:
 
 ## 6. UI behavior inside My Itinerary
 
-TripShield is an integrated itinerary capability, not a separate product destination.
+Wayfinder is an integrated itinerary capability, not a separate product destination.
 
 ### Trip-level attention strip
 
@@ -230,7 +230,7 @@ Do not show “All on track” as proof that providers are monitoring the journe
 
 ### Empty state
 
-“Nothing needs attention right now. TripShield will show reported journey problems here.”
+“Nothing needs attention right now. Wayfinder will show reported journey problems here.”
 
 Avoid implying continuous monitoring until Phase 4 exists.
 
