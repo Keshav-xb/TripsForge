@@ -73,29 +73,25 @@ export default function Routes() {
     <div className="min-h-screen bg-[#faf9f6] text-[#17312b]">
       <SiteHeader />
       <main>
-        <section className="border-b border-[#17312b]/15 bg-[#f4f0e6] px-5 pb-10 pt-12 sm:px-8 sm:pb-14 lg:px-10 lg:pt-16">
+        <section className="border-b border-[#17312b]/14 bg-[#f4f0e6]/70 px-5 pb-7 pt-6 sm:px-8 sm:pb-9 lg:px-10 lg:pt-9">
           <div className="mx-auto max-w-[1240px]">
-            <p className="atlas-label text-[#52645b]">TripsForge / Route library</p>
-            <div className="mt-5 grid gap-6 md:grid-cols-[1.2fr_.8fr] md:items-end">
-              <h1 className="max-w-3xl font-display text-5xl leading-[.96] tracking-[-.065em] sm:text-6xl lg:text-7xl">The long way can be the <em>right</em> way.</h1>
+            <div className="grid gap-4 md:grid-cols-[1.2fr_.8fr] md:items-end">
+              <h1 className="max-w-3xl font-display text-4xl leading-[1.02] tracking-[-.045em] sm:text-5xl lg:text-6xl">Multi-stop routes</h1>
               <div className="md:pb-1">
-                <p className="max-w-md text-sm leading-7 text-[#40534b] sm:text-base">Thoughtful multi-stop journeys across the world. Find a route that fits your time, then make it your own.</p>
-                <p className="mt-4 text-xs font-semibold uppercase tracking-[.13em] text-[#52645b]">{routes.length} published routes <span className="mx-2 text-[#17312b]/30">/</span> {source === "supabase" ? "Published catalogue" : source === "error" ? "Catalogue unavailable" : "No published routes"}</p>
+                <p className="max-w-md text-sm leading-6 text-[#40534b] sm:text-base">Curated starting routes across the world. Pick one that fits your dates and adjust every stop.</p>
+                <p className="mt-2.5 text-xs font-medium text-[#52645b]">{routes.length} routes{source === "error" ? " · Catalogue unavailable" : ""}</p>
               </div>
             </div>
           </div>
         </section>
 
-        <section className="px-5 py-8 sm:px-8 lg:px-10">
+        <section className="px-5 py-7 sm:px-8 lg:px-10">
           <div className="mx-auto max-w-[1240px]">
             {!loading && routes.length === 0 && <div role="status" className="border-b border-[#17312b]/15 py-12"><h2 className="font-display text-2xl">{source === "error" ? "The route catalogue could not be reached." : "New journeys are being mapped."}</h2><p className="mt-2 max-w-xl text-sm leading-6 text-[#5d7771]">{source === "error" ? "Try again in a moment. We will not substitute sample routes for live published journeys." : "There are no published routes available right now. Explore a destination in Journey Studio to start planning."}</p><Link href="/journey" className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-[#52645b]">Open Journey Studio <ArrowRight className="h-4 w-4" /></Link></div>}
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#17312b]/20 pb-4">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-[.15em] text-[#52645b]">Discover</p>
-                <h2 className="mt-1 font-display text-2xl tracking-[-.04em]">{loading ? "Finding routes" : `${filtered.length} journeys to explore`}</h2>
-              </div>
-              <button type="button" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((open) => !open)} className="inline-flex min-h-10 items-center gap-3 border-b border-[#17312b] px-1 text-sm font-semibold text-[#17312b] transition hover:text-[#17312b]">
-                {filtersOpen ? "Close filters" : "Refine routes"}{activeFilters > 0 && <span className="text-[#52645b]">({activeFilters})</span>}
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#17312b]/18 pb-3.5">
+              <h2 className="font-display text-2xl tracking-[-.03em]">{loading ? "Loading routes…" : `${filtered.length} routes`}</h2>
+              <button type="button" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((open) => !open)} className="inline-flex min-h-10 items-center gap-2.5 border-b border-[#17312b] px-1 text-sm font-semibold text-[#17312b] transition hover:text-[#40534b]">
+                {filtersOpen ? "Hide filters" : "Filter routes"}{activeFilters > 0 && <span className="text-[#52645b]">({activeFilters})</span>}
                 <ChevronDown className={`h-4 w-4 transition-transform ${filtersOpen ? "rotate-180" : ""}`} />
               </button>
             </div>
@@ -154,10 +150,10 @@ export default function Routes() {
           </div>
         </section>
 
-        <section className="border-t border-[#17312b]/15 bg-[#f4f0e6] px-5 py-12 sm:px-8 lg:px-10 lg:py-16">
-          <div className="mx-auto grid max-w-[1240px] gap-6 md:grid-cols-[.7fr_1.3fr]">
-            <div><p className="atlas-label text-[#52645b]">A better way to travel</p><h2 className="mt-3 max-w-sm font-display text-3xl leading-tight tracking-[-.05em] sm:text-4xl">Make the journey part of the story.</h2></div>
-            <p className="max-w-2xl text-sm leading-7 text-[#40534b] sm:text-base">A good multi-stop trip is about more than collecting destinations. Choose a sensible order, allow time for connections and leave room to experience each place. These routes are starting points, not fixed packages. Adjust the stops, pace and travel dates to suit the journey you want to take.</p>
+        <section className="border-t border-[#17312b]/14 bg-[#f4f0e6]/70 px-5 py-10 sm:px-8 lg:px-10 lg:py-12">
+          <div className="mx-auto grid max-w-[1240px] gap-5 md:grid-cols-[.7fr_1.3fr]">
+            <h2 className="max-w-sm font-display text-2xl leading-tight tracking-[-.035em] sm:text-3xl">Starting points, not fixed packages.</h2>
+            <p className="max-w-2xl text-sm leading-7 text-[#40534b] sm:text-base">Choose a sensible order, allow time for connections, and adjust the stops, pace, and travel dates to suit your trip.</p>
           </div>
         </section>
       </main>
@@ -166,25 +162,28 @@ export default function Routes() {
   );
 }
 
-function RouteRow({ route, index, budgetMin, budgetMax, budgetCurrency, displayCurrency, sourceCurrency }: { route: RouteRecord; index: number; budgetMin: number; budgetMax: number; budgetCurrency: string; displayCurrency: string; sourceCurrency: string }) {
+function RouteRow({ route, index, budgetMin, budgetMax, budgetCurrency }: { route: RouteRecord; index: number; budgetMin: number; budgetMax: number; budgetCurrency: string; displayCurrency: string; sourceCurrency: string }) {
   return (
     <article className="group grid gap-4 py-5 sm:grid-cols-[minmax(150px,250px)_1fr_auto] sm:items-center sm:gap-6 sm:py-6 lg:grid-cols-[280px_1fr_190px] lg:gap-9">
-      <Link href={`/routes/${route.slug}`} className="block overflow-hidden bg-[#e8e1d4] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#556b60]">
+      <Link href={`/routes/${route.slug}`} className="block overflow-hidden rounded-md bg-[#e8e1d4] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#556b60]">
         <div className="aspect-[16/10] overflow-hidden">
           <img src={route.photoUrl} alt={`${route.name} route`} loading="lazy" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]" />
         </div>
       </Link>
       <div className="min-w-0">
-        <p className="text-[10px] font-bold uppercase tracking-[.16em] text-[#52645b]">{String(index + 1).padStart(2, "0")} <span className="mx-2 text-[#17312b]/30">/</span> {route.country} · {route.region}</p>
+        <p className="text-xs font-medium text-[#52645b]">{route.country} · {route.region}</p>
         <Link href={`/routes/${route.slug}`} className="focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#556b60]">
-          <h3 className="mt-2 font-display text-2xl leading-tight tracking-[-.045em] text-[#17312b] transition-colors hover:text-[#40534b] sm:text-3xl">{route.name}</h3>
+          <h3 className="mt-1.5 font-display text-2xl leading-tight tracking-[-.04em] text-[#17312b] transition-colors hover:text-[#40534b] sm:text-3xl">{route.name}</h3>
         </Link>
         <p className="mt-2 line-clamp-2 max-w-2xl text-sm leading-6 text-[#40534b]">{route.overview}</p>
         <p className="mt-3 text-xs font-medium text-[#40534b]">{[route.startDestination, ...route.intermediateStops, route.endDestination].join("  ·  ")}</p>
       </div>
       <div className="flex items-center justify-between gap-4 border-t border-[#17312b]/10 pt-3 sm:block sm:border-0 sm:pt-0 sm:text-right">
-        <div><p className="text-xs text-[#40534b]">{route.durationDays} days</p><p className="mt-1 text-sm font-semibold text-[#17312b]">{formatRouteBudget(budgetMin, budgetMax, budgetCurrency)}</p>{budgetCurrency !== displayCurrency ? <p className="mt-1 text-[10px] text-[#71857e]">Original estimate · {budgetCurrency}</p> : sourceCurrency !== displayCurrency && <p className="mt-1 text-[10px] text-[#71857e]">Converted from {sourceCurrency}</p>}</div>
-        <Link href={`/routes/${route.slug}`} className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[.1em] text-[#17312b] transition-colors hover:text-[#40534b]">View route <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" /></Link>
+        <div>
+          <p className="text-xs text-[#40534b]">{route.durationDays} days</p>
+          <p className="mt-1 text-sm font-semibold tabular-nums text-[#17312b]">{formatRouteBudget(budgetMin, budgetMax, budgetCurrency)}</p>
+        </div>
+        <Link href={`/routes/${route.slug}`} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#17312b] transition-colors hover:text-[#40534b]">View route <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" /></Link>
       </div>
     </article>
   );

@@ -7,19 +7,45 @@ const regionCurrency: Record<string, SupportedCurrency> = {
   NL: "EUR", BE: "EUR", AT: "EUR", FI: "EUR", GR: "EUR", JP: "JPY", NZ: "NZD", AU: "AUD",
   CA: "CAD", CH: "CHF", SG: "SGD", AE: "AED",
 };
+const timezoneCurrency: Record<string, SupportedCurrency> = {
+  "Asia/Kolkata": "INR",
+  "Asia/Calcutta": "INR",
+  "Asia/Tokyo": "JPY",
+  "Pacific/Auckland": "NZD",
+  "Australia/Sydney": "AUD",
+  "Australia/Melbourne": "AUD",
+  "Australia/Brisbane": "AUD",
+  "Australia/Perth": "AUD",
+  "Australia/Adelaide": "AUD",
+  "Europe/London": "GBP",
+  "Europe/Dublin": "EUR",
+  "Europe/Paris": "EUR",
+  "Europe/Berlin": "EUR",
+  "Europe/Madrid": "EUR",
+  "Europe/Rome": "EUR",
+  "Europe/Amsterdam": "EUR",
+  "Europe/Brussels": "EUR",
+  "Europe/Vienna": "EUR",
+  "Europe/Lisbon": "EUR",
+  "Europe/Athens": "EUR",
+  "Europe/Helsinki": "EUR",
+  "Europe/Zurich": "CHF",
+  "Asia/Singapore": "SGD",
+  "Asia/Dubai": "AED",
+  "America/Toronto": "CAD",
+  "America/Vancouver": "CAD",
+};
+
 export function getDefaultCurrency(): SupportedCurrency {
   if (typeof Intl === "undefined") return "USD";
+  // Prefer timezone first because browsers in India/Europe/Asia often report en-US locale.
+  const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+  if (timezone && timezoneCurrency[timezone]) return timezoneCurrency[timezone];
   const locale = Intl.DateTimeFormat().resolvedOptions().locale || "";
   try {
     const region = new Intl.Locale(locale).maximize().region;
     if (region && regionCurrency[region]) return regionCurrency[region];
-  } catch { /* Older runtimes fall back to timezone detection. */ }
-  const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
-  if (timezone === "Asia/Kolkata") return "INR";
-  if (timezone === "Asia/Tokyo") return "JPY";
-  if (timezone === "Pacific/Auckland") return "NZD";
-  if (timezone === "Australia/Sydney") return "AUD";
-  if (timezone === "Europe/London") return "GBP";
+  } catch { /* Older runtimes fall back to USD. */ }
   return "USD";
 }
 export function getPreferredCurrency(): SupportedCurrency {
