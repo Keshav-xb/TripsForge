@@ -61,4 +61,15 @@ describe("assessWayfinderImpact", () => {
     expect(impacts).toHaveLength(2);
     expect(impacts[1].confidence).toBe("unknown");
   });
+
+  it("surfaces untimed itinerary items for manual review instead of silently ignoring them", () => {
+    const impacts = assessWayfinderImpact({
+      category: "delay",
+      relatedItemId: "flight",
+      summary: "Reported delay",
+      details: { revisedArrivalAt: "2027-01-10T14:00:00+05:30" },
+    }, [...items, { id: "transfer", itemType: "transport" as const, title: "Airport transfer", startsAt: null }]);
+    expect(impacts.some(impact => impact.evidence.reason === "untimed_itinerary_items")).toBe(true);
+    expect(impacts.find(impact => impact.evidence.reason === "untimed_itinerary_items")?.confidence).toBe("unknown");
+  });
 });
