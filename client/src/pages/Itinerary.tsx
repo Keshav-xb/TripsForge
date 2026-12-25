@@ -40,6 +40,7 @@ import { useTrip } from "@/contexts/TripContext";
 import { trpc } from "@/lib/trpc";
 import {
   enableTripSharing,
+  ensureSavedTripWorkspace,
   getSavedTrip,
   saveNewTrip,
   toSavedTripInput,
@@ -241,12 +242,17 @@ export default function Itinerary() {
     setSavedLoading(true);
     setSavedError(false);
     void getSavedTrip(savedTripId)
-      .then(stored => {
+      .then(async stored => {
         if (!alive) return;
         restoredTripId.current = savedTripId;
         setSavedLoading(false);
         updateTrip(stored.itinerary_json);
         toast.success("Saved itinerary loaded");
+        try {
+          await ensureSavedTripWorkspace(savedTripId);
+        } catch {
+          if (alive) toast.warning("Your itinerary loaded, but Wayfinder could not prepare its workspace yet.");
+        }
       })
       .catch(() => {
         if (!alive) return;
@@ -353,6 +359,11 @@ export default function Itinerary() {
       const stored = savedTripId
         ? await updateSupabaseTrip(savedTripId, payload)
         : await saveNewTrip(payload, user.id);
+      try {
+        await ensureSavedTripWorkspace(stored.id);
+      } catch {
+        toast.warning("Your itinerary was saved, but Wayfinder's workspace is not ready yet.");
+      }
       if (!savedTripId) {
         setSavedTripId(stored.id);
         navigate(`/itinerary?saved=${stored.id}`, { replace: true });
