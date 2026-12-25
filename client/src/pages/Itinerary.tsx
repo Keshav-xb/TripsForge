@@ -1230,7 +1230,41 @@ export default function Itinerary() {
           </aside>
         </section>
         <section className="mt-12 border-t border-[#123a35]/15 pt-8">
-          {wayfinderTripId && <WayfinderPanel tripId={wayfinderTripId} />}
+          {wayfinderTripId ? (
+            <WayfinderPanel tripId={wayfinderTripId} />
+          ) : (
+            <section className="mb-8 rounded-[1.5rem] border border-[#123a35]/15 bg-[#fffdf8] p-5 sm:p-6" aria-labelledby="wayfinder-heading">
+              <p className="atlas-label text-[#e6651b]">Wayfinder by TripsForge</p>
+              <h2 id="wayfinder-heading" className="mt-1 font-display text-2xl tracking-[-.04em]">When plans change, your journey doesn't stop.</h2>
+              {savedTripId ? (
+                <>
+                  <p className="mt-2 max-w-2xl text-sm leading-6 text-[#667e76]">This saved itinerary needs its Wayfinder workspace connected before disruption reports can be recorded.</p>
+                  <button
+                    type="button"
+                    onClick={() => void ensureSavedTripWorkspace(savedTripId).then(id => {
+                      setWayfinderTripId(id);
+                      toast.success("Wayfinder is connected to this itinerary.");
+                    }).catch(() => toast.error("Wayfinder could not connect. Check the saved-trip workspace migration and your trip permissions."))}
+                    className="mt-4 rounded-full bg-[#123a35] px-5 py-3 text-sm font-bold text-white"
+                  >
+                    Connect Wayfinder to this trip
+                  </button>
+                </>
+              ) : (
+                <>
+                  <p className="mt-2 max-w-2xl text-sm leading-6 text-[#667e76]">Save this itinerary first. Wayfinder uses your saved trip to record disruptions and assess which plans may be affected.</p>
+                  <button
+                    type="button"
+                    onClick={saveTrip}
+                    disabled={isSaving || !isAuthenticated}
+                    className="mt-4 rounded-full bg-[#123a35] px-5 py-3 text-sm font-bold text-white disabled:opacity-50"
+                  >
+                    {isSaving ? "Saving itinerary…" : isAuthenticated ? "Save itinerary to enable Wayfinder" : "Sign in to save and enable Wayfinder"}
+                  </button>
+                </>
+              )}
+            </section>
+          )}
           <p className="atlas-label text-[#a85b32]">More trip tools</p>
           <div className="mt-4 grid gap-8 md:grid-cols-2">
             <section className="mt-5 flex flex-col justify-between gap-4 rounded-[1.5rem] border border-[#123a35]/10 bg-[#fffdf8] p-5 shadow-sm sm:flex-row sm:items-center">
