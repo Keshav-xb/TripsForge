@@ -4,7 +4,7 @@ import { SAMPLE_ROUTES } from "../client/src/lib/routeData";
 import { JOURNAL_STORIES } from "../client/src/lib/journalStories";
 
 const ORIGIN = "https://www.tripsforge.com";
-const SOCIAL_IMAGE = "https://raw.githubusercontent.com/Keshav-xb/TripsForge/main/brand-assets/tripsforge-social-og-final.jpg";
+const SOCIAL_IMAGE = `${ORIGIN}/assets/tripsforge-social-og.jpg`;
 
 type PublicPage = {
   path: string;
