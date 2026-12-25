@@ -27,6 +27,7 @@ import { Link, useLocation } from "wouter";
 import { useAuth } from "@/_core/hooks/useAuth";
 import SiteHeader from "@/components/SiteHeader";
 import LiveRouteMap from "@/components/LiveRouteMap";
+import WayfinderPanel from "@/components/WayfinderPanel";
 import AttractionDiscovery, { type AttractionPlace } from "@/components/AttractionDiscovery";
 import {
   Dialog,
@@ -171,6 +172,7 @@ export default function Itinerary() {
   const [savedTripId, setSavedTripId] = useState<string | null>(() =>
     new URLSearchParams(window.location.search).get("saved")
   );
+  const [wayfinderTripId, setWayfinderTripId] = useState<string | null>(null);
   const storedDestinationPoint = trip.destination.location;
   const hasDestinationCoordinates = Number.isFinite(storedDestinationPoint.lat) &&
     Number.isFinite(storedDestinationPoint.lng) && (storedDestinationPoint.lat !== 0 || storedDestinationPoint.lng !== 0);
@@ -249,7 +251,8 @@ export default function Itinerary() {
         updateTrip(stored.itinerary_json);
         toast.success("Saved itinerary loaded");
         try {
-          await ensureSavedTripWorkspace(savedTripId);
+          const workspaceId = await ensureSavedTripWorkspace(savedTripId);
+          if (alive) setWayfinderTripId(workspaceId);
         } catch {
           if (alive) toast.warning("Your itinerary loaded, but Wayfinder could not prepare its workspace yet.");
         }
@@ -360,7 +363,8 @@ export default function Itinerary() {
         ? await updateSupabaseTrip(savedTripId, payload)
         : await saveNewTrip(payload, user.id);
       try {
-        await ensureSavedTripWorkspace(stored.id);
+        const workspaceId = await ensureSavedTripWorkspace(stored.id);
+        setWayfinderTripId(workspaceId);
       } catch {
         toast.warning("Your itinerary was saved, but Wayfinder's workspace is not ready yet.");
       }
@@ -1226,6 +1230,7 @@ export default function Itinerary() {
           </aside>
         </section>
         <section className="mt-12 border-t border-[#123a35]/15 pt-8">
+          {wayfinderTripId && <WayfinderPanel tripId={wayfinderTripId} />}
           <p className="atlas-label text-[#a85b32]">More trip tools</p>
           <div className="mt-4 grid gap-8 md:grid-cols-2">
             <section className="mt-5 flex flex-col justify-between gap-4 rounded-[1.5rem] border border-[#123a35]/10 bg-[#fffdf8] p-5 shadow-sm sm:flex-row sm:items-center">
