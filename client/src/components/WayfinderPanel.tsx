@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { supabase } from "@/lib/supabase";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
+import type { TimelineDisruptionInput, TimelineItemInput } from "@/lib/journeyHealth";
 import { userFacingError } from "@/lib/userFacingError";
 
 const categories = [
@@ -59,40 +59,50 @@ function FieldSelect({ label, value, options, onChange, placeholder }: {
       aria-expanded={open}
       aria-controls={listboxId}
       onClick={() => setOpen(current => !current)}
-      className="flex min-h-12 w-full items-center justify-between gap-3 border-b border-[#202b28]/25 bg-transparent py-2 text-left text-base text-[#202b28] transition-colors focus:border-[#243b35] focus:outline-none"
+      className="flex min-h-12 w-full items-center justify-between gap-3 border-b border-[#202b28]/25 bg-transparent py-2 text-left text-base text-[#202b28] transition-colors focus:border-[#17312b] focus:outline-none"
     >
       <span className={value ? "truncate" : "truncate text-[#66766e]"}>{selected}</span>
       <span aria-hidden="true" className="shrink-0 text-lg text-[#52645b]">{open ? "−" : "+"}</span>
     </button>
     {open && <div id={listboxId} role="listbox" aria-label={label} className="absolute left-0 right-0 top-full z-30 mt-1 max-h-64 overflow-y-auto border border-[#202b28]/18 bg-[#fdfcf9] shadow-[0_12px_28px_rgba(32,43,40,.12)]">
-      {placeholder && <button type="button" role="option" aria-selected={!value} onClick={() => { onChange(""); setOpen(false); }} className={`block min-h-11 w-full border-b border-[#202b28]/10 px-4 py-3 text-left text-sm hover:bg-[#efeee8] ${!value ? "font-semibold text-[#243b35]" : "text-[#52645b]"}`}>{placeholder}</button>}
-      {options.map(([key, text]) => <button type="button" role="option" aria-selected={key === value} key={key} onClick={() => { onChange(key); setOpen(false); }} className={`block min-h-11 w-full border-b border-[#202b28]/10 px-4 py-3 text-left text-sm last:border-0 hover:bg-[#efeee8] ${key === value ? "font-semibold text-[#243b35]" : "text-[#202b28]"}`}>{text}</button>)}
+      {placeholder && <button type="button" role="option" aria-selected={!value} onClick={() => { onChange(""); setOpen(false); }} className={`block min-h-11 w-full border-b border-[#202b28]/10 px-4 py-3 text-left text-sm hover:bg-[#efeee8] ${!value ? "font-semibold text-[#17312b]" : "text-[#52645b]"}`}>{placeholder}</button>}
+      {options.map(([key, text]) => <button type="button" role="option" aria-selected={key === value} key={key} onClick={() => { onChange(key); setOpen(false); }} className={`block min-h-11 w-full border-b border-[#202b28]/10 px-4 py-3 text-left text-sm last:border-0 hover:bg-[#efeee8] ${key === value ? "font-semibold text-[#17312b]" : "text-[#202b28]"}`}>{text}</button>)}
     </div>}
   </div>;
 }
 
-export default function WayfinderPanel({ tripId }: { tripId: string }) {
+type Props = {
+  tripId: string;
+  items: TimelineItemInput[];
+  itemsLoadFailed?: boolean;
+  selectedItemId?: string;
+  onSelectItemId?: (id: string) => void;
+  disruptions: TimelineDisruptionInput[];
+  disruptionsLoading?: boolean;
+  disruptionsError?: boolean;
+  onRetryDisruptions?: () => void;
+};
+
+export default function WayfinderPanel({
+  tripId,
+  items,
+  itemsLoadFailed = false,
+  selectedItemId,
+  onSelectItemId,
+  disruptions,
+  disruptionsLoading = false,
+  disruptionsError = false,
+  onRetryDisruptions,
+}: Props) {
   const [category, setCategory] = useState<(typeof categories)[number][0]>("delay");
   const [summary, setSummary] = useState("");
   const [delayMinutesInput, setDelayMinutesInput] = useState("");
-  const [relatedItemId, setRelatedItemId] = useState("");
-  const [items, setItems] = useState<Array<{ id: string; title: string; item_type: string }>>([]);
-  const [itemsLoadFailed, setItemsLoadFailed] = useState(false);
+  const [internalItemId, setInternalItemId] = useState("");
 
-  useEffect(() => {
-    let active = true;
-    void supabase.from("trip_items").select("id,title,item_type")
-      .eq("trip_id", tripId).order("sort_order", { ascending: true })
-      .then(({ data, error }) => {
-        if (!active) return;
-        if (error) setItemsLoadFailed(true);
-        else { setItems(data ?? []); setItemsLoadFailed(false); }
-      });
-    return () => { active = false; };
-  }, [tripId]);
+  const relatedItemId = selectedItemId !== undefined ? selectedItemId : internalItemId;
+  const setRelatedItemId = onSelectItemId ?? setInternalItemId;
 
   const utils = trpc.useUtils();
-  const reports = trpc.wayfinder.listDisruptions.useQuery({ tripId }, { retry: false });
   const report = trpc.wayfinder.reportDisruption.useMutation({
     onSuccess: async () => {
       setSummary("");
@@ -107,7 +117,7 @@ export default function WayfinderPanel({ tripId }: { tripId: string }) {
   const reportOptions: Array<[string, string]> = categories.map(([key, label]) => [key, label]);
   const showDelayField = category !== "cancellation";
 
-  return <section className="py-7" aria-labelledby="wayfinder-report-heading">
+  return <section id="wayfinder-report-section" className="scroll-mt-24 py-7" aria-labelledby="wayfinder-report-heading">
     <h2 id="wayfinder-report-heading" className="font-display text-2xl tracking-[-.03em]">Report a disruption</h2>
     <p className="mt-2 max-w-2xl text-sm leading-6 text-[#52645b]">Tell us what changed and we’ll check it against your saved itinerary. Reports are traveller-submitted and not live provider alerts.</p>
 
@@ -133,41 +143,41 @@ export default function WayfinderPanel({ tripId }: { tripId: string }) {
           value={delayMinutesInput}
           onChange={event => setDelayMinutesInput(event.target.value)}
           placeholder="e.g. 90"
-          className="h-12 w-full border-b border-[#202b28]/25 bg-transparent px-0 text-base text-[#202b28] outline-none placeholder:text-[#8f9d95] focus:border-[#243b35]"
+          className="h-12 w-full border-b border-[#202b28]/25 bg-transparent px-0 text-base text-[#202b28] outline-none placeholder:text-[#8f9d95] focus:border-[#17312b]"
         />
       </label>}
       <label className="grid gap-2 sm:col-span-2">
         <span className="text-xs font-semibold uppercase tracking-[.12em] text-[#52645b]">Describe the change</span>
-        <textarea value={summary} onChange={event => setSummary(event.target.value)} maxLength={500} minLength={3} required rows={3} placeholder="For example: the 10:30 train has been delayed by 90 minutes." className="w-full resize-y border-b border-[#202b28]/25 bg-transparent px-0 py-3 text-base text-[#202b28] outline-none placeholder:text-[#8f9d95] focus:border-[#243b35]" />
+        <textarea value={summary} onChange={event => setSummary(event.target.value)} maxLength={500} minLength={3} required rows={3} placeholder="For example: the 10:30 train has been delayed by 90 minutes." className="w-full resize-y border-b border-[#202b28]/25 bg-transparent px-0 py-3 text-base text-[#202b28] outline-none placeholder:text-[#8f9d95] focus:border-[#17312b]" />
       </label>
       <div className="flex flex-col gap-3 sm:col-span-2 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-xs text-[#66766e]">Reports are saved as unverified until confirmed with a provider.</p>
-        <button type="submit" disabled={report.isPending || summary.trim().length < 3} className="min-h-11 w-full rounded-md bg-[#243b35] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#1d312c] disabled:cursor-not-allowed disabled:opacity-45 sm:w-auto">{report.isPending ? "Saving report…" : "Submit report"}</button>
+        <button type="submit" disabled={report.isPending || summary.trim().length < 3} className="min-h-11 w-full rounded-md bg-[#17312b] px-6 py-3 text-sm font-semibold text-[#faf9f6] transition-colors hover:bg-[#21423a] disabled:cursor-not-allowed disabled:opacity-45 sm:w-auto">{report.isPending ? "Saving report…" : "Submit report"}</button>
       </div>
     </form>
 
-    {itemsLoadFailed && <p role="status" className="mt-4 text-sm text-[#8f402b]">Itinerary items could not be loaded. You can still report a trip-wide disruption.</p>}
+    {itemsLoadFailed && <p role="status" className="mt-4 text-sm text-[#9f3a2b]">Itinerary items could not be loaded. You can still report a trip-wide disruption.</p>}
 
     <div className="mt-10 border-t border-[#202b28]/14">
       <div className="flex items-baseline justify-between gap-4 py-4">
         <h3 className="font-display text-xl">Reported changes</h3>
-        <span className="text-xs text-[#66766e] tabular-nums">{reports.data?.length ?? 0} {reports.data?.length === 1 ? "report" : "reports"}</span>
+        <span className="text-xs tabular-nums text-[#66766e]">{disruptions.length} {disruptions.length === 1 ? "report" : "reports"}</span>
       </div>
-      {reports.isLoading && <p className="border-t border-[#202b28]/10 py-4 text-sm text-[#52645b]">Loading reports…</p>}
-      {reports.isError && <div role="alert" className="border-t border-[#8f402b]/25 py-4">
-        <p className="text-sm font-semibold text-[#8f402b]">Reports are temporarily unavailable.</p>
-        <p className="mt-1 text-sm text-[#8f402b]">We couldn’t load your saved disruption history right now.</p>
-        <button type="button" onClick={() => void reports.refetch()} className="mt-3 text-sm font-semibold underline underline-offset-4">Try again</button>
+      {disruptionsLoading && <p className="border-t border-[#202b28]/10 py-4 text-sm text-[#52645b]">Loading reports…</p>}
+      {disruptionsError && <div role="alert" className="border-t border-[#9f3a2b]/25 py-4">
+        <p className="text-sm font-semibold text-[#9f3a2b]">Reports are temporarily unavailable.</p>
+        <p className="mt-1 text-sm text-[#9f3a2b]">We couldn’t load your saved disruption history right now.</p>
+        {onRetryDisruptions && <button type="button" onClick={onRetryDisruptions} className="mt-3 text-sm font-semibold underline underline-offset-4">Try again</button>}
       </div>}
-      {reports.data?.length === 0 && <p className="border-t border-[#202b28]/10 py-5 text-sm text-[#52645b]">No disruptions have been reported for this trip yet.</p>}
-      {reports.data?.map(item => <article key={item.id} className="border-t border-[#202b28]/10 py-5">
+      {!disruptionsLoading && !disruptionsError && disruptions.length === 0 && <p className="border-t border-[#202b28]/10 py-5 text-sm text-[#52645b]">No disruptions have been reported for this trip yet.</p>}
+      {disruptions.map(item => <article key={item.id} className="border-t border-[#202b28]/10 py-5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h4 className="font-semibold text-[#202b28]">{item.summary}</h4>
           <span className="text-xs font-medium text-[#52645b]">{categories.find(([key]) => key === item.category)?.[1] ?? item.category}</span>
         </div>
         <p className="mt-1 text-xs text-[#66766e]">Reported {new Date(item.reported_at).toLocaleString()} · Unverified traveller report</p>
-        {item.trip_disruption_impacts?.map((impact: { id: string; impact_type: string; explanation: string; confidence: string }) => <div key={impact.id} className="mt-4 border-l-2 border-[#65766d] pl-4">
-          <p className="text-sm font-semibold text-[#243b35]">{impactLabels[impact.impact_type] ?? impact.impact_type.replaceAll("_", " ")}</p>
+        {item.trip_disruption_impacts?.map(impact => <div key={impact.id} className="mt-4 border-l-2 border-[#65766d] pl-4">
+          <p className="text-sm font-semibold text-[#17312b]">{impactLabels[impact.impact_type] ?? impact.impact_type.replaceAll("_", " ")}</p>
           <p className="mt-1 text-sm leading-6 text-[#52645b]">{impact.explanation}</p>
           <p className="mt-1 text-xs text-[#66766e]">Confidence: {impact.confidence}</p>
         </div>)}
