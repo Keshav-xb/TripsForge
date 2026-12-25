@@ -39,6 +39,19 @@ describe("TripsForge API request guardrails", () => {
     const response = await invoke("POST", "/api/trpc/location.search");
     expect(response.status).toBe(405);
     expect(response.headers.get("cache-control")).toBe("no-store");
+
+    const deleteResponse = await invoke("DELETE", "/api/trpc/location.search");
+    expect(deleteResponse.status).toBe(405);
+  });
+
+  it("returns 400 instead of 502 for short web and city guide research inputs", async () => {
+    const cityResponse = await invoke("GET", `/api/trpc/cityGuide.research?input=${encoded({ city: "a" })}`);
+    expect(cityResponse.status).toBe(400);
+    expect(cityResponse.body.error.json.message).toBe("CITY_GUIDE_CITY_REQUIRED");
+
+    const tripResponse = await invoke("GET", `/api/trpc/web.research?input=${encoded({ origin: "a", destination: "b" })}`);
+    expect(tripResponse.status).toBe(400);
+    expect(tripResponse.body.error.json.message).toBe("WEB_RESEARCH_ROUTE_REQUIRED");
   });
 
   it("does not grant cross-origin API access by default", async () => {
