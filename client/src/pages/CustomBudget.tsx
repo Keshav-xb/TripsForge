@@ -32,7 +32,9 @@ export default function CustomBudget() {
     } catch { /* Start with a clean budget if saved data is invalid. */ }
   }, []);
   useEffect(() => {
-    localStorage.setItem(storageKey, JSON.stringify({ currency, limit, expenses }));
+    try {
+      localStorage.setItem(storageKey, JSON.stringify({ currency, limit, expenses }));
+    } catch { /* Ignore storage quota or private-mode errors. */ }
   }, [currency, limit, expenses]);
   const total = useMemo(() => expenses.reduce((sum, item) => sum + Math.max(0, Number(item.amount) || 0), 0), [expenses]);
   const money = (value: number) => new Intl.NumberFormat(undefined, { style: "currency", currency, maximumFractionDigits: 0 }).format(value);
@@ -45,8 +47,8 @@ export default function CustomBudget() {
         const parsed = JSON.parse(raw);
         rows = Array.isArray(parsed) ? parsed : Array.isArray(parsed.expenses) ? parsed.expenses : [];
       } else {
-        const lines = raw.split(/\\r?\\n/).filter(Boolean);
-        const headers = (lines.shift() ?? "").replace(/^\\uFEFF/, "").split(",").map(x => x.trim().toLowerCase());
+        const lines = raw.split(/\r?\n/).filter(Boolean);
+        const headers = (lines.shift() ?? "").replace(/^\uFEFF/, "").split(",").map(x => x.trim().toLowerCase());
         rows = lines.map(line => Object.fromEntries(line.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map((v, i) => [headers[i], v.trim().replace(/^"|"$/g, "")])));
       }
       const next = rows.flatMap((row, index) => {
