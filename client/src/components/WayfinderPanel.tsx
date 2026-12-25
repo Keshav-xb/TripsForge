@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { supabase } from "@/lib/supabase";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 
@@ -15,6 +16,14 @@ const categories = [
 export default function WayfinderPanel({ tripId }: { tripId: string }) {
   const [category, setCategory] = useState<(typeof categories)[number][0]>("delay");
   const [summary, setSummary] = useState("");
+  const [relatedItemId, setRelatedItemId] = useState("");
+  const [items, setItems] = useState<Array<{ id: string; title: string; item_type: string }>>([]);
+  useEffect(() => {
+    let active = true;
+    void supabase.from("trip_items").select("id,title,item_type").eq("trip_id", tripId).order("sort_order", { ascending: true })
+      .then(({ data }) => { if (active) setItems(data ?? []); });
+    return () => { active = false; };
+  }, [tripId]);
   const utils = trpc.useUtils();
   const reports = trpc.wayfinder.listDisruptions.useQuery({ tripId });
   const report = trpc.wayfinder.reportDisruption.useMutation({
@@ -35,10 +44,10 @@ export default function WayfinderPanel({ tripId }: { tripId: string }) {
           <p className="mt-1 max-w-2xl text-sm leading-6 text-[#667e76]">Record a disruption and review what may be affected in this itinerary. Reports are user-submitted, not live provider alerts.</p>
         </div>
       </div>
-      <form className="mt-5 grid gap-3 rounded-2xl border border-[#123a35]/10 bg-[#fffdf8] p-4 sm:grid-cols-[190px_1fr_auto]" onSubmit={event => {
+      <form className="mt-5 grid gap-3 rounded-2xl border border-[#123a35]/10 bg-[#fffdf8] p-4 sm:grid-cols-[160px_190px_1fr_auto]" onSubmit={event => {
         event.preventDefault();
         if (summary.trim().length < 3) return;
-        report.mutate({ tripId, category, summary: summary.trim() });
+        report.mutate({ tripId, category, summary: summary.trim(), relatedItemId: relatedItemId || undefined });
       }}>
         <label className="grid gap-1 text-xs font-semibold text-[#54716a]">
           Disruption type
@@ -47,7 +56,7 @@ export default function WayfinderPanel({ tripId }: { tripId: string }) {
           </select>
         </label>
         <label className="grid gap-1 text-xs font-semibold text-[#54716a]">
-          What happened?
+          Affected itinerary item\n          <select value={relatedItemId} onChange={event => setRelatedItemId(event.target.value)} className="h-11 rounded-lg border border-[#123a35]/15 bg-white px-3 text-sm text-[#123a35]">\n            <option value="">Select item (optional)</option>\n            {items.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}\n          </select>\n        </label>\n        <label className="grid gap-1 text-xs font-semibold text-[#54716a]">\n          What happened?
           <input value={summary} onChange={event => setSummary(event.target.value)} maxLength={500} minLength={3} required placeholder="e.g. Train service has been cancelled" className="h-11 rounded-lg border border-[#123a35]/15 bg-white px-3 text-sm text-[#123a35] placeholder:text-[#9aa9a3]" />
         </label>
         <button type="submit" disabled={report.isPending || summary.trim().length < 3} className="self-end rounded-full bg-[#123a35] px-5 py-3 text-sm font-bold text-white disabled:opacity-50">
