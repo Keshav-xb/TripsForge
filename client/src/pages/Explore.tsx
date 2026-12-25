@@ -59,10 +59,10 @@ export default function Explore() {
   };
 
   return (
-    <div className="min-h-screen bg-[#fffdf8] text-[#123a35]">
+    <div className="min-h-screen bg-[#faf9f6] text-[#17312b]">
       <SiteHeader />
       <main>
-        <section className="relative overflow-visible border-b border-[#123a35]/10 bg-[#f2eddf] px-5 pb-10 pt-9 sm:px-8 sm:pb-14 sm:pt-14 lg:px-10 lg:pb-16 lg:pt-16">
+        <section className="relative overflow-visible border-b border-[#17312b]/10 bg-[#f2eddf] px-5 pb-10 pt-9 sm:px-8 sm:pb-14 sm:pt-14 lg:px-10 lg:pb-16 lg:pt-16">
           <div className="pointer-events-none absolute right-0 top-0 hidden h-full w-[38%] bg-[radial-gradient(ellipse_at_80%_20%,rgba(85,107,96,.10),transparent_60%)] lg:block" />
           <div className="relative mx-auto max-w-[1320px]">
             <h1 className="mt-0 max-w-4xl font-display text-[3.35rem] leading-[.94] tracking-[-.07em] sm:text-7xl lg:text-[5.6rem]">
@@ -98,7 +98,7 @@ export default function Explore() {
 
         <section className="px-5 py-9 sm:px-8 sm:py-12 lg:px-10 lg:py-14">
           <div className="mx-auto max-w-[1320px]">
-            <div className="mb-5 border-b border-[#123a35]/15 pb-4">
+            <div className="mb-5 border-b border-[#17312b]/15 pb-4">
               <div>
                 <h2 className="font-display text-3xl tracking-[-.05em] sm:text-4xl">Find your place on the map.</h2>
               </div>
@@ -107,7 +107,7 @@ export default function Explore() {
             <div className="grid gap-8 lg:grid-cols-[minmax(0,1.45fr)_minmax(280px,.55fr)] lg:gap-12">
               <div className="min-w-0">
                                 {mapError ? (
-                  <div className="grid min-h-[360px] place-items-center border-b border-[#123a35]/15 px-6 text-center sm:min-h-[520px]">
+                  <div className="grid min-h-[360px] place-items-center border-b border-[#17312b]/15 px-6 text-center sm:min-h-[520px]">
                     <div>
                       
                       <p className="mt-3 font-semibold">The map could not load.</p>
@@ -120,21 +120,21 @@ export default function Explore() {
                     initialZoom={selectedPlace ? 11 : 2}
                     markers={markers}
                     onMapError={handleMapError}
-                    className="relative z-0 h-[360px] w-full border-b border-[#123a35]/15 sm:h-[520px]"
+                    className="relative z-0 h-[360px] w-full border-b border-[#17312b]/15 sm:h-[520px]"
                   />
                 )}
                 <p className="pt-3 text-[10px] leading-5 text-[#87978f]">Map data © OpenStreetMap contributors. Select a place to focus the map.</p>
               </div>
 
-              <aside className="flex min-w-0 flex-col border-t border-[#123a35]/15 pt-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
+              <aside className="flex min-w-0 flex-col border-t border-[#17312b]/15 pt-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
                 {selectedPlace ? (
                   <>
                     <h3 className="mt-3 break-words font-display text-3xl leading-tight tracking-[-.05em]">{selectedPlace.label}</h3>
                     <p className="mt-4 text-sm leading-6 text-[#637e76]">Explore this destination or plan a route.</p>
-                    <button type="button" onClick={() => setLocation(`/destination?name=${encodeURIComponent(selectedPlace.label)}&lat=${selectedPlace.lat}&lng=${selectedPlace.lng}`)} className="mt-6 inline-flex items-center justify-between border-b border-[#123a35]/20 py-3 text-sm font-semibold hover:text-[#17312b]">
+                    <button type="button" onClick={() => setLocation(`/destination?name=${encodeURIComponent(selectedPlace.label)}&lat=${selectedPlace.lat}&lng=${selectedPlace.lng}`)} className="mt-6 inline-flex items-center justify-between border-b border-[#17312b]/20 py-3 text-sm font-semibold hover:text-[#17312b]">
                       Explore destination <ArrowRight className="h-4 w-4 text-[#52645b]" />
                     </button>
-                    <button type="button" onClick={planDestination} className="mt-3 inline-flex items-center justify-between bg-[#123a35] px-5 py-4 text-sm font-semibold text-white transition hover:bg-[#1d514a]">
+                    <button type="button" onClick={planDestination} className="mt-3 inline-flex items-center justify-between bg-[#17312b] px-5 py-4 text-sm font-semibold text-white transition hover:bg-[#1d514a]">
                       Plan this destination <ArrowRight className="h-4 w-4 text-[#cfe0d7]" />
                     </button>
                     <button type="button" onClick={() => { setSelectedPlace(null); setSearchValue(""); }} className="mt-3 self-start py-2 text-xs font-semibold text-[#71857e] underline underline-offset-4 hover:text-[#17312b]">Clear selection</button>

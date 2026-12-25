@@ -11,7 +11,7 @@ const wait = (ms: number) => new Promise(resolve => window.setTimeout(resolve, m
 
 function SigningOutOverlay() {
   return <div role="status" aria-live="polite" className="fixed inset-0 z-[100] grid place-items-center bg-[#0d1d2b]/45 px-5 backdrop-blur-sm">
-    <div className="w-full max-w-xs rounded-2xl bg-[#fffdf8] px-7 py-8 text-center shadow-2xl">
+    <div className="w-full max-w-xs rounded-2xl bg-[#faf9f6] px-7 py-8 text-center shadow-2xl">
       <Compass className="mx-auto h-6 w-6 text-[#e87532]" />
       <p className="mt-4 font-display text-2xl text-[#132b40]">Until next time.</p>
       <p className="mt-2 text-sm text-[#718092]">Closing your TripsForge session</p>
@@ -57,7 +57,7 @@ export default function MyAccount() {
 
   return <>
     {signingOut && <SigningOutOverlay />}
-    <div className="min-h-screen bg-[#f6f3ed] text-[#142b40] lg:flex">
+    <div className="min-h-screen bg-[#f6f3ed] text-[#17312b] lg:flex">
       <aside className="hidden w-[248px] shrink-0 flex-col bg-[#101e2d] px-5 py-7 text-white lg:flex">
         <Link href="/" aria-label="TripsForge home" className="flex items-center gap-3 px-2">
           <BrandMark /><span className="brand-wordmark text-white">TripsForge</span>
@@ -85,9 +85,9 @@ export default function MyAccount() {
       </aside>
 
       <div className="min-w-0 flex-1">
-        <header className="border-b border-[#142b40]/10 bg-[#fffdf9]">
+        <header className="border-b border-[#17312b]/10 bg-[#fffdf9]">
           <div className="mx-auto flex max-w-[1500px] items-center justify-between px-5 py-4 sm:px-8">
-            <Link href="/" aria-label="TripsForge home" className="flex items-center gap-2.5 lg:hidden"><BrandMark /><span className="brand-wordmark text-[#142b40]">TripsForge</span></Link>
+            <Link href="/" aria-label="TripsForge home" className="flex items-center gap-2.5 lg:hidden"><BrandMark /><span className="brand-wordmark text-[#17312b]">TripsForge</span></Link>
             <nav className="hidden items-center gap-8 text-xs font-bold text-[#526579] lg:flex">
               <Link href="/planner" className="transition hover:text-[#df7135]">Plan</Link><Link href="/explore" className="transition hover:text-[#df7135]">Explore</Link><Link href="/transportation" className="transition hover:text-[#df7135]">Transportation</Link><Link href="/blog" className="transition hover:text-[#df7135]">Journal</Link>
             </nav>
@@ -107,19 +107,19 @@ export default function MyAccount() {
             </div>
           </section>
 
-          <section className="relative z-10 -mt-5 mx-1 flex flex-col gap-4 rounded-2xl border border-[#142b40]/10 bg-[#fffdf9] p-4 shadow-[0_14px_38px_rgba(20,43,64,.10)] sm:mx-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-5">
+          <section className="relative z-10 -mt-5 mx-1 flex flex-col gap-4 rounded-2xl border border-[#17312b]/10 bg-[#fffdf9] p-4 shadow-[0_14px_38px_rgba(20,43,64,.10)] sm:mx-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-5">
             <div className="flex min-w-0 items-center gap-3.5">
               <div className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-[#f4e5d7] font-display text-2xl text-[#b65d2e]">{initials}</div>
               <div className="min-w-0"><p className="truncate font-display text-xl leading-tight">{displayName}</p><p className="mt-1 break-all text-xs text-[#718092]">{auth.user?.email}</p><span className="mt-2 inline-flex items-center gap-2 text-[11px] font-semibold text-[#4e855c]"><span className="h-2 w-2 rounded-full bg-[#5a9c68]" /> Active account</span></div>
             </div>
-            <div className="flex items-center justify-between gap-3 border-t border-[#142b40]/10 pt-3 sm:border-0 sm:pt-0">
+            <div className="flex items-center justify-between gap-3 border-t border-[#17312b]/10 pt-3 sm:border-0 sm:pt-0">
               <Link href="/account?mode=change" className="inline-flex items-center gap-2 rounded-full border border-[#d77a40] px-4 py-2.5 text-xs font-bold text-[#a9572b] transition hover:bg-[#fff2e8]"><LockKeyhole className="h-3.5 w-3.5" /> Account security</Link>
               <button type="button" onClick={() => void signOut()} disabled={signingOut} className="inline-flex items-center gap-2 rounded-full px-3 py-2.5 text-xs font-bold text-[#718092] transition hover:bg-[#f8eee6] hover:text-[#b9542c] disabled:opacity-50"><LogOut className="h-3.5 w-3.5" /> Sign out</button>
             </div>
           </section>
 
           <section className="mt-9 sm:mt-11">
-            <div className="mb-4 flex flex-wrap items-end justify-between gap-3"><div><p className="text-[10px] font-extrabold uppercase tracking-[.2em] text-[#d66c37]">YOUR TRAVEL SPACE</p><h2 className="mt-2 font-display text-3xl tracking-[-.04em] sm:text-4xl">Make the most of the journey.</h2></div><p className="pb-1 text-xs text-[#7d8994]">Plan better · Travel smarter · Stay organized</p></div>
+            <div className="mb-4 flex flex-wrap items-end justify-between gap-3"><div><p className="text-[10px] font-extrabold uppercase tracking-[.2em] text-[#52645b]">YOUR TRAVEL SPACE</p><h2 className="mt-2 font-display text-3xl tracking-[-.04em] sm:text-4xl">Make the most of the journey.</h2></div><p className="pb-1 text-xs text-[#7d8994]">Plan better · Travel smarter · Stay organized</p></div>
             <nav aria-label="Your travel workspace" className="grid gap-4 md:grid-cols-3">
               <Link href="/trips" className="group relative isolate flex min-h-[220px] flex-col justify-end overflow-hidden rounded-2xl bg-[#1b3944] p-5 text-white shadow-sm transition hover:-translate-y-1 hover:shadow-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e87532] sm:min-h-[250px]">
                 <img src="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1000&q=85" alt="" aria-hidden="true" className="absolute inset-0 -z-20 h-full w-full object-cover transition duration-500 group-hover:scale-105" /><div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#09232d]/95 via-[#09232d]/25 to-transparent" />
@@ -136,12 +136,12 @@ export default function MyAccount() {
             </nav>
           </section>
 
-          <section className="mt-8 grid gap-4 rounded-2xl border border-[#142b40]/10 bg-[#fffaf3] p-5 sm:grid-cols-[1fr_auto] sm:items-center sm:px-7 sm:py-6">
-            <div><p className="text-[10px] font-extrabold uppercase tracking-[.2em] text-[#d66c37]">A WORLD OF POSSIBILITIES</p><h2 className="mt-2 font-display text-2xl tracking-[-.03em] sm:text-3xl">Keep exploring with TripsForge.</h2><p className="mt-2 max-w-xl text-sm leading-6 text-[#718092]">Smarter planning. Connected transportation. More room for the experiences that matter.</p></div>
-            <Link href="/explore" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[#142b40] px-5 text-xs font-extrabold text-white transition hover:bg-[#24435c]">Discover destinations <ArrowRight className="h-4 w-4" /></Link>
+          <section className="mt-8 grid gap-4 rounded-2xl border border-[#17312b]/10 bg-[#fdfcf9] p-5 sm:grid-cols-[1fr_auto] sm:items-center sm:px-7 sm:py-6">
+            <div><p className="text-[10px] font-extrabold uppercase tracking-[.2em] text-[#52645b]">A WORLD OF POSSIBILITIES</p><h2 className="mt-2 font-display text-2xl tracking-[-.03em] sm:text-3xl">Keep exploring with TripsForge.</h2><p className="mt-2 max-w-xl text-sm leading-6 text-[#718092]">Smarter planning. Connected transportation. More room for the experiences that matter.</p></div>
+            <Link href="/explore" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[#17312b] px-5 text-xs font-extrabold text-white transition hover:bg-[#21423a]">Discover destinations <ArrowRight className="h-4 w-4" /></Link>
           </section>
 
-          <footer className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-[#142b40]/10 pt-5 text-[11px] text-[#87939d]"><span>TripsForge · Make the journey yours.</span><div className="flex gap-5"><Link href="/privacy" className="hover:text-[#142b40]">Privacy</Link><Link href="/terms" className="hover:text-[#142b40]">Terms</Link><a href="mailto:contact@tripsforge.com" className="hover:text-[#142b40]">Contact</a></div></footer>
+          <footer className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-[#17312b]/10 pt-5 text-[11px] text-[#87939d]"><span>TripsForge · Make the journey yours.</span><div className="flex gap-5"><Link href="/privacy" className="hover:text-[#17312b]">Privacy</Link><Link href="/terms" className="hover:text-[#17312b]">Terms</Link><a href="mailto:contact@tripsforge.com" className="hover:text-[#17312b]">Contact</a></div></footer>
         </main>
       </div>
     </div>
