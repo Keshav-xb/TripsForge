@@ -36,12 +36,12 @@ export default function LiveRouteMap({ destination, activities, selectedId, onSe
     <section id="itinerary-map" className="scroll-mt-24 overflow-hidden rounded-[1.5rem] border border-[#123a35]/10 bg-[#eaf1ed] shadow-[0_18px_35px_-30px_rgba(18,58,53,.45)]" aria-label={`Interactive route map for ${destination.name}`}>
       <div className="flex flex-wrap items-center justify-between gap-3 bg-[#fffdf8] px-4 py-4 sm:px-5">
         <div>
-          <p className="text-[10px] font-black uppercase tracking-[.16em] text-[#a84c1b]">Your trip map</p>
+          <p className="text-[10px] font-black uppercase tracking-[.16em] text-[#52645b]">Your trip map</p>
           <h2 className="mt-1 font-display text-2xl tracking-[-.03em] text-[#123a35]">{destination.name}, mapped by day</h2>
           <p className="mt-1 text-xs leading-5 text-[#698078]">Stops are numbered in itinerary order. Select a stop here or on the map to sync the route and day plan.</p>
         </div>
         <div className="inline-flex items-center gap-2 rounded-full bg-[#e8f0e9] px-3 py-2 text-xs font-bold text-[#123a35]">
-          <MapPinned className="h-4 w-4 text-[#a84c1b]" /> {mappedCount} of {activities.length} stops mapped
+          <MapPinned className="h-4 w-4 text-[#52645b]" /> {mappedCount} of {activities.length} stops mapped
         </div>
       </div>
       <MapView
@@ -63,7 +63,7 @@ export default function LiveRouteMap({ destination, activities, selectedId, onSe
       )}
       <div className="border-t border-[#123a35]/10 bg-[#fffdf8] px-4 py-4 sm:px-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-[10px] font-black uppercase tracking-[.16em] text-[#a84c1b]">Day route sequence</p>
+          <p className="text-[10px] font-black uppercase tracking-[.16em] text-[#52645b]">Day route sequence</p>
           <p className="text-xs text-[#698078]">{routeReady ? "Road route returned by the routing service" : mappedCount > 1 ? "Mapped stops · road route not available" : "Add mapped places to build a route"}</p>
         </div>
         {activities.length ? (
@@ -73,8 +73,8 @@ export default function LiveRouteMap({ destination, activities, selectedId, onSe
               const selected = selectedId === activity.id;
               return (
                 <li key={activity.id}>
-                  <button type="button" onClick={() => onSelect(activity.id)} aria-pressed={selected} className={`flex w-full items-start gap-3 rounded-xl border px-3 py-3 text-left transition-colors ${selected ? "border-[#123a35] bg-[#e8f0e9]" : "border-[#123a35]/10 bg-white hover:border-[#a84c1b]/50"}`}>
-                    <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-black ${selected ? "bg-[#123a35] text-white" : "bg-[#f4e8d8] text-[#a84c1b]"}`}>{index + 1}</span>
+                  <button type="button" onClick={() => onSelect(activity.id)} aria-pressed={selected} className={`flex w-full items-start gap-3 rounded-xl border px-3 py-3 text-left transition-colors ${selected ? "border-[#123a35] bg-[#e8f0e9]" : "border-[#123a35]/10 bg-white hover:border-[#17312b]/45"}`}>
+                    <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-black ${selected ? "bg-[#123a35] text-white" : "bg-[#f4e8d8] text-[#52645b]"}`}>{index + 1}</span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-bold text-[#123a35]">{activity.title}</span>
                       <span className="mt-1 block text-[11px] text-[#698078]">{activity.time || "Time to confirm"} · {mapped ? "Mapped stop" : "Location unavailable"}</span>

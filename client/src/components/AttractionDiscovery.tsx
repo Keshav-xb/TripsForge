@@ -68,7 +68,7 @@ export default function AttractionDiscovery({
     <section id="discover-attractions" className="mt-8 scroll-mt-24 border-y border-[#123a35]/15 py-7" aria-labelledby="attraction-discovery-title">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="atlas-label text-[#a84c1b]">Explore the destination</p>
+          <p className="atlas-label text-[#52645b]">Explore the destination</p>
           <h2 id="attraction-discovery-title" className="mt-2 font-display text-3xl tracking-[-.05em] sm:text-4xl">Discover by interest, then by place type.</h2>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-[#627a72]">Explore nearby places, preview them on your trip map and add selected stops to a day.</p>
         </div>
@@ -80,7 +80,7 @@ export default function AttractionDiscovery({
         </label>
       </div>
       <div className="mt-6"><p className="text-[10px] font-bold uppercase tracking-[.16em] text-[#71857e]">01 · Choose an experience</p><div className="mt-2 flex gap-2 overflow-x-auto border-b border-[#123a35]/15 pb-2" role="tablist" aria-label="Place categories">
-        {categories.map(item => <button key={item.id} type="button" role="tab" aria-selected={category === item.id} onClick={() => { setCategory(item.id); setPlaceType("all"); }} className={`shrink-0 border-b-2 px-3 py-2.5 text-sm font-semibold transition-colors ${category === item.id ? "border-[#a84c1b] text-[#123a35]" : "border-transparent text-[#71857e] hover:text-[#123a35]"}`}>{item.label}</button>)}
+        {categories.map(item => <button key={item.id} type="button" role="tab" aria-selected={category === item.id} onClick={() => { setCategory(item.id); setPlaceType("all"); }} className={`shrink-0 border-b-2 px-3 py-2.5 text-sm font-semibold transition-colors ${category === item.id ? "border-[#17312b] text-[#123a35]" : "border-transparent text-[#71857e] hover:text-[#123a35]"}`}>{item.label}</button>)}
       </div></div>
       {!validLocation ? (
         <p className="py-7 text-sm text-[#6b8078]">A verified map location is not available for this destination yet.</p>
@@ -90,7 +90,7 @@ export default function AttractionDiscovery({
         <div className="py-7">
           <p className="font-semibold text-[#123a35]">Place discovery is temporarily unavailable.</p>
           <p className="mt-1 text-sm text-[#71857e]">Your itinerary is safe. Try again without losing your selected stops.</p>
-          <button type="button" onClick={() => void result.refetch()} className="mt-3 inline-flex items-center gap-2 border-b border-[#a84c1b] pb-1 text-sm font-bold text-[#a84c1b]"><RefreshCw className="h-4 w-4" /> Try again</button>
+          <button type="button" onClick={() => void result.refetch()} className="mt-3 inline-flex items-center gap-2 border-b border-[#17312b] pb-1 text-sm font-bold text-[#52645b]"><RefreshCw className="h-4 w-4" /> Try again</button>
         </div>
       ) : places.length === 0 ? (
         <div className="py-7">
@@ -115,7 +115,7 @@ export default function AttractionDiscovery({
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-x-2">
-                      <p className="text-[9px] font-bold uppercase tracking-[.13em] text-[#a84c1b]">{(place.kind ?? place.category).replaceAll("_", " ")}</p>
+                      <p className="text-[9px] font-bold uppercase tracking-[.13em] text-[#52645b]">{(place.kind ?? place.category).replaceAll("_", " ")}</p>
                       {place.openingHours && <span className="inline-flex items-center gap-1 text-[10px] text-[#71857e]"><Clock3 className="h-3 w-3" />Hours listed</span>}
                     </div>
                     <h3 className="mt-0.5 line-clamp-1 font-display text-lg leading-tight tracking-[-.03em] text-[#123a35]">{place.name}</h3>
@@ -127,7 +127,7 @@ export default function AttractionDiscovery({
                         <p className="text-xs leading-5 text-[#536d64]">{place.description || `${place.name} is listed in OpenStreetMap. A detailed visitor description is not currently available.`}</p>
                         {place.address && <p className="text-[11px] leading-5 text-[#71857e]">{place.address}</p>}
                         <div className="flex flex-wrap gap-x-4 gap-y-2">
-                          <a href={`https://www.openstreetmap.org/?mlat=${place.location.lat}&mlon=${place.location.lng}#map=16/${place.location.lat}/${place.location.lng}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#a84c1b]"><MapPinned className="h-3 w-3" />Open exact location</a>
+                          <a href={`https://www.openstreetmap.org/?mlat=${place.location.lat}&mlon=${place.location.lng}#map=16/${place.location.lat}/${place.location.lng}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#52645b]"><MapPinned className="h-3 w-3" />Open exact location</a>
                           {place.website && <a href={place.website} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#45645b]">Official site <ExternalLink className="h-3 w-3" /></a>}
                           {place.wikipediaUrl && <a href={place.wikipediaUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#45645b]">Background <ExternalLink className="h-3 w-3" /></a>}
                           {place.sourceUrl && <a href={place.sourceUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#45645b]">Listing source <ExternalLink className="h-3 w-3" /></a>}
@@ -136,7 +136,7 @@ export default function AttractionDiscovery({
                       </div>
                     </details>
                   </div>
-                  <button type="button" disabled={alreadyAdded || days.length === 0} onClick={() => addPlace(place)} className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full border border-[#a84c1b]/40 px-3 py-2 text-[10px] font-bold text-[#a84c1b] transition-colors hover:bg-[#fff3e8] disabled:cursor-not-allowed disabled:opacity-50">{alreadyAdded ? "Added" : <><Plus className="h-3 w-3" /> Add</>}</button>
+                  <button type="button" disabled={alreadyAdded || days.length === 0} onClick={() => addPlace(place)} className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full border border-[#202b28]/24 px-3 py-2 text-[10px] font-bold text-[#52645b] transition-colors hover:bg-[#fff3e8] disabled:cursor-not-allowed disabled:opacity-50">{alreadyAdded ? "Added" : <><Plus className="h-3 w-3" /> Add</>}</button>
                 </article>
               );
             })}

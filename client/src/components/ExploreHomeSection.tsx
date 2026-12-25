@@ -52,12 +52,12 @@ export default function ExploreHomeSection() {
               <h2 className="mt-0 max-w-[18ch] font-display text-[clamp(2.05rem,4.8vw,3.75rem)] leading-[1.06] tracking-[-.055em] sm:mt-2 sm:max-w-[13ch] sm:text-[clamp(2.25rem,5vw,3.75rem)] sm:leading-[1.02]">The world is open.<br className="hidden sm:block" /> Where will you go?</h2>
               <p className="mt-3 max-w-xl text-sm leading-6 text-[#5d7771] sm:mt-4 sm:text-base sm:leading-7">From iconic cities to faraway coastlines, discover destinations across continents. Find the right journey, then shape every stop with TripsForge.</p>
             </div>
-            <Link href="/routes" className="inline-flex min-h-11 items-center gap-2 self-start text-sm font-bold text-[#123a35] transition hover:text-[#a84c1b] md:self-auto">Explore all route ideas <ArrowRight className="h-4 w-4" /></Link>
+            <Link href="/routes" className="inline-flex min-h-11 items-center gap-2 self-start text-sm font-bold text-[#123a35] transition hover:text-[#17312b] md:self-auto">Explore all route ideas <ArrowRight className="h-4 w-4" /></Link>
           </div>
 
           <div className="mt-6 flex flex-wrap gap-2 sm:mt-7" aria-label="Explore destinations by region">
             {filters.map(filter => (
-              <button key={filter.value} type="button" aria-pressed={activeFilter === filter.value} onClick={() => setActiveFilter(filter.value)} className={`min-h-10 rounded-full border px-4 text-xs font-bold transition ${activeFilter === filter.value ? "border-[#123a35] bg-[#123a35] text-white" : "border-[#123a35]/15 bg-[#fffdf8] text-[#526e66] hover:border-[#a84c1b]/50 hover:text-[#a84c1b]"}`}>
+              <button key={filter.value} type="button" aria-pressed={activeFilter === filter.value} onClick={() => setActiveFilter(filter.value)} className={`min-h-10 rounded-full border px-4 text-xs font-bold transition ${activeFilter === filter.value ? "border-[#123a35] bg-[#123a35] text-white" : "border-[#123a35]/15 bg-[#fffdf8] text-[#526e66] hover:border-[#17312b]/45 hover:text-[#17312b]"}`}>
                 {filter.label}
               </button>
             ))}
@@ -66,7 +66,7 @@ export default function ExploreHomeSection() {
           <div className="mt-6 grid grid-cols-1 gap-x-6 gap-y-7 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-2 min-[1280px]:grid-cols-4 sm:gap-y-8">
             {destinations.map(destination => (
               <article key={destination.name} className="group min-w-0">
-                <Link href={destinationHref(destination)} className="block focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#e6651b]">
+                <Link href={destinationHref(destination)} className="block focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#556b60]">
                   <div className="relative aspect-[5/4] overflow-hidden rounded-[1.15rem] bg-[#ded8c9] min-[1280px]:aspect-[4/5]">
                     <img src={destination.image} alt={`${destination.name}, ${destination.region}`} loading="lazy" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.045]" />
                     <div className="absolute inset-0 bg-gradient-to-t from-[#102d29]/85 via-[#102d29]/5 to-transparent" />
@@ -80,7 +80,7 @@ export default function ExploreHomeSection() {
                 </Link>
                 <div className="flex items-center justify-between gap-3 px-1 pt-3">
                   <span className="text-xs text-[#718780]">Best time to visit: {destination.bestTime}</span>
-                  <Link href={destinationHref(destination)} className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-[#a84c1b] hover:underline">Explore <ArrowRight className="h-3 w-3" /></Link>
+                  <Link href={destinationHref(destination)} className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-[#52645b] hover:underline">Explore <ArrowRight className="h-3 w-3" /></Link>
                 </div>
               </article>
             ))}
@@ -93,13 +93,13 @@ export default function ExploreHomeSection() {
         <div className="mx-auto max-w-[1320px]">
           <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
             <div><h2 className="font-display text-3xl tracking-[-.05em] sm:text-4xl">Ready-made journeys to shape your own.</h2><p className="mt-3 max-w-2xl text-sm leading-6 text-[#5d7771]">Use these multi-stop route outlines as a starting structure. Open a guide to see the route line, highlights, duration and planning estimate.</p></div>
-            <Link href="/routes" className="inline-flex items-center gap-2 text-sm font-bold text-[#123a35] hover:text-[#a84c1b]">Browse route library <ArrowRight className="h-4 w-4" /></Link>
+            <Link href="/routes" className="inline-flex items-center gap-2 text-sm font-bold text-[#123a35] hover:text-[#17312b]">Browse route library <ArrowRight className="h-4 w-4" /></Link>
           </div>
           <div className="grid gap-5 lg:grid-cols-3">
             {regionGuides.map(guide => (
               <Link key={guide.title} href={guide.href} className="group grid overflow-hidden rounded-[1.25rem] border border-[#123a35]/10 bg-white transition hover:-translate-y-1 hover:shadow-[0_18px_42px_rgba(18,58,53,.10)] sm:grid-cols-[.9fr_1.1fr] lg:grid-cols-1">
                 <div className="relative min-h-[190px] overflow-hidden sm:min-h-full lg:aspect-[16/9]"><img src={guide.image} alt={guide.title} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" /><span className="absolute left-4 top-4 rounded-full bg-[#fffdf8]/95 px-3 py-1.5 text-[10px] font-bold text-[#123a35]">{guide.label}</span></div>
-                <div className="flex flex-col p-5 sm:p-6"><h3 className="font-display text-2xl tracking-[-.035em]">{guide.title}</h3><p className="mt-2 text-sm leading-6 text-[#718780]">{guide.copy}</p><span className="mt-5 inline-flex items-center gap-2 text-xs font-extrabold text-[#a84c1b]">Read route guide <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" /></span></div>
+                <div className="flex flex-col p-5 sm:p-6"><h3 className="font-display text-2xl tracking-[-.035em]">{guide.title}</h3><p className="mt-2 text-sm leading-6 text-[#718780]">{guide.copy}</p><span className="mt-5 inline-flex items-center gap-2 text-xs font-extrabold text-[#52645b]">Read route guide <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" /></span></div>
               </Link>
             ))}
           </div>

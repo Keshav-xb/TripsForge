@@ -62,14 +62,14 @@ function RouteLoadingFallback() {
         <div className="relative mb-8 w-full max-w-[300px]">
           <svg viewBox="0 0 320 164" role="img" aria-label="A route being traced between two destinations" className="h-auto w-full overflow-visible">
             <path d="M38 118 C76 118 76 45 126 45 S190 128 238 91 S270 48 284 48" fill="none" stroke="#d5ddd3" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="4 8" />
-            <path d="M38 118 C76 118 76 45 126 45 S190 128 238 91 S270 48 284 48" fill="none" stroke="#b45d32" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="18 260" className="journey-route-draw" />
+            <path d="M38 118 C76 118 76 45 126 45 S190 128 238 91 S270 48 284 48" fill="none" stroke="#556b60" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="18 260" className="journey-route-draw" />
             <circle cx="38" cy="118" r="8" fill="#faf7f0" stroke="#123a35" strokeWidth="2.5" />
             <circle cx="38" cy="118" r="2.5" fill="#123a35" />
             <circle cx="284" cy="48" r="8" fill="#faf7f0" stroke="#123a35" strokeWidth="2.5" />
             <circle cx="284" cy="48" r="2.5" fill="#123a35" />
             <circle cx="126" cy="45" r="4" fill="#faf7f0" stroke="#9eaa9f" strokeWidth="2" />
             <circle cx="238" cy="91" r="4" fill="#faf7f0" stroke="#9eaa9f" strokeWidth="2" />
-            <circle r="5" fill="#b45d32" className="journey-route-marker">
+            <circle r="5" fill="#556b60" className="journey-route-marker">
               <animateMotion dur="3.2s" repeatCount="indefinite" path="M38 118 C76 118 76 45 126 45 S190 128 238 91 S270 48 284 48" />
             </circle>
           </svg>
@@ -77,9 +77,9 @@ function RouteLoadingFallback() {
         <p className="font-display text-2xl tracking-tight text-[#123a35] sm:text-3xl">Finding your way</p>
         <p className="mt-2 max-w-xs text-sm leading-6 text-[#71857e]">Putting the details of your journey together.</p>
         <div className="mt-7 flex items-center gap-2" aria-hidden="true">
-          <span className="h-1 w-1 rounded-full bg-[#b45d32] animate-pulse" />
-          <span className="h-1 w-1 rounded-full bg-[#b45d32] animate-pulse [animation-delay:180ms]" />
-          <span className="h-1 w-1 rounded-full bg-[#b45d32] animate-pulse [animation-delay:360ms]" />
+          <span className="h-1 w-1 rounded-full bg-[#17312b] animate-pulse" />
+          <span className="h-1 w-1 rounded-full bg-[#17312b] animate-pulse [animation-delay:180ms]" />
+          <span className="h-1 w-1 rounded-full bg-[#17312b] animate-pulse [animation-delay:360ms]" />
         </div>
       </div>
       <style>{`@keyframes journey-route-draw{0%{stroke-dasharray:0 320;stroke-dashoffset:0}70%,100%{stroke-dasharray:320 0;stroke-dashoffset:0}}.journey-route-draw{animation:journey-route-draw 2.8s ease-in-out infinite}@media(prefers-reduced-motion:reduce){.journey-route-draw,.journey-route-marker{animation:none!important}.journey-route-marker{display:none}}`}</style>
@@ -133,7 +133,7 @@ function Router() {
 }
 
 function SupabaseConfigurationNotice() {
-  return <main className="min-h-screen bg-[#f7f3e9] px-5 py-12 text-[#123f38] sm:px-8"><section className="mx-auto flex min-h-[70vh] max-w-xl items-center"><div className="w-full rounded-[2rem] border border-[#d9d3c4] bg-white p-8 shadow-[0_20px_60px_rgba(16,62,55,0.12)] sm:p-10"><p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#e96b24]">TripsForge setup</p><h1 className="mt-3 font-serif text-4xl leading-tight">Finish the Supabase connection.</h1><p className="mt-4 leading-7 text-[#52706b]">TripsForge could not start because its Supabase browser configuration is missing in this deployment. Add the required values in Vercel, then redeploy.</p><div className="mt-6 rounded-2xl bg-[#f4f0e6] p-5 font-mono text-sm leading-7 text-[#123f38]"><p>VITE_SUPABASE_URL</p><p>VITE_SUPABASE_PUBLISHABLE_KEY</p><p>VITE_APP_URL</p></div><p className="mt-5 text-sm leading-6 text-[#52706b]">Use the project’s Supabase URL and publishable key. Set <code className="rounded bg-[#edf2ec] px-1.5 py-0.5">VITE_APP_URL</code> to this deployed site’s public URL. Do not add a service-role key to browser variables.</p></div></section></main>;
+  return <main className="min-h-screen bg-[#f7f3e9] px-5 py-12 text-[#123f38] sm:px-8"><section className="mx-auto flex min-h-[70vh] max-w-xl items-center"><div className="w-full rounded-[2rem] border border-[#d9d3c4] bg-white p-8 shadow-[0_20px_60px_rgba(16,62,55,0.12)] sm:p-10"><p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#52645b]">TripsForge setup</p><h1 className="mt-3 font-serif text-4xl leading-tight">Finish the Supabase connection.</h1><p className="mt-4 leading-7 text-[#52706b]">TripsForge could not start because its Supabase browser configuration is missing in this deployment. Add the required values in Vercel, then redeploy.</p><div className="mt-6 rounded-2xl bg-[#f4f0e6] p-5 font-mono text-sm leading-7 text-[#123f38]"><p>VITE_SUPABASE_URL</p><p>VITE_SUPABASE_PUBLISHABLE_KEY</p><p>VITE_APP_URL</p></div><p className="mt-5 text-sm leading-6 text-[#52706b]">Use the project’s Supabase URL and publishable key. Set <code className="rounded bg-[#edf2ec] px-1.5 py-0.5">VITE_APP_URL</code> to this deployed site’s public URL. Do not add a service-role key to browser variables.</p></div></section></main>;
 }
 
 export default function App() {

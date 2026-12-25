@@ -75,12 +75,12 @@ export default function Routes() {
       <main>
         <section className="border-b border-[#123a35]/15 bg-[#f4f0e6] px-5 pb-10 pt-12 sm:px-8 sm:pb-14 lg:px-10 lg:pt-16">
           <div className="mx-auto max-w-[1240px]">
-            <p className="atlas-label text-[#a84c1b]">TripsForge / Route library</p>
+            <p className="atlas-label text-[#52645b]">TripsForge / Route library</p>
             <div className="mt-5 grid gap-6 md:grid-cols-[1.2fr_.8fr] md:items-end">
               <h1 className="max-w-3xl font-display text-5xl leading-[.96] tracking-[-.065em] sm:text-6xl lg:text-7xl">The long way can be the <em>right</em> way.</h1>
               <div className="md:pb-1">
                 <p className="max-w-md text-sm leading-7 text-[#40534b] sm:text-base">Thoughtful multi-stop journeys across the world. Find a route that fits your time, then make it your own.</p>
-                <p className="mt-4 text-xs font-semibold uppercase tracking-[.13em] text-[#a84c1b]">{routes.length} published routes <span className="mx-2 text-[#123a35]/30">/</span> {source === "supabase" ? "Published catalogue" : source === "error" ? "Catalogue unavailable" : "No published routes"}</p>
+                <p className="mt-4 text-xs font-semibold uppercase tracking-[.13em] text-[#52645b]">{routes.length} published routes <span className="mx-2 text-[#123a35]/30">/</span> {source === "supabase" ? "Published catalogue" : source === "error" ? "Catalogue unavailable" : "No published routes"}</p>
               </div>
             </div>
           </div>
@@ -88,14 +88,14 @@ export default function Routes() {
 
         <section className="px-5 py-8 sm:px-8 lg:px-10">
           <div className="mx-auto max-w-[1240px]">
-            {!loading && routes.length === 0 && <div role="status" className="border-b border-[#123a35]/15 py-12"><h2 className="font-display text-2xl">{source === "error" ? "The route catalogue could not be reached." : "New journeys are being mapped."}</h2><p className="mt-2 max-w-xl text-sm leading-6 text-[#5d7771]">{source === "error" ? "Try again in a moment. We will not substitute sample routes for live published journeys." : "There are no published routes available right now. Explore a destination in Journey Studio to start planning."}</p><Link href="/journey" className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-[#a84c1b]">Open Journey Studio <ArrowRight className="h-4 w-4" /></Link></div>}
+            {!loading && routes.length === 0 && <div role="status" className="border-b border-[#123a35]/15 py-12"><h2 className="font-display text-2xl">{source === "error" ? "The route catalogue could not be reached." : "New journeys are being mapped."}</h2><p className="mt-2 max-w-xl text-sm leading-6 text-[#5d7771]">{source === "error" ? "Try again in a moment. We will not substitute sample routes for live published journeys." : "There are no published routes available right now. Explore a destination in Journey Studio to start planning."}</p><Link href="/journey" className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-[#52645b]">Open Journey Studio <ArrowRight className="h-4 w-4" /></Link></div>}
             <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#123a35]/20 pb-4">
               <div>
-                <p className="text-xs font-bold uppercase tracking-[.15em] text-[#a84c1b]">Discover</p>
+                <p className="text-xs font-bold uppercase tracking-[.15em] text-[#52645b]">Discover</p>
                 <h2 className="mt-1 font-display text-2xl tracking-[-.04em]">{loading ? "Finding routes" : `${filtered.length} journeys to explore`}</h2>
               </div>
-              <button type="button" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((open) => !open)} className="inline-flex min-h-10 items-center gap-3 border-b border-[#123a35] px-1 text-sm font-semibold text-[#123a35] transition hover:text-[#a84c1b]">
-                {filtersOpen ? "Close filters" : "Refine routes"}{activeFilters > 0 && <span className="text-[#a84c1b]">({activeFilters})</span>}
+              <button type="button" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((open) => !open)} className="inline-flex min-h-10 items-center gap-3 border-b border-[#123a35] px-1 text-sm font-semibold text-[#123a35] transition hover:text-[#17312b]">
+                {filtersOpen ? "Close filters" : "Refine routes"}{activeFilters > 0 && <span className="text-[#52645b]">({activeFilters})</span>}
                 <ChevronDown className={`h-4 w-4 transition-transform ${filtersOpen ? "rotate-180" : ""}`} />
               </button>
             </div>
@@ -137,7 +137,7 @@ export default function Routes() {
                   <SelectContent className="z-[1300] bg-white text-[#123a35]">{["All styles","Cultural","Food","Nature","Romantic","Adventure","Road trip"].map(item => <SelectItem key={item} value={item}>{item}</SelectItem>)}</SelectContent>
                 </Select>
               </label>
-              {activeFilters > 0 && <button onClick={reset} className="justify-self-start text-xs font-bold text-[#a84c1b] underline underline-offset-4">Clear all filters</button>}
+              {activeFilters > 0 && <button onClick={reset} className="justify-self-start text-xs font-bold text-[#52645b] underline underline-offset-4">Clear all filters</button>}
             </div>}
 
             {loading ? <div className="py-20 text-sm text-[#40534b]">Loading route collection…</div> : filtered.length ? (
@@ -146,9 +146,9 @@ export default function Routes() {
               </div>
             ) : (
               <div className="border-b border-[#123a35]/15 py-16">
-                <p className="atlas-label text-[#a84c1b]">No matching routes</p>
+                <p className="atlas-label text-[#52645b]">No matching routes</p>
                 <h3 className="mt-3 font-display text-3xl">Try a wider search.</h3>
-                <button onClick={reset} className="mt-4 text-sm font-bold text-[#a84c1b] underline underline-offset-4">Clear filters</button>
+                <button onClick={reset} className="mt-4 text-sm font-bold text-[#52645b] underline underline-offset-4">Clear filters</button>
               </div>
             )}
           </div>
@@ -156,7 +156,7 @@ export default function Routes() {
 
         <section className="border-t border-[#123a35]/15 bg-[#f4f0e6] px-5 py-12 sm:px-8 lg:px-10 lg:py-16">
           <div className="mx-auto grid max-w-[1240px] gap-6 md:grid-cols-[.7fr_1.3fr]">
-            <div><p className="atlas-label text-[#a84c1b]">A better way to travel</p><h2 className="mt-3 max-w-sm font-display text-3xl leading-tight tracking-[-.05em] sm:text-4xl">Make the journey part of the story.</h2></div>
+            <div><p className="atlas-label text-[#52645b]">A better way to travel</p><h2 className="mt-3 max-w-sm font-display text-3xl leading-tight tracking-[-.05em] sm:text-4xl">Make the journey part of the story.</h2></div>
             <p className="max-w-2xl text-sm leading-7 text-[#40534b] sm:text-base">A good multi-stop trip is about more than collecting destinations. Choose a sensible order, allow time for connections and leave room to experience each place. These routes are starting points, not fixed packages. Adjust the stops, pace and travel dates to suit the journey you want to take.</p>
           </div>
         </section>
@@ -169,14 +169,14 @@ export default function Routes() {
 function RouteRow({ route, index, budgetMin, budgetMax, budgetCurrency, displayCurrency, sourceCurrency }: { route: RouteRecord; index: number; budgetMin: number; budgetMax: number; budgetCurrency: string; displayCurrency: string; sourceCurrency: string }) {
   return (
     <article className="group grid gap-4 py-5 sm:grid-cols-[minmax(150px,250px)_1fr_auto] sm:items-center sm:gap-6 sm:py-6 lg:grid-cols-[280px_1fr_190px] lg:gap-9">
-      <Link href={`/routes/${route.slug}`} className="block overflow-hidden bg-[#e8e1d4] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#e6651b]">
+      <Link href={`/routes/${route.slug}`} className="block overflow-hidden bg-[#e8e1d4] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#556b60]">
         <div className="aspect-[16/10] overflow-hidden">
           <img src={route.photoUrl} alt={`${route.name} route`} loading="lazy" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]" />
         </div>
       </Link>
       <div className="min-w-0">
-        <p className="text-[10px] font-bold uppercase tracking-[.16em] text-[#a84c1b]">{String(index + 1).padStart(2, "0")} <span className="mx-2 text-[#123a35]/30">/</span> {route.country} · {route.region}</p>
-        <Link href={`/routes/${route.slug}`} className="focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e6651b]">
+        <p className="text-[10px] font-bold uppercase tracking-[.16em] text-[#52645b]">{String(index + 1).padStart(2, "0")} <span className="mx-2 text-[#123a35]/30">/</span> {route.country} · {route.region}</p>
+        <Link href={`/routes/${route.slug}`} className="focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#556b60]">
           <h3 className="mt-2 font-display text-2xl leading-tight tracking-[-.045em] text-[#123a35] transition-colors hover:text-[#40534b] sm:text-3xl">{route.name}</h3>
         </Link>
         <p className="mt-2 line-clamp-2 max-w-2xl text-sm leading-6 text-[#40534b]">{route.overview}</p>

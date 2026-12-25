@@ -111,7 +111,7 @@ export function MapView({
       if (routeGeometry) {
         const routePoints = decodePolyline(routeGeometry);
         if (routePoints.length > 1) {
-          L.polyline(routePoints, { color: "#e6651b", weight: 5, opacity: 0.85, lineJoin: "round" }).addTo(map);
+          L.polyline(routePoints, { color: "#556b60", weight: 5, opacity: 0.85, lineJoin: "round" }).addTo(map);
           bounds.push(...routePoints);
         }
       }
@@ -123,7 +123,7 @@ export function MapView({
           radius: selected ? 10 : 8,
           color: "#fffdf8",
           weight: 3,
-          fillColor: selected ? "#123a35" : "#e6651b",
+          fillColor: selected ? "#123a35" : "#556b60",
           fillOpacity: 1,
         }).addTo(activeMap);
         pin.bindPopup(`<strong>${index + 1}. ${marker.label.replace(/[&<>"]/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[char] ?? char))}</strong>${marker.description ? `<br/>${marker.description.replace(/[&<>"]/g, "")}` : ""}`);

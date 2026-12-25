@@ -59,14 +59,14 @@ export default function RouteDetail() {
     <div className="min-h-screen bg-[#fffdf8] text-[#123a35]">
       <SiteHeader />
       <main>
-        {loading ? <div className="grid min-h-[70vh] place-items-center"><div className="h-8 w-8 animate-spin rounded-full border-2 border-[#a84c1b] border-t-transparent" /></div> : !route ? (
+        {loading ? <div className="grid min-h-[70vh] place-items-center"><div className="h-8 w-8 animate-spin rounded-full border-2 border-[#17312b] border-t-transparent" /></div> : !route ? (
           <section className="mx-auto grid min-h-[65vh] max-w-5xl place-items-center px-5 text-center">
-            <div><p className="atlas-label text-[#a84c1b]">Route library</p><h1 className="mt-4 font-display text-4xl">This route is still being mapped.</h1><Link href="/routes" className="mt-6 inline-flex items-center gap-2 text-sm font-bold text-[#a84c1b]"><ArrowLeft className="h-4 w-4" /> Back to routes</Link></div>
+            <div><p className="atlas-label text-[#52645b]">Route library</p><h1 className="mt-4 font-display text-4xl">This route is still being mapped.</h1><Link href="/routes" className="mt-6 inline-flex items-center gap-2 text-sm font-bold text-[#52645b]"><ArrowLeft className="h-4 w-4" /> Back to routes</Link></div>
           </section>
         ) : (
           <>
             <div className="mx-auto max-w-[1440px] px-5 pt-5 sm:px-8 lg:px-10">
-              <Link href="/routes" className="inline-flex items-center gap-2 text-sm font-semibold text-[#5b756e] transition hover:text-[#a84c1b]"><ArrowLeft className="h-4 w-4" /> All routes</Link>
+              <Link href="/routes" className="inline-flex items-center gap-2 text-sm font-semibold text-[#5b756e] transition hover:text-[#17312b]"><ArrowLeft className="h-4 w-4" /> All routes</Link>
             </div>
 
             <section className="relative mt-5 min-h-[520px] overflow-hidden bg-[#123a35] text-white sm:min-h-[600px] lg:min-h-[680px]">
@@ -86,44 +86,44 @@ export default function RouteDetail() {
 
             <section className="mx-auto grid max-w-[1240px] gap-12 px-5 py-12 sm:px-8 lg:grid-cols-[1.25fr_.75fr] lg:gap-20 lg:px-10 lg:py-16">
               <div>
-                <p className="atlas-label text-[#a84c1b]">The route</p>
+                <p className="atlas-label text-[#52645b]">The route</p>
                 <h2 className="mt-3 font-display text-3xl tracking-[-.05em] sm:text-4xl">One journey, {stops.length} stops.</h2>
                 <div className="mt-8 border-t border-[#123a35]/20">
                   {stops.map((stop, index) => (
                     <div key={`${stop}-${index}`} className="grid grid-cols-[44px_1fr] gap-3 border-b border-[#123a35]/15 py-4 sm:grid-cols-[56px_1fr] sm:py-5">
-                      <span className="pt-1 font-display text-xl text-[#a84c1b]">{String(index + 1).padStart(2, "0")}</span>
+                      <span className="pt-1 font-display text-xl text-[#52645b]">{String(index + 1).padStart(2, "0")}</span>
                       <div><h3 className="font-display text-xl tracking-[-.025em] sm:text-2xl">{stop}</h3><p className="mt-1 text-xs text-[#71857e]">{index === 0 ? "Begin your journey" : index === stops.length - 1 ? "Final stop" : "Along the way"}</p></div>
                     </div>
                   ))}
                 </div>
                 <div className="mt-12">
-                  <p className="atlas-label text-[#a84c1b]">Worth the detour</p>
+                  <p className="atlas-label text-[#52645b]">Worth the detour</p>
                   <div className="mt-5 grid gap-x-8 sm:grid-cols-2">
-                    {route.highlights.map((highlight, index) => <p key={highlight} className="border-t border-[#123a35]/20 py-4 text-base leading-6 text-[#355b53]"><span className="mr-3 text-xs font-bold text-[#a84c1b]">0{index + 1}</span>{highlight}</p>)}
+                    {route.highlights.map((highlight, index) => <p key={highlight} className="border-t border-[#123a35]/20 py-4 text-base leading-6 text-[#355b53]"><span className="mr-3 text-xs font-bold text-[#52645b]">0{index + 1}</span>{highlight}</p>)}
                   </div>
                 </div>
               </div>
 
               <aside className="lg:pt-1">
                 <div className="border-y border-[#123a35]/25 py-6">
-                  <p className="atlas-label text-[#a84c1b]">Plan at a glance</p>
+                  <p className="atlas-label text-[#52645b]">Plan at a glance</p>
                   <div className="mt-5 grid grid-cols-2 gap-y-6">
                     <div><p className="text-xs text-[#71857e]">Suggested duration</p><p className="mt-1 font-display text-2xl">{route.durationDays} days</p></div>
                     <div><p className="text-xs text-[#71857e]">Travel style</p><p className="mt-1 font-display text-xl">{route.travelCategory}</p></div>
-                    <div className="col-span-2 border-t border-[#123a35]/15 pt-5"><p className="text-xs text-[#71857e]">Estimated budget · per traveller</p><p className="mt-1 font-display text-2xl">{formatRouteBudget(budgetIsConverted ? convertedBudget!.min : route.budgetMin, budgetIsConverted ? convertedBudget!.max : route.budgetMax, budgetIsConverted ? currency : route.budgetCurrency)}</p>{budgetIsConverted && convertedBudget?.conversionStatus === "converted" && <p className="mt-1 text-[11px] text-[#71857e]">Converted from {route.budgetCurrency}{convertedBudget.rateUpdatedAt ? ` · rate updated ${new Date(convertedBudget.rateUpdatedAt).toLocaleDateString()}` : ""}</p>}{!budgetIsConverted && route.budgetCurrency !== currency && <p className="mt-1 text-[11px] text-[#a84c1b]">{budgetQuery.isFetching ? `Converting from ${route.budgetCurrency}…` : `Showing the original ${route.budgetCurrency} estimate because conversion is unavailable.`}</p>}<p className="mt-2 text-xs leading-5 text-[#71857e]">Planning estimate only. Not a live fare or booking quote.</p></div>
+                    <div className="col-span-2 border-t border-[#123a35]/15 pt-5"><p className="text-xs text-[#71857e]">Estimated budget · per traveller</p><p className="mt-1 font-display text-2xl">{formatRouteBudget(budgetIsConverted ? convertedBudget!.min : route.budgetMin, budgetIsConverted ? convertedBudget!.max : route.budgetMax, budgetIsConverted ? currency : route.budgetCurrency)}</p>{budgetIsConverted && convertedBudget?.conversionStatus === "converted" && <p className="mt-1 text-[11px] text-[#71857e]">Converted from {route.budgetCurrency}{convertedBudget.rateUpdatedAt ? ` · rate updated ${new Date(convertedBudget.rateUpdatedAt).toLocaleDateString()}` : ""}</p>}{!budgetIsConverted && route.budgetCurrency !== currency && <p className="mt-1 text-[11px] text-[#52645b]">{budgetQuery.isFetching ? `Converting from ${route.budgetCurrency}…` : `Showing the original ${route.budgetCurrency} estimate because conversion is unavailable.`}</p>}<p className="mt-2 text-xs leading-5 text-[#71857e]">Planning estimate only. Not a live fare or booking quote.</p></div>
                   </div>
-                  <Link href={`/journey?route=explore&origin=${encodeURIComponent(route.startDestination)}&destination=${encodeURIComponent(route.endDestination)}`} className="mt-7 inline-flex min-h-12 w-full items-center justify-between bg-[#123a35] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#1d514a]">Shape this route in TripsForge <ArrowRight className="h-4 w-4 text-[#ffb34b]" /></Link>
+                  <Link href={`/journey?route=explore&origin=${encodeURIComponent(route.startDestination)}&destination=${encodeURIComponent(route.endDestination)}`} className="mt-7 inline-flex min-h-12 w-full items-center justify-between bg-[#123a35] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#1d514a]">Shape this route in TripsForge <ArrowRight className="h-4 w-4 text-[#cfe0d7]" /></Link>
                 </div>
                 <div className="mt-7">
-                  <p className="atlas-label text-[#a84c1b]">A note before you go</p>
-                  <p className="mt-3 text-sm leading-7 text-[#5d7771]">Treat this route as a starting point, not a fixed package. Check current transport schedules, local conditions, entry requirements and prices for your travel dates before making plans.</p>{route.slug === "japan-city-and-temple-loop" && <Link href="/guides/tokyo-japan" className="mt-5 inline-flex text-sm font-bold text-[#a84c1b] underline underline-offset-4">Read the Tokyo city handbook</Link>}
+                  <p className="atlas-label text-[#52645b]">A note before you go</p>
+                  <p className="mt-3 text-sm leading-7 text-[#5d7771]">Treat this route as a starting point, not a fixed package. Check current transport schedules, local conditions, entry requirements and prices for your travel dates before making plans.</p>{route.slug === "japan-city-and-temple-loop" && <Link href="/guides/tokyo-japan" className="mt-5 inline-flex text-sm font-bold text-[#52645b] underline underline-offset-4">Read the Tokyo city handbook</Link>}
                 </div>
               </aside>
             </section>
 
             <section className="border-y border-[#123a35]/15 bg-[#f4f0e6] px-5 py-12 sm:px-8 lg:px-10 lg:py-16">
               <div className="mx-auto grid max-w-[1240px] gap-6 md:grid-cols-[.7fr_1.3fr]">
-                <div><p className="atlas-label text-[#a84c1b]">Make it your own</p><h2 className="mt-3 max-w-sm font-display text-3xl leading-tight tracking-[-.05em] sm:text-4xl">The best route is the one that fits you.</h2></div>
+                <div><p className="atlas-label text-[#52645b]">Make it your own</p><h2 className="mt-3 max-w-sm font-display text-3xl leading-tight tracking-[-.05em] sm:text-4xl">The best route is the one that fits you.</h2></div>
                 <div className="max-w-2xl space-y-4 text-sm leading-7 text-[#5d7771] sm:text-base">
                   <p>This suggested journey is planned for {route.durationDays} days, starting in {route.startDestination} and finishing in {route.endDestination}. It includes {route.intermediateStops.length} intermediate {route.intermediateStops.length === 1 ? "stop" : "stops"}. Adjust the sequence, overnight stays and pace around the places you most want to experience.</p>
                   <p>This route may appeal to travellers interested in {route.travelStyles.join(", ").toLowerCase()}. Check seasonal conditions and local opening hours before setting dates. For every connection, compare departure points, travel time and the final transfer to your accommodation.</p>

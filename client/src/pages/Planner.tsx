@@ -206,7 +206,7 @@ export default function Planner() {
             onChange={event =>
               setDraft({ ...draft, startDate: event.target.value })
             }
-            className="rounded-2xl border border-[#123a35]/15 bg-[#fffdf8] px-4 py-4 text-base font-medium outline-none focus:ring-2 focus:ring-[#e6651b]"
+            className="rounded-2xl border border-[#123a35]/15 bg-[#fffdf8] px-4 py-4 text-base font-medium outline-none focus:ring-2 focus:ring-[#65766d]"
           />
         </label>
         <label className="grid gap-2 text-sm font-bold">
@@ -217,7 +217,7 @@ export default function Planner() {
             onChange={event =>
               setDraft({ ...draft, endDate: event.target.value })
             }
-            className="rounded-2xl border border-[#123a35]/15 bg-[#fffdf8] px-4 py-4 text-base font-medium outline-none focus:ring-2 focus:ring-[#e6651b]"
+            className="rounded-2xl border border-[#123a35]/15 bg-[#fffdf8] px-4 py-4 text-base font-medium outline-none focus:ring-2 focus:ring-[#65766d]"
           />
         </label>
       </div>
@@ -246,7 +246,7 @@ export default function Planner() {
         />
       </div>
       <div className="rounded-2xl bg-[#f2eddf] p-4 text-sm font-semibold text-[#486962]">
-        <UsersRound className="mr-2 inline h-4 w-4 text-[#e6651b]" /> Travelling
+        <UsersRound className="mr-2 inline h-4 w-4 text-[#52645b]" /> Travelling
         as a group? We’ll keep route timings practical.
       </div>
     </div>,
@@ -262,7 +262,7 @@ export default function Planner() {
       <label className="grid gap-2 text-sm font-bold">
         Total trip budget
         <div className="relative">
-          <CircleDollarSign className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#e6651b]" />
+          <CircleDollarSign className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#52645b]" />
           <input
             type="number"
             min="5000"
@@ -270,7 +270,7 @@ export default function Planner() {
             onChange={event =>
               setDraft({ ...draft, budget: Number(event.target.value) })
             }
-            className="w-full rounded-2xl border border-[#123a35]/15 bg-[#fffdf8] py-4 pl-11 pr-4 text-xl font-bold outline-none focus:ring-2 focus:ring-[#e6651b]"
+            className="w-full rounded-2xl border border-[#123a35]/15 bg-[#fffdf8] py-4 pl-11 pr-4 text-xl font-bold outline-none focus:ring-2 focus:ring-[#65766d]"
           />
         </div>
       </label>
@@ -279,7 +279,7 @@ export default function Planner() {
           <button
             key={level}
             onClick={() => setDraft({ ...draft, budgetLevel: level })}
-            className={`rounded-2xl border p-4 text-left transition-all ${draft.budgetLevel === level ? "border-[#123a35] bg-[#123a35] text-white shadow-lg" : "border-[#123a35]/12 bg-[#fffdf8] text-[#496861] hover:border-[#e6651b]"}`}
+            className={`rounded-2xl border p-4 text-left transition-all ${draft.budgetLevel === level ? "border-[#123a35] bg-[#123a35] text-white shadow-lg" : "border-[#123a35]/12 bg-[#fffdf8] text-[#496861] hover:border-[#17312b]"}`}
           >
             <span className="block text-sm font-bold">{level}</span>
             <span
@@ -311,7 +311,7 @@ export default function Planner() {
             <button
               key={interest}
               onClick={() => toggleInterest(interest)}
-              className={`rounded-full border px-4 py-2.5 text-sm font-bold transition-all ${active ? "border-[#e6651b] bg-[#e6651b] text-white" : "border-[#123a35]/15 bg-[#fffdf8] text-[#42655d] hover:border-[#e6651b]"}`}
+              className={`rounded-full border px-4 py-2.5 text-sm font-bold transition-all ${active ? "border-[#556b60] bg-[#17312b] text-white" : "border-[#123a35]/15 bg-[#fffdf8] text-[#42655d] hover:border-[#17312b]"}`}
             >
               {active && <Check className="mr-1.5 inline h-3.5 w-3.5" />}
               {interest}
@@ -339,7 +339,7 @@ export default function Planner() {
           <button
             key={style}
             onClick={() => setDraft({ ...draft, travelStyle: style })}
-            className={`group flex items-center justify-between rounded-2xl border p-5 text-left transition-all ${draft.travelStyle === style ? "border-[#123a35] bg-[#123a35] text-white" : "border-[#123a35]/12 bg-[#fffdf8] hover:border-[#e6651b]"}`}
+            className={`group flex items-center justify-between rounded-2xl border p-5 text-left transition-all ${draft.travelStyle === style ? "border-[#123a35] bg-[#123a35] text-white" : "border-[#123a35]/12 bg-[#fffdf8] hover:border-[#17312b]"}`}
           >
             <div>
               <p className="font-display text-2xl tracking-[-.04em]">{style}</p>
@@ -350,7 +350,7 @@ export default function Planner() {
               </p>
             </div>
             <span
-              className={`grid h-8 w-8 place-items-center rounded-full ${draft.travelStyle === style ? "bg-[#e6651b] text-white" : "border border-[#123a35]/12 text-[#e6651b]"}`}
+              className={`grid h-8 w-8 place-items-center rounded-full ${draft.travelStyle === style ? "bg-[#17312b] text-white" : "border border-[#123a35]/12 text-[#52645b]"}`}
             >
               {draft.travelStyle === style ? (
                 <Check className="h-4 w-4" />
@@ -375,10 +375,10 @@ export default function Planner() {
                 {labels.map((label, index) => (
                   <li
                     key={label}
-                    className={`relative flex items-center gap-3 py-3 text-sm font-bold ${index === step ? "text-[#e6651b]" : index < step ? "text-[#486962]" : "text-[#9baeaa]"}`}
+                    className={`relative flex items-center gap-3 py-3 text-sm font-bold ${index === step ? "text-[#52645b]" : index < step ? "text-[#486962]" : "text-[#9baeaa]"}`}
                   >
                     <span
-                      className={`grid h-7 w-7 place-items-center rounded-full text-xs ${index === step ? "bg-[#e6651b] text-white" : index < step ? "bg-[#dcebe3] text-[#123a35]" : "border border-[#123a35]/15"}`}
+                      className={`grid h-7 w-7 place-items-center rounded-full text-xs ${index === step ? "bg-[#17312b] text-white" : index < step ? "bg-[#dcebe3] text-[#123a35]" : "border border-[#123a35]/15"}`}
                     >
                       {index < step ? (
                         <Check className="h-3.5 w-3.5" />
@@ -394,13 +394,13 @@ export default function Planner() {
             <div className="mt-5 lg:hidden">
               <div className="flex items-center justify-between">
                 <span className="atlas-label">Route point {step + 1} of 6</span>
-                <span className="text-xs font-bold text-[#e6651b]">
+                <span className="text-xs font-bold text-[#52645b]">
                   {labels[step]}
                 </span>
               </div>
               <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#123a35]/10">
                 <div
-                  className="h-full rounded-full bg-[#e6651b] transition-all duration-300"
+                  className="h-full rounded-full bg-[#17312b] transition-all duration-300"
                   style={{ width: `${progress}%` }}
                 />
               </div>
@@ -413,11 +413,11 @@ export default function Planner() {
               <div className="flex items-center justify-between gap-5">
                 <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#123a35]/8">
                   <div
-                    className="h-full rounded-full bg-[#e6651b] transition-all duration-300"
+                    className="h-full rounded-full bg-[#17312b] transition-all duration-300"
                     style={{ width: `${progress}%` }}
                   />
                 </div>
-                <span className="atlas-label whitespace-nowrap text-[#e6651b]">
+                <span className="atlas-label whitespace-nowrap text-[#52645b]">
                   Route point {String(step + 1).padStart(2, "0")}
                 </span>
               </div>
@@ -449,7 +449,7 @@ export default function Planner() {
                   </>
                 ) : (
                   <>
-                    Continue <ArrowRight className="h-4 w-4 text-[#ffb34b]" />
+                    Continue <ArrowRight className="h-4 w-4 text-[#cfe0d7]" />
                   </>
                 )}
               </button>
@@ -464,7 +464,7 @@ function LinkBack() {
   return (
     <a
       href="/"
-      className="inline-flex items-center gap-2 text-sm font-bold text-[#486962] transition-colors hover:text-[#e6651b]"
+      className="inline-flex items-center gap-2 text-sm font-bold text-[#486962] transition-colors hover:text-[#17312b]"
     >
       <ArrowLeft className="h-4 w-4" /> Back to TripsForge
     </a>

@@ -75,7 +75,7 @@ export default function TransportOptions() {
     ? new Date(`${departureDate}T12:00:00`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" })
     : "Choose departure date";
 
-  return <div className="min-h-screen bg-[#f7f2e7] text-[#123a35]">
+  return <div className="min-h-screen bg-[#faf9f6] text-[#202b28]">
     <SiteHeader />
     <main className="mx-auto max-w-5xl px-5 py-8 sm:py-12">
       <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
@@ -92,7 +92,7 @@ export default function TransportOptions() {
       <section aria-label="Route and departure date" className="mt-8 flex flex-col gap-4 rounded-[26px] border border-[#123a35]/8 bg-white px-5 py-5 shadow-[0_10px_28px_-22px_rgba(18,58,53,.35)] sm:flex-row sm:items-center sm:justify-between sm:px-7">
         <div className="min-w-0">
           <p className="text-[10px] font-bold uppercase tracking-[.16em] text-[#71857e]">Your route</p>
-          <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-base font-extrabold leading-7 sm:text-lg"><span>{origin || "Origin not set"}</span><ArrowRight className="h-4 w-4 shrink-0 text-[#d96b2b]" /><span>{destination || "Destination not set"}</span></p>
+          <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-base font-extrabold leading-7 sm:text-lg"><span>{origin || "Origin not set"}</span><ArrowRight className="h-4 w-4 shrink-0 text-[#52645b]" /><span>{destination || "Destination not set"}</span></p>
         </div>
         <div className="flex shrink-0 items-center gap-3 rounded-full bg-[#f3f5ef] px-4 py-2.5">
           <CalendarDays className="h-4 w-4 shrink-0 text-[#45645b]" />
@@ -102,7 +102,7 @@ export default function TransportOptions() {
       </section>
 
       <section aria-label="Transport modes" className="mt-6 grid grid-cols-2 gap-x-5 gap-y-7 sm:gap-x-7 sm:gap-y-9">
-        {transportOptions.map((option, index) => <button key={option.id} type="button" onClick={() => navigate(option.href(departureDate))} className="group min-w-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d96b2b] focus-visible:ring-offset-4 focus-visible:ring-offset-[#f7f2e7]">
+        {transportOptions.map((option, index) => <button key={option.id} type="button" onClick={() => navigate(option.href(departureDate))} className="group min-w-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#65766d] focus-visible:ring-offset-4 focus-visible:ring-offset-[#f7f2e7]">
           <span className="relative block aspect-[1.45/1] overflow-hidden rounded-[24px] bg-[#d9ded7] sm:rounded-[30px]">
             <img src={option.image} alt={option.alt} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]" />
             <span className="absolute inset-0 bg-gradient-to-t from-[#0b211d]/45 via-transparent to-transparent" />

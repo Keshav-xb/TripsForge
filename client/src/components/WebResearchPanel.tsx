@@ -118,7 +118,7 @@ export default function WebResearchPanel({ origin, destination, travelDate }: { 
           <div className="flex items-center gap-2 border-b border-[#123a35]/8 px-3.5 py-3">
             <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#edf3ec] text-[#315b50]"><ActiveSectionIcon className="h-4 w-4" /></span>
             <h4 className="min-w-0 flex-1 text-sm font-bold leading-5 text-[#123a35]">{activeSection.title}</h4>
-            <span className="shrink-0 text-[9px] font-bold uppercase tracking-wider text-[#a84c1b]">{activeSection.coverage === "complete" ? "Coverage complete" : activeSection.coverage === "unavailable" ? "Research unavailable" : "Limited coverage"}</span>
+            <span className="shrink-0 text-[9px] font-bold uppercase tracking-wider text-[#52645b]">{activeSection.coverage === "complete" ? "Coverage complete" : activeSection.coverage === "unavailable" ? "Research unavailable" : "Limited coverage"}</span>
           </div>
           <div className="p-3.5">
             {activeSection.summary && <div className="mb-3 rounded-lg border-l-[3px] border-[#bd632e] bg-[#f6f8f3] px-3.5 py-3">
