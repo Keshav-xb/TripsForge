@@ -2,7 +2,10 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-const itinerarySource = readFileSync(resolve(process.cwd(), "client/src/pages/Itinerary.tsx"), "utf8");
+const itinerarySource =
+  readFileSync(resolve(process.cwd(), "client/src/pages/Itinerary.tsx"), "utf8") +
+  "\n" +
+  readFileSync(resolve(process.cwd(), "client/src/components/itinerary/OptimizationPreview.tsx"), "utf8");
 
 describe("Adaptive Concierge itinerary UI contract", () => {
   it("keeps preview, comparison, apply, persistence, and undo controls connected", () => {
