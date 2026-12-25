@@ -738,62 +738,74 @@ export default function Itinerary() {
     return (
       <main className="fixed inset-0 z-50 flex min-h-[100dvh] flex-col overflow-hidden bg-[#f7f2e7] px-6 py-8 text-[#173d35] sm:px-10" aria-live="polite">
         <div className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center">
-          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#9a684b]">TripsForge · Building your trip</p>
-          <h1 className="mt-5 font-display text-4xl tracking-[-.06em] sm:text-5xl">{trip.destination.name}</h1>
-          <p className="mt-3 max-w-md text-sm leading-6 text-[#68766f]">Putting together a useful first plan. You can refine every stop once it is ready.</p>
-          <div className="mt-10 h-px w-full bg-[#d9d8ca]" />
-          <ol className="mt-7 space-y-5">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#52645b]">Building itinerary</p>
+          <h1 className="mt-3 font-display text-3xl tracking-[-.04em] sm:text-5xl">{trip.destination.name.split(",")[0]?.trim() || trip.destination.name}</h1>
+          <p className="mt-2.5 max-w-md text-sm leading-6 text-[#52645b]">Putting together a starting plan. You can edit every stop once it opens.</p>
+          <div className="mt-8 h-px w-full bg-[#202b28]/14" />
+          <ol className="mt-6 space-y-4">
             {stages.map((item, index) => (
-              <li key={item} className="flex items-center gap-4">
-                <span className={index <= stage ? "grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#dce9df] text-sm font-semibold text-[#173d35]" : "grid h-8 w-8 shrink-0 place-items-center rounded-full border border-[#d4d6ca] text-sm text-[#8a938b]"}>
+              <li key={item} className="flex items-center gap-3.5">
+                <span className={index <= stage ? "grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#17312b] text-xs font-semibold text-[#faf9f6]" : "grid h-7 w-7 shrink-0 place-items-center rounded-full border border-[#202b28]/20 text-xs text-[#66766e]"}>
                   {index < stage ? "✓" : index + 1}
                 </span>
-                <span className={index === stage ? "text-base font-semibold text-[#173d35]" : "text-base text-[#78847c]"}>{item}</span>
-                {index === stage && <span className="ml-auto h-1.5 w-12 overflow-hidden rounded-full bg-[#e4dfd2]"><span className="block h-full w-1/2 animate-pulse rounded-full bg-[#b36a43]" /></span>}
+                <span className={index === stage ? "text-sm font-semibold text-[#17312b] sm:text-base" : "text-sm text-[#66766e] sm:text-base"}>{item}</span>
+                {index === stage && <span className="ml-auto h-1.5 w-12 overflow-hidden rounded-full bg-[#e4dfd2]"><span className="block h-full w-1/2 animate-pulse rounded-full bg-[#17312b]" /></span>}
               </li>
             ))}
           </ol>
-          <p className="mt-8 text-xs leading-5 text-[#89928b]">Place research and route details can continue updating after your itinerary opens.</p>
         </div>
       </main>
     );
 
   if (savedTripId && (authLoading || savedLoading))
     return (
-      <div className="min-h-screen bg-[#f7f2e7] text-[#123a35]">
+      <div className="min-h-screen bg-[#faf9f6] text-[#202b28]">
         <SiteHeader />
-        <main className="grid min-h-[70vh] place-items-center px-5">
-          <div className="text-center">
-            <Compass className="mx-auto h-9 w-9 animate-[spin_3s_linear_infinite] text-[#52645b]" />
-            <p className="mt-4 font-display text-3xl tracking-[-.05em]">
-              Restoring your route…
-            </p>
-            <p className="mt-2 text-sm text-[#5d7771]">
-              Bringing your saved itinerary back into view.
-            </p>
+        <main className="mx-auto max-w-[1440px] px-5 py-5 lg:px-10 lg:py-7" aria-busy="true" aria-label="Loading itinerary">
+          <div className="h-4 w-36 animate-pulse rounded bg-[#e8e5dc]" />
+          <div className="mt-4 h-[260px] w-full animate-pulse rounded-lg bg-[#e6e3da] sm:h-[340px]" />
+          <div className="mt-6 grid grid-cols-3 gap-6 border-y border-[#202b28]/10 py-5">
+            <div className="space-y-2">
+              <div className="h-3 w-20 animate-pulse rounded bg-[#e8e5dc]" />
+              <div className="h-7 w-24 animate-pulse rounded bg-[#e6e3da]" />
+            </div>
+            <div className="space-y-2">
+              <div className="h-3 w-20 animate-pulse rounded bg-[#e8e5dc]" />
+              <div className="h-7 w-24 animate-pulse rounded bg-[#e6e3da]" />
+            </div>
+            <div className="space-y-2">
+              <div className="h-3 w-20 animate-pulse rounded bg-[#e8e5dc]" />
+              <div className="h-7 w-20 animate-pulse rounded bg-[#e6e3da]" />
+            </div>
+          </div>
+          <div className="mt-7 grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+            <div className="space-y-4">
+              <div className="h-16 w-full animate-pulse rounded-md bg-[#efeee8]" />
+              <div className="h-24 w-full animate-pulse rounded-md bg-[#efeee8]" />
+              <div className="h-24 w-full animate-pulse rounded-md bg-[#efeee8]" />
+            </div>
+            <div className="hidden h-64 animate-pulse rounded-md bg-[#efeee8] lg:block" />
           </div>
         </main>
       </div>
     );
   if (savedTripId && !isAuthenticated)
     return (
-      <div className="min-h-screen bg-[#f7f2e7] text-[#123a35]">
+      <div className="min-h-screen bg-[#faf9f6] text-[#202b28]">
         <SiteHeader />
-        <main className="grid min-h-[70vh] place-items-center px-5">
-          <div className="max-w-lg rounded-[1.75rem] border border-[#123a35]/10 bg-[#fffdf8] p-8 text-center shadow-sm">
-            <Compass className="mx-auto h-9 w-9 text-[#52645b]" />
-            <p className="mt-5 atlas-label text-[#52645b]">Private route</p>
-            <h1 className="mt-2 font-display text-4xl tracking-[-.06em]">
-              Sign in to reopen this itinerary.
+        <main className="grid min-h-[65vh] place-items-center px-5">
+          <div className="max-w-md rounded-lg border border-[#202b28]/14 bg-[#fdfcf9] p-8 text-center">
+            <h1 className="font-display text-3xl tracking-[-.04em]">
+              Sign in to open this trip
             </h1>
-            <p className="mt-4 leading-7 text-[#5d7771]">
-              Saved routes are kept private to the account that created them.
+            <p className="mt-3 text-sm leading-6 text-[#52645b]">
+              Saved itineraries are private to the account that created them.
             </p>
             <Link
               href="/account?next=/itinerary"
-              className="mt-7 inline-block rounded-full bg-[#123a35] px-6 py-3 text-sm font-bold text-white"
+              className="mt-6 inline-flex min-h-11 items-center rounded-md bg-[#17312b] px-6 text-sm font-semibold text-[#faf9f6] transition-colors hover:bg-[#21423a]"
             >
-              Sign in to continue
+              Sign in
             </Link>
           </div>
         </main>
@@ -801,32 +813,30 @@ export default function Itinerary() {
     );
   if (savedTripId && savedError)
     return (
-      <div className="min-h-screen bg-[#f7f2e7] text-[#123a35]">
+      <div className="min-h-screen bg-[#faf9f6] text-[#202b28]">
         <SiteHeader />
-        <main className="grid min-h-[70vh] place-items-center px-5">
-          <div className="max-w-lg rounded-[1.75rem] border border-[#202b28]/14 bg-[#fffdf8] p-8 text-center shadow-sm">
-            <Compass className="mx-auto h-9 w-9 text-[#52645b]" />
-            <p className="mt-5 atlas-label text-[#52645b]">Route unavailable</p>
-            <h1 className="mt-2 font-display text-4xl tracking-[-.06em]">
-              We couldn’t open that saved itinerary.
+        <main className="grid min-h-[65vh] place-items-center px-5">
+          <div className="max-w-md rounded-lg border border-[#202b28]/14 bg-[#fdfcf9] p-8 text-center">
+            <h1 className="font-display text-3xl tracking-[-.04em]">
+              Itinerary unavailable
             </h1>
-            <p className="mt-4 leading-7 text-[#5d7771]">
-              It may have been removed, or you may not have permission to view
-              it.
+            <p className="mt-3 text-sm leading-6 text-[#52645b]">
+              This trip may have been removed or you may not have access to view it.
             </p>
-            <div className="mt-7 flex flex-wrap justify-center gap-3">
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
               <Link
                 href="/trips"
-                className="rounded-full bg-[#123a35] px-5 py-3 text-sm font-bold text-white"
+                className="inline-flex min-h-10 items-center rounded-md bg-[#17312b] px-5 text-sm font-semibold text-[#faf9f6]"
               >
-                View my trips
+                My trips
               </Link>
               <button
+                type="button"
                 onClick={() => {
                   setSavedTripId(null);
                   navigate("/itinerary", { replace: true });
                 }}
-                className="rounded-full border border-[#123a35]/15 px-5 py-3 text-sm font-bold text-[#123a35]"
+                className="inline-flex min-h-10 items-center rounded-md border border-[#202b28]/18 px-5 text-sm font-semibold text-[#202b28]"
               >
                 Start a new route
               </button>
@@ -837,64 +847,64 @@ export default function Itinerary() {
     );
   if (!savedTripId && !trip.destination.name.trim()) {
     return (
-      <div className="min-h-screen bg-[#f7f2e7] text-[#123a35]">
+      <div className="min-h-screen bg-[#faf9f6] text-[#202b28]">
         <SiteHeader />
-        <main className="mx-auto grid min-h-[70vh] max-w-3xl place-items-center px-5 py-12 text-center">
-          <section className="w-full rounded-[2rem] border border-[#123a35]/10 bg-[#fffdf8] p-8 sm:p-12">
-            <p className="atlas-label text-[#52645b]">Your itinerary</p>
-            <h1 className="mt-4 font-display text-4xl tracking-[-.06em] sm:text-5xl">Start with your own route.</h1>
-            <p className="mx-auto mt-4 max-w-md leading-7 text-[#5d7771]">No trip has been created yet. Choose your destination and dates to build an itinerary. Nothing is saved to your account until you choose to save it.</p>
-            <Link href="/planner" className="mt-7 inline-flex rounded-full bg-[#123a35] px-6 py-3 text-sm font-bold text-white">Create an itinerary</Link>
+        <main className="mx-auto grid min-h-[65vh] max-w-xl place-items-center px-5 py-10 text-center">
+          <section className="w-full rounded-lg border border-[#202b28]/14 bg-[#fdfcf9] p-8 sm:p-10">
+            <h1 className="font-display text-3xl tracking-[-.04em] sm:text-4xl">Plan a trip</h1>
+            <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-[#52645b]">Choose a destination and dates to build a day-by-day itinerary. Nothing is saved until you choose to save it.</p>
+            <Link href="/planner" className="mt-6 inline-flex min-h-11 items-center rounded-md bg-[#17312b] px-6 text-sm font-semibold text-[#faf9f6]">Create an itinerary</Link>
           </section>
         </main>
       </div>
     );
   }
+  const destParts = trip.destination.name
+    .split(",")
+    .map(part => part.trim())
+    .filter(part => Boolean(part) && !/district municipality|local municipality|metropolitan municipality|county|oblast|voivodeship/i.test(part));
+  const destTitle = destParts[0] || trip.destination.name;
+  const destRegion = destParts.slice(1).join(", ");
   return (
-    <div className="min-h-screen bg-[#f7f2e7] text-[#123a35]">
+    <div className="min-h-screen bg-[#faf9f6] text-[#202b28]">
       <SiteHeader />
-      <main className="mx-auto max-w-[1440px] px-5 py-7 lg:px-10 lg:py-10">
+      <main className="mx-auto max-w-[1440px] px-5 py-4 sm:py-6 lg:px-10">
         <Link
           href="/planner"
-          className="inline-flex items-center gap-2 text-sm font-bold text-[#5c7770] transition-colors hover:text-[#17312b]"
+          className="inline-flex items-center gap-2 text-sm font-medium text-[#52645b] transition-colors hover:text-[#17312b]"
         >
-          <ArrowLeft className="h-4 w-4" /> Refine travel details
+          <ArrowLeft className="h-4 w-4" /> Edit trip details
         </Link>
-        {researchNotice && <div className="mt-5 border-l-2 border-[#17312b] bg-[#f1eee5] px-4 py-3 text-sm leading-6 text-[#53675e]" aria-live="polite">{researchNotice}</div>}
-        <section className="relative isolate mt-6 min-h-[390px] overflow-hidden rounded-[1.6rem] bg-[#183d36] text-white shadow-[0_18px_55px_rgba(18,58,53,.14)] sm:min-h-[440px]">
+        {researchNotice && <div className="mt-3 border-l-2 border-[#17312b] bg-[#efeee8] px-4 py-2.5 text-sm leading-6 text-[#40534b]" aria-live="polite">{researchNotice}</div>}
+        <section className="relative isolate mt-3 overflow-hidden rounded-lg bg-[#17312b] text-white sm:min-h-[340px]">
           {destinationPhoto && (
             <img
               src={destinationPhoto}
-              alt={trip.destination.name + " destination"}
+              alt={destTitle}
               className="absolute inset-0 -z-20 h-full w-full object-cover"
               loading="eager"
               fetchPriority="high"
               referrerPolicy="no-referrer"
             />
           )}
-          <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#102d29]/90 via-[#102d29]/62 to-[#102d29]/12" />
-          <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#102d29]/55 via-transparent to-[#102d29]/10" />
-          <div className="relative flex min-h-[390px] flex-col justify-end p-6 sm:min-h-[440px] sm:p-10 lg:max-w-[780px]">
-            <p className="atlas-label text-[#f4c28c]">Your trip, taking shape</p>
-            <h1 className="mt-3 font-display text-5xl leading-[.98] tracking-[-.065em] text-white sm:text-7xl">{trip.destination.name}</h1>
-            <p className="mt-4 max-w-xl text-base leading-7 text-white/90 sm:text-lg">{activityCount > 0 ? `A first look at ${trip.destination.name}, with ${activityCount} places to explore across ${trip.days.length} days.` : `Shape your time in ${trip.destination.name} around the places and experiences that matter to you.`}</p>
-            <div className="mt-6 flex flex-wrap gap-2 text-sm font-semibold text-white">
-              <span className="rounded-full border border-white/30 bg-black/20 px-3 py-2 backdrop-blur-sm"><CalendarDays className="mr-2 inline h-4 w-4" />{formatDateRange(trip.plan.startDate, trip.plan.endDate)}</span>
-              <span className="rounded-full border border-white/30 bg-black/20 px-3 py-2 backdrop-blur-sm"><UsersRound className="mr-2 inline h-4 w-4" />{travellers} traveller{travellers === 1 ? "" : "s"}</span>
-              <span className="rounded-full border border-white/30 bg-black/20 px-3 py-2 backdrop-blur-sm"><WalletCards className="mr-2 inline h-4 w-4" />{displayedBudget.total > 0 ? formatCurrency(displayedBudget.total, trip.plan.currency) : "Estimate unavailable"}</span>
-            </div>
-            <p className="mt-4 text-xs font-semibold tracking-wide text-white/75">{activityCount > 0 ? activityCount + " places in your plan" : "Ready to personalize"}</p>
-          </div>
-          {destinationImage.data?.image && (
-            <p className="absolute bottom-3 right-4 max-w-[55%] text-right text-[9px] leading-4 text-white/75 drop-shadow">
-              Photo: {destinationImage.data.image.attribution} · {destinationImage.data.image.license} · <a className="underline" href={destinationImage.data.image.sourceUrl} target="_blank" rel="noreferrer">Source</a>
+          <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#0d221e]/92 via-[#0d221e]/50 to-[#0d221e]/15" />
+          <div className="relative flex min-h-[260px] flex-col justify-end p-5 sm:min-h-[340px] sm:p-9 lg:max-w-[780px]">
+            {destRegion && <p className="text-xs font-medium tracking-wide text-white/80 sm:text-sm">{destRegion}</p>}
+            <h1 className="mt-1 font-display text-4xl leading-[1.02] tracking-[-.045em] text-white sm:text-6xl">{destTitle}</h1>
+            <p className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm font-medium text-white/90">
+              <span>{formatDateRange(trip.plan.startDate, trip.plan.endDate)}</span>
+              <span aria-hidden="true" className="text-white/45">·</span>
+              <span>{travellers} traveller{travellers === 1 ? "" : "s"}</span>
+              <span aria-hidden="true" className="text-white/45">·</span>
+              <span>{displayedBudget.total > 0 ? formatCurrency(displayedBudget.total, trip.plan.currency) : "Estimate unavailable"}</span>
+              {activityCount > 0 && (
+                <>
+                  <span aria-hidden="true" className="text-white/45">·</span>
+                  <span>{activityCount} {activityCount === 1 ? "stop" : "stops"}</span>
+                </>
+              )}
             </p>
-          )}
-          {!destinationPhoto && (
-            <div className="absolute right-4 top-4 rounded-full border border-white/25 bg-black/20 px-3 py-1 text-[10px] font-semibold text-white/80 backdrop-blur-sm">
-              Destination image loading
-            </div>
-          )}
+          </div>
         </section>
         {(trip.transportLegs ?? []).length > 0 && (
           <section className="mt-5 rounded-[1.7rem] border border-[#123a35]/10 bg-[#fffdf8] p-5 shadow-sm sm:p-6">

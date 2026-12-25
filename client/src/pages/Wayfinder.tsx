@@ -142,32 +142,37 @@ export default function WayfinderPage() {
 
   return <div className="flex min-h-screen flex-col bg-[#faf9f6] text-[#202b28]">
     <SiteHeader />
-    <main className="mx-auto w-full max-w-5xl flex-1 px-5 py-8 sm:px-8 sm:py-12">
-      <Link href={savedTripId ? `/itinerary?saved=${savedTripId}` : "/trips"} className="text-sm font-medium text-[#52645b] transition-colors hover:text-[#202b28]">← Back to itinerary</Link>
-      <header className="mt-7 border-b border-[#202b28]/14 pb-6">
-        <p className="atlas-label">Wayfinder</p>
-        <h1 className="mt-2 font-display text-4xl tracking-[-.04em] sm:text-5xl">Plan around what changes.</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-[#52645b]">Track your saved route, log disruptions, and jump straight into backup transport options.</p>
+    <main className="mx-auto w-full max-w-5xl flex-1 px-5 py-5 sm:px-8 sm:py-7">
+      <Link href={savedTripId ? `/itinerary?saved=${savedTripId}` : "/trips"} className="inline-flex items-center text-sm font-medium text-[#52645b] transition-colors hover:text-[#202b28]">← Back to itinerary</Link>
+      <header className="mt-3 border-b border-[#202b28]/14 pb-5">
+        <h1 className="font-display text-3xl tracking-[-.035em] text-[#202b28] sm:text-4xl">Wayfinder</h1>
+        <p className="mt-1.5 max-w-2xl text-sm leading-6 text-[#52645b]">Review your saved route, log disruptions, and jump into backup transport.</p>
       </header>
 
-      {auth.loading || loading ? <p className="py-10 text-sm text-[#52645b]">Loading saved trip…</p> :
-        !auth.isAuthenticated ? <section className="border-b border-[#202b28]/14 py-8">
+      {auth.loading || loading ? (
+        <div className="space-y-4 py-6" aria-busy="true" aria-label="Loading saved trip">
+          <div className="h-6 w-48 animate-pulse rounded bg-[#e8e5dc]" />
+          <div className="h-24 w-full animate-pulse rounded-lg bg-[#efeee8]" />
+          <div className="h-16 w-full animate-pulse rounded-md bg-[#efeee8]" />
+        </div>
+      ) :
+        !auth.isAuthenticated ? <section className="border-b border-[#202b28]/14 py-7">
           <h2 className="font-display text-2xl">Sign in to continue</h2>
           <p className="mt-2 text-sm text-[#52645b]">Wayfinder works with your saved trips.</p>
           <Link href={`/account?next=${encodeURIComponent(window.location.pathname + window.location.search)}`} className="mt-5 inline-flex min-h-11 items-center rounded-md bg-[#17312b] px-5 py-3 text-sm font-semibold text-[#faf9f6] transition-colors hover:bg-[#21423a]">Sign in</Link>
         </section> :
-        error ? <section className="border-b border-[#202b28]/14 py-8" role="alert">
+        error ? <section className="border-b border-[#202b28]/14 py-7" role="alert">
           <h2 className="font-display text-2xl">Saved trip unavailable</h2>
           <p className="mt-2 break-words text-sm text-[#9f3a2b]">{error}</p>
           <Link href="/trips" className="mt-4 inline-flex text-sm font-semibold underline underline-offset-4">Open My Trips</Link>
         </section> :
         trip && workspaceId ? <>
-          <section className="border-b border-[#202b28]/14 py-6">
+          <section className="border-b border-[#202b28]/14 py-4">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="font-display text-2xl">{trip.destination}</h2>
+              <h2 className="font-display text-xl text-[#202b28] sm:text-2xl">{trip.destination}</h2>
               <Link href={`/itinerary?saved=${trip.id}`} className="text-sm font-semibold underline underline-offset-4">Full itinerary</Link>
             </div>
-            <p className="mt-1 text-sm text-[#52645b]">{trip.start_date} to {trip.end_date}</p>
+            <p className="mt-0.5 text-sm text-[#52645b]">{trip.start_date} to {trip.end_date}</p>
           </section>
 
           <JourneyTimeline
