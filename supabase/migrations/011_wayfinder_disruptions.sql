@@ -94,8 +94,16 @@ for insert to authenticated with check (
   and verification_status = 'unverified'
 );
 create policy "Trip editors can update disruptions" on public.trip_disruptions
-for update to authenticated using (public.can_edit_trip(trip_id))
-with check (public.can_edit_trip(trip_id));
+for update to authenticated using (
+  public.can_edit_trip(trip_id)
+  and source_type in ('traveller','collaborator')
+  and verification_status = 'unverified'
+)
+with check (
+  public.can_edit_trip(trip_id)
+  and source_type in ('traveller','collaborator')
+  and verification_status = 'unverified'
+);
 
 create policy "Trip members can read disruption impacts" on public.trip_disruption_impacts
 for select to authenticated using (public.is_trip_member(trip_id));
