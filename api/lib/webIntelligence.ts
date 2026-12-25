@@ -453,9 +453,9 @@ export async function researchCityGuide(cityValue: unknown, placeTypeValue?: unk
     };
     const parseEditorialJson = (value: unknown): EditorialGuideOutput => {
       const raw = typeof value === "string" ? value
-        : Array.isArray(value) ? value.map(part => typeof part === "string" ? part : part?.type === "text" ? part.text : "").join("\\n")
+        : Array.isArray(value) ? value.map(part => typeof part === "string" ? part : part?.type === "text" ? part.text : "").join("\n")
           : "";
-      const unfenced = raw.replace(/^\\s*```(?:json)?\\s*/i, "").replace(/\\s*```\\s*$/, "").trim();
+      const unfenced = raw.replace(/^\s*```(?:json)?\s*/i, "").replace(/\s*```\s*$/, "").trim();
       const firstBrace = unfenced.indexOf("{");
       const lastBrace = unfenced.lastIndexOf("}");
       if (firstBrace < 0 || lastBrace <= firstBrace) throw new Error("CITY_GUIDE_SYNTHESIS_INVALID_JSON");

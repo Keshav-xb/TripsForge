@@ -54,15 +54,17 @@ export default function JourneyStudio() {
   const [, navigate] = useLocation();
   const { forgeTrip, plan } = useTrip();
   const params = new URLSearchParams(window.location.search);
-  // Only a curated Explore Route is allowed to prefill the journey endpoints.
+  // Prefill only when an explicit route or destination handoff supplies query params.
   // A regular "Plan a trip" visit starts with two empty location fields.
-  const isCuratedRoute = params.get("route") === "explore";
-  const routeOrigin = isCuratedRoute ? (params.get("origin") ?? "") : "";
-  const routeDestination = isCuratedRoute ? (params.get("destination") ?? params.get("name") ?? "") : "";
-  const destinationLat = Number(params.get("destinationLat") ?? params.get("lat"));
-  const destinationLng = Number(params.get("destinationLng") ?? params.get("lng"));
-  const hasDestinationCoordinates = isCuratedRoute && Number.isFinite(destinationLat) && Number.isFinite(destinationLng) &&
-    (params.has("destinationLat") || params.has("lat")) && (params.has("destinationLng") || params.has("lng"));
+  const routeOrigin = params.get("origin")?.trim() ?? "";
+  const routeDestination = (params.get("destination") ?? params.get("name"))?.trim() ?? "";
+  const rawDestinationLat = params.get("destinationLat") ?? params.get("lat");
+  const rawDestinationLng = params.get("destinationLng") ?? params.get("lng");
+  const destinationLat = Number(rawDestinationLat);
+  const destinationLng = Number(rawDestinationLng);
+  const hasDestinationCoordinates = Boolean(routeDestination) && rawDestinationLat !== null && rawDestinationLng !== null &&
+    Number.isFinite(destinationLat) && Number.isFinite(destinationLng) &&
+    Math.abs(destinationLat) <= 90 && Math.abs(destinationLng) <= 180;
   const [draft, setDraft] = useState<PlanInputs>(() => ({
     ...blankPlan,
     ...plan,

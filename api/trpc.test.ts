@@ -67,6 +67,38 @@ describe("TripsForge API request guardrails", () => {
     expect(response.body.error.json.message).toBe("INVALID_PLACE_CATEGORY");
   });
 
+  it("routes Guardian safety and extended discovery categories to Overpass instead of rejecting them", async () => {
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = (async (input, init) => {
+      if (String(input).includes("overpass-api.de/api/interpreter")) {
+        return new Response(JSON.stringify({
+          elements: [{
+            type: "node",
+            id: 42,
+            lat: 32.7266,
+            lon: 74.857,
+            tags: { name: "City Care Hospital", amenity: "hospital" },
+          }],
+        }), { status: 200, headers: { "content-type": "application/json" } });
+      }
+      return originalFetch(input, init);
+    }) as typeof fetch;
+    try {
+      for (const category of ["hospital", "police", "pharmacy", "nightlife"]) {
+        const input = encoded({ lat: 32.7, lng: 74.8, category, radius: 5000 });
+        const response = await invoke("GET", `/api/trpc/places.nearby?input=${input}`);
+        expect(response.status).toBe(200);
+        expect(response.body.result.data.json.provider).toBe("OpenStreetMap");
+        expect(response.body.result.data.json.places[0]).toMatchObject({
+          name: "City Care Hospital",
+          category,
+        });
+      }
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+
   it("rejects invalid route preview modes before calling a routing provider", async () => {
     const input = encoded({ stops: [{ title: "A" }, { title: "B" }], mode: "teleport" });
     const response = await invoke("GET", `/api/trpc/route.preview?input=${input}`);
