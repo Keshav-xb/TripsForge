@@ -37,6 +37,18 @@ export type WayfinderImpact = {
 const validId = (id: string | null | undefined) => Boolean(id && id.trim());
 const time = (value?: string | null) => value ? parseOffsetTimestamp(value) : undefined;
 
+function manualReview(reason: string, explanation: string): WayfinderImpact {
+  return {
+    affectedItemId: null,
+    affectedBookingId: null,
+    impactType: "manual_review",
+    impactLevel: "informational",
+    confidence: "unknown",
+    explanation,
+    evidence: { reason },
+  };
+}
+
 /**
  * Conservative, deterministic assessment. This function never infers provider
  * status, transfer nodes, timezones, or missing schedule facts.
@@ -88,47 +100,43 @@ export function assessWayfinderImpact(
 
   const revisedArrival = time(disruption.details?.revisedArrivalAt);
   if (disruption.details?.revisedArrivalAt && revisedArrival === undefined) {
-    impacts.push({
-      affectedItemId: null,
-      affectedBookingId: null,
-      impactType: "manual_review",
-      impactLevel: "warning",
-      confidence: "unknown",
-      explanation: "The reported revised arrival time is not a valid timezone-aware timestamp, so downstream timing cannot be compared.",
-      evidence: { reason: "invalid_revised_arrival_timestamp" },
-    });
+    impacts.push(manualReview(
+      "invalid_revised_arrival_timestamp",
+      "The reported revised arrival time is not a valid timezone-aware timestamp, so downstream timing cannot be compared.",
+    ));
     return impacts;
   }
 
   if (revisedArrival === undefined) {
-    impacts.push({
-      affectedItemId: null,
-      affectedBookingId: null,
-      impactType: "manual_review",
-      impactLevel: "informational",
-      confidence: "unknown",
-      explanation: "No timezone-aware revised arrival time was supplied. Downstream itinerary impact is unknown.",
-      evidence: { reason: "missing_revised_arrival" },
-    });
+    impacts.push(manualReview(
+      "missing_revised_arrival",
+      "No timezone-aware revised arrival time was supplied. Downstream itinerary impact is unknown.",
+    ));
     return impacts;
   }
 
   const directStart = time(direct.startsAt);
   if (directStart === undefined) {
-    impacts.push({
-      affectedItemId: null,
-      affectedBookingId: null,
-      impactType: "manual_review",
-      impactLevel: "informational",
-      confidence: "unknown",
-      explanation: "The affected item's scheduled start is missing or lacks a timezone. Downstream itinerary order cannot be established safely.",
-      evidence: { reason: "missing_direct_item_start" },
-    });
+    impacts.push(manualReview(
+      "missing_direct_item_start",
+      "The affected item's scheduled start is missing or lacks a timezone. Downstream itinerary order cannot be established safely.",
+    ));
     return impacts;
   }
 
-  const laterItems = items
-    .filter(item => item.id !== direct.id)
+  const otherItems = items.filter(item => item.id !== direct.id);
+  const untimedItems = otherItems.filter(item => time(item.startsAt) === undefined);
+  if (untimedItems.length > 0) {
+    impacts.push({
+      ...manualReview(
+        "untimed_itinerary_items",
+        "One or more other itinerary items have no usable timezone-aware start time. Their position relative to this disruption is unknown.",
+      ),
+      evidence: { reason: "untimed_itinerary_items", count: untimedItems.length },
+    });
+  }
+
+  const laterItems = otherItems
     .map(item => ({ item, startsAt: time(item.startsAt) }))
     .filter((entry): entry is { item: WayfinderItineraryItem; startsAt: number } =>
       entry.startsAt !== undefined && entry.startsAt > directStart)
