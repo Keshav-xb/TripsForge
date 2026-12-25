@@ -107,7 +107,7 @@ export const INDIAN_DESTINATIONS: Destination[] = [
     region: "Rajasthan",
     location: { lat: 26.9124, lng: 75.7873 },
     image:
-      "https://raw.githubusercontent.com/Keshav-xb/TripsForge/3307af91cdc5a51ff45fabc25f69aaf07b6e3942/destination-assets/jaipur.jpg",
+      "/assets/hero-jaipur.jpg",
     price: 11900,
     bestTime: "Oct — Mar",
     category: "Culture & food",
@@ -215,7 +215,7 @@ export const INDIAN_DESTINATIONS: Destination[] = [
     region: "Goa",
     location: { lat: 15.4909, lng: 73.8278 },
     image:
-      "https://raw.githubusercontent.com/Keshav-xb/TripsForge/3307af91cdc5a51ff45fabc25f69aaf07b6e3942/destination-assets/goa.jpg",
+      "/assets/goa-coast.jpg",
     price: 14800,
     bestTime: "Nov — Feb",
     category: "Beaches & slow days",
@@ -300,7 +300,7 @@ export const INDIAN_DESTINATIONS: Destination[] = [
     region: "Himachal Pradesh",
     location: { lat: 32.2396, lng: 77.1887 },
     image:
-      "https://raw.githubusercontent.com/Keshav-xb/TripsForge/3307af91cdc5a51ff45fabc25f69aaf07b6e3942/destination-assets/manali.jpg",
+      "/assets/manali.jpg",
     price: 13600,
     bestTime: "Mar — Jun",
     category: "Mountain adventure",
@@ -380,7 +380,7 @@ export const INDIAN_DESTINATIONS: Destination[] = [
     region: "Kerala",
     location: { lat: 9.4981, lng: 76.3388 },
     image:
-      "https://raw.githubusercontent.com/Keshav-xb/TripsForge/3307af91cdc5a51ff45fabc25f69aaf07b6e3942/destination-assets/kerala.jpg",
+      "/assets/kerala.jpg",
     price: 15400,
     bestTime: "Sep — Mar",
     category: "Nature & wellness",
@@ -492,7 +492,7 @@ export const INDIAN_DESTINATIONS: Destination[] = [
     region: "Kashmir",
     location: { lat: 34.0837, lng: 74.7973 },
     image:
-      "https://raw.githubusercontent.com/Keshav-xb/TripsForge/3307af91cdc5a51ff45fabc25f69aaf07b6e3942/destination-assets/srinagar.jpg",
+      "/assets/srinagar.jpg",
     price: 17600,
     bestTime: "Apr — Oct",
     category: "Lakes & mountains",
