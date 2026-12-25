@@ -27,7 +27,6 @@ import { Link, useLocation } from "wouter";
 import { useAuth } from "@/_core/hooks/useAuth";
 import SiteHeader from "@/components/SiteHeader";
 import LiveRouteMap from "@/components/LiveRouteMap";
-import WayfinderPanel from "@/components/WayfinderPanel";
 import AttractionDiscovery, { type AttractionPlace } from "@/components/AttractionDiscovery";
 import {
   Dialog,
@@ -172,7 +171,6 @@ export default function Itinerary() {
   const [savedTripId, setSavedTripId] = useState<string | null>(() =>
     new URLSearchParams(window.location.search).get("saved")
   );
-  const [wayfinderTripId, setWayfinderTripId] = useState<string | null>(null);
   const storedDestinationPoint = trip.destination.location;
   const hasDestinationCoordinates = Number.isFinite(storedDestinationPoint.lat) &&
     Number.isFinite(storedDestinationPoint.lng) && (storedDestinationPoint.lat !== 0 || storedDestinationPoint.lng !== 0);
@@ -252,7 +250,7 @@ export default function Itinerary() {
         toast.success("Saved itinerary loaded");
         try {
           const workspaceId = await ensureSavedTripWorkspace(savedTripId);
-          if (alive) setWayfinderTripId(workspaceId);
+          if (alive) void workspaceId;
         } catch {
           if (alive) toast.warning("Your itinerary loaded, but Wayfinder could not prepare its workspace yet.");
         }
@@ -364,7 +362,7 @@ export default function Itinerary() {
         : await saveNewTrip(payload, user.id);
       try {
         const workspaceId = await ensureSavedTripWorkspace(stored.id);
-        setWayfinderTripId(workspaceId);
+        void workspaceId;
       } catch {
         toast.warning("Your itinerary was saved, but Wayfinder's workspace is not ready yet.");
       }
@@ -1230,80 +1228,33 @@ export default function Itinerary() {
           </aside>
         </section>
         <section className="mt-12 border-t border-[#123a35]/15 pt-8">
-          {wayfinderTripId ? (
-            <WayfinderPanel tripId={wayfinderTripId} />
-          ) : (
-            <section className="mb-8 rounded-[1.5rem] border border-[#123a35]/15 bg-[#fffdf8] p-5 sm:p-6" aria-labelledby="wayfinder-heading">
-              <p className="atlas-label text-[#e6651b]">Wayfinder by TripsForge</p>
-              <h2 id="wayfinder-heading" className="mt-1 font-display text-2xl tracking-[-.04em]">When plans change, your journey doesn't stop.</h2>
+          <section className="mb-8 border-y border-[#123a35]/15 py-7" aria-labelledby="wayfinder-link-heading">
+            <p className="atlas-label text-[#e6651b]">Wayfinder by TripsForge</p>
+            <div className="mt-2 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+              <div className="max-w-2xl">
+                <h2 id="wayfinder-link-heading" className="font-display text-3xl tracking-[-.04em]">When plans change, your journey doesn't stop.</h2>
+                <p className="mt-2 text-sm leading-6 text-[#667e76]">Record a disruption and review which parts of this saved itinerary may be affected.</p>
+              </div>
               {savedTripId ? (
-                <>
-                  <p className="mt-2 max-w-2xl text-sm leading-6 text-[#667e76]">This saved itinerary needs its Wayfinder workspace connected before disruption reports can be recorded.</p>
-                  <button
-                    type="button"
-                    onClick={() => void ensureSavedTripWorkspace(savedTripId).then(id => {
-                      setWayfinderTripId(id);
-                      toast.success("Wayfinder is connected to this itinerary.");
-                    }).catch(() => toast.error("Wayfinder could not connect. Check the saved-trip workspace migration and your trip permissions."))}
-                    className="mt-4 rounded-full bg-[#123a35] px-5 py-3 text-sm font-bold text-white"
-                  >
-                    Connect Wayfinder to this trip
-                  </button>
-                </>
+                <Link href={`/wayfinder?saved=${savedTripId}`} className="inline-flex w-full items-center justify-center rounded-full bg-[#123a35] px-6 py-3 text-sm font-bold text-white sm:w-auto">Open Wayfinder</Link>
               ) : (
-                <>
-                  <p className="mt-2 max-w-2xl text-sm leading-6 text-[#667e76]">Save this itinerary first. Wayfinder uses your saved trip to record disruptions and assess which plans may be affected.</p>
-                  <button
-                    type="button"
-                    onClick={saveTrip}
-                    disabled={isSaving}
-                    className="mt-4 rounded-full bg-[#123a35] px-5 py-3 text-sm font-bold text-white disabled:opacity-50"
-                  >
-                    {isSaving ? "Saving itinerary…" : isAuthenticated ? "Save itinerary to enable Wayfinder" : "Sign in to save and enable Wayfinder"}
-                  </button>
-                </>
+                <button type="button" onClick={saveTrip} disabled={isSaving} className="w-full rounded-full bg-[#123a35] px-6 py-3 text-sm font-bold text-white disabled:opacity-50 sm:w-auto">
+                  {isSaving ? "Saving itinerary…" : isAuthenticated ? "Save itinerary to use Wayfinder" : "Sign in and save itinerary"}
+                </button>
               )}
-            </section>
-          )}
-          <p className="atlas-label text-[#a85b32]">More trip tools</p>
-          <div className="mt-4 grid gap-8 md:grid-cols-2">
-            <section className="mt-5 flex flex-col justify-between gap-4 rounded-[1.5rem] border border-[#123a35]/10 bg-[#fffdf8] p-5 shadow-sm sm:flex-row sm:items-center">
-                      <div>
-                        <p className="atlas-label text-[#e6651b]">TripForge Simulator</p>
-                        <h2 className="mt-1 font-display text-2xl tracking-[-.04em]">
-                          Explore What If?
-                        </h2>
-                        <p className="mt-1 text-sm leading-6 text-[#667e76]">
-                          Test a different budget, duration, destination or transport mode
-                          before changing your real route.
-                        </p>
-                      </div>
-                      <Link
-                        href="/simulator"
-                        className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-[#123a35] px-5 py-3 text-sm font-bold text-white"
-                      >
-                        Open simulator <Sparkles className="h-4 w-4 text-[#ffb34b]" />
-                      </Link>
-                    </section>
-                    <section className="mt-5 flex flex-col justify-between gap-4 rounded-[1.5rem] border border-[#e6651b]/25 bg-[#fff7e8] p-5 shadow-sm sm:flex-row sm:items-center">
-                      <div>
-                        <p className="atlas-label text-[#e6651b]">Travel safety</p>
-                        <h2 className="mt-1 font-display text-2xl tracking-[-.04em]">
-                          Check my trip reality.
-                        </h2>
-                        <p className="mt-1 text-sm leading-6 text-[#6f5635]">
-                          Keep trusted contacts, check in safely, find nearby help and
-                          review live trip conditions.
-                        </p>
-                      </div>
-                      <Link
-                        href="/guardian"
-                        className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-[#e6651b] px-5 py-3 text-sm font-bold text-white"
-                      >
-                        Open Travel Guardian <ShieldAlert className="h-4 w-4" />
-                      </Link>
-                    </section>
-          </div>
+            </div>
+          </section>
+          <h2 className="atlas-label text-[#a85b32]">More trip tools</h2>
+          <section className="mt-7 border-y border-[#123a35]/15 py-7" aria-labelledby="guardian-heading">
+            <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+              <div className="max-w-2xl">
+                <p className="atlas-label text-[#e6651b]">Travel safety</p>
+                <h3 id="guardian-heading" className="mt-2 font-display text-3xl tracking-[-.04em]">Travel Guardian</h3>
+                <p className="mt-2 text-sm leading-6 text-[#667e76]">Keep trusted contacts, set journey check-ins, review destination conditions and find nearby help. Location sharing remains under your control.</p>
+              </div>
+              <Link href="/guardian" className="inline-flex w-full items-center justify-center rounded-full border border-[#123a35]/20 px-6 py-3 text-sm font-bold text-[#123a35] hover:border-[#e6651b] hover:text-[#a84c1b] sm:w-auto">Open Travel Guardian</Link>
+            </div>
+          </section>
         </section>
       </main>
       <ReplaceDialog
