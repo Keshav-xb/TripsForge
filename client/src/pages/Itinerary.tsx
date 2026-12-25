@@ -1256,7 +1256,7 @@ export default function Itinerary() {
                   <button
                     type="button"
                     onClick={saveTrip}
-                    disabled={isSaving || !isAuthenticated}
+                    disabled={isSaving}
                     className="mt-4 rounded-full bg-[#123a35] px-5 py-3 text-sm font-bold text-white disabled:opacity-50"
                   >
                     {isSaving ? "Saving itinerary…" : isAuthenticated ? "Save itinerary to enable Wayfinder" : "Sign in to save and enable Wayfinder"}
