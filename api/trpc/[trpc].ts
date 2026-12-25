@@ -230,6 +230,12 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
           res.setHeader("cache-control", "no-store");
     return res.end();
   }
+  const coreNearbyCategories = new Set([
+    "attraction", "culture", "nature", "food", "family", "heritage", "adventure",
+  ]);
+  const extendedNearbyCategories = new Set([
+    "hospital", "police", "pharmacy", "nightlife", "shopping", "beach", "wellness", "photo",
+  ]);
   const appRouterPaths = new Set([
     "location.search",
     "location.resolve",
@@ -257,27 +263,28 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
         return send(req, res, status, { error: { json: { message, code, data: { httpStatus: status, requestId } } } });
       }
     }
-    if (path === "places.nearby" &&
-      !["attraction", "culture", "nature", "food", "family", "heritage", "adventure"].includes(String(appInput.category ?? ""))) {
+    const nearbyCategory = String(appInput.category ?? "");
+    const useExtendedNearby = path === "places.nearby" && extendedNearbyCategories.has(nearbyCategory);
+    if (path === "places.nearby" && !coreNearbyCategories.has(nearbyCategory) && !useExtendedNearby) {
       return send(req, res, 400, { error: { json: { message: "INVALID_PLACE_CATEGORY", code: "BAD_REQUEST", data: { httpStatus: 400, requestId } } } });
     }
-    await nodeHTTPRequestHandler({
-      req,
-      res,
-      path,
-      router: appRouter,
-      createContext: () => ({ req, res }) as never,
-      maxBodySize: 1_000_000,
-    });
-    return;
+    if (!useExtendedNearby) {
+      await nodeHTTPRequestHandler({
+        req,
+        res,
+        path,
+        router: appRouter,
+        createContext: () => ({ req, res }) as never,
+        maxBodySize: 1_000_000,
+      });
+      return;
+    }
   }
   if (req.method !== "GET") {
     return send(req, res, 405, { error: { json: { message: "METHOD_NOT_ALLOWED", code: "METHOD_NOT_SUPPORTED" } } });
   }
   try {
     const { input } = requestData(req);
-    // Keep the itinerary procedures on the same production API surface as the
-    // rest of the application. The client calls these through /api/trpc.
     if (path === "places.nearby") {
       const result = await nearbyPlaces({
         lat: Number(input.lat),
@@ -298,49 +305,6 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       const image = await resolveDestinationImage(name);
       res.setHeader("cache-control", "public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800");
       return send(req, res, 200, trpcData({ destination: name, image }));
-    }
-    if (path === "places.research") {
-      const caller = appRouter.createCaller({ req, res } as never);
-      const result = await caller.places.research({
-        lat: Number(input.lat),
-        lng: Number(input.lng),
-        radius: Number(input.radius ?? 12000),
-      });
-      res.setHeader("cache-control", "public, max-age=300, s-maxage=600");
-      return send(req, res, 200, trpcData(result));
-    }
-    if (path === "places.plan") {
-      const caller = appRouter.createCaller({ req, res } as never);
-      const result = await caller.places.plan(input as never);
-      res.setHeader("cache-control", "no-store");
-      return send(req, res, 200, trpcData(result));
-    }
-    if (path === "currency.convertRanges") {
-      const displayCurrency = String(input.displayCurrency ?? "").toUpperCase();
-      const ranges = Array.isArray(input.ranges) ? input.ranges : [];
-      if (!/^[A-Z]{3}$/.test(displayCurrency) || ranges.length > 100) throw new Error("INVALID_CURRENCY_CONVERSION_REQUEST");
-      const converted = await Promise.all(ranges.map(async (raw: any) => {
-        const id = String(raw?.id ?? "");
-        const sourceCurrency = String(raw?.sourceCurrency ?? "").toUpperCase();
-        const minValue = Number(raw?.min), maxValue = Number(raw?.max);
-        if (!id || id.length > 180 || !/^[A-Z]{3}$/.test(sourceCurrency) || !Number.isFinite(minValue) || !Number.isFinite(maxValue) || minValue < 0 || maxValue < minValue) throw new Error("INVALID_ROUTE_BUDGET_RANGE");
-        const [min, max] = await Promise.all([
-          convertFlightPrice(String(minValue), sourceCurrency, displayCurrency),
-          convertFlightPrice(String(maxValue), sourceCurrency, displayCurrency),
-        ]);
-        const usable = min.displayAmount !== undefined && max.displayAmount !== undefined && min.displayCurrency === displayCurrency && max.displayCurrency === displayCurrency;
-        return {
-          id,
-          min: usable ? Number(min.displayAmount) : minValue,
-          max: usable ? Number(max.displayAmount) : maxValue,
-          currency: usable ? displayCurrency : sourceCurrency,
-          sourceCurrency,
-          conversionStatus: usable ? (min.conversionStatus === "same_currency" ? "same_currency" : "converted") : "rate_unavailable",
-          rateUpdatedAt: min.rateUpdatedAt ?? max.rateUpdatedAt ?? null,
-        };
-      }));
-      res.setHeader("cache-control", "private, max-age=300");
-      return send(req, res, 200, trpcData(converted));
     }
     if (path === "hotels.search") {
       const apiKey = process.env.NUTIEE_API_KEY;
@@ -492,10 +456,6 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
         countryCode: "",
         types: [p.type ?? "place"],
       }));
-    }
-    if (path === "places.nearby") {
-      const places = await nearbyPlaces(input as { lat: number; lng: number; category: string; radius?: number });
-      return send(req, res, 200, trpcData({ provider: "OpenStreetMap / Overpass", retrievedAt: new Date().toISOString(), places }));
     }
     if (path === "trains.search") {
       const origin = String(input.origin ?? "").trim();
