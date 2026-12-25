@@ -257,7 +257,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     "wayfinder.reportDisruption",
   ]);
   if (appRouterPaths.has(path)) {
-    if (req.method === "POST" && !appRouterMutations.has(path)) {
+    if ((req.method !== "GET" && req.method !== "POST") || (req.method === "POST" && !appRouterMutations.has(path))) {
       return send(req, res, 405, { error: { json: { message: "METHOD_NOT_ALLOWED", code: "METHOD_NOT_SUPPORTED" } } });
     }
     let appInput: Record<string, unknown> = {};
@@ -845,10 +845,20 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     const clientInputErrors = new Set([
       "REQUEST_INPUT_TOO_LARGE",
       "CITY_GUIDE_REQUIRES_CITY",
+      "CITY_GUIDE_CITY_REQUIRED",
+      "WEB_RESEARCH_ROUTE_REQUIRED",
+      "WEB_RESEARCH_QUERY_TOO_SHORT",
       "INVALID_REQUEST_JSON",
       "INVALID_REQUEST_INPUT",
       "INVALID_PLACE_CATEGORY",
       "INVALID_SEARCH_COORDINATES",
+      "INVALID_DESTINATION_IMAGE_QUERY",
+      "INVALID_HOTEL_DESTINATION",
+      "INVALID_HOTEL_DATES",
+      "INVALID_HOTEL_CURRENCY_OR_NATIONALITY",
+      "INVALID_GATEWAY_ACCESS_LABELS",
+      "INVALID_GATEWAY_ACCESS_COUNTRY",
+      "INVALID_ARRIVAL_AIRPORT_EVIDENCE",
       "INVALID_ROUTE_LABELS",
       "INVALID_DISPLAY_CURRENCY",
       "INVALID_RESEARCH_EVIDENCE",
