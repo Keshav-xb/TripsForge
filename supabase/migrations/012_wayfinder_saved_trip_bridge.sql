@@ -13,6 +13,7 @@ declare
   v_workspace_id uuid;
   v_day jsonb;
   v_activity jsonb;
+  v_activity_order integer;
   v_day_number integer;
   v_day_id uuid;
   v_item_type text;
@@ -100,7 +101,9 @@ begin
       raise exception 'saved_itinerary_day_has_too_many_items' using errcode = '22023';
     end if;
 
-    for v_activity in select value from jsonb_array_elements(v_activities)
+    for v_activity, v_activity_order in
+      select value, ordinality::integer
+      from jsonb_array_elements(v_activities) with ordinality
     loop
       v_item_type := coalesce(v_activity->>'item_type', v_activity->>'itemType', 'activity');
       if v_item_type not in ('activity','attraction','restaurant','accommodation','transport','note','other') then
@@ -112,7 +115,7 @@ begin
 
       insert into public.trip_items (
         trip_id, day_id, item_type, title, description,
-        estimated_cost, currency, verification_status, source_metadata
+        estimated_cost, currency, verification_status, source_metadata, sort_order
       ) values (
         v_workspace_id,
         v_day_id,
@@ -135,7 +138,8 @@ begin
           'location', v_activity->'location',
           'address', v_activity->>'address',
           'source_url', v_activity->>'sourceUrl'
-        )
+        ),
+        v_activity_order
       );
     end loop;
   end loop;
