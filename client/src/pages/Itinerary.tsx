@@ -62,7 +62,6 @@ const stages = [
 
 export default function Itinerary() {
   useEffect(() => setPageSEO({ title: "Your Itinerary | TripsForge", description: "View and edit your TripsForge itinerary.", path: "/itinerary", indexable: false }), []);
-  const [workspaceTab, setWorkspaceTab] = useState<"schedule" | "explore" | "budget">("schedule");
   const [mapPreview, setMapPreview] = useState<MapPreviewPlace | null>(null);
   const [buildingDayIndex, setBuildingDayIndex] = useState<number | null>(null);
   const [heroImageFailed, setHeroImageFailed] = useState(false);
@@ -135,7 +134,7 @@ export default function Itinerary() {
     Number.isFinite(storedDestinationPoint.lng) && (storedDestinationPoint.lat !== 0 || storedDestinationPoint.lng !== 0);
   const destinationResolve = trpc.location.resolve.useQuery(
     { query: trip.plan.destination },
-    { enabled: !savedTripId && !hasDestinationCoordinates && trip.plan.destination.trim().length >= 2, retry: false, staleTime: 60 * 60 * 1000 }
+    { enabled: !hasDestinationCoordinates && trip.plan.destination.trim().length >= 2, retry: 1, staleTime: 60 * 60 * 1000 }
   );
   const destinationImage = trpc.destination.image.useQuery(
     { name: trip.destination.name || trip.plan.destination },
@@ -157,12 +156,22 @@ export default function Itinerary() {
   const destinationPoint = hasDestinationCoordinates
     ? storedDestinationPoint
     : destinationResolve.data?.location ?? storedDestinationPoint;
-  const canResearchDestination = !savedTripId && Number.isFinite(destinationPoint.lat) &&
+  const resolvedDestination = useMemo(
+    () => ({ ...trip.destination, location: destinationPoint }),
+    [trip.destination, destinationPoint],
+  );
+  const canResearchDestination = Number.isFinite(destinationPoint.lat) &&
     Number.isFinite(destinationPoint.lng) && (destinationPoint.lat !== 0 || destinationPoint.lng !== 0);
   const researchResult = trpc.places.research.useQuery(
     { lat: destinationPoint.lat, lng: destinationPoint.lng, radius: 20000 },
     { enabled: canResearchDestination, retry: 1, staleTime: 10 * 60 * 1000, refetchOnWindowFocus: false }
   );
+  useEffect(() => {
+    const resolved = destinationResolve.data?.location;
+    if (hasDestinationCoordinates || !resolved) return;
+    if (!Number.isFinite(resolved.lat) || !Number.isFinite(resolved.lng) || (resolved.lat === 0 && resolved.lng === 0)) return;
+    updateTrip({ ...trip, destination: { ...trip.destination, location: resolved } });
+  }, [destinationResolve.data?.location, hasDestinationCoordinates, trip, updateTrip]);
   const [savedLoading, setSavedLoading] = useState(false);
   const [savedError, setSavedError] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -492,7 +501,7 @@ export default function Itinerary() {
           ? researchResult.data.places
           : (await researchResult.refetch()).data?.places ?? [];
       if (!places.length) {
-        toast.info("No nearby places found right now. Try the Explore tab.");
+        toast.info("No nearby places found right now. Try browsing a collection above.");
         return;
       }
       const readyTrip = {
@@ -513,6 +522,9 @@ export default function Itinerary() {
       setSelectedId(updated.days[targetDayIndex].activities[0]?.id ?? "");
       if (user) void persistTrip(updated, false);
       toast.success(`Added ${addedCount} stops to Day ${itineraryDays[targetDayIndex].day}`);
+      window.setTimeout(() => {
+        document.getElementById("route-studio")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 100);
     } catch {
       toast.error("Couldn’t build this day right now. Please try again.");
     } finally {
@@ -811,332 +823,433 @@ export default function Itinerary() {
   const { title: destTitle, region: destRegion } = splitDestinationName(trip.destination.name);
   const existingTitles = new Set(itineraryDays.flatMap(entry => entry.activities.map(activity => activity.title.trim().toLowerCase())));
   const nightCount = getTripNights(trip.plan.startDate, trip.plan.endDate);
+  const isResolvingLocation = !hasDestinationCoordinates && destinationResolve.isFetching;
+  const scrollToSection = (id: string) => {
+    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
   return (
     <div className="min-h-screen bg-[#faf9f6] text-[#202b28]">
       <SiteHeader />
-      <main className="mx-auto max-w-[1440px] px-5 py-4 sm:py-6 lg:px-10">
-        <Link
-          href="/planner"
-          className="inline-flex items-center gap-2 text-sm font-medium text-[#52645b] transition-colors hover:text-[#17312b]"
-        >
-          <ArrowLeft className="h-4 w-4" /> Edit trip details
-        </Link>
-        {researchNotice && <div className="mt-3 border-l-2 border-[#17312b] bg-[#efeee8] px-4 py-2.5 text-sm leading-6 text-[#40534b]" aria-live="polite">{researchNotice}</div>}
-        <section className="relative isolate mt-3 overflow-hidden rounded-lg bg-[#17312b] text-white sm:min-h-[340px]">
-          {destinationPhoto && !heroImageFailed && (
-            <img
-              src={destinationPhoto}
-              alt={destTitle}
-              className="absolute inset-0 -z-20 h-full w-full object-cover"
-              loading="eager"
-              fetchPriority="high"
-              referrerPolicy="no-referrer"
-              onError={() => setHeroImageFailed(true)}
-            />
-          )}
-          <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#0d221e]/92 via-[#0d221e]/50 to-[#0d221e]/15" />
-          <div className="relative flex min-h-[260px] flex-col justify-end p-5 sm:min-h-[340px] sm:p-9 lg:max-w-[780px]">
-            {destRegion && <p className="text-xs font-medium tracking-wide text-white/80 sm:text-sm">{destRegion}</p>}
-            <h1 className="mt-1 font-display text-4xl leading-[1.02] tracking-[-.045em] text-white sm:text-6xl">{destTitle}</h1>
-            <p className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm font-medium text-white/90">
-              <span>{formatDateRange(trip.plan.startDate, trip.plan.endDate)}</span>
-              <span aria-hidden="true" className="text-white/45">·</span>
-              <span>{travellers} traveller{travellers === 1 ? "" : "s"}</span>
-              <span aria-hidden="true" className="text-white/45">·</span>
-              <span>{displayedBudget.total > 0 ? formatCurrency(displayedBudget.total, trip.plan.currency) : "Estimate unavailable"}</span>
-              {activityCount > 0 && (
-                <>
-                  <span aria-hidden="true" className="text-white/45">·</span>
-                  <span>{activityCount} {activityCount === 1 ? "stop" : "stops"}</span>
-                </>
-              )}
-            </p>
-          </div>
-        </section>
-        <section className="mt-4 grid grid-cols-3 gap-4 border-b border-[#202b28]/14 pb-1 sm:gap-8">
-          <Metric
-            label="Estimated total"
-            value={displayedBudget.total > 0 ? formatCurrency(displayedBudget.total, trip.plan.currency) : "Not set"}
-            note={nightCount > 0 ? `${nightCount} ${nightCount === 1 ? "night" : "nights"}` : "Day trip"}
-          />
-          <Metric
-            label="Per person"
-            value={displayedBudget.total > 0 ? formatMoney(Math.round(displayedBudget.total / Math.max(1, travellers))) : "Not set"}
-            note={`${travellers} ${travellers === 1 ? "traveller" : "travellers"}`}
-          />
-          <Metric
-            label="Route"
-            value={
-              liveRoute.data?.available && liveRoute.data.distanceKm
-                ? `${liveRoute.data.distanceKm} km`
-                : tripRoute.data?.available && tripRoute.data.distanceKm
-                  ? `${tripRoute.data.distanceKm} km`
-                  : `${activityCount} stops`
-            }
-            note={
-              liveRoute.data?.available && liveRoute.data.duration
-                ? liveRoute.data.duration
-                : tripRoute.isLoading && tripRouteDays.length > 0
-                  ? "Calculating…"
-                  : `${itineraryDays.length} ${itineraryDays.length === 1 ? "day" : "days"}`
-            }
-          />
-        </section>
 
-        <nav
-          aria-label="Itinerary workspace sections"
-          className="mt-4 flex gap-1 border-b border-[#202b28]/14"
-        >
-          {(
-            [
-              ["schedule", "Schedule & Map"],
-              ["explore", "Explore places"],
-              ["budget", "Budget & Tools"],
-            ] as const
-          ).map(([tab, label]) => (
-            <button
-              key={tab}
-              type="button"
-              onClick={() => setWorkspaceTab(tab)}
-              aria-current={workspaceTab === tab ? "page" : undefined}
-              className={`border-b-2 px-4 py-3 text-sm font-semibold transition-colors ${
-                workspaceTab === tab
-                  ? "border-[#17312b] text-[#17312b]"
-                  : "border-transparent text-[#66766e] hover:text-[#202b28]"
-              }`}
+      {/* Full-bleed editorial destination cover */}
+      <section className="relative isolate overflow-hidden bg-[#17312b] text-white">
+        {destinationPhoto && !heroImageFailed && (
+          <img
+            src={destinationPhoto}
+            alt={destTitle}
+            className="absolute inset-0 -z-20 h-full w-full object-cover"
+            loading="eager"
+            fetchPriority="high"
+            referrerPolicy="no-referrer"
+            onError={() => setHeroImageFailed(true)}
+          />
+        )}
+        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#0b1f1b]/95 via-[#0b1f1b]/50 to-[#0b1f1b]/25" />
+
+        <div className="mx-auto flex min-h-[360px] max-w-[1440px] flex-col justify-between px-5 py-6 sm:min-h-[440px] sm:py-8 lg:px-10">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Link
+              href="/planner"
+              className="inline-flex items-center gap-2 rounded-full bg-white/12 px-4 py-2 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:bg-white/22"
             >
-              {label}
-            </button>
-          ))}
-        </nav>
+              <ArrowLeft className="h-3.5 w-3.5" /> Edit trip
+            </Link>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={saveTrip}
+                disabled={isSaving}
+                className="rounded-full bg-white/12 px-4 py-2 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:bg-white/22 disabled:opacity-50"
+              >
+                {isSaving ? "Saving…" : savedTripId ? "Save changes" : "Save trip"}
+              </button>
+              <button
+                type="button"
+                onClick={share}
+                disabled={isSharing}
+                className="rounded-full bg-white/12 px-4 py-2 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:bg-white/22 disabled:opacity-50"
+              >
+                {isSharing ? "Sharing…" : "Share"}
+              </button>
+            </div>
+          </div>
 
-        {workspaceTab === "schedule" && (
-          <section className="mt-6">
+          <div className="mt-12 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+            <div className="max-w-2xl">
+              {destRegion && (
+                <p className="text-xs font-medium tracking-wide text-white/80 sm:text-sm">{destRegion}</p>
+              )}
+              <h1 className="mt-1 font-display text-5xl leading-[0.98] tracking-[-.045em] text-white sm:text-7xl">
+                {destTitle}
+              </h1>
+              <p className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm font-medium text-white/90">
+                <span>{formatDateRange(trip.plan.startDate, trip.plan.endDate)}</span>
+                <span aria-hidden="true" className="text-white/40">·</span>
+                <span>{travellers} traveller{travellers === 1 ? "" : "s"}</span>
+                <span aria-hidden="true" className="text-white/40">·</span>
+                <span>{displayedBudget.total > 0 ? `${formatCurrency(displayedBudget.total, trip.plan.currency)} est.` : "Custom budget"}</span>
+                {activityCount > 0 && (
+                  <>
+                    <span aria-hidden="true" className="text-white/40">·</span>
+                    <span>{activityCount} {activityCount === 1 ? "stop" : "stops"}</span>
+                  </>
+                )}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              {itineraryDays.length > 0 && activityCount === 0 && (
+                <button
+                  type="button"
+                  disabled={buildingDayIndex !== null || !canResearchDestination}
+                  onClick={() => void buildDayOnDemand(0)}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#faf9f6] px-6 text-sm font-semibold text-[#17312b] shadow-lg transition-transform hover:-translate-y-0.5 disabled:opacity-60"
+                >
+                  <Sparkles className="h-4 w-4" />
+                  {buildingDayIndex === 0 ? "Building Day 1…" : "Build Day 1"}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => scrollToSection("discover-attractions")}
+                className="inline-flex min-h-11 items-center rounded-full border border-white/30 bg-white/10 px-5 text-sm font-semibold text-white backdrop-blur-md transition-colors hover:bg-white/20"
+              >
+                Explore collections
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollToSection("itinerary-map")}
+                className="inline-flex min-h-11 items-center rounded-full border border-white/30 bg-white/10 px-5 text-sm font-semibold text-white backdrop-blur-md transition-colors hover:bg-white/20"
+              >
+                Open map
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Slim editorial section jumper & key metrics */}
+      <div className="sticky top-0 z-20 border-b border-[#202b28]/10 bg-[#faf9f6]/92 backdrop-blur-md">
+        <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-4 overflow-x-auto px-5 py-2.5 lg:px-10 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <nav aria-label="Jump to section" className="flex items-center gap-1">
+            {[
+              ["discover-attractions", "Discover"],
+              ["route-studio", "Your plan"],
+              ["itinerary-map", "Map"],
+              ["budget-tools", "Budget & tools"],
+            ].map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => scrollToSection(id)}
+                className="shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold text-[#52645b] transition-colors hover:bg-[#efeee8] hover:text-[#17312b] sm:text-sm"
+              >
+                {label}
+              </button>
+            ))}
+          </nav>
+
+          <div className="hidden items-center gap-5 text-xs font-medium text-[#52645b] md:flex">
+            <span>
+              <strong className="font-semibold text-[#202b28]">
+                {displayedBudget.total > 0 ? formatCurrency(displayedBudget.total, trip.plan.currency) : "—"}
+              </strong>{" "}
+              est. total
+            </span>
+            <span>
+              <strong className="font-semibold text-[#202b28]">{itineraryDays.length}</strong>{" "}
+              {itineraryDays.length === 1 ? "day" : "days"} ·{" "}
+              <strong className="font-semibold text-[#202b28]">{activityCount}</strong>{" "}
+              {activityCount === 1 ? "stop" : "stops"}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <main className="mx-auto max-w-[1440px] space-y-16 px-5 py-10 sm:py-12 lg:px-10">
+        {researchNotice && (
+          <div className="border-l-2 border-[#17312b] bg-[#efeee8] px-4 py-2.5 text-sm leading-6 text-[#40534b]" aria-live="polite">
+            {researchNotice}
+          </div>
+        )}
+
+        {/* Signature sliding photo niche carousel + highlights */}
+        <AttractionDiscovery
+          destination={trip.destination.name}
+          location={destinationPoint}
+          days={itineraryDays.map(item => ({ day: item.day, title: item.title }))}
+          existingTitles={existingTitles}
+          seedPlaces={researchResult.data?.places ?? []}
+          destinationPhoto={destinationPhoto}
+          isResolvingLocation={isResolvingLocation}
+          defaultDayIndex={activeDay}
+          onAdd={addAttractionToDay}
+          onPreviewOnMap={place => {
+            setMapPreview({
+              id: `preview-${place.id}`,
+              title: place.name,
+              location: place.location,
+              description: place.address || place.description,
+              category: place.category,
+            });
+            window.setTimeout(() => {
+              document.getElementById("itinerary-map")?.scrollIntoView({ behavior: "smooth", block: "start" });
+            }, 60);
+          }}
+        />
+
+        {/* Side-by-side day route planner + upgraded multi-day map studio */}
+        <section id="route-studio" className="scroll-mt-24 border-t border-[#202b28]/10 pt-12">
+          <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h2 className="font-display text-3xl tracking-[-.04em] text-[#202b28] sm:text-4xl">
+                Your plan & route map
+              </h2>
+              <p className="mt-1.5 text-sm text-[#52645b]">
+                Build one day at a time around your interests, or see every stop together on the map with travel times.
+              </p>
+            </div>
             {itineraryDays.length > 0 && (
-              <div className="mb-5 flex items-center gap-2 overflow-x-auto pb-1" aria-label="Jump to itinerary day">
+              <div className="flex items-center gap-2 overflow-x-auto pb-1" aria-label="Jump to itinerary day">
                 {itineraryDays.map((item, index) => (
                   <button
                     key={item.day}
                     type="button"
                     onClick={() => selectDay(index, item.activities[0]?.id)}
                     aria-current={activeDay === index ? "step" : undefined}
-                    className={`shrink-0 rounded-md border px-4 py-2 text-left transition-colors ${
+                    className={`shrink-0 rounded-full px-4 py-2 text-xs font-semibold transition-colors ${
                       activeDay === index
-                        ? "border-[#17312b] bg-[#17312b] text-[#faf9f6]"
-                        : "border-[#202b28]/14 bg-[#fdfcf9] text-[#202b28] hover:border-[#17312b]/45"
+                        ? "bg-[#17312b] text-[#faf9f6]"
+                        : "bg-[#efeee8] text-[#52645b] hover:text-[#202b28]"
                     }`}
                   >
-                    <span className="block text-xs font-semibold">Day {item.day}</span>
-                    <span className={`block text-[11px] ${activeDay === index ? "text-white/75" : "text-[#66766e]"}`}>
-                      {item.activities.length} {item.activities.length === 1 ? "stop" : "stops"}
+                    Day {item.day}
+                    <span className={`ml-1.5 ${activeDay === index ? "text-white/75" : "text-[#66766e]"}`}>
+                      {item.activities.length}
                     </span>
                   </button>
                 ))}
               </div>
             )}
+          </div>
 
-            {itineraryDays.length === 0 ? (
-              <div className="rounded-lg border border-[#202b28]/14 bg-[#fdfcf9] p-6">
-                <h2 className="font-display text-2xl text-[#202b28]">No day plans yet</h2>
-                <p className="mt-2 text-sm text-[#52645b]">Choose dates in trip details to create your schedule.</p>
-                <Link href="/planner" className="mt-4 inline-flex min-h-10 items-center rounded-md bg-[#17312b] px-5 text-sm font-semibold text-[#faf9f6]">
-                  Edit trip details
-                </Link>
-              </div>
-            ) : (
-              <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_420px] xl:grid-cols-[minmax(0,1fr)_460px]">
-                <div className="min-w-0">
-                  {(() => {
-                    const item = itineraryDays[activeDay];
-                    if (!item) return null;
-                    const index = activeDay;
-                    const buildingThisDay = buildingDayIndex === index;
-                    return (
-                      <article
-                        ref={element => {
-                          dayRefs.current[index] = element;
-                        }}
-                        className="scroll-mt-24"
-                      >
-                        <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2 border-b border-[#202b28]/14 pb-3">
-                          <div>
-                            <h2 className="font-display text-2xl tracking-[-.03em] text-[#202b28] sm:text-3xl">
-                              Day {item.day}{item.title && !/^Day \d+$/i.test(item.title) ? ` · ${item.title}` : ""}
-                            </h2>
-                            <p className="mt-0.5 text-xs text-[#66766e]">
-                              {item.activities.length > 0
-                                ? `${item.activities.length} ${item.activities.length === 1 ? "stop" : "stops"} scheduled`
-                                : "Open day — plan it on demand or pick places in Explore"}
-                            </p>
-                          </div>
-                          {item.activities.length > 0 && (
-                            <div className="flex flex-wrap gap-2">
-                              {item.activities.length >= 2 && (
-                                <>
-                                  <ActionButton
-                                    icon={<Sparkles className="h-3.5 w-3.5" />}
-                                    text="Optimize my day"
-                                    onClick={previewOptimization}
-                                  />
-                                  <ActionButton
-                                    icon={<RefreshCw className="h-3.5 w-3.5" />}
-                                    text="Reorder"
-                                    onClick={() => adjustDay("regenerate")}
-                                  />
-                                </>
-                              )}
-                              <button
-                                type="button"
-                                onClick={() => clearDay(index)}
-                                className="text-xs font-medium text-[#66766e] underline underline-offset-4 hover:text-[#9f3a2b]"
-                              >
-                                Clear day
-                              </button>
-                            </div>
-                          )}
+          {itineraryDays.length === 0 ? (
+            <div className="rounded-2xl border border-[#202b28]/12 bg-[#fdfcf9] p-8 text-center">
+              <h3 className="font-display text-2xl text-[#202b28]">No day plans yet</h3>
+              <p className="mt-2 text-sm text-[#52645b]">Choose travel dates in trip details to create your schedule.</p>
+              <Link href="/planner" className="mt-5 inline-flex min-h-10 items-center rounded-full bg-[#17312b] px-6 text-sm font-semibold text-[#faf9f6]">
+                Edit trip details
+              </Link>
+            </div>
+          ) : (
+            <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_480px] xl:grid-cols-[minmax(0,1fr)_520px]">
+              <div className="min-w-0">
+                {(() => {
+                  const item = itineraryDays[activeDay];
+                  if (!item) return null;
+                  const index = activeDay;
+                  const buildingThisDay = buildingDayIndex === index;
+                  return (
+                    <article
+                      ref={element => {
+                        dayRefs.current[index] = element;
+                      }}
+                      className="scroll-mt-24"
+                    >
+                      <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2 border-b border-[#202b28]/12 pb-3">
+                        <div>
+                          <h3 className="font-display text-2xl tracking-[-.03em] text-[#202b28]">
+                            Day {item.day}{item.title && !/^Day \d+$/i.test(item.title) ? ` · ${item.title}` : ""}
+                          </h3>
+                          <p className="mt-0.5 text-xs text-[#66766e]">
+                            {item.activities.length > 0
+                              ? `${item.activities.length} ${item.activities.length === 1 ? "stop" : "stops"} scheduled`
+                              : "Open day — build it around your interests or pick from Discover above"}
+                          </p>
                         </div>
-
-                        {optimizationPreview?.dayIndex === index && (
-                          <OptimizationPreview
-                            before={optimizationPreview.before}
-                            result={optimizationPreview.result}
-                            onApply={applyOptimization}
-                            onDismiss={() => setOptimizationPreview(null)}
-                          />
-                        )}
-                        {undoSnapshot?.dayIndex === index && (
-                          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#202b28]/14 bg-[#efeee8] px-4 py-3 text-sm">
-                            <p>
-                              <strong>Concierge update applied.</strong> Day order updated.
-                            </p>
+                        {item.activities.length > 0 && (
+                          <div className="flex flex-wrap items-center gap-2">
+                            {item.activities.length >= 2 && (
+                              <>
+                                <ActionButton
+                                  icon={<Sparkles className="h-3.5 w-3.5" />}
+                                  text="Optimize my day"
+                                  onClick={previewOptimization}
+                                />
+                                <ActionButton
+                                  icon={<RefreshCw className="h-3.5 w-3.5" />}
+                                  text="Reorder"
+                                  onClick={() => adjustDay("regenerate")}
+                                />
+                              </>
+                            )}
                             <button
                               type="button"
-                              onClick={undoOptimization}
-                              className="inline-flex items-center gap-1.5 rounded-md bg-[#17312b] px-3 py-1.5 text-xs font-semibold text-[#faf9f6]"
+                              onClick={() => clearDay(index)}
+                              className="text-xs font-medium text-[#66766e] underline underline-offset-4 hover:text-[#9f3a2b]"
                             >
-                              <Undo2 className="h-3.5 w-3.5" /> Undo
+                              Clear day
                             </button>
                           </div>
                         )}
+                      </div>
 
-                        {item.activities.length === 0 ? (
-                          <div className="rounded-lg border border-[#202b28]/14 bg-[#fdfcf9] p-6 sm:p-8">
-                            <h3 className="font-display text-2xl text-[#202b28]">Day {item.day} is open</h3>
-                            <p className="mt-2 max-w-md text-sm leading-6 text-[#52645b]">
-                              Build a route around your interests ({trip.plan.interests.slice(0, 3).join(", ") || "top sights"}), or hand-pick attractions yourself.
+                      {optimizationPreview?.dayIndex === index && (
+                        <OptimizationPreview
+                          before={optimizationPreview.before}
+                          result={optimizationPreview.result}
+                          onApply={applyOptimization}
+                          onDismiss={() => setOptimizationPreview(null)}
+                        />
+                      )}
+                      {undoSnapshot?.dayIndex === index && (
+                        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#202b28]/12 bg-[#efeee8] px-4 py-3 text-sm">
+                          <p>
+                            <strong>Concierge update applied.</strong> Day order updated.
+                          </p>
+                          <button
+                            type="button"
+                            onClick={undoOptimization}
+                            className="inline-flex items-center gap-1.5 rounded-full bg-[#17312b] px-3.5 py-1.5 text-xs font-semibold text-[#faf9f6]"
+                          >
+                            <Undo2 className="h-3.5 w-3.5" /> Undo
+                          </button>
+                        </div>
+                      )}
+
+                      {item.activities.length === 0 ? (
+                        <div className="flex flex-col items-start justify-between gap-5 rounded-2xl border border-dashed border-[#202b28]/20 bg-[#f6f4ee] p-6 sm:flex-row sm:items-center sm:p-7">
+                          <div>
+                            <h4 className="font-display text-xl text-[#202b28]">Day {item.day} is ready to plan</h4>
+                            <p className="mt-1 max-w-md text-sm leading-6 text-[#52645b]">
+                              Generate a balanced route around {trip.plan.interests.slice(0, 3).join(", ") || "top sights"}, or tap any place above to add it.
                             </p>
-                            <div className="mt-5 flex flex-wrap gap-3">
-                              <button
-                                type="button"
-                                disabled={buildingThisDay || !canResearchDestination}
-                                onClick={() => void buildDayOnDemand(index)}
-                                className="inline-flex min-h-10 items-center gap-2 rounded-md bg-[#17312b] px-5 text-sm font-semibold text-[#faf9f6] transition-colors hover:bg-[#21423a] disabled:opacity-50"
-                              >
-                                <Sparkles className="h-4 w-4" />
-                                {buildingThisDay ? `Building Day ${item.day}…` : `Build Day ${item.day}`}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setWorkspaceTab("explore")}
-                                className="inline-flex min-h-10 items-center rounded-md border border-[#202b28]/18 bg-[#faf9f6] px-5 text-sm font-semibold text-[#202b28] hover:border-[#17312b]"
-                              >
-                                Browse places
-                              </button>
-                            </div>
                           </div>
-                        ) : (
-                          <ol className="space-y-3">
-                            {item.activities.map((activity, activityIndex) => (
-                              <li key={activity.id}>
-                                <ActivityCard
-                                  activity={activity}
-                                  routeLeg={(() => {
-                                    if (!liveRoute.data?.available || !liveRoute.data.legs) return undefined;
-                                    const stopIndex = routableStops.findIndex(stop => stop.id === activity.id);
-                                    return stopIndex > 0 ? liveRoute.data.legs[stopIndex - 1] : undefined;
-                                  })()}
-                                  currency={trip.plan.currency}
-                                  selected={selectedId === activity.id}
-                                  saved={saved.includes(activity.id)}
-                                  onSelect={() => {
-                                    setMapPreview(null);
-                                    setSelectedId(activity.id);
-                                  }}
-                                  onShowOnMap={() => {
-                                    setMapPreview(null);
-                                    setSelectedId(activity.id);
-                                    document.getElementById("itinerary-map")?.scrollIntoView({ behavior: "smooth", block: "start" });
-                                  }}
-                                  onSave={() => saveActivity(activity.id)}
-                                  onReplace={() => setReplaceTarget(activity)}
-                                  dayIndex={index}
-                                  days={itineraryDays.map((entry, dayIdx) => ({ day: entry.day, title: entry.title, index: dayIdx }))}
-                                  activityIndex={activityIndex}
-                                  activityCount={item.activities.length}
-                                  onMoveUp={() => updateActivityOrder(index, activity.id, -1)}
-                                  onMoveDown={() => updateActivityOrder(index, activity.id, 1)}
-                                  onRemove={() => removeActivity(index, activity.id)}
-                                  onMoveDay={target => moveActivityToDay(index, activity.id, target)}
-                                />
-                              </li>
-                            ))}
-                          </ol>
-                        )}
-                      </article>
-                    );
-                  })()}
-                </div>
-
-                <aside className="lg:sticky lg:top-20 lg:h-fit">
-                  <LiveRouteMap
-                    destination={trip.destination}
-                    activities={day?.activities ?? []}
-                    selectedId={selectedId}
-                    previewPlace={mapPreview}
-                    onClearPreview={() => setMapPreview(null)}
-                    onSelect={id => {
-                      setMapPreview(null);
-                      setSelectedId(id);
-                    }}
-                    route={liveRoute.data}
-                  />
-                </aside>
+                          <button
+                            type="button"
+                            disabled={buildingThisDay || !canResearchDestination}
+                            onClick={() => void buildDayOnDemand(index)}
+                            className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-[#17312b] px-6 text-sm font-semibold text-[#faf9f6] transition-colors hover:bg-[#24483f] disabled:opacity-50"
+                          >
+                            <Sparkles className="h-4 w-4" />
+                            {buildingThisDay ? `Building Day ${item.day}…` : `Build Day ${item.day}`}
+                          </button>
+                        </div>
+                      ) : (
+                        <ol className="space-y-3">
+                          {item.activities.map((activity, activityIndex) => (
+                            <li key={activity.id}>
+                              <ActivityCard
+                                activity={activity}
+                                routeLeg={(() => {
+                                  if (!liveRoute.data?.available || !liveRoute.data.legs) return undefined;
+                                  const stopIndex = routableStops.findIndex(stop => stop.id === activity.id);
+                                  return stopIndex > 0 ? liveRoute.data.legs[stopIndex - 1] : undefined;
+                                })()}
+                                currency={trip.plan.currency}
+                                selected={selectedId === activity.id}
+                                saved={saved.includes(activity.id)}
+                                onSelect={() => {
+                                  setMapPreview(null);
+                                  setSelectedId(activity.id);
+                                }}
+                                onShowOnMap={() => {
+                                  setMapPreview(null);
+                                  setSelectedId(activity.id);
+                                  document.getElementById("itinerary-map")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                                }}
+                                onSave={() => saveActivity(activity.id)}
+                                onReplace={() => setReplaceTarget(activity)}
+                                dayIndex={index}
+                                days={itineraryDays.map((entry, dayIdx) => ({ day: entry.day, title: entry.title, index: dayIdx }))}
+                                activityIndex={activityIndex}
+                                activityCount={item.activities.length}
+                                onMoveUp={() => updateActivityOrder(index, activity.id, -1)}
+                                onMoveDown={() => updateActivityOrder(index, activity.id, 1)}
+                                onRemove={() => removeActivity(index, activity.id)}
+                                onMoveDay={target => moveActivityToDay(index, activity.id, target)}
+                              />
+                            </li>
+                          ))}
+                        </ol>
+                      )}
+                    </article>
+                  );
+                })()}
               </div>
-            )}
-          </section>
-        )}
 
-        {workspaceTab === "explore" && (
-          <section className="mt-6">
-            <AttractionDiscovery
-              destination={trip.destination.name}
-              location={trip.destination.location}
-              days={itineraryDays.map(item => ({ day: item.day, title: item.title }))}
-              existingTitles={existingTitles}
-              onAdd={addAttractionToDay}
-              onPreviewOnMap={place => {
-                setMapPreview({
-                  id: `preview-${place.id}`,
-                  title: place.name,
-                  location: place.location,
-                  description: place.address || place.description,
-                  category: place.category,
-                });
-                setWorkspaceTab("schedule");
-                window.setTimeout(() => {
-                  document.getElementById("itinerary-map")?.scrollIntoView({ behavior: "smooth", block: "start" });
-                }, 80);
-              }}
+              <aside className="lg:sticky lg:top-20 lg:h-fit">
+                <LiveRouteMap
+                  destination={resolvedDestination}
+                  activities={day?.activities ?? []}
+                  allDays={itineraryDays}
+                  activeDayIndex={activeDay}
+                  selectedId={selectedId}
+                  previewPlace={mapPreview}
+                  onClearPreview={() => setMapPreview(null)}
+                  isResolvingLocation={isResolvingLocation}
+                  onSelect={(id, targetDayIndex) => {
+                    setMapPreview(null);
+                    if (typeof targetDayIndex === "number" && targetDayIndex !== activeDay) {
+                      setActiveDay(targetDayIndex);
+                    }
+                    setSelectedId(id);
+                  }}
+                  route={liveRoute.data}
+                />
+              </aside>
+            </div>
+          )}
+        </section>
+
+        {/* Budget & trip tools band */}
+        <section id="budget-tools" className="scroll-mt-24 border-t border-[#202b28]/10 pt-12">
+          <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h2 className="font-display text-3xl tracking-[-.04em] text-[#202b28] sm:text-4xl">
+                Budget & trip tools
+              </h2>
+              <p className="mt-1.5 text-sm text-[#52645b]">
+                Indicative estimates for {destTitle}, saved transport legs, and trip utilities.
+              </p>
+            </div>
+          </div>
+
+          <div className="mb-8 grid grid-cols-3 gap-4 border-b border-[#202b28]/12 pb-6 sm:gap-8">
+            <Metric
+              label="Estimated total"
+              value={displayedBudget.total > 0 ? formatCurrency(displayedBudget.total, trip.plan.currency) : "Not set"}
+              note={nightCount > 0 ? `${nightCount} ${nightCount === 1 ? "night" : "nights"}` : "Day trip"}
             />
-          </section>
-        )}
+            <Metric
+              label="Per person"
+              value={displayedBudget.total > 0 ? formatMoney(Math.round(displayedBudget.total / Math.max(1, travellers))) : "Not set"}
+              note={`${travellers} ${travellers === 1 ? "traveller" : "travellers"}`}
+            />
+            <Metric
+              label="Route"
+              value={
+                liveRoute.data?.available && liveRoute.data.distanceKm
+                  ? `${liveRoute.data.distanceKm} km`
+                  : tripRoute.data?.available && tripRoute.data.distanceKm
+                    ? `${tripRoute.data.distanceKm} km`
+                    : `${activityCount} stops`
+              }
+              note={
+                liveRoute.data?.available && liveRoute.data.duration
+                  ? liveRoute.data.duration
+                  : tripRoute.isLoading && tripRouteDays.length > 0
+                    ? "Calculating…"
+                    : `${itineraryDays.length} ${itineraryDays.length === 1 ? "day" : "days"}`
+              }
+            />
+          </div>
 
-        {workspaceTab === "budget" && (
-          <section className="mt-6 grid gap-6 lg:grid-cols-2">
+          <div className="grid gap-8 lg:grid-cols-2">
             <div className="space-y-6">
               <BudgetSummary trip={trip} budget={displayedBudget} />
               {(trip.transportLegs ?? []).length > 0 && (
-                <section className="rounded-lg border border-[#202b28]/14 bg-[#fdfcf9] p-5">
+                <section className="rounded-2xl border border-[#202b28]/12 bg-[#fdfcf9] p-6">
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="font-display text-2xl tracking-[-.03em] text-[#202b28]">Transport legs</h3>
                     {savedTripId && <span className="text-xs font-medium text-[#52645b]">Saved</span>}
@@ -1173,18 +1286,18 @@ export default function Itinerary() {
                 isSaved={Boolean(savedTripId)}
               />
 
-              <section className="divide-y divide-[#202b28]/12 rounded-lg border border-[#202b28]/14 bg-[#fdfcf9]">
+              <section className="divide-y divide-[#202b28]/10 rounded-2xl border border-[#202b28]/12 bg-[#fdfcf9]">
                 <div className="flex flex-wrap items-center justify-between gap-3 p-5">
                   <div className="min-w-0">
                     <h3 className="font-display text-xl text-[#202b28]">Wayfinder</h3>
                     <p className="mt-0.5 text-sm text-[#52645b]">Log disruptions and check schedule impacts.</p>
                   </div>
                   {savedTripId ? (
-                    <Link href={`/wayfinder?saved=${savedTripId}`} className="inline-flex min-h-9 items-center rounded-md bg-[#17312b] px-4 text-xs font-semibold text-[#faf9f6]">
+                    <Link href={`/wayfinder?saved=${savedTripId}`} className="inline-flex min-h-9 items-center rounded-full bg-[#17312b] px-5 text-xs font-semibold text-[#faf9f6]">
                       Open
                     </Link>
                   ) : (
-                    <button type="button" onClick={saveTrip} disabled={isSaving} className="inline-flex min-h-9 items-center rounded-md bg-[#17312b] px-4 text-xs font-semibold text-[#faf9f6] disabled:opacity-50">
+                    <button type="button" onClick={saveTrip} disabled={isSaving} className="inline-flex min-h-9 items-center rounded-full bg-[#17312b] px-5 text-xs font-semibold text-[#faf9f6] disabled:opacity-50">
                       {isSaving ? "Saving…" : "Save to open"}
                     </button>
                   )}
@@ -1195,7 +1308,7 @@ export default function Itinerary() {
                     <h3 className="font-display text-xl text-[#202b28]">Simulator</h3>
                     <p className="mt-0.5 text-sm text-[#52645b]">Test a different budget, pace, or duration.</p>
                   </div>
-                  <Link href="/simulator" className="inline-flex min-h-9 items-center rounded-md border border-[#202b28]/18 px-4 text-xs font-semibold text-[#202b28] hover:border-[#17312b]">
+                  <Link href="/simulator" className="inline-flex min-h-9 items-center rounded-full border border-[#202b28]/18 px-5 text-xs font-semibold text-[#202b28] hover:border-[#17312b]">
                     Open
                   </Link>
                 </div>
@@ -1205,18 +1318,18 @@ export default function Itinerary() {
                     <h3 className="font-display text-xl text-[#202b28]">Travel Guardian</h3>
                     <p className="mt-0.5 text-sm text-[#52645b]">Emergency numbers, trusted contacts, and nearby help.</p>
                   </div>
-                  <Link href="/guardian" className="inline-flex min-h-9 items-center rounded-md border border-[#202b28]/18 px-4 text-xs font-semibold text-[#202b28] hover:border-[#17312b]">
+                  <Link href="/guardian" className="inline-flex min-h-9 items-center rounded-full border border-[#202b28]/18 px-5 text-xs font-semibold text-[#202b28] hover:border-[#17312b]">
                     Open
                   </Link>
                 </div>
               </section>
             </div>
-          </section>
-        )}
+          </div>
+        </section>
       </main>
       <ReplaceDialog
         target={replaceTarget}
-        fallbackLocation={trip.destination.location}
+        fallbackLocation={destinationPoint}
         existingTitles={existingTitles}
         onOpenChange={open => !open && setReplaceTarget(null)}
         onReplace={replaceActivity}
