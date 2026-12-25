@@ -63,7 +63,7 @@ export default function Explore() {
       <SiteHeader />
       <main>
         <section className="relative overflow-visible border-b border-[#123a35]/10 bg-[#f2eddf] px-5 pb-10 pt-9 sm:px-8 sm:pb-14 sm:pt-14 lg:px-10 lg:pb-16 lg:pt-16">
-          <div className="pointer-events-none absolute right-0 top-0 hidden h-full w-[38%] bg-[radial-gradient(ellipse_at_80%_20%,rgba(230,101,27,.10),transparent_60%)] lg:block" />
+          <div className="pointer-events-none absolute right-0 top-0 hidden h-full w-[38%] bg-[radial-gradient(ellipse_at_80%_20%,rgba(85,107,96,.10),transparent_60%)] lg:block" />
           <div className="relative mx-auto max-w-[1320px]">
             <h1 className="mt-0 max-w-4xl font-display text-[3.35rem] leading-[.94] tracking-[-.07em] sm:text-7xl lg:text-[5.6rem]">
               Find a place. Plan a route.
@@ -87,7 +87,7 @@ export default function Explore() {
               <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
                 <span className="text-[10px] font-bold uppercase tracking-[.14em] text-[#71857e]">Popular places</span>
                 {FEATURED_PLACES.map(place => (
-                  <button key={place.placeId} type="button" onClick={() => selectPlace(place)} className="text-xs font-semibold text-[#355b53] underline decoration-[#a84c1b]/35 underline-offset-4 transition hover:text-[#a84c1b]">
+                  <button key={place.placeId} type="button" onClick={() => selectPlace(place)} className="text-xs font-semibold text-[#355b53] underline decoration-[#17312b]/30 underline-offset-4 transition hover:text-[#17312b]">
                     {place.label.split(",")[0]}
                   </button>
                 ))}
@@ -131,13 +131,13 @@ export default function Explore() {
                   <>
                     <h3 className="mt-3 break-words font-display text-3xl leading-tight tracking-[-.05em]">{selectedPlace.label}</h3>
                     <p className="mt-4 text-sm leading-6 text-[#637e76]">Explore this destination or plan a route.</p>
-                    <button type="button" onClick={() => setLocation(`/destination?name=${encodeURIComponent(selectedPlace.label)}&lat=${selectedPlace.lat}&lng=${selectedPlace.lng}`)} className="mt-6 inline-flex items-center justify-between border-b border-[#123a35]/20 py-3 text-sm font-semibold hover:text-[#a84c1b]">
-                      Explore destination <ArrowRight className="h-4 w-4 text-[#a84c1b]" />
+                    <button type="button" onClick={() => setLocation(`/destination?name=${encodeURIComponent(selectedPlace.label)}&lat=${selectedPlace.lat}&lng=${selectedPlace.lng}`)} className="mt-6 inline-flex items-center justify-between border-b border-[#123a35]/20 py-3 text-sm font-semibold hover:text-[#17312b]">
+                      Explore destination <ArrowRight className="h-4 w-4 text-[#52645b]" />
                     </button>
                     <button type="button" onClick={planDestination} className="mt-3 inline-flex items-center justify-between bg-[#123a35] px-5 py-4 text-sm font-semibold text-white transition hover:bg-[#1d514a]">
-                      Plan this destination <ArrowRight className="h-4 w-4 text-[#ffb34b]" />
+                      Plan this destination <ArrowRight className="h-4 w-4 text-[#cfe0d7]" />
                     </button>
-                    <button type="button" onClick={() => { setSelectedPlace(null); setSearchValue(""); }} className="mt-3 self-start py-2 text-xs font-semibold text-[#71857e] underline underline-offset-4 hover:text-[#a84c1b]">Clear selection</button>
+                    <button type="button" onClick={() => { setSelectedPlace(null); setSearchValue(""); }} className="mt-3 self-start py-2 text-xs font-semibold text-[#71857e] underline underline-offset-4 hover:text-[#17312b]">Clear selection</button>
                   </>
                 ) : (
                   <div className="flex flex-1 flex-col justify-center py-8 lg:py-0">

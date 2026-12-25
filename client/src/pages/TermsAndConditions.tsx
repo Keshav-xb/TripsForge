@@ -9,7 +9,7 @@ export default function TermsAndConditions() {
   return <div className="min-h-screen bg-[#f7f2e7] text-[#123a35]">
     <SiteHeader />
     <main className="mx-auto mt-8 max-w-4xl rounded-3xl border border-[#123a35]/10 bg-[#fffdf8] p-6 sm:mt-12 sm:p-10">
-      <p className="atlas-label text-[#e6651b]">Last updated: 2 December 2026</p>
+      <p className="atlas-label text-[#52645b]">Last updated: 2 December 2026</p>
       <h1 className="mt-3 font-display text-4xl tracking-[-.06em] sm:text-5xl">Terms and Conditions</h1>
       <p className="mt-5 leading-7 text-[#617b74]">These terms apply when you access or use TripsForge. By creating an account or using the service, you agree to them.</p>
       <div className="mt-8 grid gap-7 text-sm leading-7 text-[#355752]">
@@ -21,7 +21,7 @@ export default function TermsAndConditions() {
         <section><h2 className="font-display text-2xl text-[#123a35]">Availability and responsibility</h2><p className="mt-2">TripsForge is provided on an availability basis and may be changed, suspended, or discontinued. To the extent permitted by applicable law, TripsForge is not responsible for decisions made solely on the basis of estimates or third-party information, or for services supplied by external travel providers. Nothing in these terms limits rights or liabilities that cannot legally be limited.</p></section>
         <section><h2 className="font-display text-2xl text-[#123a35]">Changes and contact</h2><p className="mt-2">We may update these terms as the product evolves. Continued use after an update means you accept the revised terms. Questions can be sent to <a className="font-semibold underline underline-offset-2" href="mailto:contact@tripsforge.com">contact@tripsforge.com</a>.</p></section>
       </div>
-      <div className="mt-9 border-t border-[#123a35]/10 pt-5 text-sm"><Link href="/privacy" className="font-semibold text-[#e6651b] hover:underline">Read Privacy Policy →</Link></div>
+      <div className="mt-9 border-t border-[#123a35]/10 pt-5 text-sm"><Link href="/privacy" className="font-semibold text-[#52645b] hover:underline">Read Privacy Policy →</Link></div>
     </main>
     <SiteFooter />
   </div>;

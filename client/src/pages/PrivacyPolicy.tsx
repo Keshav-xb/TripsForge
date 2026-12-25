@@ -9,7 +9,7 @@ export default function PrivacyPolicy() {
   return <div className="min-h-screen bg-[#f7f2e7] text-[#123a35]">
     <SiteHeader />
     <main className="mx-auto mt-8 max-w-4xl rounded-3xl border border-[#123a35]/10 bg-[#fffdf8] p-6 sm:mt-12 sm:p-10">
-      <p className="atlas-label text-[#e6651b]">Last updated: 2 December 2026</p>
+      <p className="atlas-label text-[#52645b]">Last updated: 2 December 2026</p>
       <h1 className="mt-3 font-display text-4xl tracking-[-.06em] sm:text-5xl">Privacy Policy</h1>
       <p className="mt-5 leading-7 text-[#617b74]">TripsForge helps people discover destinations and organise travel plans. This policy explains the information used to provide the account and trip-planning features.</p>
       <div className="mt-8 grid gap-7 text-sm leading-7 text-[#355752]">
@@ -21,7 +21,7 @@ export default function PrivacyPolicy() {
         <section><h2 className="font-display text-2xl text-[#123a35]">Security and updates</h2><p className="mt-2">We use access controls and the security features of our service providers to protect information. No online service can promise absolute security. We may update this policy as TripsForge changes; the date above indicates the latest revision.</p></section>
         <section><h2 className="font-display text-2xl text-[#123a35]">Contact</h2><p className="mt-2">Questions about this policy can be sent to <a className="font-semibold underline underline-offset-2" href="mailto:contact@tripsforge.com">contact@tripsforge.com</a>.</p></section>
       </div>
-      <div className="mt-9 border-t border-[#123a35]/10 pt-5 text-sm"><Link href="/terms" className="font-semibold text-[#e6651b] hover:underline">Read Terms and Conditions →</Link></div>
+      <div className="mt-9 border-t border-[#123a35]/10 pt-5 text-sm"><Link href="/terms" className="font-semibold text-[#52645b] hover:underline">Read Terms and Conditions →</Link></div>
     </main>
     <SiteFooter />
   </div>;

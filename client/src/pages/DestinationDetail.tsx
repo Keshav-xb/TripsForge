@@ -71,8 +71,8 @@ export default function DestinationDetail() {
       <main>
         <section className="bg-[#f2eddf] px-5 py-10 lg:px-10 lg:py-16">
           <div className="mx-auto max-w-[1440px]">
-            <button onClick={() => setLocation("/explore")} className="inline-flex items-center gap-2 text-sm font-bold text-[#56716a] hover:text-[#e6651b]"><ArrowLeft className="h-4 w-4" /> Back to World Explorer</button>
-            <p className="mt-8 flex items-center gap-2 text-xs font-black uppercase tracking-[.18em] text-[#e6651b]"><Compass className="h-4 w-4" /> Destination intelligence</p>
+            <button onClick={() => setLocation("/explore")} className="inline-flex items-center gap-2 text-sm font-bold text-[#56716a] hover:text-[#17312b]"><ArrowLeft className="h-4 w-4" /> Back to World Explorer</button>
+            <p className="mt-8 flex items-center gap-2 text-xs font-black uppercase tracking-[.18em] text-[#52645b]"><Compass className="h-4 w-4" /> Destination intelligence</p>
             <h1 className="mt-4 max-w-4xl break-words font-display text-5xl leading-[.95] tracking-[-.06em] sm:text-7xl">{name}</h1>
             <p className="mt-5 max-w-2xl text-base leading-7 text-[#5d7771]">Explore the location, inspect nearby mapped attractions and start planning a trip around this destination.</p>
             <div className="mt-6 flex flex-wrap gap-3 text-xs font-semibold text-[#496961]">
@@ -85,13 +85,13 @@ export default function DestinationDetail() {
         <GlobalExperiences destination={name} lat={lat} lng={lng} />
         <section className="mx-auto grid max-w-[1440px] gap-6 px-5 py-8 lg:grid-cols-[minmax(0,1.3fr)_minmax(320px,.7fr)] lg:px-10 lg:py-12">
           <div className="overflow-hidden rounded-[1.7rem] border border-[#123a35]/10 bg-white">
-            <div className="flex items-center justify-between border-b border-[#123a35]/10 px-4 py-4"><h2 className="flex items-center gap-2 font-bold"><MapPin className="h-4 w-4 text-[#e6651b]" /> Destination map</h2><span className="text-[10px] font-bold uppercase tracking-wider text-[#71857e]">OpenStreetMap</span></div>
+            <div className="flex items-center justify-between border-b border-[#123a35]/10 px-4 py-4"><h2 className="flex items-center gap-2 font-bold"><MapPin className="h-4 w-4 text-[#52645b]" /> Destination map</h2><span className="text-[10px] font-bold uppercase tracking-wider text-[#71857e]">OpenStreetMap</span></div>
             <MapView initialCenter={{ lat, lng }} initialZoom={13} markers={markers} className="h-[420px] sm:h-[580px]" />
             <p className="border-t border-[#123a35]/10 px-4 py-3 text-xs text-[#71857e]">Map data © OpenStreetMap contributors.</p>
           </div>
           <aside className="space-y-5">
             <div className="rounded-[1.7rem] border border-[#123a35]/10 bg-white p-5 sm:p-6">
-              <p className="flex items-center gap-2 text-xs font-black uppercase tracking-[.16em] text-[#e6651b]"><Sparkles className="h-4 w-4" /> Explore nearby</p>
+              <p className="flex items-center gap-2 text-xs font-black uppercase tracking-[.16em] text-[#52645b]"><Sparkles className="h-4 w-4" /> Explore nearby</p>
               <h2 className="mt-3 font-display text-3xl tracking-[-.05em]">Places around here</h2>
               <p className="mt-2 text-sm leading-6 text-[#637e76]">Mapped attractions and points of interest within approximately 5 km. Coverage depends on OpenStreetMap contributions.</p>
               <button onClick={() => void loadNearby()} disabled={loading} className="mt-4 inline-flex items-center gap-2 rounded-xl border border-[#123a35]/15 px-4 py-2.5 text-sm font-bold disabled:opacity-50"><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} /> Refresh nearby places</button>
@@ -108,10 +108,10 @@ export default function DestinationDetail() {
               {retrievedAt && <p className="mt-3 text-[10px] text-[#8a9a94]">Data retrieved {new Date(retrievedAt).toLocaleString()}</p>}
             </div>
             <div className="rounded-[1.7rem] bg-[#123a35] p-5 text-white sm:p-6">
-              <p className="text-xs font-black uppercase tracking-[.16em] text-[#ffbd70]">Ready when you are</p>
+              <p className="text-xs font-black uppercase tracking-[.16em] text-[#cfe0d7]">Ready when you are</p>
               <h2 className="mt-3 font-display text-3xl">Make this your next journey.</h2>
               <p className="mt-2 text-sm leading-6 text-white/70">Build an itinerary around this destination and tailor it to your dates and travel style.</p>
-              <button onClick={() => setLocation(`/journey?destination=${encodeURIComponent(name)}&destinationLat=${lat}&destinationLng=${lng}`)} className="mt-5 inline-flex w-full items-center justify-between rounded-xl bg-[#ffbd70] px-4 py-3 font-bold text-[#123a35]">Plan a trip here <Navigation className="h-4 w-4" /></button>
+              <button onClick={() => setLocation(`/journey?destination=${encodeURIComponent(name)}&destinationLat=${lat}&destinationLng=${lng}`)} className="mt-5 inline-flex w-full items-center justify-between rounded-xl bg-[#cfe0d7] px-4 py-3 font-bold text-[#123a35]">Plan a trip here <Navigation className="h-4 w-4" /></button>
             </div>
           </aside>
         </section>

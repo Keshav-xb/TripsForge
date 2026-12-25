@@ -105,12 +105,12 @@ export default function Account() {
     <div className="min-h-screen bg-[#f7f2e7] px-4 py-6 text-[#123a35] sm:px-6">
       <header className="mx-auto flex max-w-5xl items-center justify-between gap-4">
         <Link href="/" aria-label="TripsForge home" className="flex items-center gap-2.5"><BrandMark /><span className="brand-wordmark">TripsForge</span></Link>
-        <Link href="/" className="text-sm font-semibold text-[#55716a] hover:text-[#e6651b]">Back to TripsForge</Link>
+        <Link href="/" className="text-sm font-semibold text-[#55716a] hover:text-[#17312b]">Back to TripsForge</Link>
       </header>
 
       <main className="mx-auto mt-8 max-w-xl overflow-hidden rounded-3xl border border-[#123a35]/10 bg-[#fffdf8] shadow-[0_24px_60px_-40px_rgba(18,58,53,.45)] sm:mt-12">
         <div className="p-6 sm:p-10">
-          <p className="atlas-label text-[#e6651b]">TripsForge account</p>
+          <p className="atlas-label text-[#52645b]">TripsForge account</p>
           <h1 className="mt-3 font-display text-4xl tracking-[-.06em] sm:text-5xl">{panelTitle}</h1>
           <p className="mt-3 text-sm leading-6 text-[#617b74]">{view === "signUp" ? "Save your trips and keep your plans in one place." : view === "signIn" ? "Continue to your saved trips and travel plans." : view === "recovery" ? "Enter the email address connected to your account." : "Set a new password for your account."}</p>
 
@@ -122,24 +122,24 @@ export default function Account() {
           )}
 
           <form onSubmit={submit} className="mt-6 grid gap-4">
-            {view === "signUp" && <label className="grid gap-2 text-sm font-semibold">Name<input required minLength={2} maxLength={120} value={name} onChange={e => setName(e.target.value)} autoComplete="name" placeholder="Your name" className="w-full rounded-xl border border-[#123a35]/15 bg-white px-4 py-3 font-medium outline-none focus:border-[#e6651b] focus:ring-2 focus:ring-[#e6651b]/15" /></label>}
-            {(view === "signUp" || view === "signIn" || view === "recovery") && <label className="grid gap-2 text-sm font-semibold">Email<input required type="email" value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" placeholder="you@example.com" className="w-full rounded-xl border border-[#123a35]/15 bg-white px-4 py-3 font-medium outline-none focus:border-[#e6651b] focus:ring-2 focus:ring-[#e6651b]/15" /></label>}
+            {view === "signUp" && <label className="grid gap-2 text-sm font-semibold">Name<input required minLength={2} maxLength={120} value={name} onChange={e => setName(e.target.value)} autoComplete="name" placeholder="Your name" className="w-full rounded-xl border border-[#123a35]/15 bg-white px-4 py-3 font-medium outline-none focus:border-[#17312b] focus:ring-2 focus:ring-[#17312b]/12" /></label>}
+            {(view === "signUp" || view === "signIn" || view === "recovery") && <label className="grid gap-2 text-sm font-semibold">Email<input required type="email" value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" placeholder="you@example.com" className="w-full rounded-xl border border-[#123a35]/15 bg-white px-4 py-3 font-medium outline-none focus:border-[#17312b] focus:ring-2 focus:ring-[#17312b]/12" /></label>}
             {view === "change" && <label className="grid gap-2 text-sm font-semibold">Current password
-              <input required type="password" value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} autoComplete="current-password" placeholder="Enter current password" className="w-full rounded-xl border border-[#123a35]/15 bg-white px-4 py-3 font-medium outline-none focus:border-[#e6651b] focus:ring-2 focus:ring-[#e6651b]/15" />
+              <input required type="password" value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} autoComplete="current-password" placeholder="Enter current password" className="w-full rounded-xl border border-[#123a35]/15 bg-white px-4 py-3 font-medium outline-none focus:border-[#17312b] focus:ring-2 focus:ring-[#17312b]/12" />
             </label>}
             {view !== "recovery" && <label className="grid gap-2 text-sm font-semibold">{view === "change" ? "New password" : "Password"}
               <span className="text-xs font-medium text-[#71877f]">{view === "reset" || view === "change" ? "Choose a new password (at least 8 characters)" : "At least 8 characters"}</span>
-              <span className="flex overflow-hidden rounded-xl border border-[#123a35]/15 bg-white focus-within:border-[#e6651b] focus-within:ring-2 focus-within:ring-[#e6651b]/15">
+              <span className="flex overflow-hidden rounded-xl border border-[#123a35]/15 bg-white focus-within:border-[#556b60] focus-within:ring-2 focus-within:ring-[#65766d]/20">
                 <input required minLength={8} maxLength={72} type={showPassword ? "text" : "password"} value={password} onChange={e => setPassword(e.target.value)} autoComplete={view === "signIn" ? "current-password" : "new-password"} placeholder="Enter password" className="min-w-0 flex-1 bg-transparent px-4 py-3 font-medium outline-none" />
-                <button type="button" onClick={() => setShowPassword(v => !v)} className="px-4 text-xs font-semibold text-[#617b74] hover:text-[#e6651b]">{showPassword ? "Hide" : "Show"}</button>
+                <button type="button" onClick={() => setShowPassword(v => !v)} className="px-4 text-xs font-semibold text-[#617b74] hover:text-[#17312b]">{showPassword ? "Hide" : "Show"}</button>
               </span>
             </label>}
             {view === "signUp" && <label className="flex items-start gap-3 text-xs leading-5 text-[#617b74]"><input required type="checkbox" checked={acceptedPolicies} onChange={e => setAcceptedPolicies(e.target.checked)} className="mt-1 h-4 w-4 shrink-0 accent-[#123a35]" /><span>I agree to the <Link href="/terms" className="font-semibold text-[#123a35] underline underline-offset-2">Terms and Conditions</Link> and <Link href="/privacy" className="font-semibold text-[#123a35] underline underline-offset-2">Privacy Policy</Link>.</span></label>}
             {notice && <p role="status" className="rounded-xl bg-[#e8f0e9] px-4 py-3 text-sm leading-6 text-[#355752]">{notice}</p>}
             <button disabled={submitting} className="mt-1 w-full rounded-full bg-[#123a35] px-6 py-3.5 text-sm font-bold text-white transition hover:bg-[#1d514a] disabled:opacity-60">{submitting ? "Please wait…" : submitLabel}</button>
           </form>
-          {view === "signIn" && <button type="button" onClick={() => { cancelPendingAuth(); setView("recovery"); setNotice(null); }} className="mt-4 text-sm font-semibold text-[#e6651b] hover:underline">Forgot password?</button>}
-          {view === "recovery" && <button type="button" onClick={() => { cancelPendingAuth(); setView("signIn"); setNotice(null); }} className="mt-4 text-sm font-semibold text-[#e6651b] hover:underline">Back to sign in</button>}
+          {view === "signIn" && <button type="button" onClick={() => { cancelPendingAuth(); setView("recovery"); setNotice(null); }} className="mt-4 text-sm font-semibold text-[#52645b] hover:underline">Forgot password?</button>}
+          {view === "recovery" && <button type="button" onClick={() => { cancelPendingAuth(); setView("signIn"); setNotice(null); }} className="mt-4 text-sm font-semibold text-[#52645b] hover:underline">Back to sign in</button>}
         </div>
         <footer className="flex flex-wrap justify-center gap-x-5 gap-y-2 border-t border-[#123a35]/10 bg-[#f7f2e7] px-6 py-4 text-xs font-medium text-[#71877f]">
           <Link href="/privacy" className="hover:text-[#123a35]">Privacy Policy</Link>

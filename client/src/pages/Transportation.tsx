@@ -114,7 +114,7 @@ export default function Transportation() {
       </header>
       {transportJourney && <section className="mt-5 rounded-2xl border border-[#123a35]/10 bg-white px-5 py-4">
         <p className="text-[10px] font-bold uppercase tracking-[.14em] text-[#687d73]">Separate transport workspace</p>
-        <p className="mt-2 text-base font-extrabold">{transportJourney.origin} <ArrowRight className="inline h-4 w-4 text-[#d96b2b]" /> {transportJourney.destination}</p>
+        <p className="mt-2 text-base font-extrabold">{transportJourney.origin} <ArrowRight className="inline h-4 w-4 text-[#52645b]" /> {transportJourney.destination}</p>
         <p className="mt-1 text-xs text-[#526a61]">{transportJourney.travelDate || "Date not selected"} · This workspace is separate from your open saved itinerary.</p>
       </section>}
       {legs.length === 0 ? <section className="border-b border-[#123a35]/15 px-6 py-14 text-center sm:px-10">
@@ -125,7 +125,7 @@ export default function Transportation() {
       </section> : <>
         <section aria-label="Journey route summary" className="py-5">
           <p className="text-[10px] font-bold uppercase tracking-[.14em] text-[#687d73]">Your route</p>
-          <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-extrabold sm:text-base"><span>{legs[0]?.origin || "Origin not set"}</span><ArrowRight className="h-4 w-4 text-[#d96b2b]" /><span>{legs[legs.length - 1]?.destination || "Destination not set"}</span></div>
+          <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-extrabold sm:text-base"><span>{legs[0]?.origin || "Origin not set"}</span><ArrowRight className="h-4 w-4 text-[#52645b]" /><span>{legs[legs.length - 1]?.destination || "Destination not set"}</span></div>
           <p className="mt-2 text-xs font-semibold text-[#526a61]">Review each segment below. Fares remain separate when currencies differ.</p>
         </section>
         <section aria-label="Selected journey segments" className="border-t border-[#123a35]/15">
@@ -142,7 +142,7 @@ export default function Transportation() {
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2"><span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[.14em] text-[#526a61]"><Icon className="h-4 w-4" strokeWidth={1.8} /> {meta.singular}</span><span className="text-[10px] text-[#9aaca2]">·</span><span className="text-[10px] font-semibold text-[#526a61]">{dateLabel(leg.travelDate)}</span></div>
-                      <h2 className="mt-2 text-xl font-extrabold leading-snug tracking-[-.02em] sm:text-2xl">{leg.origin || "Origin"} <ArrowRight className="inline h-4 w-4 text-[#d96b2b]" /> {leg.destination || "Destination"}</h2>
+                      <h2 className="mt-2 text-xl font-extrabold leading-snug tracking-[-.02em] sm:text-2xl">{leg.origin || "Origin"} <ArrowRight className="inline h-4 w-4 text-[#52645b]" /> {leg.destination || "Destination"}</h2>
                       <p className="mt-1.5 text-sm font-medium text-[#526a61]">{leg.selectedOption?.label ?? modeLabel(leg.mode)}</p>
                       <div className="mt-3"><TransportDatePicker value={leg.travelDate} min={undefined} label="Travel date" compact onChange={date => updateTransportDate(leg.id, date)} /></div>
                     </div>
@@ -150,7 +150,7 @@ export default function Transportation() {
                   </div>
                   {hasTime && <div className="mt-5 grid grid-cols-2 gap-3 border-y border-[#d3dbd2] py-3.5"><div><p className="text-[10px] font-bold uppercase tracking-[.12em] text-[#687d73]">Departure</p><p className="mt-1 text-base font-bold tabular-nums text-[#123a35]">{timeLabel(leg.selectedOption?.departureTime, leg.travelDate)}</p></div><div className="text-right"><p className="text-[10px] font-bold uppercase tracking-[.12em] text-[#687d73]">Arrival</p><p className="mt-1 text-base font-bold tabular-nums text-[#123a35]">{timeLabel(leg.selectedOption?.arrivalTime, leg.travelDate)}</p></div></div>}
                   {leg.selectedOption?.details?.length ? <ul className="mt-4 space-y-1.5 text-sm leading-6 text-[#526a61]">{leg.selectedOption.details.map((detail, detailIndex) => <li key={detailIndex}>{detail}</li>)}</ul> : null}
-                  {note && <p className="mt-4 flex items-start gap-2 border-l-2 border-[#d96b2b] bg-[#fff3e5] px-3 py-3 text-sm leading-5 text-[#774c27]"><CircleAlert className="mt-0.5 h-4 w-4 shrink-0" />{note}</p>}
+                  {note && <p className="mt-4 flex items-start gap-2 border-l-2 border-[#556b60] bg-[#fff3e5] px-3 py-3 text-sm leading-5 text-[#774c27]"><CircleAlert className="mt-0.5 h-4 w-4 shrink-0" />{note}</p>}
                   {!note && index > 0 && <p className="mt-3 text-xs font-medium text-[#687d73]">Confirm connection time and terminal or station transfer before travel.</p>}
                   <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#d3dbd2] pt-3">
                     <div className="flex items-center gap-1.5"><button type="button" onClick={() => moveTransportOption(leg.id, -1)} disabled={priority === 1} aria-label={`Move segment ${priority} earlier`} className="grid h-9 w-9 place-items-center border border-[#cbd5cc] bg-white text-[#31584e] hover:border-[#123a35] disabled:opacity-35"><ArrowUp className="h-4 w-4" /></button><button type="button" onClick={() => moveTransportOption(leg.id, 1)} disabled={priority === legs.length} aria-label={`Move segment ${priority} later`} className="grid h-9 w-9 place-items-center border border-[#cbd5cc] bg-white text-[#31584e] hover:border-[#123a35] disabled:opacity-35"><ArrowDown className="h-4 w-4" /></button><span className="ml-2 text-xs font-semibold text-[#526a61]">Change order</span></div>

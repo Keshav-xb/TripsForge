@@ -134,7 +134,7 @@ export default function LocationSearch({
 
   return (
     <div className={`relative grid gap-2 text-sm font-bold ${variant === "editorial" ? "w-full" : ""}`}>
-      <span className={variant === "editorial" ? "text-[10px] font-bold uppercase tracking-[.16em] text-[#a84c1b]" : ""}>{label}</span>
+      <span className={variant === "editorial" ? "text-[10px] font-bold uppercase tracking-[.16em] text-[#52645b]" : ""}>{label}</span>
       <div className="relative">
         
         <input
@@ -148,10 +148,10 @@ export default function LocationSearch({
           required={required}
           minLength={minLength}
           autoComplete="off"
-          className={`w-full ${variant === "editorial" ? "border-0 border-b border-[#123a35]/25 bg-transparent py-4 pl-1 pr-16 text-base sm:text-lg" : "rounded-2xl border border-[#123a35]/15 bg-[#fffdf8] py-4 px-4 text-base"} font-medium outline-none transition focus:border-[#e6651b] focus:ring-2 focus:ring-[#e6651b]/15` }
+          className={`w-full ${variant === "editorial" ? "border-0 border-b border-[#123a35]/25 bg-transparent py-4 pl-1 pr-16 text-base sm:text-lg" : "rounded-2xl border border-[#123a35]/15 bg-[#fffdf8] py-4 px-4 text-base"} font-medium outline-none transition focus:border-[#17312b] focus:ring-2 focus:ring-[#17312b]/12` }
         />
         {query.isFetching || fallbackLoading ? (
-          variant === "editorial" ? <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-semibold uppercase tracking-wider text-[#a84c1b]">Searching</span> : <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-semibold uppercase tracking-wider text-[#65766d]">Searching</span>
+          variant === "editorial" ? <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-semibold uppercase tracking-wider text-[#52645b]">Searching</span> : <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-semibold uppercase tracking-wider text-[#65766d]">Searching</span>
         ) : value ? (
           <button
             type="button"
@@ -173,7 +173,7 @@ export default function LocationSearch({
         <div className={`absolute inset-x-0 ${variant === "editorial" ? "top-[5.2rem]" : "top-[4.8rem]"} z-[45] max-h-80 overflow-y-auto rounded-2xl border border-[#123a35]/12 bg-[#fffdf8] shadow-[0_20px_40px_-24px_rgba(18,58,53,.6)]` }>
           {value.trim().length === 0 ? (
             <>
-              <p className="px-4 pb-2 pt-3 text-[10px] font-black uppercase tracking-[.14em] text-[#e6651b]">Explore destinations</p>
+              <p className="px-4 pb-2 pt-3 text-[10px] font-black uppercase tracking-[.14em] text-[#52645b]">Explore destinations</p>
               {WORLDWIDE_SUGGESTIONS.map(item => (
                 <button
                   type="button"

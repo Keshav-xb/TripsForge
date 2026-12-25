@@ -14,13 +14,13 @@ const ROUTES_TO_SHOW = [FEATURED_ROUTE, ...INTERNATIONAL_ROUTES.filter(
 )].filter(Boolean).slice(0, 3);
 
 const primaryLink =
-  "inline-flex min-h-12 items-center justify-center gap-3 bg-[#123a35] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#1d514a] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#e6651b]";
+  "inline-flex min-h-12 items-center justify-center gap-3 rounded-md bg-[#17312b] px-5 py-3 text-sm font-semibold text-[#faf9f6] transition-colors hover:bg-[#21423a] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#556b60]";
 const textLink =
-  "inline-flex min-h-12 items-center justify-center gap-2 text-sm font-semibold text-[#123a35] transition-colors hover:text-[#a84c1b] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#e6651b]";
+  "inline-flex min-h-12 items-center justify-center gap-2 text-sm font-semibold text-[#17312b] transition-colors hover:text-[#52645b] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#556b60]";
 
 export default function Home() {
   return (
-    <div className="min-h-screen bg-[#fffdf8] text-[#123a35]">
+    <div className="min-h-screen bg-[#faf9f6] text-[#202b28]">
       <SiteHeader />
       <main>
         <section className="px-5 pb-10 pt-6 sm:px-8 sm:pb-12 sm:pt-8 lg:px-10 lg:pb-16 lg:pt-10">
@@ -35,7 +35,7 @@ export default function Home() {
                 </p>
                 <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 sm:mt-8 sm:gap-x-6 sm:gap-y-3">
                   <Link href="/planner" className={primaryLink}>
-                    Build my trip <ArrowRight className="h-4 w-4 text-[#ffb34b]" />
+                    Build my trip <ArrowRight className="h-4 w-4 text-[#cfe0d7]" />
                   </Link>
                   <Link href="/routes" className={textLink}>
                     Browse routes
@@ -49,18 +49,18 @@ export default function Home() {
                     
                     <h2 className="font-display text-2xl tracking-[-.045em] sm:text-3xl">Where could you go?</h2>
                   </div>
-                  <Link href="/routes" className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-[#a84c1b] hover:underline">All routes <ArrowRight className="h-3.5 w-3.5" /></Link>
+                  <Link href="/routes" className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-[#52645b] hover:underline">All routes <ArrowRight className="h-3.5 w-3.5" /></Link>
                 </div>
                 <div className="grid grid-cols-1 gap-3">
                   {ROUTES_TO_SHOW.map((route) => (
-                    <Link key={route.slug} href={"/routes/" + route.slug} className="group flex min-w-0 items-center gap-4 border-b border-[#123a35]/12 pb-4 text-left last:border-0 last:pb-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e6651b]">
+                    <Link key={route.slug} href={"/routes/" + route.slug} className="group flex min-w-0 items-center gap-4 border-b border-[#123a35]/12 pb-4 text-left last:border-0 last:pb-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#556b60]">
                       <div className="relative h-[96px] w-[128px] shrink-0 overflow-hidden bg-[#e8e1d4] sm:h-[104px] sm:w-[140px] xl:h-[112px] xl:w-[150px]">
                         <img src={route.photoUrl} alt={route.name} loading="lazy" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="text-[10px] font-bold uppercase tracking-[.13em] text-[#a84c1b]">{route.country} · {route.durationDays} days</p>
+                        <p className="text-[10px] font-bold uppercase tracking-[.13em] text-[#52645b]">{route.country} · {route.durationDays} days</p>
                         <h3 className="mt-1 font-display text-lg leading-tight tracking-[-.03em] xl:text-xl">{route.name}</h3>
-                        <span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#5d7771] group-hover:text-[#a84c1b]">View route <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-1" /></span>
+                        <span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#5d7771] group-hover:text-[#17312b]">View route <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-1" /></span>
                       </div>
                     </Link>
                   ))}
@@ -87,7 +87,7 @@ export default function Home() {
                 { n: "03", title: "Stay flexible", copy: "Move a night, swap a stop or take the slower way." },
               ].map((step) => (
                 <article key={step.n} className="border-t border-[#123a35]/15 py-5 sm:ml-5 sm:border-l sm:border-t-0 sm:pl-5 sm:first:ml-0 sm:first:pl-0">
-                  <p className="font-mono text-xs text-[#a84c1b]">{step.n}</p>
+                  <p className="font-mono text-xs text-[#52645b]">{step.n}</p>
                   <h3 className="mt-3 font-display text-xl tracking-[-.03em]">{step.title}</h3>
                   <p className="mt-2 text-sm leading-6 text-[#5d7771]">{step.copy}</p>
                 </article>

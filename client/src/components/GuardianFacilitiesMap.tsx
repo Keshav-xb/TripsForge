@@ -80,7 +80,7 @@ export default function GuardianFacilitiesMap({ destination, userLocation }: Pro
       <div className="p-4">
         <div className="mb-3 flex items-center justify-between gap-3">
           <h3 className="text-sm font-black text-[#123a35]">Nearby {facilityTypes.find(item => item.id === type)?.label.toLowerCase()}</h3>
-          {loading ? <Loader2 className="h-4 w-4 animate-spin text-[#e6651b]" /> : <span className="text-[11px] font-semibold text-[#6d847d]">OpenStreetMap data</span>}
+          {loading ? <Loader2 className="h-4 w-4 animate-spin text-[#52645b]" /> : <span className="text-[11px] font-semibold text-[#6d847d]">OpenStreetMap data</span>}
         </div>
         {error ? (
           <p className="rounded-xl bg-[#fff3e9] p-3 text-xs font-semibold text-[#8a4d2b]">Nearby search is temporarily unavailable. Please try again shortly.</p>
@@ -88,7 +88,7 @@ export default function GuardianFacilitiesMap({ destination, userLocation }: Pro
           <div className="grid gap-2 sm:grid-cols-2">
             {places.slice(0, 8).map(place => (
               <div key={place.id} className="flex min-w-0 items-start gap-2 rounded-xl border border-[#123a35]/10 p-3">
-                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#e6651b]" />
+                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#52645b]" />
                 <div className="min-w-0">
                   <p className="truncate text-xs font-bold text-[#123a35]">{place.name}</p>
                   <p className="mt-1 truncate text-[11px] text-[#6d847d]">{place.address || "Location available on map"}</p>
