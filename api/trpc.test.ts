@@ -113,6 +113,19 @@ describe("TripsForge API request guardrails", () => {
     expect(response.body.error.json.message).not.toBe("METHOD_NOT_ALLOWED");
   });
 
+  it("routes Wayfinder procedures through server auth instead of returning 404 or 405", async () => {
+    const tripId = "00000000-0000-0000-0000-000000000000";
+    const listResponse = await invoke("GET", `/api/trpc/wayfinder.listDisruptions?input=${encoded({ tripId })}`);
+    expect(listResponse.status).toBe(401);
+    expect(listResponse.body.error.json.data.code).toBe("UNAUTHORIZED");
+
+    const reportResponse = await invoke("POST", "/api/trpc/wayfinder.reportDisruption", JSON.stringify({
+      json: { tripId, category: "delay", summary: "Train delayed 45 minutes" },
+    }));
+    expect(reportResponse.status).toBe(401);
+    expect(reportResponse.body.error.json.data.code).toBe("UNAUTHORIZED");
+  });
+
   it("keeps walking route previews on the walking router", async () => {
     const originalFetch = globalThis.fetch;
     globalThis.fetch = (async (input, init) => {

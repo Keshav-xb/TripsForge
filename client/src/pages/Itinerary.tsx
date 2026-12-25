@@ -15,7 +15,6 @@ import {
   PencilLine,
   RefreshCw,
   Share2,
-  ShieldAlert,
   Sparkles,
   Timer,
   Trash2,
@@ -40,6 +39,7 @@ import { useTrip } from "@/contexts/TripContext";
 import { trpc } from "@/lib/trpc";
 import {
   enableTripSharing,
+  ensureSavedTripWorkspace,
   getSavedTrip,
   saveNewTrip,
   toSavedTripInput,
@@ -241,12 +241,17 @@ export default function Itinerary() {
     setSavedLoading(true);
     setSavedError(false);
     void getSavedTrip(savedTripId)
-      .then(stored => {
+      .then(async stored => {
         if (!alive) return;
         restoredTripId.current = savedTripId;
         setSavedLoading(false);
         updateTrip(stored.itinerary_json);
         toast.success("Saved itinerary loaded");
+        try {
+          await ensureSavedTripWorkspace(savedTripId);
+        } catch {
+          // Prepare Wayfinder lazily when the user opens /wayfinder.
+        }
       })
       .catch(() => {
         if (!alive) return;
@@ -353,6 +358,11 @@ export default function Itinerary() {
       const stored = savedTripId
         ? await updateSupabaseTrip(savedTripId, payload)
         : await saveNewTrip(payload, user.id);
+      try {
+        await ensureSavedTripWorkspace(stored.id);
+      } catch {
+        // Prepare Wayfinder lazily when the user opens /wayfinder.
+      }
       if (!savedTripId) {
         setSavedTripId(stored.id);
         navigate(`/itinerary?saved=${stored.id}`, { replace: true });
@@ -1215,44 +1225,46 @@ export default function Itinerary() {
           </aside>
         </section>
         <section className="mt-12 border-t border-[#123a35]/15 pt-8">
-          <p className="atlas-label text-[#a85b32]">More trip tools</p>
-          <div className="mt-4 grid gap-8 md:grid-cols-2">
-            <section className="mt-5 flex flex-col justify-between gap-4 rounded-[1.5rem] border border-[#123a35]/10 bg-[#fffdf8] p-5 shadow-sm sm:flex-row sm:items-center">
-                      <div>
-                        <p className="atlas-label text-[#e6651b]">TripForge Simulator</p>
-                        <h2 className="mt-1 font-display text-2xl tracking-[-.04em]">
-                          Explore What If?
-                        </h2>
-                        <p className="mt-1 text-sm leading-6 text-[#667e76]">
-                          Test a different budget, duration, destination or transport mode
-                          before changing your real route.
-                        </p>
-                      </div>
-                      <Link
-                        href="/simulator"
-                        className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-[#123a35] px-5 py-3 text-sm font-bold text-white"
-                      >
-                        Open simulator <Sparkles className="h-4 w-4 text-[#ffb34b]" />
-                      </Link>
-                    </section>
-                    <section className="mt-5 flex flex-col justify-between gap-4 rounded-[1.5rem] border border-[#e6651b]/25 bg-[#fff7e8] p-5 shadow-sm sm:flex-row sm:items-center">
-                      <div>
-                        <p className="atlas-label text-[#e6651b]">Travel safety</p>
-                        <h2 className="mt-1 font-display text-2xl tracking-[-.04em]">
-                          Check my trip reality.
-                        </h2>
-                        <p className="mt-1 text-sm leading-6 text-[#6f5635]">
-                          Keep trusted contacts, check in safely, find nearby help and
-                          review live trip conditions.
-                        </p>
-                      </div>
-                      <Link
-                        href="/guardian"
-                        className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-[#e6651b] px-5 py-3 text-sm font-bold text-white"
-                      >
-                        Open Travel Guardian <ShieldAlert className="h-4 w-4" />
-                      </Link>
-                    </section>
+          <section className="mb-8 border-y border-[#123a35]/15 py-7" aria-labelledby="wayfinder-link-heading">
+            <p className="atlas-label text-[#e6651b]">Wayfinder by TripsForge</p>
+            <div className="mt-2 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+              <div className="max-w-2xl">
+                <h2 id="wayfinder-link-heading" className="font-display text-3xl tracking-[-.04em]">When plans change, your journey doesn't stop.</h2>
+                <p className="mt-2 text-sm leading-6 text-[#667e76]">Record a disruption and review which parts of this saved itinerary may be affected.</p>
+              </div>
+              {savedTripId ? (
+                <Link href={`/wayfinder?saved=${savedTripId}`} className="inline-flex w-full items-center justify-center rounded-full bg-[#123a35] px-6 py-3 text-sm font-bold text-white sm:w-auto">Open Wayfinder</Link>
+              ) : (
+                <button type="button" onClick={saveTrip} disabled={isSaving} className="w-full rounded-full bg-[#123a35] px-6 py-3 text-sm font-bold text-white disabled:opacity-50 sm:w-auto">
+                  {isSaving ? "Saving itinerary…" : isAuthenticated ? "Save itinerary to use Wayfinder" : "Sign in and save itinerary"}
+                </button>
+              )}
+            </div>
+          </section>
+          <h2 className="atlas-label text-[#a85b32]">More trip tools</h2>
+          <div className="mt-5 divide-y divide-[#123a35]/15 border-y border-[#123a35]/15">
+            <section className="py-7" aria-labelledby="simulator-heading">
+              <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+                <div className="max-w-2xl">
+                  <p className="atlas-label text-[#65766d]">What-if planning</p>
+                  <h3 id="simulator-heading" className="mt-2 font-display text-3xl tracking-[-.04em]">TripForge Simulator</h3>
+                  <p className="mt-2 text-sm leading-6 text-[#667e76]">Test a different budget, duration, destination or transport mode before changing your real route.</p>
+                </div>
+                <Link href="/simulator" className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#123a35] px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-[#1d514a] sm:w-auto">
+                  <Sparkles className="h-4 w-4" /> Open simulator
+                </Link>
+              </div>
+            </section>
+            <section className="py-7" aria-labelledby="guardian-heading">
+              <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+                <div className="max-w-2xl">
+                  <p className="atlas-label text-[#65766d]">Travel safety</p>
+                  <h3 id="guardian-heading" className="mt-2 font-display text-3xl tracking-[-.04em]">Travel Guardian</h3>
+                  <p className="mt-2 text-sm leading-6 text-[#667e76]">Keep trusted contacts, set journey check-ins, review destination conditions and find nearby help. Location sharing remains under your control.</p>
+                </div>
+                <Link href="/guardian" className="inline-flex w-full items-center justify-center rounded-full border border-[#123a35]/20 px-6 py-3 text-sm font-bold text-[#123a35] transition-colors hover:border-[#123a35]/50 sm:w-auto">Open Travel Guardian</Link>
+              </div>
+            </section>
           </div>
         </section>
       </main>

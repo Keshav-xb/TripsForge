@@ -3,7 +3,9 @@ import { searchPlaces, resolvePlace, findNearbyPlaces, getRoadRoute, getWikipedi
 import { convertFlightPrice } from "./lib/transport/currencyConversion.js";
 import { invokeLLM } from "./_core/llm.js";
 import { resolveDestinationImage } from "./lib/destinationImages.js";
-import { publicProcedure, router } from "./_core/trpc.js";
+import { protectedProcedure, publicProcedure, router } from "./_core/trpc.js";
+import { TRPCError } from "@trpc/server";
+import { assessWayfinderImpact } from "./lib/wayfinder/impactAnalysis.js";
 
 function hasEnglishText(value: string | undefined) {
   if (!value?.trim()) return false;
@@ -57,6 +59,85 @@ const guardianAssistantSchema = z.object({
 });
 
 export const appRouter = router({
+  wayfinder: router({
+    listDisruptions: protectedProcedure
+      .input(z.object({ tripId: z.string().uuid() }))
+      .query(async ({ ctx, input }) => {
+        const { data, error } = await ctx.supabase
+          .from("trip_disruptions")
+          .select("*, trip_disruption_impacts(*), trip_disruption_activity(*)")
+          .eq("trip_id", input.tripId)
+          .order("reported_at", { ascending: false });
+        if (error) {
+          throw new TRPCError({ code: "FORBIDDEN", message: "Unable to access Wayfinder reports for this trip." });
+        }
+        return data ?? [];
+      }),
+    reportDisruption: protectedProcedure
+      .input(z.object({
+        tripId: z.string().uuid(),
+        relatedItemId: z.string().uuid().nullable().optional(),
+        relatedBookingId: z.string().uuid().nullable().optional(),
+        category: z.enum(["delay", "cancellation", "missed_connection", "traveller_late", "service_change", "access_issue", "other"]),
+        summary: z.string().trim().min(3).max(500),
+        occurredAt: z.string().datetime({ offset: true }).nullable().optional(),
+        details: z.object({
+          revisedArrivalAt: z.string().datetime({ offset: true }).optional(),
+          delayMinutes: z.number().int().min(1).max(10080).optional(),
+        }).strict().default({}),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const { data: rows, error: itemError } = await ctx.supabase
+          .from("trip_items")
+          .select("id, item_type, title, starts_at, ends_at")
+          .eq("trip_id", input.tripId)
+          .order("sort_order", { ascending: true });
+        if (itemError) {
+          throw new TRPCError({ code: "FORBIDDEN", message: "Unable to read this trip's itinerary." });
+        }
+
+        const impacts = assessWayfinderImpact({
+          category: input.category,
+          relatedItemId: input.relatedItemId,
+          relatedBookingId: input.relatedBookingId,
+          occurredAt: input.occurredAt,
+          summary: input.summary,
+          details: input.details,
+        }, (rows ?? []).map(item => ({
+          id: item.id,
+          itemType: item.item_type,
+          title: item.title,
+          startsAt: item.starts_at,
+          endsAt: item.ends_at,
+        })));
+
+        const { data: disruptionId, error: reportError } = await ctx.supabase.rpc("report_trip_disruption", {
+          p_trip_id: input.tripId,
+          p_category: input.category,
+          p_summary: input.summary,
+          p_related_item_id: input.relatedItemId ?? null,
+          p_related_booking_id: input.relatedBookingId ?? null,
+          p_occurred_at: input.occurredAt ?? null,
+          p_details: input.details,
+          p_impacts: impacts,
+        });
+        if (reportError || !disruptionId) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "The report could not be saved. Check your trip permissions and try again." });
+        }
+
+        const { data, error } = await ctx.supabase
+          .from("trip_disruptions")
+          .select("*, trip_disruption_impacts(*), trip_disruption_activity(*)")
+          .eq("trip_id", input.tripId)
+          .eq("id", disruptionId)
+          .single();
+        if (error || !data) {
+          throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "The report was saved, but its details could not be loaded." });
+        }
+        return data;
+      }),
+  }),
+
   destination: router({
     image: publicProcedure
       .input(z.object({ name: z.string().trim().min(2).max(160) }))

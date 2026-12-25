@@ -27,6 +27,7 @@ const Itinerary = lazy(() => import("./pages/Itinerary"));
 const JourneyStudio = lazy(() => import("./pages/JourneyStudio"));
 const CustomBudget = lazy(() => import("./pages/CustomBudget"));
 const Guardian = lazy(() => import("./pages/Guardian"));
+const Wayfinder = lazy(() => import("./pages/Wayfinder"));
 const MyTrips = lazy(() => import("./pages/MyTrips"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const RouteDetail = lazy(() => import("./pages/RouteDetail"));
@@ -111,6 +112,7 @@ function Router() {
           <Route path="/itinerary" component={Itinerary} />
           <Route path="/simulator" component={Simulator} />
           <Route path="/guardian" component={Guardian} />
+          <Route path="/wayfinder" component={Wayfinder} />
           <Route path="/explore" component={Explore} />
           <Route path="/flights" component={Flights} />
           <Route path="/hotels" component={Hotels} />

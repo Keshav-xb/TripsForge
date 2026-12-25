@@ -1,5 +1,6 @@
 import { researchTrip, researchCityGuide } from "../lib/webIntelligence.js";
 import { appRouter } from "../../server/routers.js";
+import { createContext } from "../../server/_core/context.js";
 import { resolveDestinationImage } from "../../server/lib/destinationImages.js";
 import { nodeHTTPRequestHandler } from "@trpc/server/adapters/node-http";
 import type { IncomingMessage, ServerResponse } from "node:http";
@@ -246,8 +247,15 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     "guardian.weather",
     "guardian.assist",
     "currency.convertRanges",
+    "wayfinder.listDisruptions",
+    "wayfinder.reportDisruption",
   ]);
-  const appRouterMutations = new Set(["places.plan", "simulator.interpret", "guardian.assist"]);
+  const appRouterMutations = new Set([
+    "places.plan",
+    "simulator.interpret",
+    "guardian.assist",
+    "wayfinder.reportDisruption",
+  ]);
   if (appRouterPaths.has(path)) {
     if (req.method === "POST" && !appRouterMutations.has(path)) {
       return send(req, res, 405, { error: { json: { message: "METHOD_NOT_ALLOWED", code: "METHOD_NOT_SUPPORTED" } } });
@@ -274,7 +282,8 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
         res,
         path,
         router: appRouter,
-        createContext: () => ({ req, res }) as never,
+        createContext: ({ req: nodeReq, res: nodeRes }) =>
+          createContext({ req: nodeReq, res: nodeRes } as never),
         maxBodySize: 1_000_000,
       });
       return;
