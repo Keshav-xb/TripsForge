@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
-import { Download, Heart, Share2, Sparkles, WalletCards } from "lucide-react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { Download, Heart, MapPin, Share2, Sparkles, WalletCards } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -8,6 +8,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import type { AttractionPlace } from "@/components/AttractionDiscovery";
+import { trpc } from "@/lib/trpc";
 import { formatCurrency } from "@/lib/currency";
 import type { Activity, ForgedTrip } from "@/lib/tripData";
 
@@ -184,53 +186,183 @@ export function TripSummary({
   );
 }
 
+type NearbyCategory = "attraction" | "culture" | "nature" | "food" | "family" | "heritage" | "adventure";
+
+function toNearbyCategory(category?: string): NearbyCategory {
+  switch (category) {
+    case "Food":
+      return "food";
+    case "History":
+    case "Architecture":
+      return "heritage";
+    case "Culture":
+    case "Photography":
+    case "Shopping":
+    case "Nightlife":
+      return "culture";
+    case "Nature":
+    case "Beaches":
+      return "nature";
+    case "Adventure":
+      return "adventure";
+    case "Family":
+      return "family";
+    default:
+      return "attraction";
+  }
+}
+
 export function ReplaceDialog({
   target,
+  fallbackLocation,
+  existingTitles,
   onOpenChange,
   onReplace,
 }: {
   target: Activity | null;
+  fallbackLocation?: { lat: number; lng: number } | null;
+  existingTitles: Set<string>;
   onOpenChange: (open: boolean) => void;
-  onReplace: () => void;
+  onReplace: (place: AttractionPlace) => void;
 }) {
+  const [selectedId, setSelectedId] = useState<string>("");
+  const coords = target?.location ?? fallbackLocation ?? null;
+  const category = toNearbyCategory(target?.category);
+
+  useEffect(() => {
+    setSelectedId("");
+  }, [target?.id]);
+
+  const nearby = trpc.places.nearby.useQuery(
+    {
+      lat: coords?.lat ?? 0,
+      lng: coords?.lng ?? 0,
+      category,
+      radius: 10000,
+    },
+    {
+      enabled: Boolean(target && coords),
+      staleTime: 60_000,
+      retry: false,
+    },
+  );
+
+  const alternatives = useMemo(() => {
+    const raw = (nearby.data?.places ?? []) as AttractionPlace[];
+    return raw
+      .filter(place => !existingTitles.has(place.name.trim().toLowerCase()))
+      .slice(0, 8);
+  }, [nearby.data?.places, existingTitles]);
+
+  const selectedPlace = alternatives.find(place => place.id === selectedId) ?? null;
+
   return (
     <Dialog open={Boolean(target)} onOpenChange={onOpenChange}>
-      <DialogContent className="border-[#123a35]/10 bg-[#fffdf8] text-[#123a35]">
+      <DialogContent className="max-h-[85vh] overflow-y-auto border-[#202b28]/14 bg-[#faf9f6] text-[#202b28] sm:max-w-lg">
         <DialogHeader>
-          <p className="atlas-label text-[#52645b]">Route alternative</p>
-          <DialogTitle className="font-display text-3xl tracking-[-.05em]">
-            A nearby, better-fitting stop.
+          <p className="atlas-label text-[#52645b]">Nearby alternatives</p>
+          <DialogTitle className="font-display text-2xl tracking-[-.04em] sm:text-3xl">
+            Replace with a real nearby place.
           </DialogTitle>
-          <DialogDescription className="leading-6 text-[#668078]">
-            Swap <strong className="text-[#123a35]">{target?.title}</strong> for
-            a local alternative while keeping your day’s route coherent.
+          <DialogDescription className="leading-6 text-[#52645b]">
+            Swap <strong className="text-[#202b28]">{target?.title}</strong> with a verified place discovered via OpenStreetMap. Ticket prices are not inferred.
           </DialogDescription>
         </DialogHeader>
-        <div className="rounded-2xl bg-[#f2eddf] p-4">
-          <p className="text-sm font-bold">What will change?</p>
-          <ul className="mt-2 grid gap-2 text-sm text-[#58736c]">
-            <li>• A comparable experience near your existing route</li>
-            <li>• An estimated cost about 15% lower</li>
-            <li>• All other day moments stay in place</li>
-          </ul>
-        </div>
-        <DialogFooter>
+
+        {!coords ? (
+          <div className="rounded-md border border-[#202b28]/14 bg-[#fdfcf9] p-4 text-sm text-[#52645b]">
+            This stop does not have map coordinates yet. Use Nearby Discovery below the itinerary to pick a replacement.
+          </div>
+        ) : nearby.isLoading ? (
+          <div className="rounded-md border border-[#202b28]/14 bg-[#fdfcf9] p-6 text-center text-sm text-[#52645b]">
+            Searching nearby {category} places…
+          </div>
+        ) : nearby.isError ? (
+          <div role="alert" className="rounded-md border border-[#9f3a2b]/25 bg-[#f9ecea]/60 p-4 text-sm text-[#9f3a2b]">
+            <p className="font-semibold">Nearby search is temporarily unavailable.</p>
+            <button
+              type="button"
+              onClick={() => void nearby.refetch()}
+              className="mt-2 font-semibold underline underline-offset-4"
+            >
+              Try again
+            </button>
+          </div>
+        ) : alternatives.length === 0 ? (
+          <div className="rounded-md border border-[#202b28]/14 bg-[#fdfcf9] p-5 text-sm text-[#52645b]">
+            No other nearby {category} places were found within 10 km. Try adding a stop from Nearby Discovery below.
+          </div>
+        ) : (
+          <div className="grid max-h-[42vh] gap-2 overflow-y-auto pr-1" role="listbox" aria-label="Nearby replacement places">
+            {alternatives.map(place => {
+              const active = selectedId === place.id;
+              return (
+                <button
+                  key={place.id}
+                  type="button"
+                  role="option"
+                  aria-selected={active}
+                  onClick={() => setSelectedId(place.id)}
+                  className={`flex w-full items-start gap-3 rounded-md border p-3 text-left transition-colors ${
+                    active
+                      ? "border-[#17312b] bg-[#efeee8]"
+                      : "border-[#202b28]/12 bg-[#fdfcf9] hover:border-[#17312b]/45"
+                  }`}
+                >
+                  {place.image ? (
+                    <img
+                      src={place.image}
+                      alt={place.name}
+                      loading="lazy"
+                      className="h-14 w-16 shrink-0 rounded object-cover"
+                    />
+                  ) : (
+                    <span className="grid h-14 w-16 shrink-0 place-items-center rounded bg-[#efeee8] text-[#52645b]">
+                      <MapPin className="h-4 w-4" />
+                    </span>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-[#202b28]">{place.name}</p>
+                    {place.address && (
+                      <p className="mt-0.5 truncate text-xs text-[#66766e]">{place.address}</p>
+                    )}
+                    <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-[#52645b]">
+                      <span className="capitalize">{place.kind?.replaceAll("_", " ") || place.category}</span>
+                      <span>·</span>
+                      <span>Price unavailable</span>
+                      {place.openingHours && (
+                        <>
+                          <span>·</span>
+                          <span className="truncate">{place.openingHours}</span>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        <DialogFooter className="gap-2">
           <button
             type="button"
             onClick={() => onOpenChange(false)}
-            className="rounded-full px-4 py-2.5 text-sm font-bold text-[#5b756e]"
+            className="min-h-10 rounded-md border border-[#202b28]/18 px-4 text-sm font-semibold text-[#52645b] hover:text-[#202b28]"
           >
-            Keep current stop
+            Cancel
           </button>
           <button
             type="button"
-            onClick={onReplace}
-            className="inline-flex items-center gap-2 rounded-full bg-[#123a35] px-4 py-2.5 text-sm font-bold text-white"
+            disabled={!selectedPlace}
+            onClick={() => selectedPlace && onReplace(selectedPlace)}
+            className="inline-flex min-h-10 items-center justify-center gap-2 rounded-md bg-[#17312b] px-4 text-sm font-semibold text-[#faf9f6] transition-colors hover:bg-[#21423a] disabled:cursor-not-allowed disabled:opacity-45"
           >
-            Replace activity <Sparkles className="h-4 w-4 text-[#cfe0d7]" />
+            Use selected stop <Sparkles className="h-4 w-4" />
           </button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   );
 }
+

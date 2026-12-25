@@ -673,7 +673,7 @@ export default function JourneyStudio() {
       <SiteHeader />
       <main className="mx-auto max-w-[1120px] px-5 py-5 sm:py-7 lg:px-10 lg:py-9">
         <section className="relative isolate mb-10 flex min-h-[360px] items-end overflow-hidden bg-[#123a35] sm:min-h-[420px]">
-          <img src="https://cms.bougainville.it/assets/images/public/items/gallery/big/hotel-la-bougainville-19_u7_t1728572974.jpg" alt="Amalfi Coast at sunset" className="absolute inset-0 -z-20 h-full w-full object-cover object-center"/>
+          <img src="/assets/srinagar.jpg" alt="Dal Lake and mountains in Srinagar" className="absolute inset-0 -z-20 h-full w-full object-cover object-center"/>
           <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#092d29]/90 via-[#092d29]/60 to-[#092d29]/15"/>
           <div className="w-full px-6 py-8 sm:px-10 sm:py-12">
             <p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#f4b77e]">TripsForge · Journey Studio</p>

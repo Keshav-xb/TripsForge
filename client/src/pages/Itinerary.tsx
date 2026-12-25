@@ -613,7 +613,7 @@ export default function Itinerary() {
           : "Day route refreshed"
     );
   };
-  const replaceActivity = () => {
+  const replaceActivity = (place: AttractionPlace) => {
     if (!replaceTarget) return;
     const updatedDays = itineraryDays.map(item => ({
       ...item,
@@ -621,10 +621,18 @@ export default function Itinerary() {
         activity.id === replaceTarget.id
           ? {
               ...activity,
-              title: `Local alternative: ${activity.title}`,
-              description:
-                "A fresh, nearby option that keeps your route coherent.",
-              cost: Math.max(0, Math.round(activity.cost * 0.85)),
+              title: place.name,
+              description: place.description?.trim() || `${place.category} stop discovered via OpenStreetMap.`,
+              location: place.location,
+              address: place.address,
+              image: place.image,
+              website: place.website,
+              openingHours: place.openingHours,
+              kind: place.kind,
+              sourceUrl: place.wikipediaUrl || place.sourceUrl,
+              distance: "Not calculated",
+              travelTime: undefined,
+              cost: 0,
             }
           : activity
       ),
@@ -633,7 +641,7 @@ export default function Itinerary() {
     updateTrip(nextTrip);
     void persistTrip(nextTrip, false);
     setReplaceTarget(null);
-    toast.success("A nearby alternative is now on your route");
+    toast.success(`Replaced with ${place.name}`);
   };
   const previewOptimization = () => {
     if (!day) return;
@@ -1250,6 +1258,8 @@ export default function Itinerary() {
       </main>
       <ReplaceDialog
         target={replaceTarget}
+        fallbackLocation={trip.destination.location}
+        existingTitles={new Set(itineraryDays.flatMap(entry => entry.activities.map(activity => activity.title.trim().toLowerCase())))}
         onOpenChange={open => !open && setReplaceTarget(null)}
         onReplace={replaceActivity}
       />
