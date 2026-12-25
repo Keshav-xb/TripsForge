@@ -81,6 +81,8 @@ type Props = {
   disruptionsLoading?: boolean;
   disruptionsError?: boolean;
   onRetryDisruptions?: () => void;
+  onUpdateDisruptionStatus?: (disruptionId: string, status: "resolved" | "dismissed") => Promise<void>;
+  updatingDisruptionId?: string | null;
 };
 
 export default function WayfinderPanel({
@@ -93,14 +95,23 @@ export default function WayfinderPanel({
   disruptionsLoading = false,
   disruptionsError = false,
   onRetryDisruptions,
+  onUpdateDisruptionStatus,
+  updatingDisruptionId = null,
 }: Props) {
   const [category, setCategory] = useState<(typeof categories)[number][0]>("delay");
   const [summary, setSummary] = useState("");
   const [delayMinutesInput, setDelayMinutesInput] = useState("");
   const [internalItemId, setInternalItemId] = useState("");
+  const [reportFilter, setReportFilter] = useState<"open" | "all">("open");
 
   const relatedItemId = selectedItemId !== undefined ? selectedItemId : internalItemId;
   const setRelatedItemId = onSelectItemId ?? setInternalItemId;
+
+  const isClosed = (status?: string | null) => status === "resolved" || status === "dismissed";
+  const openCount = disruptions.filter(item => !isClosed(item.status)).length;
+  const visibleDisruptions = reportFilter === "open"
+    ? disruptions.filter(item => !isClosed(item.status))
+    : disruptions;
 
   const utils = trpc.useUtils();
   const report = trpc.wayfinder.reportDisruption.useMutation({
@@ -159,9 +170,30 @@ export default function WayfinderPanel({
     {itemsLoadFailed && <p role="status" className="mt-4 text-sm text-[#9f3a2b]">Itinerary items could not be loaded. You can still report a trip-wide disruption.</p>}
 
     <div className="mt-10 border-t border-[#202b28]/14">
-      <div className="flex items-baseline justify-between gap-4 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 py-4">
         <h3 className="font-display text-xl">Reported changes</h3>
-        <span className="text-xs tabular-nums text-[#66766e]">{disruptions.length} {disruptions.length === 1 ? "report" : "reports"}</span>
+        <div className="flex items-center gap-3">
+          <div className="inline-flex rounded-md border border-[#202b28]/14 bg-[#fdfcf9] p-0.5" role="tablist" aria-label="Filter reports">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={reportFilter === "open"}
+              onClick={() => setReportFilter("open")}
+              className={`rounded px-2.5 py-1 text-xs font-semibold transition-colors ${reportFilter === "open" ? "bg-[#17312b] text-[#faf9f6]" : "text-[#52645b] hover:text-[#202b28]"}`}
+            >
+              Open ({openCount})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={reportFilter === "all"}
+              onClick={() => setReportFilter("all")}
+              className={`rounded px-2.5 py-1 text-xs font-semibold transition-colors ${reportFilter === "all" ? "bg-[#17312b] text-[#faf9f6]" : "text-[#52645b] hover:text-[#202b28]"}`}
+            >
+              All ({disruptions.length})
+            </button>
+          </div>
+        </div>
       </div>
       {disruptionsLoading && <p className="border-t border-[#202b28]/10 py-4 text-sm text-[#52645b]">Loading reports…</p>}
       {disruptionsError && <div role="alert" className="border-t border-[#9f3a2b]/25 py-4">
@@ -169,19 +201,57 @@ export default function WayfinderPanel({
         <p className="mt-1 text-sm text-[#9f3a2b]">We couldn’t load your saved disruption history right now.</p>
         {onRetryDisruptions && <button type="button" onClick={onRetryDisruptions} className="mt-3 text-sm font-semibold underline underline-offset-4">Try again</button>}
       </div>}
-      {!disruptionsLoading && !disruptionsError && disruptions.length === 0 && <p className="border-t border-[#202b28]/10 py-5 text-sm text-[#52645b]">No disruptions have been reported for this trip yet.</p>}
-      {disruptions.map(item => <article key={item.id} className="border-t border-[#202b28]/10 py-5">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h4 className="font-semibold text-[#202b28]">{item.summary}</h4>
-          <span className="text-xs font-medium text-[#52645b]">{categories.find(([key]) => key === item.category)?.[1] ?? item.category}</span>
-        </div>
-        <p className="mt-1 text-xs text-[#66766e]">Reported {new Date(item.reported_at).toLocaleString()} · Unverified traveller report</p>
-        {item.trip_disruption_impacts?.map(impact => <div key={impact.id} className="mt-4 border-l-2 border-[#65766d] pl-4">
-          <p className="text-sm font-semibold text-[#17312b]">{impactLabels[impact.impact_type] ?? impact.impact_type.replaceAll("_", " ")}</p>
-          <p className="mt-1 text-sm leading-6 text-[#52645b]">{impact.explanation}</p>
-          <p className="mt-1 text-xs text-[#66766e]">Confidence: {impact.confidence}</p>
-        </div>)}
-      </article>)}
+      {!disruptionsLoading && !disruptionsError && visibleDisruptions.length === 0 && <p className="border-t border-[#202b28]/10 py-5 text-sm text-[#52645b]">
+        {reportFilter === "open" && disruptions.length > 0
+          ? "All reported disruptions have been resolved or dismissed. Switch to All to review history."
+          : "No disruptions have been reported for this trip yet."}
+      </p>}
+      {visibleDisruptions.map(item => {
+        const closed = isClosed(item.status);
+        const isUpdating = updatingDisruptionId === item.id;
+        return <article key={item.id} className="border-t border-[#202b28]/10 py-5">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <h4 className={`font-semibold ${closed ? "text-[#52645b]" : "text-[#202b28]"}`}>{item.summary}</h4>
+              {closed && (
+                <span className="inline-flex items-center rounded border border-[#202b28]/14 bg-[#efeee8] px-2 py-0.5 text-[11px] font-semibold capitalize text-[#52645b]">
+                  {item.status}
+                </span>
+              )}
+            </div>
+            <span className="text-xs font-medium text-[#52645b]">{categories.find(([key]) => key === item.category)?.[1] ?? item.category}</span>
+          </div>
+          <div className="mt-1 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-xs text-[#66766e]">Reported {new Date(item.reported_at).toLocaleString()} · Unverified traveller report</p>
+            {!closed && onUpdateDisruptionStatus && (
+              <div className="flex shrink-0 items-center gap-3">
+                <button
+                  type="button"
+                  disabled={isUpdating}
+                  onClick={() => void onUpdateDisruptionStatus(item.id, "resolved")}
+                  className="text-xs font-semibold text-[#17312b] underline decoration-[#17312b]/30 underline-offset-4 transition-colors hover:decoration-[#17312b] disabled:opacity-45"
+                >
+                  Mark resolved
+                </button>
+                <button
+                  type="button"
+                  disabled={isUpdating}
+                  onClick={() => void onUpdateDisruptionStatus(item.id, "dismissed")}
+                  className="text-xs font-medium text-[#52645b] transition-colors hover:text-[#202b28] disabled:opacity-45"
+                >
+                  Dismiss
+                </button>
+              </div>
+            )}
+          </div>
+          {item.trip_disruption_impacts?.map(impact => <div key={impact.id} className="mt-4 border-l-2 border-[#65766d] pl-4">
+            <p className="text-sm font-semibold text-[#17312b]">{impactLabels[impact.impact_type] ?? impact.impact_type.replaceAll("_", " ")}</p>
+            <p className="mt-1 text-sm leading-6 text-[#52645b]">{impact.explanation}</p>
+            <p className="mt-1 text-xs text-[#66766e]">Confidence: {impact.confidence}</p>
+          </div>)}
+        </article>;
+      })}
     </div>
   </section>;
 }
+

@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { buildJourneyHealth } from "./journeyHealth";
+import {
+  buildJourneyHealth,
+  detectBrowserUtcOffset,
+  extractIsoOffset,
+  normalizeUtcOffset,
+  toLocalDateTimeInput,
+  toOffsetIsoString,
+} from "./journeyHealth";
 
 const days = [
   { id: "day-1", day_number: 1, trip_date: "2027-01-10", title: "Arrival in Kyoto" },
@@ -116,3 +123,40 @@ describe("buildJourneyHealth", () => {
     expect(result.openDisruptionCount).toBe(0);
   });
 });
+
+describe("schedule timezone helpers", () => {
+  it("formats browser UTC offset including half-hour zones", () => {
+    const fakeIst = { getTimezoneOffset: () => -330 } as Date;
+    const fakePst = { getTimezoneOffset: () => 480 } as Date;
+    const fakeUtc = { getTimezoneOffset: () => 0 } as Date;
+    expect(detectBrowserUtcOffset(fakeIst)).toBe("+05:30");
+    expect(detectBrowserUtcOffset(fakePst)).toBe("-08:00");
+    expect(detectBrowserUtcOffset(fakeUtc)).toBe("+00:00");
+  });
+
+  it("extracts and normalizes ISO offsets", () => {
+    expect(normalizeUtcOffset("Z")).toBe("+00:00");
+    expect(normalizeUtcOffset("+0900")).toBe("+09:00");
+    expect(normalizeUtcOffset("+05:30")).toBe("+05:30");
+    expect(normalizeUtcOffset("+14:30")).toBeNull();
+    expect(extractIsoOffset("2027-01-10T08:00:00+09:00")).toBe("+09:00");
+    expect(extractIsoOffset("2027-01-10T08:00:00Z")).toBe("+00:00");
+    expect(extractIsoOffset("2027-01-10T08:00:00")).toBeNull();
+  });
+
+  it("preserves wall-clock date/time for datetime-local prefill", () => {
+    expect(toLocalDateTimeInput("2027-01-10T08:00:00+09:00")).toBe("2027-01-10T08:00");
+    expect(toLocalDateTimeInput("2027-01-10T23:45:00Z")).toBe("2027-01-10T23:45");
+    expect(toLocalDateTimeInput(null)).toBe("");
+  });
+
+  it("builds valid RFC 3339 timestamps and rejects naive or malformed inputs", () => {
+    expect(toOffsetIsoString("2027-01-10T08:00", "+09:00")).toBe("2027-01-10T08:00:00+09:00");
+    expect(toOffsetIsoString("2027-01-10T08:00:30", "Z")).toBe("2027-01-10T08:00:00+00:00");
+    expect(toOffsetIsoString("2027-01-10T08:00", "")).toBeNull();
+    expect(toOffsetIsoString("2027-01-10", "+05:30")).toBeNull();
+    expect(toOffsetIsoString("2027-01-10T25:00", "+05:30")).toBeNull();
+    expect(toOffsetIsoString("2027-01-10T08:00", "+99:00")).toBeNull();
+  });
+});
+
