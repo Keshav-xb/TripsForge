@@ -81,45 +81,21 @@ alter table public.trip_disruption_impacts enable row level security;
 alter table public.trip_disruption_activity enable row level security;
 
 revoke all on public.trip_disruptions, public.trip_disruption_impacts, public.trip_disruption_activity from anon, authenticated;
-grant select, insert, update on public.trip_disruptions to authenticated;
-grant select, insert, delete on public.trip_disruption_impacts to authenticated;
-grant select, insert on public.trip_disruption_activity to authenticated;
+grant select on public.trip_disruptions to authenticated;
+grant select on public.trip_disruption_impacts to authenticated;
+grant select on public.trip_disruption_activity to authenticated;
 
 create policy "Trip members can read disruptions" on public.trip_disruptions
 for select to authenticated using (public.is_trip_member(trip_id));
-create policy "Trip editors can report disruptions" on public.trip_disruptions
-for insert to authenticated with check (
-  public.can_edit_trip(trip_id) and created_by = (select auth.uid())
-  and source_type in ('traveller','collaborator')
-  and verification_status = 'unverified'
-);
-create policy "Trip editors can update disruptions" on public.trip_disruptions
-for update to authenticated using (
-  public.can_edit_trip(trip_id)
-  and source_type in ('traveller','collaborator')
-  and verification_status = 'unverified'
-)
-with check (
-  public.can_edit_trip(trip_id)
-  and source_type in ('traveller','collaborator')
-  and verification_status = 'unverified'
-);
+-- Mutations are exposed only through the audited report RPC below.
+-- Direct table INSERT/UPDATE/DELETE grants are intentionally absent.
 
 create policy "Trip members can read disruption impacts" on public.trip_disruption_impacts
 for select to authenticated using (public.is_trip_member(trip_id));
-create policy "Trip editors can write disruption impacts" on public.trip_disruption_impacts
-for insert to authenticated with check (public.can_edit_trip(trip_id));
-create policy "Trip editors can replace disruption impacts" on public.trip_disruption_impacts
-for delete to authenticated using (public.can_edit_trip(trip_id));
-
 create policy "Trip members can read disruption activity" on public.trip_disruption_activity
 for select to authenticated using (public.is_trip_member(trip_id));
-create policy "Trip editors can append disruption activity" on public.trip_disruption_activity
-for insert to authenticated with check (
-  public.can_edit_trip(trip_id) and actor_user_id = (select auth.uid())
-);
-
--- Activity is intentionally append-only: no UPDATE or DELETE grants/policies.
+-- Activity and impact mutations are performed only by the audited report RPC.
+-- They are intentionally append-only from the authenticated client perspective.
 
 
 -- Atomically create a traveller report, its calculated impacts, and audit events.
@@ -136,8 +112,8 @@ create or replace function public.report_trip_disruption(
 )
 returns uuid
 language plpgsql
-security invoker
-set search_path = public
+security definer
+set search_path = public, pg_temp
 as $$
 declare
   v_user_id uuid := auth.uid();
