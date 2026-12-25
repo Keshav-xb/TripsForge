@@ -20,15 +20,29 @@ describe("assessWayfinderImpact", () => {
     expect(impacts[1].confidence).toBe("possible");
   });
 
-  it("keeps a cancellation explicitly unverified", () => {
+  it("keeps a cancellation explicitly unverified and surfaces downstream review", () => {
     const impacts = assessWayfinderImpact({
       category: "cancellation",
       relatedItemId: "flight",
       summary: "Traveller reports cancellation",
     }, items);
-    expect(impacts).toHaveLength(1);
+    expect(impacts).toHaveLength(2);
     expect(impacts[0].impactType).toBe("booking_status_unknown");
     expect(impacts[0].evidence.verification).toBe("unverified");
+    expect(impacts[1].evidence.reason).toBe("downstream_after_cancellation");
+  });
+
+  it("projects revised arrival from delayMinutes and catches exact-boundary overlaps", () => {
+    const impacts = assessWayfinderImpact({
+      category: "delay",
+      relatedItemId: "flight",
+      summary: "Delayed 60 minutes",
+      details: { delayMinutes: 60 },
+    }, items);
+    expect(impacts.map(impact => impact.affectedItemId)).toEqual(["flight", "museum"]);
+    expect(impacts[1].impactType).toBe("activity_at_risk");
+    expect(impacts[1].evidence.revisedArrivalSource).toBe("computed_from_delay_minutes");
+    expect(impacts[1].evidence.overlapMinutes).toBe(0);
   });
 
   it("requests manual review when the affected item is unknown", () => {

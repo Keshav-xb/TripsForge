@@ -85,6 +85,21 @@ export function assessWayfinderImpact(
       explanation: "A cancellation was reported for this item. The report is not independently verified.",
       evidence: { source: "traveller_report", verification: "unverified", itemTitle: direct.title },
     });
+    const otherItems = items.filter(item => item.id !== direct.id);
+    if (otherItems.length > 0) {
+      impacts.push({
+        ...manualReview(
+          "downstream_after_cancellation",
+          "Review later itinerary items and bookings that depended on this cancelled item.",
+        ),
+        evidence: {
+          reason: "downstream_after_cancellation",
+          otherItemCount: otherItems.length,
+          source: "traveller_report",
+          verification: "unverified",
+        },
+      });
+    }
     return impacts;
   }
 
@@ -95,11 +110,11 @@ export function assessWayfinderImpact(
     impactLevel: "warning",
     confidence: "possible",
     explanation: "This itinerary item has a reported disruption. Check the latest details with the service provider.",
-    evidence: { source: "traveller_report", category: disruption.category, itemTitle: direct.title },
+    evidence: { source: "traveller_report", verification: "unverified", category: disruption.category, itemTitle: direct.title },
   });
 
-  const revisedArrival = time(disruption.details?.revisedArrivalAt);
-  if (disruption.details?.revisedArrivalAt && revisedArrival === undefined) {
+  const explicitRevisedArrival = time(disruption.details?.revisedArrivalAt);
+  if (disruption.details?.revisedArrivalAt && explicitRevisedArrival === undefined) {
     impacts.push(manualReview(
       "invalid_revised_arrival_timestamp",
       "The reported revised arrival time is not a valid timezone-aware timestamp, so downstream timing cannot be compared.",
@@ -107,15 +122,33 @@ export function assessWayfinderImpact(
     return impacts;
   }
 
+  const directStart = time(direct.startsAt);
+  const directEnd = time(direct.endsAt);
+  const delayMinutes = disruption.details?.delayMinutes;
+  const hasValidDelayMinutes = typeof delayMinutes === "number" && Number.isFinite(delayMinutes) && delayMinutes > 0 && delayMinutes <= 10_080;
+
+  let revisedArrival = explicitRevisedArrival;
+  let revisedArrivalSource: "traveller_supplied" | "computed_from_delay_minutes" = "traveller_supplied";
+  let revisedArrivalLabel = disruption.details?.revisedArrivalAt ?? null;
+  if (revisedArrival === undefined && hasValidDelayMinutes) {
+    const baseline = directEnd ?? directStart;
+    if (baseline !== undefined) {
+      revisedArrival = baseline + delayMinutes * 60_000;
+      revisedArrivalSource = "computed_from_delay_minutes";
+      revisedArrivalLabel = new Date(revisedArrival).toISOString();
+    }
+  }
+
   if (revisedArrival === undefined) {
     impacts.push(manualReview(
       "missing_revised_arrival",
-      "No timezone-aware revised arrival time was supplied. Downstream itinerary impact is unknown.",
+      hasValidDelayMinutes
+        ? "A delay was reported, but this item lacks a timezone-aware scheduled time to project the revised arrival."
+        : "No timezone-aware revised arrival time was supplied. Downstream itinerary impact is unknown.",
     ));
     return impacts;
   }
 
-  const directStart = time(direct.startsAt);
   if (directStart === undefined) {
     impacts.push(manualReview(
       "missing_direct_item_start",
@@ -143,7 +176,7 @@ export function assessWayfinderImpact(
     .sort((a, b) => a.startsAt - b.startsAt);
 
   for (const { item, startsAt } of laterItems) {
-    if (startsAt >= revisedArrival) continue;
+    if (startsAt > revisedArrival) continue;
     const isAccommodation = item.itemType === "accommodation";
     const isTransport = item.itemType === "transport";
     impacts.push({
@@ -153,14 +186,15 @@ export function assessWayfinderImpact(
       impactLevel: "warning",
       confidence: "possible",
       explanation: isTransport
-        ? "The reported revised arrival is later than this planned transport departure. The transfer cannot be confirmed without matching station or airport evidence."
+        ? "The reported revised arrival meets or passes this planned transport departure. The transfer cannot be confirmed without matching station or airport evidence."
         : isAccommodation
-          ? "The reported revised arrival is later than this accommodation itinerary time. Check the property's arrival and check-in arrangements."
-          : "The reported revised arrival is later than this planned activity start. This item may need to be rescheduled.",
+          ? "The reported revised arrival meets or passes this accommodation itinerary time. Check the property's arrival and check-in arrangements."
+          : "The reported revised arrival meets or passes this planned activity start. This item may need to be rescheduled.",
       evidence: {
-        revisedArrivalAt: disruption.details!.revisedArrivalAt!,
+        revisedArrivalAt: revisedArrivalLabel,
+        revisedArrivalSource,
         downstreamStartAt: item.startsAt!,
-        overlapMinutes: Math.ceil((revisedArrival - startsAt) / 60_000),
+        overlapMinutes: Math.max(0, Math.ceil((revisedArrival - startsAt) / 60_000)),
         transferNodeVerified: false,
       },
     });

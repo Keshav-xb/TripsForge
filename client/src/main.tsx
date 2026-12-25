@@ -18,10 +18,13 @@ const trpcClient = trpc.createClient({
       url: "/api/trpc",
       transformer: superjson,
       async fetch(input, init) {
-        const { data } = await supabase.auth.getSession();
+        const requestUrl = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
         const headers = new Headers(init?.headers);
-        if (data.session?.access_token) {
-          headers.set("Authorization", `Bearer ${data.session.access_token}`);
+        if (requestUrl.includes("/api/trpc/wayfinder.")) {
+          const { data } = await supabase.auth.getSession();
+          if (data.session?.access_token) {
+            headers.set("Authorization", `Bearer ${data.session.access_token}`);
+          }
         }
         return globalThis.fetch(input, {
           ...(init ?? {}),

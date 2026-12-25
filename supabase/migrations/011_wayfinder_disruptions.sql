@@ -153,6 +153,23 @@ begin
       raise exception 'invalid_impact_payload' using errcode = '22023';
     end if;
 
+    -- Safe UUID validation prevents raw 22P02 cast errors on malformed client payloads.
+    if (nullif(v_impact->>'affectedItemId', '') is not null
+        and (v_impact->>'affectedItemId') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')
+      or (nullif(v_impact->>'affectedBookingId', '') is not null
+        and (v_impact->>'affectedBookingId') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$') then
+      raise exception 'invalid_impact_reference' using errcode = '22023';
+    end if;
+
+    -- Traveller-submitted RPCs can never claim provider verification, confirmed
+    -- confidence, or critical severity. Force-stamp provenance server-side.
+    if (v_impact->>'impactType') not in ('timing_conflict','missed_connection_risk','booking_status_unknown','activity_at_risk','accommodation_at_risk','manual_review')
+      or (v_impact->>'impactLevel') not in ('informational','warning','high')
+      or (v_impact->>'confidence') not in ('possible','unknown')
+      or char_length(coalesce(v_impact->>'explanation', '')) not between 3 and 1000 then
+      raise exception 'invalid_impact_values' using errcode = '22023';
+    end if;
+
     insert into public.trip_disruption_impacts (
       disruption_id, trip_id, affected_item_id, affected_booking_id,
       impact_type, impact_level, confidence, explanation, evidence
@@ -162,10 +179,12 @@ begin
       nullif(v_impact->>'affectedItemId', '')::uuid,
       nullif(v_impact->>'affectedBookingId', '')::uuid,
       v_impact->>'impactType',
-      v_impact->>'impactLevel',
+      case when v_impact->>'impactLevel' = 'high' and p_category <> 'cancellation'
+        then 'warning' else v_impact->>'impactLevel' end,
       v_impact->>'confidence',
       v_impact->>'explanation',
-      coalesce(v_impact->'evidence', '{}'::jsonb)
+      (coalesce(v_impact->'evidence', '{}'::jsonb) - 'verification' - 'source')
+        || jsonb_build_object('source', 'traveller_report', 'verification', 'unverified')
     );
   end loop;
 

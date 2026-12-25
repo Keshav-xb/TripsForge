@@ -1,37 +1,20 @@
-import { useEffect, useState } from "react";
-import { useLocation } from "wouter";
+import { useEffect, useMemo, useState } from "react";
+import { useLocation, useSearch } from "wouter";
 import { ArrowLeft, ArrowRight, CalendarDays, ClipboardList, MapPin } from "lucide-react";
 import { useTrip } from "@/contexts/TripContext";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import TransportDatePicker from "@/components/TransportDatePicker";
+import { isValidLocalIsoDate, localDateString } from "@/lib/localDate";
 import { setPageSEO } from "@/lib/seo";
 
-const initialParams = new URLSearchParams(window.location.search);
-const origin = initialParams.get("origin") ?? "";
-const destination = initialParams.get("destination") ?? "";
-const routeQuery = (extra: Record<string, string> = {}) => {
-  const query = new URLSearchParams(initialParams);
-  for (const [key, value] of Object.entries(extra)) {
-    if (value) query.set(key, value);
-    else query.delete(key);
-  }
-  return query.toString();
-};
-const todayLocal = () => {
-  const today = new Date();
-  return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
-};
-const validFutureDate = (value: string) => {
-  if (value.length !== 10 || value[4] !== "-" || value[7] !== "-") return false;
-  const date = new Date(value + "T12:00:00");
-  if (!Number.isFinite(date.getTime())) return false;
-  const canonical = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-  return canonical === value && value >= todayLocal();
-};
-const initialDate = initialParams.get("travelDate") ?? "";
+const validFutureDate = (value: string) => isValidLocalIsoDate(value) && value >= localDateString();
 
-const transportOptions = [
+const buildTransportOptions = (
+  origin: string,
+  destination: string,
+  routeQuery: (extra?: Record<string, string>) => string,
+) => [
   {
     id: "flights", title: "Flights", detail: "Air travel",
     image: "https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=900&q=85",
@@ -60,9 +43,30 @@ const transportOptions = [
 
 export default function TransportOptions() {
   const [, navigate] = useLocation();
+  const searchString = useSearch();
+  const queryParams = useMemo(() => new URLSearchParams(searchString), [searchString]);
+  const origin = queryParams.get("origin") ?? "";
+  const destination = queryParams.get("destination") ?? "";
+  const initialDate = queryParams.get("travelDate") ?? "";
   const { trip, transportJourney, selectTransportJourney } = useTrip();
   const selectedCount = transportJourney?.transportLegs.length ?? 0;
   const [departureDate, setDepartureDate] = useState(() => validFutureDate(initialDate) ? initialDate : validFutureDate(trip.plan.startDate) ? trip.plan.startDate : "");
+
+  useEffect(() => {
+    if (validFutureDate(initialDate)) setDepartureDate(initialDate);
+  }, [initialDate]);
+
+  const transportOptions = useMemo(() => {
+    const routeQuery = (extra: Record<string, string> = {}) => {
+      const query = new URLSearchParams(queryParams);
+      for (const [key, value] of Object.entries(extra)) {
+        if (value) query.set(key, value);
+        else query.delete(key);
+      }
+      return query.toString();
+    };
+    return buildTransportOptions(origin, destination, routeQuery);
+  }, [origin, destination, queryParams]);
 
   useEffect(() => setPageSEO({ title: "Choose Transport | TripsForge", description: "Choose a transport mode and set your real departure date.", path: "/transport", indexable: false }), []);
   useEffect(() => { if (origin && destination) selectTransportJourney(origin, destination, departureDate, true); }, [origin, destination, departureDate, selectTransportJourney]);
@@ -93,7 +97,7 @@ export default function TransportOptions() {
         <div className="flex shrink-0 items-center gap-3 rounded-full bg-[#f3f5ef] px-4 py-2.5">
           <CalendarDays className="h-4 w-4 shrink-0 text-[#45645b]" />
           <div className="min-w-0"><p className="text-[9px] font-bold uppercase tracking-[.13em] text-[#71857e]">Departure</p><p className="text-xs font-bold text-[#31584e]">{dateText}</p></div>
-          <TransportDatePicker value={departureDate} min={todayLocal()} label="Departure date" compact onChange={value => setDepartureDate(validFutureDate(value) ? value : "")} />
+          <TransportDatePicker value={departureDate} min={localDateString()} label="Departure date" compact onChange={value => setDepartureDate(validFutureDate(value) ? value : "")} />
         </div>
       </section>
 

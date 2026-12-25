@@ -248,10 +248,9 @@ export default function Itinerary() {
         updateTrip(stored.itinerary_json);
         toast.success("Saved itinerary loaded");
         try {
-          const workspaceId = await ensureSavedTripWorkspace(savedTripId);
-          if (alive) void workspaceId;
+          await ensureSavedTripWorkspace(savedTripId);
         } catch {
-          if (alive) toast.warning("Your itinerary loaded, but Wayfinder could not prepare its workspace yet.");
+          // Prepare Wayfinder lazily when the user opens /wayfinder.
         }
       })
       .catch(() => {
@@ -360,10 +359,9 @@ export default function Itinerary() {
         ? await updateSupabaseTrip(savedTripId, payload)
         : await saveNewTrip(payload, user.id);
       try {
-        const workspaceId = await ensureSavedTripWorkspace(stored.id);
-        void workspaceId;
+        await ensureSavedTripWorkspace(stored.id);
       } catch {
-        toast.warning("Your itinerary was saved, but Wayfinder's workspace is not ready yet.");
+        // Prepare Wayfinder lazily when the user opens /wayfinder.
       }
       if (!savedTripId) {
         setSavedTripId(stored.id);
@@ -1244,16 +1242,30 @@ export default function Itinerary() {
             </div>
           </section>
           <h2 className="atlas-label text-[#a85b32]">More trip tools</h2>
-          <section className="mt-7 border-y border-[#123a35]/15 py-7" aria-labelledby="guardian-heading">
-            <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
-              <div className="max-w-2xl">
-                <p className="atlas-label text-[#e6651b]">Travel safety</p>
-                <h3 id="guardian-heading" className="mt-2 font-display text-3xl tracking-[-.04em]">Travel Guardian</h3>
-                <p className="mt-2 text-sm leading-6 text-[#667e76]">Keep trusted contacts, set journey check-ins, review destination conditions and find nearby help. Location sharing remains under your control.</p>
+          <div className="mt-5 divide-y divide-[#123a35]/15 border-y border-[#123a35]/15">
+            <section className="py-7" aria-labelledby="simulator-heading">
+              <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+                <div className="max-w-2xl">
+                  <p className="atlas-label text-[#65766d]">What-if planning</p>
+                  <h3 id="simulator-heading" className="mt-2 font-display text-3xl tracking-[-.04em]">TripForge Simulator</h3>
+                  <p className="mt-2 text-sm leading-6 text-[#667e76]">Test a different budget, duration, destination or transport mode before changing your real route.</p>
+                </div>
+                <Link href="/simulator" className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#123a35] px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-[#1d514a] sm:w-auto">
+                  <Sparkles className="h-4 w-4" /> Open simulator
+                </Link>
               </div>
-              <Link href="/guardian" className="inline-flex w-full items-center justify-center rounded-full border border-[#123a35]/20 px-6 py-3 text-sm font-bold text-[#123a35] hover:border-[#e6651b] hover:text-[#a84c1b] sm:w-auto">Open Travel Guardian</Link>
-            </div>
-          </section>
+            </section>
+            <section className="py-7" aria-labelledby="guardian-heading">
+              <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+                <div className="max-w-2xl">
+                  <p className="atlas-label text-[#65766d]">Travel safety</p>
+                  <h3 id="guardian-heading" className="mt-2 font-display text-3xl tracking-[-.04em]">Travel Guardian</h3>
+                  <p className="mt-2 text-sm leading-6 text-[#667e76]">Keep trusted contacts, set journey check-ins, review destination conditions and find nearby help. Location sharing remains under your control.</p>
+                </div>
+                <Link href="/guardian" className="inline-flex w-full items-center justify-center rounded-full border border-[#123a35]/20 px-6 py-3 text-sm font-bold text-[#123a35] transition-colors hover:border-[#123a35]/50 sm:w-auto">Open Travel Guardian</Link>
+              </div>
+            </section>
+          </div>
         </section>
       </main>
       <ReplaceDialog
