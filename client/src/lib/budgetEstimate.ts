@@ -105,7 +105,8 @@ function cityFromLabel(destination: string): string {
 }
 
 export function getDestinationBudgetCurrency(destination: string): string | undefined {
-  const country = countryFromLabel(destination) ?? destination.trim().toLowerCase();
+  const city = cityFromLabel(destination);
+  const country = countryFromLabel(destination) ?? cityAdjustments[city]?.country ?? destination.trim().toLowerCase();
   return country ? localCurrencyByCountry[country] ?? countryProfiles[country]?.currency : undefined;
 }
 
@@ -122,10 +123,12 @@ export function estimateDestinationBudget(input: {
   exchangeRate?: number;
   travelMonth?: number;
 }): { items: BudgetCostItem[]; currency: string; profileFound: boolean; excludes: string[]; profileLevel?: "city" | "country"; sourceLabel?: string; seasonalFactor?: number } {
-  const country = countryFromLabel(input.destination) ?? input.destination.trim().toLowerCase();
-  const base = country ? countryProfiles[country] : undefined;
   const city = cityFromLabel(input.destination);
-  const cityProfile = cityAdjustments[city]?.country === country ? cityAdjustments[city] : undefined;
+  const matchedCity = cityAdjustments[city];
+  const explicitCountry = countryFromLabel(input.destination);
+  const country = explicitCountry ?? matchedCity?.country ?? input.destination.trim().toLowerCase();
+  const base = country ? countryProfiles[country] : undefined;
+  const cityProfile = matchedCity && matchedCity.country === country ? matchedCity : undefined;
   const currency = base?.currency ?? getDestinationBudgetCurrency(input.destination);
   if (!base || !currency || input.nights < 1 || input.adults + input.children < 1) {
     return { items: [], currency: input.currency, profileFound: false, excludes: ["Flights and intercity transport", "Visa and insurance", "Live supplier prices"] };

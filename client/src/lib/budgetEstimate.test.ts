@@ -81,4 +81,15 @@ describe("destination budget model", () => {
     });
     expect(result.profileFound).toBe(false);
   });
+
+  it("infers country and currency for bare city names like Osaka", () => {
+    expect(getDestinationBudgetCurrency("Osaka")).toBe("JPY");
+    const result = estimateDestinationBudget({
+      destination: "Osaka", currency: "JPY", nights: 3,
+      adults: 1, children: 0, rooms: 1, travelMonth: 1,
+    });
+    expect(result.profileFound).toBe(true);
+    expect(result.profileLevel).toBe("city");
+    expect(result.items.length).toBeGreaterThan(0);
+  });
 });
