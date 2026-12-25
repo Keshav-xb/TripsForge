@@ -79,13 +79,19 @@ export default function WayfinderPage() {
   const updateStatusMutation = trpc.wayfinder.updateDisruptionStatus.useMutation();
   const updateScheduleMutation = trpc.wayfinder.updateItemSchedule.useMutation();
 
-  const handleUpdateDisruptionStatus = async (disruptionId: string, status: "resolved" | "dismissed") => {
+  const handleUpdateDisruptionStatus = async (disruptionId: string, status: "reported" | "resolved" | "dismissed") => {
     if (!workspaceId) return;
     setUpdatingDisruptionId(disruptionId);
     try {
       await updateStatusMutation.mutateAsync({ tripId: workspaceId, disruptionId, status });
       await utils.wayfinder.listDisruptions.invalidate({ tripId: workspaceId });
-      toast.success(status === "resolved" ? "Report marked resolved." : "Report dismissed.");
+      toast.success(
+        status === "resolved"
+          ? "Report marked resolved."
+          : status === "dismissed"
+            ? "Report dismissed."
+            : "Report reopened.",
+      );
     } catch (cause) {
       toast.error(userFacingError(cause, "Could not update this report right now. Please try again."));
     } finally {
@@ -97,9 +103,14 @@ export default function WayfinderPage() {
     if (!workspaceId) return false;
     setSavingScheduleItemId(itemId);
     try {
-      const updated = await updateScheduleMutation.mutateAsync({ tripId: workspaceId, itemId, startsAt, endsAt });
-      setItems(current => current.map(item => (item.id === itemId ? (updated as TimelineItemInput) : item)));
-      toast.success(startsAt ? "Stop time saved." : "Stop time cleared.");
+      const result = await updateScheduleMutation.mutateAsync({ tripId: workspaceId, itemId, startsAt, endsAt });
+      setItems(current => current.map(item => (item.id === itemId ? (result.item as TimelineItemInput) : item)));
+      if (result.reassessedCount > 0) {
+        await utils.wayfinder.listDisruptions.invalidate({ tripId: workspaceId });
+        toast.success(startsAt ? "Stop time saved and impacts updated." : "Stop time cleared and impacts updated.");
+      } else {
+        toast.success(startsAt ? "Stop time saved." : "Stop time cleared.");
+      }
       return true;
     } catch (cause) {
       toast.error(userFacingError(cause, "Could not update this stop's schedule right now."));
