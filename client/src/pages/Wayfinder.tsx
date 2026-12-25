@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearch } from "wouter";
+import { toast } from "sonner";
 import { setPageSEO } from "@/lib/seo";
 import { useAuth } from "@/_core/hooks/useAuth";
 import SiteHeader from "@/components/SiteHeader";
@@ -16,6 +17,7 @@ import { userFacingError } from "@/lib/userFacingError";
 export default function WayfinderPage() {
   useEffect(() => setPageSEO({ title: "Wayfinder | TripsForge", description: "Review trip disruptions and search available transport options.", path: "/wayfinder", indexable: false }), []);
   const auth = useAuth();
+  const utils = trpc.useUtils();
   const searchString = useSearch();
   const savedTripId = useMemo(() => new URLSearchParams(searchString).get("saved") ?? "", [searchString]);
   const [trip, setTrip] = useState<SavedTrip | null>(null);
@@ -24,6 +26,8 @@ export default function WayfinderPage() {
   const [items, setItems] = useState<TimelineItemInput[]>([]);
   const [itemsLoadFailed, setItemsLoadFailed] = useState(false);
   const [selectedItemId, setSelectedItemId] = useState("");
+  const [updatingDisruptionId, setUpdatingDisruptionId] = useState<string | null>(null);
+  const [savingScheduleItemId, setSavingScheduleItemId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
 
@@ -71,6 +75,39 @@ export default function WayfinderPage() {
     { tripId: workspaceId },
     { enabled: Boolean(workspaceId), retry: false },
   );
+
+  const updateStatusMutation = trpc.wayfinder.updateDisruptionStatus.useMutation();
+  const updateScheduleMutation = trpc.wayfinder.updateItemSchedule.useMutation();
+
+  const handleUpdateDisruptionStatus = async (disruptionId: string, status: "resolved" | "dismissed") => {
+    if (!workspaceId) return;
+    setUpdatingDisruptionId(disruptionId);
+    try {
+      await updateStatusMutation.mutateAsync({ tripId: workspaceId, disruptionId, status });
+      await utils.wayfinder.listDisruptions.invalidate({ tripId: workspaceId });
+      toast.success(status === "resolved" ? "Report marked resolved." : "Report dismissed.");
+    } catch (cause) {
+      toast.error(userFacingError(cause, "Could not update this report right now. Please try again."));
+    } finally {
+      setUpdatingDisruptionId(null);
+    }
+  };
+
+  const handleSaveSchedule = async (itemId: string, startsAt: string | null, endsAt: string | null): Promise<boolean> => {
+    if (!workspaceId) return false;
+    setSavingScheduleItemId(itemId);
+    try {
+      const updated = await updateScheduleMutation.mutateAsync({ tripId: workspaceId, itemId, startsAt, endsAt });
+      setItems(current => current.map(item => (item.id === itemId ? (updated as TimelineItemInput) : item)));
+      toast.success(startsAt ? "Stop time saved." : "Stop time cleared.");
+      return true;
+    } catch (cause) {
+      toast.error(userFacingError(cause, "Could not update this stop's schedule right now."));
+      return false;
+    } finally {
+      setSavingScheduleItemId(null);
+    }
+  };
 
   const disruptions = useMemo(
     () => (reports.data ?? []) as TimelineDisruptionInput[],
@@ -126,6 +163,10 @@ export default function WayfinderPage() {
             health={health}
             transportSearchHref={transportSearch}
             onReportItem={handleReportItem}
+            onSaveSchedule={handleSaveSchedule}
+            savingScheduleItemId={savingScheduleItemId}
+            onUpdateDisruptionStatus={handleUpdateDisruptionStatus}
+            updatingDisruptionId={updatingDisruptionId}
             loading={reports.isLoading}
           />
 
@@ -153,9 +194,12 @@ export default function WayfinderPage() {
             disruptionsLoading={reports.isLoading}
             disruptionsError={reports.isError}
             onRetryDisruptions={() => void reports.refetch()}
+            onUpdateDisruptionStatus={handleUpdateDisruptionStatus}
+            updatingDisruptionId={updatingDisruptionId}
           />
         </> : null}
     </main>
     <SiteFooter />
   </div>;
 }
+

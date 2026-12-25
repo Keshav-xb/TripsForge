@@ -249,12 +249,16 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     "currency.convertRanges",
     "wayfinder.listDisruptions",
     "wayfinder.reportDisruption",
+    "wayfinder.updateDisruptionStatus",
+    "wayfinder.updateItemSchedule",
   ]);
   const appRouterMutations = new Set([
     "places.plan",
     "simulator.interpret",
     "guardian.assist",
     "wayfinder.reportDisruption",
+    "wayfinder.updateDisruptionStatus",
+    "wayfinder.updateItemSchedule",
   ]);
   if (appRouterPaths.has(path)) {
     if ((req.method !== "GET" && req.method !== "POST") || (req.method === "POST" && !appRouterMutations.has(path))) {

@@ -136,6 +136,46 @@ export const appRouter = router({
         }
         return data;
       }),
+    updateDisruptionStatus: protectedProcedure
+      .input(z.object({
+        tripId: z.string().uuid(),
+        disruptionId: z.string().uuid(),
+        status: z.enum(["resolved", "dismissed"]),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const { data, error } = await ctx.supabase.rpc("update_trip_disruption_status", {
+          p_trip_id: input.tripId,
+          p_disruption_id: input.disruptionId,
+          p_status: input.status,
+        });
+        if (error) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "Could not update this report right now. Check your trip permissions and try again." });
+        }
+        return { id: input.disruptionId, status: String(data ?? input.status) };
+      }),
+    updateItemSchedule: protectedProcedure
+      .input(z.object({
+        tripId: z.string().uuid(),
+        itemId: z.string().uuid(),
+        startsAt: z.string().datetime({ offset: true }).nullable(),
+        endsAt: z.string().datetime({ offset: true }).nullable(),
+      }).refine(
+        value => !value.startsAt || !value.endsAt || new Date(value.endsAt).getTime() >= new Date(value.startsAt).getTime(),
+        { message: "End time must be after start time." },
+      ))
+      .mutation(async ({ ctx, input }) => {
+        const { data, error } = await ctx.supabase
+          .from("trip_items")
+          .update({ starts_at: input.startsAt, ends_at: input.endsAt })
+          .eq("trip_id", input.tripId)
+          .eq("id", input.itemId)
+          .select("id, day_id, item_type, title, description, starts_at, ends_at, sort_order, verification_status, source_metadata")
+          .single();
+        if (error || !data) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "Could not update this stop's schedule right now." });
+        }
+        return data;
+      }),
   }),
 
   destination: router({

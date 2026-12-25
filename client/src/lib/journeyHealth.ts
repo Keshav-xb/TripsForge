@@ -262,3 +262,88 @@ export function buildJourneyHealth(
     tripWideDisruptions,
   };
 }
+
+export const TIMEZONE_OFFSETS: ReadonlyArray<readonly [string, string]> = [
+  ["-10:00", "UTC−10:00 (HST)"],
+  ["-08:00", "UTC−08:00 (PST)"],
+  ["-07:00", "UTC−07:00 (MST/PDT)"],
+  ["-06:00", "UTC−06:00 (CST/MDT)"],
+  ["-05:00", "UTC−05:00 (EST/CDT)"],
+  ["-04:00", "UTC−04:00 (AST/EDT)"],
+  ["-03:00", "UTC−03:00 (ART/BRT)"],
+  ["+00:00", "UTC+00:00 (GMT/UTC)"],
+  ["+01:00", "UTC+01:00 (CET/BST)"],
+  ["+02:00", "UTC+02:00 (EET/CEST)"],
+  ["+03:00", "UTC+03:00 (AST/EAT)"],
+  ["+04:00", "UTC+04:00 (GST)"],
+  ["+05:00", "UTC+05:00 (PKT)"],
+  ["+05:30", "UTC+05:30 (IST)"],
+  ["+06:00", "UTC+06:00 (BST)"],
+  ["+07:00", "UTC+07:00 (ICT)"],
+  ["+08:00", "UTC+08:00 (SGT/CST)"],
+  ["+09:00", "UTC+09:00 (JST/KST)"],
+  ["+09:30", "UTC+09:30 (ACST)"],
+  ["+10:00", "UTC+10:00 (AEST)"],
+  ["+12:00", "UTC+12:00 (NZST)"],
+];
+
+const LOCAL_DATETIME_RE = /^(\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d)(?::[0-5]\d)?$/;
+const OFFSET_RE = /^([+-])(\d{2}):?(\d{2})$/;
+
+function isValidOffset(offset: string): boolean {
+  const match = offset.trim().match(OFFSET_RE);
+  if (!match) return false;
+  const hours = Number(match[2]);
+  const minutes = Number(match[3]);
+  if (minutes > 59) return false;
+  if (hours === 14 && minutes === 0) return true;
+  return hours >= 0 && hours <= 13;
+}
+
+export function normalizeUtcOffset(offset: string): string | null {
+  const trimmed = offset.trim();
+  if (trimmed.toUpperCase() === "Z") return "+00:00";
+  const match = trimmed.match(OFFSET_RE);
+  if (!match) return null;
+  const normalized = `${match[1]}${match[2]}:${match[3]}`;
+  return isValidOffset(normalized) ? normalized : null;
+}
+
+export function detectBrowserUtcOffset(referenceDate: Date = new Date()): string {
+  const totalMinutes = -referenceDate.getTimezoneOffset();
+  const sign = totalMinutes >= 0 ? "+" : "-";
+  const absMinutes = Math.abs(totalMinutes);
+  const hours = String(Math.floor(absMinutes / 60)).padStart(2, "0");
+  const minutes = String(absMinutes % 60).padStart(2, "0");
+  return `${sign}${hours}:${minutes}`;
+}
+
+export function extractIsoOffset(isoValue?: string | null): string | null {
+  if (!isoValue) return null;
+  const match = isoValue.trim().match(/(Z|[+-]\d{2}:?\d{2})$/i);
+  return match ? normalizeUtcOffset(match[1]) : null;
+}
+
+/**
+ * Extracts the wall-clock YYYY-MM-DDTHH:mm portion from an ISO timestamp
+ * without converting it into the browser's local timezone.
+ */
+export function toLocalDateTimeInput(isoValue?: string | null): string {
+  if (!isoValue) return "";
+  const match = isoValue.trim().match(/^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})/);
+  return match ? match[1] : "";
+}
+
+/**
+ * Combines a datetime-local value and an explicit UTC offset into an
+ * RFC 3339 timestamp string accepted by the API and Postgres timestamptz.
+ */
+export function toOffsetIsoString(localDateTime: string, offset: string): string | null {
+  const dtMatch = localDateTime.trim().match(LOCAL_DATETIME_RE);
+  const normalizedOffset = normalizeUtcOffset(offset);
+  if (!dtMatch || !normalizedOffset) return null;
+  const candidate = `${dtMatch[1]}:00${normalizedOffset}`;
+  if (Number.isNaN(new Date(candidate).getTime())) return null;
+  return candidate;
+}
+

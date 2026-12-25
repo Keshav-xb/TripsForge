@@ -137,6 +137,18 @@ describe("TripsForge API request guardrails", () => {
     }));
     expect(reportResponse.status).toBe(401);
     expect(reportResponse.body.error.json.data.code).toBe("UNAUTHORIZED");
+
+    const statusResponse = await invoke("POST", "/api/trpc/wayfinder.updateDisruptionStatus", JSON.stringify({
+      json: { tripId, disruptionId: tripId, status: "resolved" },
+    }));
+    expect(statusResponse.status).toBe(401);
+    expect(statusResponse.body.error.json.data.code).toBe("UNAUTHORIZED");
+
+    const scheduleResponse = await invoke("POST", "/api/trpc/wayfinder.updateItemSchedule", JSON.stringify({
+      json: { tripId, itemId: tripId, startsAt: null, endsAt: null },
+    }));
+    expect(scheduleResponse.status).toBe(401);
+    expect(scheduleResponse.body.error.json.data.code).toBe("UNAUTHORIZED");
   });
 
   it("keeps walking route previews on the walking router", async () => {
