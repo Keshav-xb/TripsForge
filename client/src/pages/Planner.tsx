@@ -6,6 +6,7 @@ import {
   CircleDollarSign,
   Minus,
   Plus,
+  UsersRound,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useLocation } from "wouter";
