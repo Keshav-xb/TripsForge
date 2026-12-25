@@ -4,20 +4,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   ArrowLeft,
-  ArrowDown,
-  ArrowUp,
   CalendarDays,
   ChevronDown,
   Compass,
-  Download,
-  Heart,
   Navigation,
-  PencilLine,
   RefreshCw,
-  Share2,
   Sparkles,
   Timer,
-  Trash2,
   Undo2,
   UsersRound,
   WalletCards,
@@ -27,14 +20,15 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import SiteHeader from "@/components/SiteHeader";
 import LiveRouteMap from "@/components/LiveRouteMap";
 import AttractionDiscovery, { type AttractionPlace } from "@/components/AttractionDiscovery";
+import { ActivityCard } from "@/components/itinerary/ActivityCard";
+import { OptimizationPreview } from "@/components/itinerary/OptimizationPreview";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  ActionButton,
+  BudgetSummary,
+  Metric,
+  ReplaceDialog,
+  TripSummary,
+} from "@/components/itinerary/ItinerarySummary";
 import { useTrip } from "@/contexts/TripContext";
 import { trpc } from "@/lib/trpc";
 import {
@@ -71,21 +65,6 @@ const stages = [
   "Balancing your budget…",
   "Optimizing your route…",
 ];
-const hues: Record<string, string> = {
-  Food: "bg-[#fff0db] text-[#b34a15]",
-  History: "bg-[#eee6dc] text-[#795a3e]",
-  Architecture: "bg-[#e7edf6] text-[#38557c]",
-  Photography: "bg-[#eee3f5] text-[#72498a]",
-  Culture: "bg-[#e7f0e6] text-[#3f7248]",
-  Nature: "bg-[#e0efe4] text-[#357044]",
-  Adventure: "bg-[#e4edf6] text-[#365f83]",
-  Beaches: "bg-[#dff2f0] text-[#28726e]",
-  Shopping: "bg-[#f8e4ea] text-[#9c4961]",
-  Nightlife: "bg-[#eee4fa] text-[#6c4d92]",
-  Family: "bg-[#fff0d9] text-[#945d15]",
-  "Local pick": "bg-[#f2eddf] text-[#6e6958]",
-};
-
 function DaySkeleton() {
   return (
     <div className="rounded-2xl border border-[#123a35]/10 bg-[#fffdf8] p-5">
@@ -1170,6 +1149,7 @@ export default function Itinerary() {
                                       dayIndex={index}
                                       days={itineraryDays.map((entry, dayIndex) => ({ day: entry.day, title: entry.title, index: dayIndex }))}
                                       activityIndex={activityIndex}
+                                      activityCount={item.activities.length}
                                       onMoveUp={() => updateActivityOrder(index, activity.id, -1)}
                                       onMoveDown={() => updateActivityOrder(index, activity.id, 1)}
                                       onRemove={() => removeActivity(index, activity.id)}
@@ -1277,380 +1257,3 @@ export default function Itinerary() {
   );
 }
 
-function Metric({
-  label,
-  value,
-  note,
-  icon,
-}: {
-  label: string;
-  value: string;
-  note?: string;
-  icon: React.ReactNode;
-}) {
-  return (
-    <div className="min-w-0 py-3">
-      <div className="flex items-center gap-2 text-[#52645b]">
-        {icon}
-        <span className="atlas-label">{label}</span>
-      </div>
-      <p className="mt-2 font-display text-xl tracking-[-.04em] sm:text-2xl">{value}</p>
-      {note && (
-        <p className="mt-1 text-[11px] font-bold text-[#6a837c]">{note}</p>
-      )}
-    </div>
-  );
-}
-function ActionButton({
-  icon,
-  text,
-  onClick,
-}: {
-  icon: React.ReactNode;
-  text: string;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      className="inline-flex items-center gap-1.5 rounded-full border border-[#123a35]/15 bg-[#fffdf8] px-3 py-2 text-xs font-bold text-[#355752] transition-colors hover:border-[#17312b] hover:text-[#17312b]"
-    >
-      {icon}
-      {text}
-    </button>
-  );
-}
-function OptimizationPreview({
-  before,
-  result,
-  onApply,
-  onDismiss,
-}: {
-  before: DayPlan;
-  result: OptimizedDay;
-  onApply: () => void;
-  onDismiss: () => void;
-}) {
-  return (
-    <section className="mb-5 overflow-hidden rounded-[1.35rem] border border-[#202b28]/14 bg-[#fff7e8] p-4 sm:p-5">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 text-[#52645b]">
-            <Sparkles className="h-4 w-4" />
-            <p className="atlas-label">Concierge preview</p>
-          </div>
-          <h4 className="mt-2 font-display text-2xl tracking-[-.04em]">
-            A smoother route is ready.
-          </h4>
-          <p className="mt-1 text-sm leading-6 text-[#657b74]">
-            {result.movedActivities} stop
-            {result.movedActivities === 1 ? "" : "s"} reordered
-            {result.distanceSavedKm
-              ? ` · about ${result.distanceSavedKm} km less movement`
-              : ""}
-            .
-          </p>
-        </div>
-        <button
-          onClick={onDismiss}
-          className="rounded-full px-2 py-1 text-xs font-bold text-[#6b7f78] hover:text-[#123a35]"
-        >
-          Close
-        </button>
-      </div>
-      <div className="mt-5 grid gap-3 md:grid-cols-2">
-        <div className="rounded-xl bg-white/65 p-3">
-          <p className="atlas-label text-[#8b6b4e]">Current order</p>
-          <ol className="mt-2 grid gap-1.5 text-sm text-[#5c716b]">
-            {before.activities.map((activity, index) => (
-              <li
-                key={`${activity.id}-current-${index}`}
-                className="line-through decoration-[#17312b]/35"
-              >
-                {index + 1}. {activity.title}
-              </li>
-            ))}
-          </ol>
-        </div>
-        <div className="rounded-xl bg-[#123a35] p-3 text-white">
-          <p className="atlas-label text-[#cfe0d7]">Suggested order</p>
-          <ol className="mt-2 grid gap-1.5 text-sm text-[#e6eee8]">
-            {result.day.activities.map((activity, index) => (
-              <li key={`${activity.id}-suggested-${index}`}>
-                {index + 1}. {activity.title}
-              </li>
-            ))}
-          </ol>
-        </div>
-      </div>
-      <div className="mt-4 grid gap-2 text-sm text-[#5d756d]">
-        {result.reasons.map(reason => (
-          <p key={reason} className="flex gap-2">
-            <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#17312b]" />
-            {reason}
-          </p>
-        ))}
-      </div>
-      <div className="mt-5 flex flex-wrap justify-end gap-2">
-        <button
-          onClick={onDismiss}
-          className="rounded-full px-4 py-2.5 text-sm font-bold text-[#5b756e]"
-        >
-          Keep current
-        </button>
-        <button
-          onClick={onApply}
-          className="inline-flex items-center gap-2 rounded-full bg-[#123a35] px-4 py-2.5 text-sm font-bold text-white"
-        >
-          Apply optimized day <Sparkles className="h-4 w-4 text-[#cfe0d7]" />
-        </button>
-      </div>
-    </section>
-  );
-}
-
-function ActivityCard({
-  activity,
-  routeLeg,
-  currency,
-  selected,
-  saved,
-  onSelect,
-  onShowOnMap,
-  onSave,
-  onReplace,
-  dayIndex,
-  days,
-  activityIndex,
-  onMoveUp,
-  onMoveDown,
-  onRemove,
-  onMoveDay,
-}: {
-  activity: Activity;
-  routeLeg?: { distanceKm: number; durationMinutes: number; duration: string };
-  currency: string;
-  selected: boolean;
-  saved: boolean;
-  onSelect: () => void;
-  onShowOnMap: () => void;
-  onSave: () => void;
-  onReplace: () => void;
-  dayIndex: number;
-  days: Array<{ day: number; title: string; index: number }>;
-  activityIndex: number;
-  onMoveUp: () => void;
-  onMoveDown: () => void;
-  onRemove: () => void;
-  onMoveDay: (target: number) => void;
-}) {
-  return (
-    <div
-      onClick={onSelect}
-      className={`grid cursor-pointer gap-3 py-4 transition-colors sm:grid-cols-[52px_1fr_auto] ${selected ? "rounded-xl bg-[#f4f0e6] px-3 sm:px-4" : "px-1 sm:px-2"}`}
-    >
-      <span className="font-mono text-xs font-bold text-[#68837c] sm:pt-1">{activity.time || "Time set later"}</span>
-      <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-2">
-          <p className="font-bold">{activity.title}</p>
-          <span className={`rounded-full px-2 py-1 text-[10px] font-black ${hues[activity.category] ?? hues["Local pick"]}`}>{activity.category}</span>
-        </div>
-        <div className="mt-2 flex min-w-0 flex-col gap-3 sm:flex-row">
-          {activity.image && <img src={activity.image} alt={`${activity.title} photo`} loading="lazy" className="h-36 w-full max-w-[220px] shrink-0 rounded-lg object-cover sm:h-20 sm:w-28" />}
-          <div className="min-w-0 flex-1 break-words [overflow-wrap:anywhere]">
-            <p className="break-words text-sm leading-6 text-[#627d75] [overflow-wrap:anywhere]">{activity.description}</p>
-            {activity.address && <p className="mt-1 text-xs text-[#71857e]">{activity.address}</p>}
-            <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs font-semibold text-[#69827c]">
-              <span>{activity.duration}</span><span>•</span>{routeLeg
-                ? <><span>{routeLeg.distanceKm} km road · {routeLeg.duration}</span></>
-                : <span>{activity.distance === "Not calculated" ? "Distance not calculated" : activity.distance.startsWith("~") ? activity.distance + " straight-line estimate" : `${activity.distance} from last stop`}</span>}
-              {!routeLeg && activity.travelTime && <><span>•</span><span>{activity.travelTime}</span></>}
-              {activity.openingHours && <span>• {activity.openingHours}</span>}
-            </div>
-            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs font-bold">
-              <button type="button" onClick={event => { event.stopPropagation(); onShowOnMap(); }} className="text-[#52645b] underline underline-offset-2">Show on TripsForge map</button>
-              {activity.website && <a href={activity.website} target="_blank" rel="noreferrer" onClick={event => event.stopPropagation()} className="text-[#45645b] underline underline-offset-2">Official site</a>}
-            </div>
-          </div>
-        </div>
-      </div>
-      <div className="flex items-start justify-between gap-2 sm:flex-col sm:items-end">
-        <p className="max-w-[120px] rounded-full bg-[#f4f0e6] px-2.5 py-1 text-center text-[11px] font-semibold leading-4 text-[#71857e]">{activity.cost > 0 ? formatCurrency(activity.cost, currency) : "Price unavailable"}</p>
-        <div className="flex gap-1">
-          <button onClick={event => { event.stopPropagation(); onSave(); }} className={`grid h-8 w-8 place-items-center rounded-full border transition-colors ${saved ? "border-[#556b60] bg-[#17312b] text-white" : "border-[#123a35]/12 bg-white text-[#53716a] hover:text-[#17312b]"}`} aria-label="Save activity"><Heart className={`h-3.5 w-3.5 ${saved ? "fill-current" : ""}`} /></button>
-          <button onClick={event => { event.stopPropagation(); onReplace(); }} className="grid h-8 w-8 place-items-center rounded-full border border-[#123a35]/12 bg-white text-[#53716a] hover:text-[#17312b]" aria-label="Replace activity"><PencilLine className="h-3.5 w-3.5" /></button>
-          <button type="button" disabled={activityIndex === 0} onClick={event => { event.stopPropagation(); onMoveUp(); }} className="grid h-8 w-8 place-items-center rounded-full border border-[#123a35]/12 bg-white text-[#53716a] disabled:opacity-30" aria-label="Move stop earlier"><ArrowUp className="h-3.5 w-3.5" /></button>
-          <button type="button" disabled={activityIndex === days.length - 1} onClick={event => { event.stopPropagation(); onMoveDown(); }} className="grid h-8 w-8 place-items-center rounded-full border border-[#123a35]/12 bg-white text-[#53716a] disabled:opacity-30" aria-label="Move stop later"><ArrowDown className="h-3.5 w-3.5" /></button>
-          <select aria-label="Move stop to another day" value={dayIndex} onClick={event => event.stopPropagation()} onChange={event => { event.stopPropagation(); onMoveDay(Number(event.target.value)); }} className="h-8 max-w-[105px] rounded-full border border-[#123a35]/12 bg-white px-2 text-[10px] font-semibold text-[#53716a]">
-            {days.map(option => <option key={option.index} value={option.index}>Day {option.day}</option>)}
-          </select>
-          <button type="button" onClick={event => { event.stopPropagation(); onRemove(); }} className="grid h-8 w-8 place-items-center rounded-full border border-red-200 bg-white text-red-600" aria-label="Remove stop"><Trash2 className="h-3.5 w-3.5" /></button>
-        </div>
-      </div>
-    </div>
-  );
-}
-function BudgetSummary({ trip, budget }: { trip: ForgedTrip; budget: ForgedTrip["budget"] }) {
-  const rows = [
-    ["Transportation", budget.transportation, "#97b8b0"],
-    ["Hotels", budget.hotels, "#456e66"],
-    ["Food", budget.food, "#556b60"],
-    ["Activities", budget.activities, "#f0ae54"],
-    ["Miscellaneous", budget.miscellaneous, "#b5c8c1"],
-  ];
-  return (
-    <section className="mt-5 rounded-[1.5rem] border border-[#123a35]/10 bg-[#fffdf8] p-5">
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="atlas-label text-[#52645b]">Budget summary</p>
-          <h3 className="mt-1 font-display text-2xl tracking-[-.04em]">
-            Your spend, in view.
-          </h3>
-        </div>
-        <WalletCards className="h-5 w-5 text-[#52645b]" />
-      </div>
-      <div className="mt-5 grid gap-3">
-        {rows.map(([label, value, colour]) => (
-          <div key={label as string}>
-            <div className="flex justify-between text-xs font-bold text-[#54716a]">
-              <span>{label}</span>
-              <span>{formatCurrency(value as number, trip.plan.currency)}</span>
-            </div>
-            <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[#eff3ed]">
-              <div
-                className="h-full rounded-full"
-                style={{
-                  width: `${budget.total > 0 ? ((value as number) / budget.total) * 100 : 0}%`,
-                  backgroundColor: colour as string,
-                }}
-              />
-            </div>
-          </div>
-        ))}
-      </div>
-      <div className="mt-5 flex items-end justify-between border-t border-[#123a35]/10 pt-4">
-        <span className="text-sm font-bold">Total estimate</span>
-        <span className="font-display text-2xl tracking-[-.04em]">
-          {trip.budget.total > 0 ? formatCurrency(trip.budget.total, trip.plan.currency) : "Budget not set"}
-        </span>
-      </div>
-    </section>
-  );
-}
-function TripSummary({
-  trip,
-  onShare,
-  onSave,
-  onExport,
-  isSaving,
-  isSharing,
-  isSaved,
-}: {
-  trip: ForgedTrip;
-  onShare: () => void;
-  onSave: () => void;
-  onExport: () => void;
-  isSaving: boolean;
-  isSharing: boolean;
-  isSaved: boolean;
-}) {
-  return (
-    <section className="mt-5 rounded-[1.5rem] bg-[#123a35] p-5 text-white">
-      <div className="flex items-center justify-between">
-        <p className="atlas-label text-[#cfe0d7]">Trip summary</p>
-        <span className="h-2 w-2 rounded-full bg-[#17312b]" />
-      </div>
-      <div className="mt-4 grid grid-cols-2 gap-4 border-b border-white/20 pb-5 text-sm">
-        <div>
-          <p className="text-white/65">Activities</p>
-          <p className="mt-1 font-display text-2xl">
-            {(Array.isArray(trip.days) ? trip.days : []).reduce((sum, day) => sum + (Array.isArray(day?.activities) ? day.activities.length : 0), 0)}
-          </p>
-        </div>
-        <div>
-          <p className="text-white/65">Trip style</p>
-          <p className="mt-1 font-display text-2xl">{trip.plan.travelStyle}</p>
-        </div>
-        <div className="col-span-2">
-          <p className="text-white/65">Interests</p>
-          <p className="mt-1 text-sm font-bold">
-            {trip.plan.interests.join(" · ")}
-          </p>
-        </div>
-      </div>
-      <div className="mt-5 grid grid-cols-3 gap-2">
-        <button
-          disabled={isSharing}
-          onClick={onShare}
-          className="grid place-items-center gap-1 rounded-xl bg-white/12 px-2 py-3 text-xs font-bold transition-colors hover:bg-white/20 disabled:opacity-60"
-        >
-          <Share2 className="h-4 w-4" /> {isSharing ? "Sharing…" : "Share"}
-        </button>
-        <button
-          disabled={isSaving}
-          onClick={onSave}
-          className="grid place-items-center gap-1 rounded-xl bg-white/12 px-2 py-3 text-xs font-bold transition-colors hover:bg-white/20 disabled:opacity-60"
-        >
-          <Heart
-            className={`h-4 w-4 ${isSaved ? "fill-current text-[#cfe0d7]" : ""}`}
-          />{" "}
-          {isSaving ? "Saving…" : isSaved ? "Saved" : "Save"}
-        </button>
-        <button
-          onClick={onExport}
-          className="grid place-items-center gap-1 rounded-xl bg-[#17312b] px-2 py-3 text-xs font-bold transition-colors hover:bg-[#f27831]"
-        >
-          <Download className="h-4 w-4 text-[#fff4de]" /> Export
-        </button>
-      </div>
-    </section>
-  );
-}
-function ReplaceDialog({
-  target,
-  onOpenChange,
-  onReplace,
-}: {
-  target: Activity | null;
-  onOpenChange: (open: boolean) => void;
-  onReplace: () => void;
-}) {
-  return (
-    <Dialog open={Boolean(target)} onOpenChange={onOpenChange}>
-      <DialogContent className="border-[#123a35]/10 bg-[#fffdf8] text-[#123a35]">
-        <DialogHeader>
-          <p className="atlas-label text-[#52645b]">Route alternative</p>
-          <DialogTitle className="font-display text-3xl tracking-[-.05em]">
-            A nearby, better-fitting stop.
-          </DialogTitle>
-          <DialogDescription className="leading-6 text-[#668078]">
-            Swap <strong className="text-[#123a35]">{target?.title}</strong> for
-            a local alternative while keeping your day’s route coherent.
-          </DialogDescription>
-        </DialogHeader>
-        <div className="rounded-2xl bg-[#f2eddf] p-4">
-          <p className="text-sm font-bold">What will change?</p>
-          <ul className="mt-2 grid gap-2 text-sm text-[#58736c]">
-            <li>• A comparable experience near your existing route</li>
-            <li>• An estimated cost about 15% lower</li>
-            <li>• All other day moments stay in place</li>
-          </ul>
-        </div>
-        <DialogFooter>
-          <button
-            onClick={() => onOpenChange(false)}
-            className="rounded-full px-4 py-2.5 text-sm font-bold text-[#5b756e]"
-          >
-            Keep current stop
-          </button>
-          <button
-            onClick={onReplace}
-            className="inline-flex items-center gap-2 rounded-full bg-[#123a35] px-4 py-2.5 text-sm font-bold text-white"
-          >
-            Replace activity <Sparkles className="h-4 w-4 text-[#cfe0d7]" />
-          </button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
