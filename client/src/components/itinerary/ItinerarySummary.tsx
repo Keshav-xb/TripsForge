@@ -17,23 +17,17 @@ export function Metric({
   label,
   value,
   note,
-  icon,
 }: {
   label: string;
   value: string;
   note?: string;
-  icon: ReactNode;
+  icon?: ReactNode;
 }) {
   return (
     <div className="min-w-0 py-3">
-      <div className="flex items-center gap-2 text-[#52645b]">
-        {icon}
-        <span className="atlas-label">{label}</span>
-      </div>
-      <p className="mt-2 font-display text-xl tracking-[-.04em] sm:text-2xl">{value}</p>
-      {note && (
-        <p className="mt-1 text-[11px] font-bold text-[#6a837c]">{note}</p>
-      )}
+      <p className="text-xs font-medium text-[#66766e]">{label}</p>
+      <p className="mt-1 font-display text-2xl tracking-[-.035em] text-[#202b28] tabular-nums">{value}</p>
+      {note && <p className="mt-0.5 text-xs text-[#66766e]">{note}</p>}
     </div>
   );
 }
@@ -51,7 +45,7 @@ export function ActionButton({
     <button
       type="button"
       onClick={onClick}
-      className="inline-flex items-center gap-1.5 rounded-full border border-[#123a35]/15 bg-[#fffdf8] px-3 py-2 text-xs font-bold text-[#355752] transition-colors hover:border-[#17312b] hover:text-[#17312b]"
+      className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-[#202b28]/16 bg-[#fdfcf9] px-3 text-xs font-semibold text-[#202b28] transition-colors hover:border-[#17312b] hover:bg-[#efeee8]"
     >
       {icon}
       {text}
@@ -61,31 +55,28 @@ export function ActionButton({
 
 export function BudgetSummary({ trip, budget }: { trip: ForgedTrip; budget: ForgedTrip["budget"] }) {
   const rows = [
-    ["Transportation", budget.transportation, "#97b8b0"],
-    ["Hotels", budget.hotels, "#456e66"],
-    ["Food", budget.food, "#556b60"],
+    ["Transportation", budget.transportation, "#6d8c82"],
+    ["Stays", budget.hotels, "#17312b"],
+    ["Food", budget.food, "#52645b"],
     ["Activities", budget.activities, "#9a6b2f"],
-    ["Miscellaneous", budget.miscellaneous, "#b5c8c1"],
+    ["Other", budget.miscellaneous, "#a7b4ac"],
   ];
   return (
-    <section className="mt-5 rounded-[1.5rem] border border-[#123a35]/10 bg-[#fffdf8] p-5">
+    <section className="rounded-lg border border-[#202b28]/14 bg-[#fdfcf9] p-5">
       <div className="flex items-center justify-between">
-        <div>
-          <p className="atlas-label text-[#52645b]">Budget summary</p>
-          <h3 className="mt-1 font-display text-2xl tracking-[-.04em]">
-            Your spend, in view.
-          </h3>
-        </div>
-        <WalletCards className="h-5 w-5 text-[#52645b]" />
+        <h3 className="font-display text-2xl tracking-[-.03em] text-[#202b28]">Budget estimate</h3>
+        <WalletCards className="h-4 w-4 text-[#66766e]" />
       </div>
-      <div className="mt-5 grid gap-3">
+      <div className="mt-5 grid gap-3.5">
         {rows.map(([label, value, colour]) => (
           <div key={label as string}>
-            <div className="flex justify-between text-xs font-bold text-[#54716a]">
-              <span>{label}</span>
-              <span>{formatCurrency(value as number, trip.plan.currency)}</span>
+            <div className="flex justify-between text-sm">
+              <span className="text-[#52645b]">{label}</span>
+              <span className="font-semibold tabular-nums text-[#202b28]">
+                {formatCurrency(value as number, trip.plan.currency)}
+              </span>
             </div>
-            <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[#eff3ed]">
+            <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[#efeee8]">
               <div
                 className="h-full rounded-full"
                 style={{
@@ -97,15 +88,15 @@ export function BudgetSummary({ trip, budget }: { trip: ForgedTrip; budget: Forg
           </div>
         ))}
       </div>
-      <div className="mt-5 border-t border-[#123a35]/10 pt-4">
-        <div className="flex items-end justify-between">
-          <span className="text-sm font-bold">Total estimate</span>
-          <span className="font-display text-2xl tracking-[-.04em]">
-            {trip.budget.total > 0 ? formatCurrency(trip.budget.total, trip.plan.currency) : "Budget not set"}
+      <div className="mt-5 border-t border-[#202b28]/12 pt-4">
+        <div className="flex items-baseline justify-between">
+          <span className="text-sm font-semibold text-[#202b28]">Total</span>
+          <span className="font-display text-2xl tabular-nums text-[#202b28]">
+            {trip.budget.total > 0 ? formatCurrency(trip.budget.total, trip.plan.currency) : "Not set"}
           </span>
         </div>
-        <p className="mt-1.5 text-[11px] leading-4 text-[#66766e]">
-          Indicative baseline only — not live hotel, restaurant, or ticket pricing.
+        <p className="mt-1.5 text-xs text-[#66766e]">
+          Planning baseline only — not live booking prices.
         </p>
       </div>
     </section>
@@ -130,15 +121,12 @@ export function TripSummary({
   isSaved: boolean;
 }) {
   return (
-    <section className="mt-5 rounded-[1.5rem] bg-[#123a35] p-5 text-white">
-      <div className="flex items-center justify-between">
-        <p className="atlas-label text-[#cfe0d7]">Trip summary</p>
-        <span className="h-2 w-2 rounded-full bg-[#8fa59a]" />
-      </div>
-      <div className="mt-4 grid grid-cols-2 gap-4 border-b border-white/20 pb-5 text-sm">
+    <section className="rounded-lg border border-[#202b28]/14 bg-[#17312b] p-5 text-[#faf9f6]">
+      <h3 className="font-display text-2xl tracking-[-.03em]">Trip actions</h3>
+      <div className="mt-4 grid grid-cols-2 gap-4 border-b border-white/15 pb-4 text-sm">
         <div>
-          <p className="text-white/65">Activities</p>
-          <p className="mt-1 font-display text-2xl">
+          <p className="text-xs text-white/65">Stops</p>
+          <p className="mt-0.5 font-display text-2xl tabular-nums">
             {(Array.isArray(trip.days) ? trip.days : []).reduce(
               (sum, day) => sum + (Array.isArray(day?.activities) ? day.activities.length : 0),
               0,
@@ -146,30 +134,30 @@ export function TripSummary({
           </p>
         </div>
         <div>
-          <p className="text-white/65">Trip style</p>
-          <p className="mt-1 font-display text-2xl">{trip.plan.travelStyle}</p>
+          <p className="text-xs text-white/65">Pace</p>
+          <p className="mt-0.5 font-display text-2xl">{trip.plan.travelStyle}</p>
         </div>
-        <div className="col-span-2">
-          <p className="text-white/65">Interests</p>
-          <p className="mt-1 text-sm font-bold">
-            {trip.plan.interests.join(" · ")}
-          </p>
-        </div>
+        {trip.plan.interests.length > 0 && (
+          <div className="col-span-2">
+            <p className="text-xs text-white/65">Interests</p>
+            <p className="mt-0.5 text-sm font-medium">{trip.plan.interests.join(" · ")}</p>
+          </div>
+        )}
       </div>
-      <div className="mt-5 grid grid-cols-3 gap-2">
+      <div className="mt-4 grid grid-cols-3 gap-2">
         <button
           type="button"
           disabled={isSharing}
           onClick={onShare}
-          className="grid place-items-center gap-1 rounded-xl bg-white/12 px-2 py-3 text-xs font-bold transition-colors hover:bg-white/20 disabled:opacity-60"
+          className="grid place-items-center gap-1 rounded-md border border-white/15 bg-white/10 px-2 py-2.5 text-xs font-semibold transition-colors hover:bg-white/18 disabled:opacity-55"
         >
-          <Share2 className="h-4 w-4" /> {isSharing ? "Sharing…" : "Share"}
+          <Share2 className="h-4 w-4" /> {isSharing ? "Copying…" : "Share"}
         </button>
         <button
           type="button"
           disabled={isSaving}
           onClick={onSave}
-          className="grid place-items-center gap-1 rounded-xl bg-white/12 px-2 py-3 text-xs font-bold transition-colors hover:bg-white/20 disabled:opacity-60"
+          className="grid place-items-center gap-1 rounded-md border border-white/15 bg-white/10 px-2 py-2.5 text-xs font-semibold transition-colors hover:bg-white/18 disabled:opacity-55"
         >
           <Heart className={`h-4 w-4 ${isSaved ? "fill-current text-[#cfe0d7]" : ""}`} />{" "}
           {isSaving ? "Saving…" : isSaved ? "Saved" : "Save"}
@@ -177,9 +165,9 @@ export function TripSummary({
         <button
           type="button"
           onClick={onExport}
-          className="grid place-items-center gap-1 rounded-xl border border-white/20 bg-[#17312b] px-2 py-3 text-xs font-bold transition-colors hover:bg-[#21423a]"
+          className="grid place-items-center gap-1 rounded-md border border-white/15 bg-white/10 px-2 py-2.5 text-xs font-semibold transition-colors hover:bg-white/18"
         >
-          <Download className="h-4 w-4 text-[#e9efe7]" /> Export
+          <Download className="h-4 w-4" /> Export
         </button>
       </div>
     </section>
@@ -226,6 +214,7 @@ export function ReplaceDialog({
   onReplace: (place: AttractionPlace) => void;
 }) {
   const [selectedId, setSelectedId] = useState<string>("");
+  const [failedImages, setFailedImages] = useState<string[]>([]);
   const coords = target?.location ?? fallbackLocation ?? null;
   const category = toNearbyCategory(target?.category);
 
@@ -260,26 +249,25 @@ export function ReplaceDialog({
     <Dialog open={Boolean(target)} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[85vh] overflow-y-auto border-[#202b28]/14 bg-[#faf9f6] text-[#202b28] sm:max-w-lg">
         <DialogHeader>
-          <p className="atlas-label text-[#52645b]">Nearby alternatives</p>
-          <DialogTitle className="font-display text-2xl tracking-[-.04em] sm:text-3xl">
-            Replace with a real nearby place.
+          <DialogTitle className="font-display text-2xl tracking-[-.035em]">
+            Replace {target?.title}
           </DialogTitle>
-          <DialogDescription className="leading-6 text-[#52645b]">
-            Swap <strong className="text-[#202b28]">{target?.title}</strong> with a verified place discovered via OpenStreetMap. Ticket prices are not inferred.
+          <DialogDescription className="text-sm text-[#52645b]">
+            Choose a nearby alternative for this time slot.
           </DialogDescription>
         </DialogHeader>
 
         {!coords ? (
           <div className="rounded-md border border-[#202b28]/14 bg-[#fdfcf9] p-4 text-sm text-[#52645b]">
-            This stop does not have map coordinates yet. Use Nearby Discovery below the itinerary to pick a replacement.
+            No coordinates are saved for this stop yet. Open the Explore tab to add a replacement.
           </div>
         ) : nearby.isLoading ? (
           <div className="rounded-md border border-[#202b28]/14 bg-[#fdfcf9] p-6 text-center text-sm text-[#52645b]">
-            Searching nearby {category} places…
+            Finding nearby alternatives…
           </div>
         ) : nearby.isError ? (
           <div role="alert" className="rounded-md border border-[#9f3a2b]/25 bg-[#f9ecea]/60 p-4 text-sm text-[#9f3a2b]">
-            <p className="font-semibold">Nearby search is temporarily unavailable.</p>
+            <p className="font-semibold">Couldn’t load alternatives right now.</p>
             <button
               type="button"
               onClick={() => void nearby.refetch()}
@@ -290,12 +278,13 @@ export function ReplaceDialog({
           </div>
         ) : alternatives.length === 0 ? (
           <div className="rounded-md border border-[#202b28]/14 bg-[#fdfcf9] p-5 text-sm text-[#52645b]">
-            No other nearby {category} places were found within 10 km. Try adding a stop from Nearby Discovery below.
+            No other nearby places were found in this category. Open Explore to browse all options.
           </div>
         ) : (
           <div className="grid max-h-[42vh] gap-2 overflow-y-auto pr-1" role="listbox" aria-label="Nearby replacement places">
             {alternatives.map(place => {
               const active = selectedId === place.id;
+              const showImg = Boolean(place.image && !failedImages.includes(place.id));
               return (
                 <button
                   key={place.id}
@@ -309,11 +298,13 @@ export function ReplaceDialog({
                       : "border-[#202b28]/12 bg-[#fdfcf9] hover:border-[#17312b]/45"
                   }`}
                 >
-                  {place.image ? (
+                  {showImg ? (
                     <img
                       src={place.image}
                       alt={place.name}
                       loading="lazy"
+                      referrerPolicy="no-referrer"
+                      onError={() => setFailedImages(current => [...current, place.id])}
                       className="h-14 w-16 shrink-0 rounded object-cover"
                     />
                   ) : (
@@ -326,17 +317,10 @@ export function ReplaceDialog({
                     {place.address && (
                       <p className="mt-0.5 truncate text-xs text-[#66766e]">{place.address}</p>
                     )}
-                    <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-[#52645b]">
-                      <span className="capitalize">{place.kind?.replaceAll("_", " ") || place.category}</span>
-                      <span>·</span>
-                      <span>Price unavailable</span>
-                      {place.openingHours && (
-                        <>
-                          <span>·</span>
-                          <span className="truncate">{place.openingHours}</span>
-                        </>
-                      )}
-                    </div>
+                    <p className="mt-1 text-[11px] capitalize text-[#52645b]">
+                      {place.kind?.replaceAll("_", " ") || place.category}
+                      {place.openingHours ? ` · ${place.openingHours}` : ""}
+                    </p>
                   </div>
                 </button>
               );
@@ -365,4 +349,5 @@ export function ReplaceDialog({
     </Dialog>
   );
 }
+
 

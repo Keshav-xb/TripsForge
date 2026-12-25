@@ -1,11 +1,140 @@
 import { useEffect, useState } from "react";
 import { setPageSEO } from "@/lib/seo";
-import { CalendarDays, Compass, Loader2, MapPin, UsersRound, WalletCards } from "lucide-react";
 import { Link, useRoute } from "wouter";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
+import { formatCurrency } from "@/lib/currency";
+import { splitDestinationName } from "@/lib/destinationFormat";
 import { getSharedTrip, type SavedTrip } from "@/lib/supabaseTrips";
-import { formatDateRange, formatInr, type ForgedTrip } from "@/lib/tripData";
+import { formatDateRange } from "@/lib/tripData";
 
-export default function SharedTrip() { useEffect(() => setPageSEO({ title: "Shared Trip | TripsForge", description: "A shared travel itinerary on TripsForge.", path: "/trip/shared", indexable: false }), []); const [, params] = useRoute("/trip/:shareCode"); const shareCode = params?.shareCode ?? ""; const [data, setData] = useState<SavedTrip | null>(null); const [loading, setLoading] = useState(true); useEffect(() => { let alive = true; if (!shareCode) return; void getSharedTrip(shareCode).then((trip) => alive && setData(trip)).catch(() => alive && setData(null)).finally(() => alive && setLoading(false)); return () => { alive = false; }; }, [shareCode]); const trip = data?.itinerary_json ?? null;
-  return <div className="min-h-screen bg-[#f7f2e7] text-[#123a35]"><SiteHeader /><main className="mx-auto max-w-5xl px-5 py-10 lg:px-10 lg:py-16">{loading ? <div className="grid min-h-[420px] place-items-center"><Loader2 className="h-8 w-8 animate-spin text-[#52645b]" /></div> : !trip ? <section className="mx-auto grid min-h-[420px] max-w-xl place-items-center rounded-[2rem] border border-[#123a35]/10 bg-[#fffdf8] p-8 text-center"><div><Compass className="mx-auto h-10 w-10 text-[#52645b]" /><p className="mt-6 atlas-label text-[#52645b]">Route unavailable</p><h1 className="mt-3 font-display text-4xl tracking-[-.06em]">This shared route is no longer available.</h1><p className="mx-auto mt-4 max-w-md leading-7 text-[#5d7771]">The link may be incomplete, private, or have been removed by its owner.</p><Link href="/" className="mt-7 inline-flex rounded-full bg-[#123a35] px-5 py-3 text-sm font-bold text-white">Explore TripsForge</Link></div></section> : <><section className="relative overflow-hidden rounded-[2rem] bg-[#123a35] px-6 py-10 text-white sm:px-10"><div className="absolute -right-10 -top-16 h-60 w-60 rounded-full border-[26px] border-[#cfe0d7]/20" /><div className="relative"><p className="atlas-label text-[#cfe0d7]">A TripsForge shared route</p><h1 className="mt-4 font-display text-5xl tracking-[-.07em] sm:text-6xl">{trip.destination.name}</h1><p className="mt-4 max-w-2xl text-base leading-7 text-[#c3d5cc]">{trip.destination.description}</p><div className="mt-7 flex flex-wrap gap-x-6 gap-y-3 text-sm font-semibold text-[#e0ebe4]"><span className="flex items-center gap-2"><CalendarDays className="h-4 w-4 text-[#cfe0d7]" /> {formatDateRange(trip.plan.startDate, trip.plan.endDate)}</span><span className="flex items-center gap-2"><UsersRound className="h-4 w-4 text-[#cfe0d7]" /> {trip.plan.adults + trip.plan.children} travellers</span><span className="flex items-center gap-2"><WalletCards className="h-4 w-4 text-[#cfe0d7]" /> {formatInr(trip.budget.total)} estimate</span></div></div></section><section className="mt-9 grid gap-5">{trip.days.map((day) => <article key={day.day} className="rounded-[1.5rem] border border-[#123a35]/10 bg-[#fffdf8] p-5 sm:p-7"><div className="flex gap-4"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#17312b] text-xs font-black text-white">{String(day.day).padStart(2, "0")}</span><div><p className="atlas-label text-[#52645b]">Day {day.day}</p><h2 className="mt-1 font-display text-3xl tracking-[-.05em]">{day.title}</h2><p className="mt-1 text-sm text-[#5d7771]">{day.subtitle}</p></div></div><div className="mt-5 divide-y divide-[#123a35]/10">{day.activities.map((activity) => <div key={activity.id} className="grid gap-2 py-4 sm:grid-cols-[70px_1fr_auto]"><span className="font-mono text-sm font-bold text-[#52645b]">{activity.time}</span><div><p className="font-bold">{activity.title}</p><p className="mt-1 text-sm leading-6 text-[#5d7771]">{activity.description}</p><p className="mt-2 text-xs font-semibold text-[#6d847e]">{activity.duration} · {activity.distance} from last stop</p></div><span className="text-sm font-bold text-[#52645b]">{activity.cost ? formatInr(activity.cost) : "Free"}</span></div>)}</div></article>)}</section><section className="mt-9 rounded-[1.5rem] border border-[#202b28]/14 bg-[#fff5e7] p-5 text-sm leading-6 text-[#75512d]"><div className="flex gap-3"><MapPin className="mt-0.5 h-5 w-5 shrink-0 text-[#52645b]" /><p><strong>Planning estimate:</strong> timing, costs, and availability should be checked before travel. This shared route is a personal planning aid, not a booking confirmation.</p></div></section></>}</main><SiteFooter /></div>; }
+export default function SharedTrip() {
+  useEffect(() => {
+    setPageSEO({
+      title: "Shared Trip | TripsForge",
+      description: "A shared travel itinerary on TripsForge.",
+      path: "/trip/shared",
+      indexable: false,
+    });
+  }, []);
+
+  const [, params] = useRoute("/trip/:shareCode");
+  const shareCode = params?.shareCode ?? "";
+  const [data, setData] = useState<SavedTrip | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let alive = true;
+    if (!shareCode) {
+      setLoading(false);
+      return;
+    }
+    void getSharedTrip(shareCode)
+      .then(trip => alive && setData(trip))
+      .catch(() => alive && setData(null))
+      .finally(() => alive && setLoading(false));
+    return () => {
+      alive = false;
+    };
+  }, [shareCode]);
+
+  const trip = data?.itinerary_json ?? null;
+  const currency = trip?.plan?.currency || "USD";
+  const dest = trip ? splitDestinationName(trip.destination.name) : { title: "", region: "" };
+
+  return (
+    <div className="flex min-h-screen flex-col bg-[#faf9f6] text-[#202b28]">
+      <SiteHeader />
+      <main className="mx-auto w-full max-w-4xl flex-1 px-5 py-6 sm:px-8 sm:py-9">
+        {loading ? (
+          <div className="space-y-4" aria-busy="true" aria-label="Loading shared trip">
+            <div className="h-44 w-full animate-pulse rounded-lg bg-[#e6e3da]" />
+            <div className="h-32 w-full animate-pulse rounded-lg bg-[#efeee8]" />
+            <div className="h-32 w-full animate-pulse rounded-lg bg-[#efeee8]" />
+          </div>
+        ) : !trip ? (
+          <section className="mx-auto max-w-md rounded-lg border border-[#202b28]/14 bg-[#fdfcf9] p-8 text-center">
+            <h1 className="font-display text-3xl tracking-[-.04em] text-[#202b28]">
+              Shared trip unavailable
+            </h1>
+            <p className="mt-3 text-sm leading-6 text-[#52645b]">
+              This link may be incomplete, private, or removed by its owner.
+            </p>
+            <Link
+              href="/"
+              className="mt-6 inline-flex min-h-10 items-center rounded-md bg-[#17312b] px-5 text-sm font-semibold text-[#faf9f6] hover:bg-[#21423a]"
+            >
+              Back to TripsForge
+            </Link>
+          </section>
+        ) : (
+          <>
+            <header className="rounded-lg bg-[#17312b] px-6 py-8 text-[#faf9f6] sm:px-9">
+              {dest.region && <p className="text-xs font-medium text-white/75">{dest.region}</p>}
+              <h1 className="mt-1 font-display text-4xl leading-[1.03] tracking-[-.045em] sm:text-5xl">
+                {dest.title}
+              </h1>
+              <p className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-white/85">
+                <span>{formatDateRange(trip.plan.startDate, trip.plan.endDate)}</span>
+                <span aria-hidden="true" className="text-white/40">·</span>
+                <span>{trip.plan.adults + trip.plan.children} travellers</span>
+                {trip.budget.total > 0 && (
+                  <>
+                    <span aria-hidden="true" className="text-white/40">·</span>
+                    <span>{formatCurrency(trip.budget.total, currency)} estimate</span>
+                  </>
+                )}
+              </p>
+            </header>
+
+            <section className="mt-7 space-y-5">
+              {trip.days.map(day => (
+                <article key={day.day} className="rounded-lg border border-[#202b28]/14 bg-[#fdfcf9] p-5 sm:p-6">
+                  <div className="flex items-baseline justify-between gap-2 border-b border-[#202b28]/12 pb-3">
+                    <h2 className="font-display text-2xl tracking-[-.03em] text-[#202b28]">
+                      Day {day.day}: {day.title}
+                    </h2>
+                    <span className="shrink-0 text-xs text-[#66766e]">
+                      {day.activities.length} {day.activities.length === 1 ? "stop" : "stops"}
+                    </span>
+                  </div>
+                  {day.activities.length === 0 ? (
+                    <p className="py-4 text-sm text-[#66766e]">No stops added for this day.</p>
+                  ) : (
+                    <ol className="divide-y divide-[#202b28]/10">
+                      {day.activities.map(activity => (
+                        <li key={activity.id} className="grid gap-1.5 py-4 sm:grid-cols-[72px_1fr_auto] sm:gap-4">
+                          <span className="text-xs font-semibold tabular-nums text-[#52645b]">
+                            {activity.time || "TBC"}
+                          </span>
+                          <div className="min-w-0">
+                            <p className="font-semibold text-[#202b28]">{activity.title}</p>
+                            <p className="mt-1 text-sm leading-6 text-[#52645b]">{activity.description}</p>
+                            <p className="mt-1 text-xs text-[#66766e]">
+                              {activity.duration}
+                              {activity.distance && activity.distance !== "Not calculated" ? ` · ${activity.distance}` : ""}
+                            </p>
+                          </div>
+                          {activity.cost > 0 && (
+                            <span className="text-sm font-semibold tabular-nums text-[#202b28]">
+                              {formatCurrency(activity.cost, currency)}
+                            </span>
+                          )}
+                        </li>
+                      ))}
+                    </ol>
+                  )}
+                </article>
+              ))}
+            </section>
+
+            <p className="mt-7 text-xs leading-5 text-[#66766e]">
+              Timings and budget figures are planning estimates — confirm current hours and prices before travel.
+            </p>
+          </>
+        )}
+      </main>
+      <SiteFooter />
+    </div>
+  );
+}

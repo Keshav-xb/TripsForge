@@ -492,3 +492,143 @@ export function curateResearchPlaces(
   });
   return { ...trip, days: nextDays };
 }
+
+/**
+ * Builds a single requested day using real nearby places ordered to minimize
+ * backtracking. Prefers places with rich descriptions/photos, and falls back
+ * to real named landmarks with valid coordinates so a day is never left empty
+ * merely because a place lacks a long blurb.
+ */
+export function buildSingleDayPlan(
+  trip: ForgedTrip,
+  dayIndex: number,
+  rawPlaces: ResearchPlace[],
+): ForgedTrip {
+  const targetDay = trip.days[dayIndex];
+  if (!targetDay || !rawPlaces.length) return trip;
+
+  const existingTitles = new Set(
+    trip.days.flatMap(day => day.activities.map(activity => normalize(activity.title))),
+  );
+
+  const candidates = rawPlaces.filter(place => {
+    const key = normalize(place.name);
+    const excludedKind = /^(hotel|hostel|guest_house|motel|apartment|camp_site|chalet|alpine_hut|information|fitness_centre|sports_centre|pitch)$/i.test(place.kind ?? "");
+    const genericName = /^(park|museum|temple|church|monument|garden|attraction|landmark|viewpoint|restaurant|cafe)$/i.test(place.name.trim());
+    const unnamedMemorial = place.kind === "memorial" && !/memorial|monument|statue|sculpture/i.test(place.name);
+    if (
+      !key ||
+      excludedKind ||
+      genericName ||
+      unnamedMemorial ||
+      place.category === "lodging" ||
+      existingTitles.has(key) ||
+      !Number.isFinite(place.location.lat) ||
+      !Number.isFinite(place.location.lng)
+    ) {
+      return false;
+    }
+    existingTitles.add(key);
+    return true;
+  });
+
+  if (!candidates.length) return trip;
+
+  const cityTitle = trip.destination.name.split(",")[0]?.trim() || trip.destination.name;
+  const targetCount = trip.plan.travelStyle === "Relaxed" ? 3 : trip.plan.travelStyle === "Packed" ? 5 : 4;
+  const ranked = candidates
+    .map(place => ({
+      place,
+      score:
+        relevance(place, trip.plan.interests) +
+        (hasUsefulDescription(place.description) ? 3 : 0),
+    }))
+    .sort((a, b) => b.score - a.score)
+    .slice(0, targetCount)
+    .map(entry => entry.place);
+
+  const ordered = routeOrder(ranked, trip.destination.location);
+  const existingState = existingScheduleState(targetDay.activities);
+  let cursor = existingState.cursor;
+  let previous = existingState.previous ?? trip.destination.location;
+  let lunchAdded = targetDay.activities.some(activity => activity.kind === "meal_break");
+  const hasFoodStop = ordered.some(place => place.category === "food");
+  const additions: Activity[] = [];
+
+  for (const place of ordered) {
+    let transfer = estimateTransfer(previous, place.location);
+    let earliest = cursor + transfer.minutes;
+    const duration = visitDuration(place);
+    if (!lunchAdded && !hasFoodStop && additions.length > 0 && cursor < 14 * 60 && earliest >= 11 * 60 + 30 && earliest <= 15 * 60) {
+      const breakStart = Math.max(cursor, 12 * 60 + 15);
+      additions.push({
+        id: `meal-break-${dayIndex}`,
+        time: minutesToTime(breakStart),
+        title: "Lunch break",
+        description: `Take a 45-minute break nearby to eat at your own pace in ${cityTitle}.`,
+        category: "Food",
+        cost: 0,
+        duration: "45 min",
+        distance: "Nearby",
+        marker: targetDay.activities.length + additions.length + 1,
+        kind: "meal_break",
+      });
+      cursor = breakStart + 45;
+      lunchAdded = true;
+      transfer = estimateTransfer(previous, place.location);
+      earliest = cursor + transfer.minutes;
+    }
+
+    const windows = parseOpeningHoursForDay(place.openingHours, dayDate(trip.plan.startDate, dayIndex));
+    const start = nextOpeningTime(windows, earliest, duration) ?? earliest;
+    if (start + duration > 21 * 60 + 30) continue;
+
+    const category = categoryMap[place.category] ?? "Local pick";
+    const kindLabel = (place.kind ?? place.category).replaceAll("_", " ");
+    const cleanDescription = hasUsefulDescription(place.description)
+      ? place.description!.trim()
+      : place.address
+        ? `${kindLabel.charAt(0).toUpperCase() + kindLabel.slice(1)} located at ${place.address}.`
+        : `${kindLabel.charAt(0).toUpperCase() + kindLabel.slice(1)} in ${cityTitle}. Check local hours before heading out.`;
+
+    additions.push({
+      id: `research-${place.id}`,
+      time: minutesToTime(start),
+      title: place.name,
+      description: cleanDescription,
+      category,
+      cost: 0,
+      duration: `${duration} min`,
+      distance: `~${transfer.km.toFixed(1)} km`,
+      travelTime: `~${transfer.minutes} min drive`,
+      marker: targetDay.activities.length + additions.length + 1,
+      location: place.location,
+      image: place.image || undefined,
+      address: place.address || undefined,
+      kind: place.kind,
+      openingHours: place.openingHours || undefined,
+      website: place.website || undefined,
+      sourceUrl: place.sourceUrl,
+      wikipediaUrl: place.wikipediaUrl,
+    });
+
+    cursor = start + duration;
+    previous = place.location;
+  }
+
+  if (!additions.length) return trip;
+
+  const nextDays = trip.days.map((day, idx) =>
+    idx === dayIndex
+      ? {
+          ...day,
+          title: day.title && !/^Day \d+$/i.test(day.title.trim()) ? day.title : `${cityTitle} — Day ${day.day}`,
+          subtitle: `${day.activities.length + additions.length} stops planned around your interests`,
+          activities: [...day.activities, ...additions],
+        }
+      : day,
+  );
+
+  return { ...trip, days: nextDays };
+}
+

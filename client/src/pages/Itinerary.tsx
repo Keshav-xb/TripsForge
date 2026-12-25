@@ -4,21 +4,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   ArrowLeft,
-  CalendarDays,
-  ChevronDown,
-  Compass,
-  Navigation,
   RefreshCw,
   Sparkles,
-  Timer,
   Undo2,
-  UsersRound,
-  WalletCards,
 } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/_core/hooks/useAuth";
 import SiteHeader from "@/components/SiteHeader";
-import LiveRouteMap from "@/components/LiveRouteMap";
+import LiveRouteMap, { type MapPreviewPlace } from "@/components/LiveRouteMap";
 import AttractionDiscovery, { type AttractionPlace } from "@/components/AttractionDiscovery";
 import { ActivityCard } from "@/components/itinerary/ActivityCard";
 import { OptimizationPreview } from "@/components/itinerary/OptimizationPreview";
@@ -51,7 +44,8 @@ import {
 import { formatCurrency } from "@/lib/currency";
 import { estimateDestinationBudget, getDestinationBudgetCurrency } from "@/lib/budgetEstimate";
 import { calculateAllBudgetScenarios, getTripNights } from "@/lib/tripBudget";
-import { curateResearchPlaces, getSchedulableResearchPlaces, scheduleActivitiesWithRouteLegs } from "@/lib/autonomousItinerary";
+import { buildSingleDayPlan, scheduleActivitiesWithRouteLegs } from "@/lib/autonomousItinerary";
+import { splitDestinationName } from "@/lib/destinationFormat";
 import {
   applyOptimizedDay,
   optimizeDay,
@@ -60,33 +54,20 @@ import {
 } from "@/lib/itineraryOptimizer";
 
 const stages = [
-  "Planning your adventure…",
-  "Finding the best experiences…",
-  "Balancing your budget…",
-  "Optimizing your route…",
+  "Setting up your trip…",
+  "Locating your destination…",
+  "Estimating travel budget…",
+  "Preparing your workspace…",
 ];
-function DaySkeleton() {
-  return (
-    <div className="rounded-2xl border border-[#123a35]/10 bg-[#fffdf8] p-5">
-      <div className="h-4 w-24 animate-pulse rounded bg-[#dcebe3]" />
-      <div className="mt-4 h-8 w-2/3 animate-pulse rounded bg-[#eef4ef]" />
-      <div className="mt-5 grid gap-3">
-        {[1, 2, 3].map(item => (
-          <div
-            className="h-14 animate-pulse rounded-xl bg-[#f4f0e6]"
-            key={item}
-          />
-        ))}
-      </div>
-    </div>
-  );
-}
 
 export default function Itinerary() {
   useEffect(() => setPageSEO({ title: "Your Itinerary | TripsForge", description: "View and edit your TripsForge itinerary.", path: "/itinerary", indexable: false }), []);
-  // Source contract: const dayRefs = useRef<Array<HTMLElement | null>>([]); dayRefs.current[index]?.scrollIntoView({ block: "start", behavior: "smooth" })
+  const [workspaceTab, setWorkspaceTab] = useState<"schedule" | "explore" | "budget">("schedule");
+  const [mapPreview, setMapPreview] = useState<MapPreviewPlace | null>(null);
+  const [buildingDayIndex, setBuildingDayIndex] = useState<number | null>(null);
+  const [heroImageFailed, setHeroImageFailed] = useState(false);
   const { trip, isGenerating, finishGeneration, updateTrip } = useTrip();
-  const formatInr = (value: number) => formatCurrency(value, trip.plan.currency);
+  const formatMoney = (value: number) => formatCurrency(value, trip.plan.currency);
   const [, navigate] = useLocation();
   const { user, isAuthenticated, loading: authLoading } = useAuth();
   // Saved itinerary JSON can predate the current schema or contain incomplete day records.
@@ -182,11 +163,8 @@ export default function Itinerary() {
     { lat: destinationPoint.lat, lng: destinationPoint.lng, radius: 20000 },
     { enabled: canResearchDestination, retry: 1, staleTime: 10 * 60 * 1000, refetchOnWindowFocus: false }
   );
-  const itineraryPlanner = trpc.places.plan.useMutation();
-  const autoResearchKey = useRef<string | null>(null);
   const [savedLoading, setSavedLoading] = useState(false);
   const [savedError, setSavedError] = useState(false);
-  const [placeDayRecommendation, setPlaceDayRecommendation] = useState<{ places: number; recommendedDays: number; currentDays: number } | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [isSharing, setIsSharing] = useState(false);
   const [optimizationPreview, setOptimizationPreview] = useState<{
@@ -242,89 +220,12 @@ export default function Itinerary() {
     };
   }, [authLoading, isAuthenticated, savedTripId, updateTrip]);
   useEffect(() => {
-    // Destination research belongs to the preparation screen, never the finished itinerary.
+    // Finish setup as soon as destination coordinates are known. Days stay clean
+    // until the user explicitly builds a day or adds places from Explore.
     if (!isGenerating || !canResearchDestination) return;
-    const researchKey = [
-      trip.plan.destination, trip.plan.startDate, trip.plan.endDate,
-      destinationPoint.lat.toFixed(4), destinationPoint.lng.toFixed(4),
-    ].join("|");
-    if (autoResearchKey.current === researchKey) return;
-    if (researchResult.isFetching || (!researchResult.isFetched && !researchResult.isError)) {
-      setResearchNotice("Finding real places around your destination…");
-      return;
-    }
-    
-    if (researchResult.isError) {
-      autoResearchKey.current = null;
-      setResearchNotice(null);
-      finishGeneration();
-      toast.error("We couldn't retrieve places just now. Your itinerary is ready to edit.");
-      return;
-    }
-    autoResearchKey.current = researchKey;
-    const places = researchResult.data?.places ?? [];
-    if (!places.length) {
-      setResearchNotice(null);
-      finishGeneration();
-      toast.info("No verified nearby places were found. You can add places from discovery.");
-      return;
-    }
-    const researchReadyTrip = {
-      ...trip,
-      destination: { ...trip.destination, location: destinationPoint },
-    };
-    const eligiblePlaces = getSchedulableResearchPlaces(researchReadyTrip, places).slice(0, 100);
-    const dailyCapacity = trip.plan.travelStyle === "Relaxed" ? 3 : trip.plan.travelStyle === "Packed" ? 5 : 4;
-    setPlaceDayRecommendation({
-      places: eligiblePlaces.length,
-      recommendedDays: Math.max(1, Math.ceil(eligiblePlaces.length / dailyCapacity)),
-      currentDays: trip.days.length,
-    });
-    const applyPlan = (assignments: Array<{ day: number; placeIds: string[] }>, aiAssisted: boolean) => {
-      toast.dismiss("trip-autonomous-research");
-      const curatedTrip = curateResearchPlaces(researchReadyTrip, eligiblePlaces, assignments);
-      const beforeCount = trip.days.reduce((sum, day) => sum + day.activities.length, 0);
-      const afterCount = curatedTrip.days.reduce((sum, day) => sum + day.activities.length, 0);
-      if (afterCount > beforeCount) {
-        updateTrip(curatedTrip);
-        const dailyCapacity = trip.plan.travelStyle === "Relaxed" ? 3 : trip.plan.travelStyle === "Packed" ? 5 : 4;
-        const recommendedDays = Math.max(1, Math.ceil(eligiblePlaces.length / dailyCapacity));
-        setResearchNotice(null);
-      } else {
-        setResearchNotice(null);
-      }
-      finishGeneration();
-    };
-    if (!eligiblePlaces.length) {
-      toast.dismiss("trip-autonomous-research");
-      setResearchNotice(null);
-      finishGeneration();
-      return;
-    }
-    setResearchNotice("Arranging places into your day-by-day route…");
-    void itineraryPlanner.mutateAsync({
-      destination: trip.plan.destination,
-      startDate: trip.plan.startDate,
-      dayCount: trip.days.length,
-      travelStyle: trip.plan.travelStyle,
-      interests: trip.plan.interests,
-      places: eligiblePlaces.map(place => ({
-        id: place.id,
-        name: place.name,
-        category: place.category as "attraction" | "culture" | "nature" | "food" | "family" | "heritage" | "adventure",
-        kind: place.kind,
-        description: (place.description ?? "").slice(0, 260),
-        openingHours: place.openingHours,
-        lat: place.location.lat,
-        lng: place.location.lng,
-      })),
-    }).then(result => applyPlan(result.days, result.mode === "ai"))
-      .catch(() => applyPlan([], false));
-  }, [
-    isGenerating, canResearchDestination, destinationPoint.lat, destinationPoint.lng, trip,
-    researchResult.data, researchResult.isFetched, researchResult.isFetching, researchResult.isError,
-    updateTrip, itineraryPlanner.mutateAsync, finishGeneration,
-  ]);
+    setResearchNotice(null);
+    finishGeneration();
+  }, [isGenerating, canResearchDestination, finishGeneration]);
 
   const persistTrip = async (nextTrip: ForgedTrip, announce = true) => {
     if (!user) {
@@ -488,7 +389,11 @@ export default function Itinerary() {
         id: `osm-${place.id}`,
         time: times[Math.min(item.activities.length, times.length - 1)],
         title: place.name,
-        description: place.description || `A locally mapped ${(place.kind ?? place.category).replaceAll("_", " ")}. Visitor details have not been independently verified.`,
+        description:
+          place.description?.trim() ||
+          (place.address
+            ? `${(place.kind ?? place.category).replaceAll("_", " ")} located at ${place.address}.`
+            : `${(place.kind ?? place.category).replaceAll("_", " ")} in ${splitDestinationName(trip.destination.name).title}.`),
         category: categoryMap[place.category] ?? "Local pick",
         cost: 0,
         duration: "Time not verified",
@@ -514,13 +419,11 @@ export default function Itinerary() {
     toast.success(`${place.name} added to Day ${dayIndex + 1}`);
   };
   const selectDay = (index: number, firstActivityId?: string) => {
+    setMapPreview(null);
     setActiveDay(index);
     if (firstActivityId) setSelectedId(firstActivityId);
     window.requestAnimationFrame(() =>
-      dayRefs.current[index]?.scrollIntoView({
-        block: "start",
-        behavior: "smooth",
-      })
+      dayRefs.current[index]?.scrollIntoView({ block: "start", behavior: "smooth" })
     );
   };
   const saveActivity = (id: string) => {
@@ -577,40 +480,81 @@ export default function Itinerary() {
     setSelectedId(activityId);
     toast.success(`Moved to Day ${nextDays[toDay].day}`);
   };
-  const adjustDay = (kind: "cheaper" | "relaxed" | "regenerate") => {
+  const buildDayOnDemand = async (targetDayIndex: number) => {
+    if (!canResearchDestination) {
+      toast.error("Location coordinates are missing for this destination.");
+      return;
+    }
+    setBuildingDayIndex(targetDayIndex);
+    try {
+      const places =
+        researchResult.data?.places?.length
+          ? researchResult.data.places
+          : (await researchResult.refetch()).data?.places ?? [];
+      if (!places.length) {
+        toast.info("No nearby places found right now. Try the Explore tab.");
+        return;
+      }
+      const readyTrip = {
+        ...trip,
+        destination: { ...trip.destination, location: destinationPoint },
+        days: itineraryDays,
+      };
+      const updated = buildSingleDayPlan(readyTrip, targetDayIndex, places);
+      const addedCount =
+        updated.days[targetDayIndex].activities.length -
+        itineraryDays[targetDayIndex].activities.length;
+      if (addedCount <= 0) {
+        toast.info("No new matching places left to add for this day.");
+        return;
+      }
+      updateTrip(updated);
+      setActiveDay(targetDayIndex);
+      setSelectedId(updated.days[targetDayIndex].activities[0]?.id ?? "");
+      if (user) void persistTrip(updated, false);
+      toast.success(`Added ${addedCount} stops to Day ${itineraryDays[targetDayIndex].day}`);
+    } catch {
+      toast.error("Couldn’t build this day right now. Please try again.");
+    } finally {
+      setBuildingDayIndex(null);
+    }
+  };
+  const clearDay = (targetDayIndex: number) => {
+    const updatedDays = itineraryDays.map((item, idx) =>
+      idx === targetDayIndex ? { ...item, activities: [], subtitle: "No stops scheduled yet" } : item
+    );
+    const nextTrip = { ...trip, days: updatedDays };
+    updateTrip(nextTrip);
+    if (user) void persistTrip(nextTrip, false);
+    toast.success(`Cleared Day ${itineraryDays[targetDayIndex].day}`);
+  };
+  const adjustDay = (kind: "relaxed" | "regenerate") => {
+    const currentDay = itineraryDays[activeDay];
+    if (!currentDay || currentDay.activities.length < 2) {
+      toast.message("Add at least two stops to adjust this day.");
+      return;
+    }
     const updatedDays = itineraryDays.map((item, index) => {
       if (index !== activeDay) return item;
-      if (kind === "cheaper")
+      if (kind === "relaxed" && item.activities.length > 2)
         return {
           ...item,
-          activities: item.activities.map(activity => ({
-            ...activity,
-            cost: Math.round(activity.cost * 0.75),
-          })),
-        };
-      if (kind === "relaxed" && item.activities.length > 3)
-        return {
-          ...item,
-          subtitle: `${item.activities.length - 1} unhurried route moments • more space between anchors`,
+          subtitle: `${item.activities.length - 1} stops scheduled`,
           activities: item.activities.slice(0, -1),
         };
       return {
         ...item,
-        subtitle: `${item.activities.length} route moments • refreshed around your preferences`,
+        subtitle: `${item.activities.length} stops scheduled`,
         activities: [...item.activities.slice(1), item.activities[0]].map(
-          (activity, index) => ({ ...activity, marker: index + 1 })
+          (activity, idx) => ({ ...activity, marker: idx + 1 })
         ),
       };
     });
     const nextTrip = { ...trip, days: updatedDays };
     updateTrip(nextTrip);
-    void persistTrip(nextTrip, false);
+    if (user) void persistTrip(nextTrip, false);
     toast.success(
-      kind === "cheaper"
-        ? "Costs adjusted with lower-spend alternatives"
-        : kind === "relaxed"
-          ? "One stop removed for more breathing room"
-          : "Day route refreshed"
+      kind === "relaxed" ? "Removed the last stop for a lighter pace" : "Day order refreshed"
     );
   };
   const replaceActivity = (place: AttractionPlace) => {
@@ -622,7 +566,11 @@ export default function Itinerary() {
           ? {
               ...activity,
               title: place.name,
-              description: place.description?.trim() || `${place.category} stop discovered via OpenStreetMap.`,
+              description:
+                place.description?.trim() ||
+                (place.address
+                  ? `${place.category} stop located at ${place.address}.`
+                  : `${place.category} stop in ${splitDestinationName(trip.destination.name).title}.`),
               location: place.location,
               address: place.address,
               image: place.image,
@@ -716,14 +664,15 @@ export default function Itinerary() {
             "'": "&#39;",
           })[character] ?? character
       );
-    const transport = (trip.transportLegs ?? []).filter(leg => leg.enabled).map((leg, index) => `<li><strong>Leg ${index + 1}: ${escape(leg.origin)} → ${escape(leg.destination)}</strong><br>${escape(leg.mode)} · ${escape(leg.travelDate || "Date not set")} · ${escape(formatInr(leg.unitCost))} traveller estimate</li>`).join("");
+    const transport = (trip.transportLegs ?? []).filter(leg => leg.enabled).map((leg, index) => `<li><strong>Leg ${index + 1}: ${escape(leg.origin)} → ${escape(leg.destination)}</strong><br>${escape(leg.mode)} · ${escape(leg.travelDate || "Date not set")} · ${escape(formatMoney(leg.unitCost))} traveller estimate</li>`).join("");
     const days = itineraryDays
       .map(
         item =>
           `<section><h2>Day ${item.day}: ${escape(item.title)}</h2><p>${escape(item.subtitle)}</p><ol>${item.activities.map(activity => `<li><strong>${escape(activity.time)} — ${escape(activity.title)}</strong><br>${escape(activity.description)}<br><small>${escape(activity.duration)} · ${escape(activity.distance)} · ${activity.cost ? formatCurrency(activity.cost, trip.plan.currency) : "Price not provided"}</small></li>`).join("")}</ol></section>`
       )
       .join("");
-    const documentHtml = `<!doctype html><html><head><meta charset="utf-8"><title>${escape(trip.destination.name)} itinerary — TripsForge</title><style>body{font-family:Arial,sans-serif;max-width:760px;margin:48px auto;padding:0 24px;color:#123a35;line-height:1.55}h1,h2{font-family:Georgia,serif}h1{font-size:44px;margin-bottom:6px}h2{margin-top:36px;border-bottom:2px solid #556b60;padding-bottom:8px}li{margin:16px 0}small,p{color:#486962}.meta{padding:14px 16px;background:#f2eddf;border-radius:12px}</style></head><body><p>TRIPSFORGE ITINERARY</p><h1>${escape(trip.destination.name)}</h1><p class="meta">${escape(formatDateRange(trip.plan.startDate, trip.plan.endDate))} · ${travellers} travellers · ${escape(formatInr(trip.budget.total))} estimate</p>${transport ? `<section><h2>Journey transport</h2><ol>${transport}</ol></section>` : ""}${days}</body></html>`;
+    const cleanDest = splitDestinationName(trip.destination.name).title;
+    const documentHtml = `<!doctype html><html><head><meta charset="utf-8"><title>${escape(cleanDest)} — TripsForge</title><style>body{font-family:system-ui,-apple-system,sans-serif;max-width:760px;margin:48px auto;padding:0 24px;color:#202b28;background:#faf9f6;line-height:1.55}h1,h2{font-family:Georgia,serif}h1{font-size:40px;margin-bottom:6px}h2{margin-top:32px;border-bottom:1px solid #d5d7cf;padding-bottom:8px}li{margin:16px 0}small,p{color:#52645b}.meta{padding:12px 16px;background:#efeee8;border-radius:8px}</style></head><body><h1>${escape(cleanDest)}</h1><p class="meta">${escape(formatDateRange(trip.plan.startDate, trip.plan.endDate))} · ${travellers} travellers · ${escape(formatMoney(trip.budget.total))} estimate</p>${transport ? `<section><h2>Transport</h2><ol>${transport}</ol></section>` : ""}${days}</body></html>`;
     const href = URL.createObjectURL(
       new Blob([documentHtml], { type: "text/html" })
     );
@@ -859,12 +808,9 @@ export default function Itinerary() {
       </div>
     );
   }
-  const destParts = trip.destination.name
-    .split(",")
-    .map(part => part.trim())
-    .filter(part => Boolean(part) && !/district municipality|local municipality|metropolitan municipality|county|oblast|voivodeship/i.test(part));
-  const destTitle = destParts[0] || trip.destination.name;
-  const destRegion = destParts.slice(1).join(", ");
+  const { title: destTitle, region: destRegion } = splitDestinationName(trip.destination.name);
+  const existingTitles = new Set(itineraryDays.flatMap(entry => entry.activities.map(activity => activity.title.trim().toLowerCase())));
+  const nightCount = getTripNights(trip.plan.startDate, trip.plan.endDate);
   return (
     <div className="min-h-screen bg-[#faf9f6] text-[#202b28]">
       <SiteHeader />
@@ -877,7 +823,7 @@ export default function Itinerary() {
         </Link>
         {researchNotice && <div className="mt-3 border-l-2 border-[#17312b] bg-[#efeee8] px-4 py-2.5 text-sm leading-6 text-[#40534b]" aria-live="polite">{researchNotice}</div>}
         <section className="relative isolate mt-3 overflow-hidden rounded-lg bg-[#17312b] text-white sm:min-h-[340px]">
-          {destinationPhoto && (
+          {destinationPhoto && !heroImageFailed && (
             <img
               src={destinationPhoto}
               alt={destTitle}
@@ -885,6 +831,7 @@ export default function Itinerary() {
               loading="eager"
               fetchPriority="high"
               referrerPolicy="no-referrer"
+              onError={() => setHeroImageFailed(true)}
             />
           )}
           <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#0d221e]/92 via-[#0d221e]/50 to-[#0d221e]/15" />
@@ -906,199 +853,149 @@ export default function Itinerary() {
             </p>
           </div>
         </section>
-        {(trip.transportLegs ?? []).length > 0 && (
-          <section className="mt-5 rounded-[1.7rem] border border-[#123a35]/10 bg-[#fffdf8] p-5 shadow-sm sm:p-6">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <p className="atlas-label text-[#52645b]">Transport plan</p>
-                <h2 className="mt-1 font-display text-2xl">Your journey legs</h2>
-              </div>
-              <span className="rounded-full bg-[#e8f0e9] px-3 py-1 text-xs font-bold text-[#28745c]">Saved with itinerary</span>
-            </div>
-            <ol className="mt-4 space-y-3">
-              {(trip.transportLegs ?? []).map((leg: TransportLeg, index: number) => (
-                <li key={leg.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#f5f7f2] p-3">
-                  <div className="min-w-0">
-                    <p className="font-bold">{leg.origin} <span className="text-[#52645b]">→</span> {leg.destination}</p>
-                    <p className="mt-1 text-xs capitalize text-[#71857e]">{leg.mode} · {leg.travelDate || "Travel date not set"} · {leg.enabled ? "Included" : "Excluded"}</p>
-                  </div>
-                  <p className="text-sm font-bold tabular-nums">{leg.unitCost > 0 ? formatInr(leg.unitCost) : "Cost not entered"}</p>
-                </li>
-              ))}
-            </ol>
-            <p className="mt-3 text-xs leading-5 text-[#87958f]">Transport amounts are traveller-entered estimates, not live supplier fares.</p>
-          </section>
-        )}
-        <section className="mt-7 grid gap-x-8 border-y border-[#123a35]/15 py-3 sm:grid-cols-3">
+        <section className="mt-4 grid grid-cols-3 gap-4 border-b border-[#202b28]/14 pb-1 sm:gap-8">
           <Metric
             label="Estimated total"
-            value={displayedBudget.total > 0 ? formatCurrency(displayedBudget.total, trip.plan.currency) : "Estimate unavailable"}
-            note={`${getTripNights(trip.plan.startDate, trip.plan.endDate)} nights · stay, meals, activities and local travel`}
-            icon={<WalletCards className="h-5 w-5" />}
+            value={displayedBudget.total > 0 ? formatCurrency(displayedBudget.total, trip.plan.currency) : "Not set"}
+            note={nightCount > 0 ? `${nightCount} ${nightCount === 1 ? "night" : "nights"}` : "Day trip"}
           />
           <Metric
-            label="Cost per person"
-            value={displayedBudget.total > 0 ? formatInr(Math.round(displayedBudget.total / Math.max(1, travellers))) : "Estimate unavailable"}
-            icon={<UsersRound className="h-5 w-5" />}
+            label="Per person"
+            value={displayedBudget.total > 0 ? formatMoney(Math.round(displayedBudget.total / Math.max(1, travellers))) : "Not set"}
+            note={`${travellers} ${travellers === 1 ? "traveller" : "travellers"}`}
           />
           <Metric
-            label="Route movement"
+            label="Route"
             value={
-              tripRoute.data?.available
-                ? `${tripRoute.data.distanceKm} km · ${tripRoute.data.duration}`
-                : tripRoute.isLoading && tripRouteDays.length > 0
-                  ? "Calculating trip routes…"
-                  : "Add mapped stops"
+              liveRoute.data?.available && liveRoute.data.distanceKm
+                ? `${liveRoute.data.distanceKm} km`
+                : tripRoute.data?.available && tripRoute.data.distanceKm
+                  ? `${tripRoute.data.distanceKm} km`
+                  : `${activityCount} stops`
             }
             note={
-              tripRoute.data?.available
-                ? `Across ${tripRoute.data.routedDays} day routes · road estimate`
-                : "Route totals appear when a day has at least two mapped places"
+              liveRoute.data?.available && liveRoute.data.duration
+                ? liveRoute.data.duration
+                : tripRoute.isLoading && tripRouteDays.length > 0
+                  ? "Calculating…"
+                  : `${itineraryDays.length} ${itineraryDays.length === 1 ? "day" : "days"}`
             }
-            icon={<Navigation className="h-5 w-5" />}
           />
         </section>
-        <div className="mt-8">
-          <LiveRouteMap
-            destination={trip.destination}
-            activities={day.activities}
-            selectedId={selectedId}
-            onSelect={setSelectedId}
-            route={liveRoute.data}
-          />
-        </div>
-        <AttractionDiscovery
-          destination={trip.destination.name}
-          location={trip.destination.location}
-          days={itineraryDays.map(item => ({ day: item.day, title: item.title }))}
-          onAdd={addAttractionToDay}
-        />
-        <section className="mt-10 grid gap-8 xl:grid-cols-[minmax(0,1fr)_460px]">
-          <div>
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <p className="atlas-label text-[#52645b]">
-                  Day-by-day itinerary
-                </p>
-                <h2 className="mt-2 font-display text-4xl tracking-[-.06em]">
-                  A route with some room in it.
-                </h2>
-              </div>
-              <p className="text-sm font-semibold text-[#647d76]">
-                {activityCount} moments across {itineraryDays.length} day
-                {itineraryDays.length === 1 ? "" : "s"}
-              </p>
-            </div>
-            {placeDayRecommendation && placeDayRecommendation.places > 0 && (
-              <div className="mt-5 border-l-2 border-[#17312b] bg-[#fffaf1] px-4 py-3">
-                <p className="text-sm font-semibold text-[#123a35]">
-                  {placeDayRecommendation.places} verified places with useful sourced descriptions were found within the 20 km search area.
-                </p>
-                <p className="mt-1 text-sm leading-6 text-[#667e76]">
-                  At your {trip.plan.travelStyle.toLowerCase()} pace, allow about {placeDayRecommendation.recommendedDays} day{placeDayRecommendation.recommendedDays === 1 ? "" : "s"} to explore them comfortably.
-                  {placeDayRecommendation.recommendedDays > placeDayRecommendation.currentDays
-                    ? " Your selected dates cover " + placeDayRecommendation.currentDays + " day" + (placeDayRecommendation.currentDays === 1 ? "" : "s") + ", so the itinerary prioritizes the strongest nearby matches rather than packing every stop into an unrealistic schedule."
-                    : " Your selected dates provide enough planning days for the current place set."}
-                </p>
-              </div>
-            )}
+
+        <nav
+          aria-label="Itinerary workspace sections"
+          className="mt-4 flex gap-1 border-b border-[#202b28]/14"
+        >
+          {(
+            [
+              ["schedule", "Schedule & Map"],
+              ["explore", "Explore places"],
+              ["budget", "Budget & Tools"],
+            ] as const
+          ).map(([tab, label]) => (
+            <button
+              key={tab}
+              type="button"
+              onClick={() => setWorkspaceTab(tab)}
+              aria-current={workspaceTab === tab ? "page" : undefined}
+              className={`border-b-2 px-4 py-3 text-sm font-semibold transition-colors ${
+                workspaceTab === tab
+                  ? "border-[#17312b] text-[#17312b]"
+                  : "border-transparent text-[#66766e] hover:text-[#202b28]"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
+
+        {workspaceTab === "schedule" && (
+          <section className="mt-6">
             {itineraryDays.length > 0 && (
-              <nav aria-label="Jump to itinerary day" className="mt-5 flex gap-2 overflow-x-auto pb-2">
+              <div className="mb-5 flex items-center gap-2 overflow-x-auto pb-1" aria-label="Jump to itinerary day">
                 {itineraryDays.map((item, index) => (
                   <button
                     key={item.day}
                     type="button"
                     onClick={() => selectDay(index, item.activities[0]?.id)}
                     aria-current={activeDay === index ? "step" : undefined}
-                    className={`min-w-[116px] shrink-0 rounded-xl border px-3 py-2.5 text-left transition-colors ${activeDay === index ? "border-[#123a35] bg-[#123a35] text-white" : "border-[#123a35]/12 bg-[#fffdf8] text-[#123a35]"}`}
+                    className={`shrink-0 rounded-md border px-4 py-2 text-left transition-colors ${
+                      activeDay === index
+                        ? "border-[#17312b] bg-[#17312b] text-[#faf9f6]"
+                        : "border-[#202b28]/14 bg-[#fdfcf9] text-[#202b28] hover:border-[#17312b]/45"
+                    }`}
                   >
-                    <span className="block text-[10px] font-bold uppercase tracking-[.13em] opacity-70">Day {item.day}</span>
-                    <span className="mt-1 block text-sm font-bold">{item.activities.length} stop{item.activities.length === 1 ? "" : "s"}</span>
+                    <span className="block text-xs font-semibold">Day {item.day}</span>
+                    <span className={`block text-[11px] ${activeDay === index ? "text-white/75" : "text-[#66766e]"}`}>
+                      {item.activities.length} {item.activities.length === 1 ? "stop" : "stops"}
+                    </span>
                   </button>
                 ))}
-              </nav>
-            )}
-            {activityCount === 0 && itineraryDays.length > 0 && (
-              <div className="mt-6 rounded-2xl border border-[#202b28]/18 bg-[#fffaf1] p-5 sm:p-6">
-                <p className="text-[10px] font-bold uppercase tracking-[.16em] text-[#52645b]">Destination draft</p>
-                <h3 className="mt-2 font-display text-2xl">No verified local stops have been added yet.</h3>
-                <p className="mt-2 max-w-2xl text-sm leading-6 text-[#667e76]">
-                  {researchResult.isError
-                    ? "Live destination research did not complete. Your existing itinerary is untouched. Retry the source request after the connection recovers."
-                    : "We won't fill this itinerary with generic activities or pretend they are places in " + trip.destination.name + ". Discover nearby places first, then add the ones you want to your route."}
-                </p>
-                {researchResult.isError && (
-                  <button
-                    type="button"
-                    disabled={researchResult.isFetching}
-                    onClick={() => {
-                      autoResearchKey.current = null;
-                      void researchResult.refetch();
-                    }}
-                    className="mt-4 inline-flex items-center gap-2 border-b border-[#17312b] pb-1 text-sm font-bold text-[#52645b] disabled:opacity-50"
-                  >
-                    <RefreshCw className={`h-4 w-4 ${researchResult.isFetching ? "animate-spin" : ""}`} />
-                    {researchResult.isFetching ? "Retrying destination research…" : "Retry destination research"}
-                  </button>
-                )}
-                <Link
-                  href={`/destination?name=${encodeURIComponent(trip.destination.name)}&lat=${trip.destination.location.lat}&lng=${trip.destination.location.lng}`}
-                  className="mt-4 inline-flex items-center gap-2 border-b border-[#17312b] pb-1 text-sm font-bold text-[#52645b]"
-                >
-                  Discover places in {trip.destination.name} <Navigation className="h-4 w-4" />
-                </Link>
               </div>
             )}
+
             {itineraryDays.length === 0 ? (
-              <div className="mt-6 rounded-2xl border border-dashed border-[#123a35]/20 bg-[#fffdf8] p-6">
-                <h3 className="font-display text-2xl">Your day plans are missing.</h3>
-                <p className="mt-2 text-sm leading-6 text-[#667e76]">
-                  This saved route has no usable day records yet. Your account and saved route are still available; create or regenerate the day plan to continue.
-                </p>
-                <Link href="/planner" className="mt-4 inline-flex rounded-full bg-[#123a35] px-5 py-3 text-sm font-bold text-white">
-                  Rebuild day plans
+              <div className="rounded-lg border border-[#202b28]/14 bg-[#fdfcf9] p-6">
+                <h2 className="font-display text-2xl text-[#202b28]">No day plans yet</h2>
+                <p className="mt-2 text-sm text-[#52645b]">Choose dates in trip details to create your schedule.</p>
+                <Link href="/planner" className="mt-4 inline-flex min-h-10 items-center rounded-md bg-[#17312b] px-5 text-sm font-semibold text-[#faf9f6]">
+                  Edit trip details
                 </Link>
               </div>
             ) : (
-            <div className="mt-6 grid gap-3">
-              {itineraryDays.map((item, index) => {
-                const open = index === activeDay;
-                return (
-                  <article
-                    ref={element => {
-                      dayRefs.current[index] = element;
-                    }}
-                    key={item.day}
-                    className={`scroll-mt-24 overflow-hidden rounded-[1.45rem] border transition-all ${open ? "border-[#123a35]/20 bg-[#fffdf8] shadow-[0_18px_35px_-30px_rgba(18,58,53,.45)]" : "border-[#123a35]/10 bg-[#fffaf1]"}`}
-                  >
-                    <button
-                      onClick={() => selectDay(index, item.activities[0]?.id)}
-                      className="flex w-full items-center justify-between gap-4 p-5 text-left"
-                    >
-                      <div className="flex items-center gap-4">
-                        <span
-                          className={`grid h-10 w-10 place-items-center rounded-full text-xs font-black ${open ? "bg-[#17312b] text-white" : "bg-[#e3eee6] text-[#123a35]"}`}
-                        >
-                          {String(item.day).padStart(2, "0")}
-                        </span>
-                        <div>
-                          <p className="atlas-label text-[#52645b]">
-                            Day {item.day}
-                          </p>
-                          <h3 className="mt-1 font-display text-2xl tracking-[-.04em]">
-                            {item.title}
-                          </h3>
-                          <p className="mt-1 text-xs text-[#6a837c]">
-                            {item.activities.length ? `${item.activities.length} ${item.activities.length === 1 ? "stop" : "stops"} scheduled` : "No places added yet. Add verified places from discovery."}
-                          </p>
+              <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_420px] xl:grid-cols-[minmax(0,1fr)_460px]">
+                <div className="min-w-0">
+                  {(() => {
+                    const item = itineraryDays[activeDay];
+                    if (!item) return null;
+                    const index = activeDay;
+                    const buildingThisDay = buildingDayIndex === index;
+                    return (
+                      <article
+                        ref={element => {
+                          dayRefs.current[index] = element;
+                        }}
+                        className="scroll-mt-24"
+                      >
+                        <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2 border-b border-[#202b28]/14 pb-3">
+                          <div>
+                            <h2 className="font-display text-2xl tracking-[-.03em] text-[#202b28] sm:text-3xl">
+                              Day {item.day}{item.title && !/^Day \d+$/i.test(item.title) ? ` · ${item.title}` : ""}
+                            </h2>
+                            <p className="mt-0.5 text-xs text-[#66766e]">
+                              {item.activities.length > 0
+                                ? `${item.activities.length} ${item.activities.length === 1 ? "stop" : "stops"} scheduled`
+                                : "Open day — plan it on demand or pick places in Explore"}
+                            </p>
+                          </div>
+                          {item.activities.length > 0 && (
+                            <div className="flex flex-wrap gap-2">
+                              {item.activities.length >= 2 && (
+                                <>
+                                  <ActionButton
+                                    icon={<Sparkles className="h-3.5 w-3.5" />}
+                                    text="Optimize my day"
+                                    onClick={previewOptimization}
+                                  />
+                                  <ActionButton
+                                    icon={<RefreshCw className="h-3.5 w-3.5" />}
+                                    text="Reorder"
+                                    onClick={() => adjustDay("regenerate")}
+                                  />
+                                </>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => clearDay(index)}
+                                className="text-xs font-medium text-[#66766e] underline underline-offset-4 hover:text-[#9f3a2b]"
+                              >
+                                Clear day
+                              </button>
+                            </div>
+                          )}
                         </div>
-                      </div>
-                      <ChevronDown
-                        className={`h-5 w-5 text-[#52645b] transition-transform ${open ? "rotate-180" : ""}`}
-                      />
-                    </button>
-                    {open && (
-                      <div className="border-t border-[#123a35]/10 px-4 pb-5 pt-2 sm:px-5">
+
                         {optimizationPreview?.dayIndex === index && (
                           <OptimizationPreview
                             before={optimizationPreview.before}
@@ -1108,168 +1005,219 @@ export default function Itinerary() {
                           />
                         )}
                         {undoSnapshot?.dayIndex === index && (
-                          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#202b28]/14 bg-[#fff7e8] px-4 py-3 text-sm">
+                          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#202b28]/14 bg-[#efeee8] px-4 py-3 text-sm">
                             <p>
-                              <strong>Concierge update applied.</strong> Your
-                              saved route now follows the refined order.
+                              <strong>Concierge update applied.</strong> Day order updated.
                             </p>
                             <button
+                              type="button"
                               onClick={undoOptimization}
-                              className="inline-flex items-center gap-1.5 rounded-full bg-[#123a35] px-3 py-2 text-xs font-bold text-white"
+                              className="inline-flex items-center gap-1.5 rounded-md bg-[#17312b] px-3 py-1.5 text-xs font-semibold text-[#faf9f6]"
                             >
                               <Undo2 className="h-3.5 w-3.5" /> Undo
                             </button>
                           </div>
                         )}
+
                         {item.activities.length === 0 ? (
-                          <div className="py-8 text-center">
-                            <p className="font-display text-xl">This day is still open.</p>
-                            <p className="mt-1 text-sm text-[#71857e]">Add places from discovery to build your schedule.</p>
+                          <div className="rounded-lg border border-[#202b28]/14 bg-[#fdfcf9] p-6 sm:p-8">
+                            <h3 className="font-display text-2xl text-[#202b28]">Day {item.day} is open</h3>
+                            <p className="mt-2 max-w-md text-sm leading-6 text-[#52645b]">
+                              Build a route around your interests ({trip.plan.interests.slice(0, 3).join(", ") || "top sights"}), or hand-pick attractions yourself.
+                            </p>
+                            <div className="mt-5 flex flex-wrap gap-3">
+                              <button
+                                type="button"
+                                disabled={buildingThisDay || !canResearchDestination}
+                                onClick={() => void buildDayOnDemand(index)}
+                                className="inline-flex min-h-10 items-center gap-2 rounded-md bg-[#17312b] px-5 text-sm font-semibold text-[#faf9f6] transition-colors hover:bg-[#21423a] disabled:opacity-50"
+                              >
+                                <Sparkles className="h-4 w-4" />
+                                {buildingThisDay ? `Building Day ${item.day}…` : `Build Day ${item.day}`}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setWorkspaceTab("explore")}
+                                className="inline-flex min-h-10 items-center rounded-md border border-[#202b28]/18 bg-[#faf9f6] px-5 text-sm font-semibold text-[#202b28] hover:border-[#17312b]"
+                              >
+                                Browse places
+                              </button>
+                            </div>
                           </div>
                         ) : (
-                          <ol className="relative mt-3">
-                            {item.activities.map((activity, activityIndex) => {
-                              const hour = Number((activity.time || "").split(":")[0]);
-                              const period = Number.isFinite(hour)
-                                ? hour < 12 ? "Morning" : hour < 17 ? "Afternoon" : "Evening"
-                                : "Time to confirm";
-                              const previousHour = activityIndex > 0 ? Number((item.activities[activityIndex - 1].time || "").split(":")[0]) : -1;
-                              const previousPeriod = Number.isFinite(previousHour)
-                                ? previousHour < 12 ? "Morning" : previousHour < 17 ? "Afternoon" : "Evening"
-                                : "Time to confirm";
-                              const showPeriod = activityIndex === 0 || period !== previousPeriod;
-                              return (
-                                <li key={activity.id} className="grid min-w-0 grid-cols-[52px_minmax(0,1fr)] gap-2 sm:grid-cols-[92px_minmax(0,1fr)] sm:gap-3">
-                                  <div className="relative flex flex-col items-center">
-                                    {showPeriod && <span className="mb-2 mt-1 text-[9px] font-bold uppercase tracking-[.12em] text-[#52645b]">{period}</span>}
-                                    <span className="z-10 mt-1 h-2.5 w-2.5 rounded-full border-2 border-[#17312b] bg-[#fffdf8]" />
-                                    {activityIndex < item.activities.length - 1 && <span className="absolute bottom-0 top-7 w-px bg-[#123a35]/15" />}
-                                    <span className="mt-2 font-mono text-[10px] font-semibold text-[#71857e]">{activity.time || "TBC"}</span>
-                                  </div>
-                                  <div className="min-w-0 border-b border-[#123a35]/10 pb-3">
-                                    <ActivityCard
-                                      activity={activity}
-                                      routeLeg={(() => {
-                                        if (!liveRoute.data?.available || !liveRoute.data.legs) return undefined;
-                                        const stopIndex = routableStops.findIndex(stop => stop.id === activity.id);
-                                        return stopIndex > 0 ? liveRoute.data.legs[stopIndex - 1] : undefined;
-                                      })()}
-                                      currency={trip.plan.currency}
-                                      selected={selectedId === activity.id}
-                                      saved={saved.includes(activity.id)}
-                                      onSelect={() => setSelectedId(activity.id)}
-                                      onShowOnMap={() => {
-                                        setSelectedId(activity.id);
-                                        document.getElementById("itinerary-map")?.scrollIntoView({ behavior: "smooth", block: "start" });
-                                      }}
-                                      onSave={() => saveActivity(activity.id)}
-                                      onReplace={() => setReplaceTarget(activity)}
-                                      dayIndex={index}
-                                      days={itineraryDays.map((entry, dayIndex) => ({ day: entry.day, title: entry.title, index: dayIndex }))}
-                                      activityIndex={activityIndex}
-                                      activityCount={item.activities.length}
-                                      onMoveUp={() => updateActivityOrder(index, activity.id, -1)}
-                                      onMoveDown={() => updateActivityOrder(index, activity.id, 1)}
-                                      onRemove={() => removeActivity(index, activity.id)}
-                                      onMoveDay={target => moveActivityToDay(index, activity.id, target)}
-                                    />
-                                  </div>
-                                </li>
-                              );
-                            })}
+                          <ol className="space-y-3">
+                            {item.activities.map((activity, activityIndex) => (
+                              <li key={activity.id}>
+                                <ActivityCard
+                                  activity={activity}
+                                  routeLeg={(() => {
+                                    if (!liveRoute.data?.available || !liveRoute.data.legs) return undefined;
+                                    const stopIndex = routableStops.findIndex(stop => stop.id === activity.id);
+                                    return stopIndex > 0 ? liveRoute.data.legs[stopIndex - 1] : undefined;
+                                  })()}
+                                  currency={trip.plan.currency}
+                                  selected={selectedId === activity.id}
+                                  saved={saved.includes(activity.id)}
+                                  onSelect={() => {
+                                    setMapPreview(null);
+                                    setSelectedId(activity.id);
+                                  }}
+                                  onShowOnMap={() => {
+                                    setMapPreview(null);
+                                    setSelectedId(activity.id);
+                                    document.getElementById("itinerary-map")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                                  }}
+                                  onSave={() => saveActivity(activity.id)}
+                                  onReplace={() => setReplaceTarget(activity)}
+                                  dayIndex={index}
+                                  days={itineraryDays.map((entry, dayIdx) => ({ day: entry.day, title: entry.title, index: dayIdx }))}
+                                  activityIndex={activityIndex}
+                                  activityCount={item.activities.length}
+                                  onMoveUp={() => updateActivityOrder(index, activity.id, -1)}
+                                  onMoveDown={() => updateActivityOrder(index, activity.id, 1)}
+                                  onRemove={() => removeActivity(index, activity.id)}
+                                  onMoveDay={target => moveActivityToDay(index, activity.id, target)}
+                                />
+                              </li>
+                            ))}
                           </ol>
                         )}
-                        <div className="mt-5 flex flex-wrap gap-2">
-                          <ActionButton
-                            icon={<Sparkles className="h-3.5 w-3.5" />}
-                            text="Optimize my day"
-                            onClick={previewOptimization}
-                          />
-                          <ActionButton
-                            icon={<RefreshCw className="h-3.5 w-3.5" />}
-                            text="Regenerate day"
-                            onClick={() => adjustDay("regenerate")}
-                          />
-                          <ActionButton
-                            icon={<WalletCards className="h-3.5 w-3.5" />}
-                            text="Make this day cheaper"
-                            onClick={() => adjustDay("cheaper")}
-                          />
-                          <ActionButton
-                            icon={<Timer className="h-3.5 w-3.5" />}
-                            text="Make this day more relaxed"
-                            onClick={() => adjustDay("relaxed")}
-                          />
-                        </div>
-                      </div>
-                    )}
-                  </article>
-                );
-              })}
-            </div>
-            )}
-          </div>
-          <aside className="xl:sticky xl:top-24 xl:h-fit">
-            <BudgetSummary trip={trip} budget={displayedBudget} />
-            <TripSummary
-              trip={trip}
-              onShare={share}
-              onSave={saveTrip}
-              onExport={exportTrip}
-              isSaving={isSaving}
-              isSharing={isSharing}
-              isSaved={Boolean(savedTripId)}
-            />
-          </aside>
-        </section>
-        <section className="mt-12 border-t border-[#123a35]/15 pt-8">
-          <section className="mb-8 border-y border-[#123a35]/15 py-7" aria-labelledby="wayfinder-link-heading">
-            <p className="atlas-label text-[#52645b]">Wayfinder by TripsForge</p>
-            <div className="mt-2 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-              <div className="max-w-2xl">
-                <h2 id="wayfinder-link-heading" className="font-display text-3xl tracking-[-.04em]">When plans change, your journey doesn't stop.</h2>
-                <p className="mt-2 text-sm leading-6 text-[#667e76]">Record a disruption and review which parts of this saved itinerary may be affected.</p>
+                      </article>
+                    );
+                  })()}
+                </div>
+
+                <aside className="lg:sticky lg:top-20 lg:h-fit">
+                  <LiveRouteMap
+                    destination={trip.destination}
+                    activities={day?.activities ?? []}
+                    selectedId={selectedId}
+                    previewPlace={mapPreview}
+                    onClearPreview={() => setMapPreview(null)}
+                    onSelect={id => {
+                      setMapPreview(null);
+                      setSelectedId(id);
+                    }}
+                    route={liveRoute.data}
+                  />
+                </aside>
               </div>
-              {savedTripId ? (
-                <Link href={`/wayfinder?saved=${savedTripId}`} className="inline-flex w-full items-center justify-center rounded-full bg-[#123a35] px-6 py-3 text-sm font-bold text-white sm:w-auto">Open Wayfinder</Link>
-              ) : (
-                <button type="button" onClick={saveTrip} disabled={isSaving} className="w-full rounded-full bg-[#123a35] px-6 py-3 text-sm font-bold text-white disabled:opacity-50 sm:w-auto">
-                  {isSaving ? "Saving itinerary…" : isAuthenticated ? "Save itinerary to use Wayfinder" : "Sign in and save itinerary"}
-                </button>
+            )}
+          </section>
+        )}
+
+        {workspaceTab === "explore" && (
+          <section className="mt-6">
+            <AttractionDiscovery
+              destination={trip.destination.name}
+              location={trip.destination.location}
+              days={itineraryDays.map(item => ({ day: item.day, title: item.title }))}
+              existingTitles={existingTitles}
+              onAdd={addAttractionToDay}
+              onPreviewOnMap={place => {
+                setMapPreview({
+                  id: `preview-${place.id}`,
+                  title: place.name,
+                  location: place.location,
+                  description: place.address || place.description,
+                  category: place.category,
+                });
+                setWorkspaceTab("schedule");
+                window.setTimeout(() => {
+                  document.getElementById("itinerary-map")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                }, 80);
+              }}
+            />
+          </section>
+        )}
+
+        {workspaceTab === "budget" && (
+          <section className="mt-6 grid gap-6 lg:grid-cols-2">
+            <div className="space-y-6">
+              <BudgetSummary trip={trip} budget={displayedBudget} />
+              {(trip.transportLegs ?? []).length > 0 && (
+                <section className="rounded-lg border border-[#202b28]/14 bg-[#fdfcf9] p-5">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="font-display text-2xl tracking-[-.03em] text-[#202b28]">Transport legs</h3>
+                    {savedTripId && <span className="text-xs font-medium text-[#52645b]">Saved</span>}
+                  </div>
+                  <ol className="mt-4 divide-y divide-[#202b28]/10">
+                    {(trip.transportLegs ?? []).map((leg: TransportLeg) => (
+                      <li key={leg.id} className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-[#202b28]">
+                            {leg.origin} → {leg.destination}
+                          </p>
+                          <p className="mt-0.5 text-xs capitalize text-[#66766e]">
+                            {leg.mode} · {leg.travelDate || "Date not set"}
+                          </p>
+                        </div>
+                        <p className="shrink-0 text-sm font-semibold tabular-nums text-[#202b28]">
+                          {leg.unitCost > 0 ? formatMoney(leg.unitCost) : "Not entered"}
+                        </p>
+                      </li>
+                    ))}
+                  </ol>
+                </section>
               )}
             </div>
+
+            <div className="space-y-6">
+              <TripSummary
+                trip={trip}
+                onShare={share}
+                onSave={saveTrip}
+                onExport={exportTrip}
+                isSaving={isSaving}
+                isSharing={isSharing}
+                isSaved={Boolean(savedTripId)}
+              />
+
+              <section className="divide-y divide-[#202b28]/12 rounded-lg border border-[#202b28]/14 bg-[#fdfcf9]">
+                <div className="flex flex-wrap items-center justify-between gap-3 p-5">
+                  <div className="min-w-0">
+                    <h3 className="font-display text-xl text-[#202b28]">Wayfinder</h3>
+                    <p className="mt-0.5 text-sm text-[#52645b]">Log disruptions and check schedule impacts.</p>
+                  </div>
+                  {savedTripId ? (
+                    <Link href={`/wayfinder?saved=${savedTripId}`} className="inline-flex min-h-9 items-center rounded-md bg-[#17312b] px-4 text-xs font-semibold text-[#faf9f6]">
+                      Open
+                    </Link>
+                  ) : (
+                    <button type="button" onClick={saveTrip} disabled={isSaving} className="inline-flex min-h-9 items-center rounded-md bg-[#17312b] px-4 text-xs font-semibold text-[#faf9f6] disabled:opacity-50">
+                      {isSaving ? "Saving…" : "Save to open"}
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 p-5">
+                  <div className="min-w-0">
+                    <h3 className="font-display text-xl text-[#202b28]">Simulator</h3>
+                    <p className="mt-0.5 text-sm text-[#52645b]">Test a different budget, pace, or duration.</p>
+                  </div>
+                  <Link href="/simulator" className="inline-flex min-h-9 items-center rounded-md border border-[#202b28]/18 px-4 text-xs font-semibold text-[#202b28] hover:border-[#17312b]">
+                    Open
+                  </Link>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 p-5">
+                  <div className="min-w-0">
+                    <h3 className="font-display text-xl text-[#202b28]">Travel Guardian</h3>
+                    <p className="mt-0.5 text-sm text-[#52645b]">Emergency numbers, trusted contacts, and nearby help.</p>
+                  </div>
+                  <Link href="/guardian" className="inline-flex min-h-9 items-center rounded-md border border-[#202b28]/18 px-4 text-xs font-semibold text-[#202b28] hover:border-[#17312b]">
+                    Open
+                  </Link>
+                </div>
+              </section>
+            </div>
           </section>
-          <h2 className="atlas-label text-[#52645b]">More trip tools</h2>
-          <div className="mt-5 divide-y divide-[#123a35]/15 border-y border-[#123a35]/15">
-            <section className="py-7" aria-labelledby="simulator-heading">
-              <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
-                <div className="max-w-2xl">
-                  <p className="atlas-label text-[#65766d]">What-if planning</p>
-                  <h3 id="simulator-heading" className="mt-2 font-display text-3xl tracking-[-.04em]">TripForge Simulator</h3>
-                  <p className="mt-2 text-sm leading-6 text-[#667e76]">Test a different budget, duration, destination or transport mode before changing your real route.</p>
-                </div>
-                <Link href="/simulator" className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#123a35] px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-[#1d514a] sm:w-auto">
-                  <Sparkles className="h-4 w-4" /> Open simulator
-                </Link>
-              </div>
-            </section>
-            <section className="py-7" aria-labelledby="guardian-heading">
-              <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
-                <div className="max-w-2xl">
-                  <p className="atlas-label text-[#65766d]">Travel safety</p>
-                  <h3 id="guardian-heading" className="mt-2 font-display text-3xl tracking-[-.04em]">Travel Guardian</h3>
-                  <p className="mt-2 text-sm leading-6 text-[#667e76]">Keep trusted contacts, set journey check-ins, review destination conditions and find nearby help. Location sharing remains under your control.</p>
-                </div>
-                <Link href="/guardian" className="inline-flex w-full items-center justify-center rounded-full border border-[#123a35]/20 px-6 py-3 text-sm font-bold text-[#123a35] transition-colors hover:border-[#123a35]/50 sm:w-auto">Open Travel Guardian</Link>
-              </div>
-            </section>
-          </div>
-        </section>
+        )}
       </main>
       <ReplaceDialog
         target={replaceTarget}
         fallbackLocation={trip.destination.location}
-        existingTitles={new Set(itineraryDays.flatMap(entry => entry.activities.map(activity => activity.title.trim().toLowerCase())))}
+        existingTitles={existingTitles}
         onOpenChange={open => !open && setReplaceTarget(null)}
         onReplace={replaceActivity}
       />
