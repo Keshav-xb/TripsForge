@@ -113,11 +113,25 @@ export function assessWayfinderImpact(
     return impacts;
   }
 
+  const directStart = time(direct.startsAt);
+  if (directStart === undefined) {
+    impacts.push({
+      affectedItemId: null,
+      affectedBookingId: null,
+      impactType: "manual_review",
+      impactLevel: "informational",
+      confidence: "unknown",
+      explanation: "The affected item's scheduled start is missing or lacks a timezone. Downstream itinerary order cannot be established safely.",
+      evidence: { reason: "missing_direct_item_start" },
+    });
+    return impacts;
+  }
+
   const laterItems = items
     .filter(item => item.id !== direct.id)
     .map(item => ({ item, startsAt: time(item.startsAt) }))
     .filter((entry): entry is { item: WayfinderItineraryItem; startsAt: number } =>
-      entry.startsAt !== undefined && entry.startsAt >= (time(direct.startsAt) ?? Number.NEGATIVE_INFINITY))
+      entry.startsAt !== undefined && entry.startsAt > directStart)
     .sort((a, b) => a.startsAt - b.startsAt);
 
   for (const { item, startsAt } of laterItems) {
