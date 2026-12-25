@@ -1,0 +1,21 @@
+{
+  "name": "TripsForge",
+  "short_name": "TripsForge",
+  "description": "Plan your next journey with TripsForge. Discover destinations, uncover inspiring places and create travel experiences shaped around you.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#faf9f6",
+  "theme_color": "#17312b",
+  "icons": [
+    {
+      "src": "/assets/tripsforge-favicon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/assets/tripsforge-favicon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
