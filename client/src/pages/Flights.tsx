@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Link, useSearch } from "wouter";
 import { setPageSEO } from "@/lib/seo";
 import { AlertCircle, ArrowLeftRight, Clock3, Luggage, SlidersHorizontal, Users, Plus, Check } from "lucide-react";
 import TransportDatePicker from "@/components/TransportDatePicker";
@@ -7,6 +8,7 @@ import SiteHeader from "@/components/SiteHeader";
 import { useTrip } from "@/contexts/TripContext";
 import SiteFooter from "@/components/SiteFooter";
 import LocationSearch from "@/components/LocationSearch";
+import { addLocalDays, isValidLocalIsoDate, localDateString } from "@/lib/localDate";
 import { userFacingError } from "@/lib/userFacingError";
 
 type FlightOffer = {
@@ -15,19 +17,8 @@ type FlightOffer = {
   segments: Array<{ from: string; to: string; departure: string; arrival: string; carrier: string; marketingCarrier?: string; flightNumber?: string; duration?: string; baggage?: string[] }>;
 };
 type SearchResult = { status: string; provider?: string; environment?: "test" | "live" | "unknown"; originCode?: string; destinationCode?: string; totalOffersReturned?: number; hasMoreOffers?: boolean; offers: FlightOffer[]; message?: string; displayCurrency?: string };
-const localDateString = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-const today = localDateString(new Date());
-const dateFromISO = (value: string) => {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined;
-  const date = new Date(`${value}T12:00:00`);
-  return localDateString(date) === value ? date : undefined;
-};
 
 const currencies = ["INR", "USD", "EUR", "GBP", "AED", "SGD", "CAD", "AUD"];
-const initialSearch = new URLSearchParams(window.location.search);
-const journeyOrigin = initialSearch.get("journeyOrigin") ?? "";
-const journeyDestination = initialSearch.get("journeyDestination") ?? "";
-const journeyDate = initialSearch.get("journeyDate") ?? "";
 const formatPrice = (amount: string, currency: string) => new Intl.NumberFormat(undefined, { style: "currency", currency, maximumFractionDigits: 2 }).format(Number(amount));
 type FlightSort = "recommended" | "cheapest" | "fastest";
 const durationMinutes = (offer: FlightOffer) => offer.totalDurationMinutes ?? offer.segments.reduce((sum, segment) => {
@@ -59,13 +50,31 @@ const formatDuration = (value?: string | number) => {
 
 export default function Flights() {
   const { transportJourney, selectTransportJourney, addTransportOption } = useTrip();
+  const searchString = useSearch();
+  const queryParams = useMemo(() => new URLSearchParams(searchString), [searchString]);
+  const today = localDateString();
+  const journeyOrigin = queryParams.get("journeyOrigin") ?? "";
+  const journeyDestination = queryParams.get("journeyDestination") ?? "";
+  const journeyDate = queryParams.get("journeyDate") ?? "";
   useEffect(() => setPageSEO({ title: "Flight Search | TripsForge", description: "Search flight options for your TripsForge journey.", path: "/flights", indexable: false }), []);
-  const [origin, setOrigin] = useState(initialSearch.get("origin") ?? "");
-  const [destination, setDestination] = useState(initialSearch.get("destination") ?? "");
-  const [departureDate, setDepartureDate] = useState(initialSearch.get("departureDate") ?? "");
+  const [origin, setOrigin] = useState(queryParams.get("origin") ?? "");
+  const [destination, setDestination] = useState(queryParams.get("destination") ?? "");
+  const [departureDate, setDepartureDate] = useState(queryParams.get("departureDate") ?? "");
+  const [adults, setAdults] = useState<number | "">(Math.max(1, Math.min(9, Number(queryParams.get("adults")) || 1)));
+  const [currency, setCurrency] = useState(currencies.includes(queryParams.get("currency") ?? "") ? queryParams.get("currency")! : "INR");
+  useEffect(() => {
+    const nextOrigin = queryParams.get("origin");
+    const nextDestination = queryParams.get("destination");
+    const nextDepartureDate = queryParams.get("departureDate");
+    const nextAdults = Number(queryParams.get("adults"));
+    const nextCurrency = queryParams.get("currency");
+    if (nextOrigin !== null) setOrigin(nextOrigin);
+    if (nextDestination !== null) setDestination(nextDestination);
+    if (nextDepartureDate !== null) setDepartureDate(nextDepartureDate);
+    if (Number.isInteger(nextAdults) && nextAdults >= 1 && nextAdults <= 9) setAdults(nextAdults);
+    if (nextCurrency && currencies.includes(nextCurrency)) setCurrency(nextCurrency);
+  }, [queryParams]);
   useEffect(() => { if (journeyOrigin && journeyDestination) selectTransportJourney(journeyOrigin, journeyDestination, journeyDate || departureDate, true); }, [journeyOrigin, journeyDestination, journeyDate, departureDate, selectTransportJourney]);
-  const [adults, setAdults] = useState<number | "">(Math.max(1, Math.min(9, Number(initialSearch.get("adults")) || 1)));
-  const [currency, setCurrency] = useState(currencies.includes(initialSearch.get("currency") ?? "") ? initialSearch.get("currency")! : "INR");
   const [result, setResult] = useState<SearchResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -74,6 +83,7 @@ export default function Flights() {
   const sortedOffers = useMemo(() => {
     if (!result?.offers) return [];
     const offers = result.offers.filter(offer => departureMatchesWindow(offer.segments[0]?.departure, timeWindow));
+    if (offers.length === 0) return [];
     if (sort === "cheapest") return offers.sort((a, b) => numericPrice(a) - numericPrice(b));
     if (sort === "fastest") return offers.sort((a, b) => durationMinutes(a) - durationMinutes(b));
     const prices = offers.map(numericPrice), durations = offers.map(durationMinutes);
@@ -87,7 +97,7 @@ export default function Flights() {
   }, [result, sort, timeWindow]);
   const search = async (event: React.FormEvent) => {
     event.preventDefault(); setError(""); setResult(null);
-    if (!dateFromISO(departureDate) || departureDate < today) { setError("Choose a valid departure date that is today or later."); return; }
+    if (!isValidLocalIsoDate(departureDate) || departureDate < today) { setError("Choose a valid departure date that is today or later."); return; }
     setLoading(true);
     try {
       const input = { origin, destination, departureDate, adults: adults === "" ? 1 : adults, currency };
@@ -108,7 +118,7 @@ export default function Flights() {
           <p className="mt-3 max-w-[38rem] text-base leading-[1.55] text-[#637e76] sm:mt-4 sm:text-lg sm:leading-[1.55]">Search live flight options by route and date. TripsForge compares journeys; booking takes place with the provider.</p>
           {transportJourney && <p className="mt-3 text-xs font-semibold text-[#526a61]">Journey: {transportJourney.origin} → {transportJourney.destination}{transportJourney.travelDate ? " · " + transportJourney.travelDate : ""}</p>}
         </div>
-        <a href="/transportation" className="inline-flex min-h-10 items-center gap-2 border-b border-[#123a35]/20 px-1 py-2 text-sm font-bold text-[#123a35] hover:border-[#a85b32]">My Journey <span className="rounded-md bg-[#e9eee7] px-2 py-1 text-xs">{transportJourney?.transportLegs.length ?? 0}</span></a>
+        <Link href="/transportation" className="inline-flex min-h-10 items-center gap-2 border-b border-[#123a35]/20 px-1 py-2 text-sm font-bold text-[#123a35] hover:border-[#a85b32]">My Journey <span className="rounded-md bg-[#e9eee7] px-2 py-1 text-xs">{transportJourney?.transportLegs.length ?? 0}</span></Link>
       </div>      <form onSubmit={search} className="mx-auto max-w-5xl border-y border-[#123a35]/15 py-5 sm:py-7">
         <div className="grid min-w-0 gap-x-7 gap-y-5 sm:grid-cols-2">
           <LocationSearch label="From" suggestionType="departure" required minLength={2} value={origin} onChange={setOrigin} onSelect={location => setOrigin(location.label)} placeholder="Search departure city or airport" />
@@ -132,9 +142,8 @@ export default function Flights() {
           <p className="mt-5 text-xs font-bold uppercase tracking-[.12em] text-[#87958f]">Try a nearby departure date</p>
           <div className="mt-2 grid grid-cols-2 gap-2">
             {([-1, 1] as const).map(offset => {
-              const date = new Date(departureDate + "T12:00:00");
-              date.setDate(date.getDate() + offset);
-              const value = date.toISOString().slice(0, 10);
+              const value = addLocalDays(departureDate, offset);
+              const date = new Date(value + "T12:00:00");
               const label = offset < 0 ? "Previous day" : "Next day";
               return <button key={offset} type="button" disabled={value < today} onClick={() => { setDepartureDate(value); setError(""); }} className="border-b border-[#123a35]/15 px-2 py-3 text-sm font-bold text-[#123a35] transition hover:border-[#e6651b] disabled:opacity-40">{label}<span className="mt-1 block text-xs font-medium text-[#87958f]">{new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short" }).format(date)}</span></button>;
             })}
@@ -149,7 +158,7 @@ export default function Flights() {
           </div>
           {sortedOffers.length === 0 && <div className="border-y border-[#ead9c8] py-4 text-sm leading-6 text-[#85551f]">No returned flight offers depart within the selected time window. Choose All day or widen the time range and search again.</div>}
           <div className="grid grid-cols-3 gap-0 border-y border-[#123a35]/15">
-            {([{id:"recommended",label:"Best overall",hint:"Balanced"},{id:"cheapest",label:"Cheapest",hint:"Lowest price"},{id:"fastest",label:"Fastest",hint:"Shortest trip"}] as const).map(option => <button key={option.id} type="button" onClick={() => setSort(option.id)} aria-pressed={sort === option.id} className={`rounded-xl px-2 py-3 text-center transition ${sort === option.id ? "border-b-2 border-[#123a35] text-[#123a35]" : "border-b-2 border-transparent text-[#637e76] hover:text-[#123a35]"}`}><span className="block text-xs font-bold sm:text-sm">{option.label}</span><span className={`mt-1 block text-[10px] sm:text-xs ${sort === option.id ? "text-white/70" : "text-[#87958f]"}`}>{option.hint}</span></button>)}
+            {([{id:"recommended",label:"Best overall",hint:"Balanced"},{id:"cheapest",label:"Cheapest",hint:"Lowest price"},{id:"fastest",label:"Fastest",hint:"Shortest trip"}] as const).map(option => <button key={option.id} type="button" onClick={() => setSort(option.id)} aria-pressed={sort === option.id} className={`rounded-xl px-2 py-3 text-center transition ${sort === option.id ? "border-b-2 border-[#123a35] text-[#123a35]" : "border-b-2 border-transparent text-[#637e76] hover:text-[#123a35]"}`}><span className="block text-xs font-bold sm:text-sm">{option.label}</span><span className={`mt-1 block text-[10px] sm:text-xs ${sort === option.id ? "text-[#4b5b53]" : "text-[#87958f]"}`}>{option.hint}</span></button>)}
           </div>
           <div className="space-y-4">{sortedOffers.map((offer, index) => {
             const stops = Math.max(0, offer.segments.length - 1);
@@ -183,13 +192,13 @@ export default function Flights() {
                 </div>)}</div>
                 {offer.priceDisplay?.conversionStatus === "converted" && <p className="mt-3 text-[11px] text-[#87958f]">Approximate currency conversion from {offer.amount} {offer.currency} · {offer.priceDisplay.rateSource}</p>}
               </div>
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#123a35]/10 pt-4"><button type="button" disabled={alreadyAdded} onClick={() => addTransportOption({ key: journeyKey, mode: "flight", origin, destination, travelDate: departureDate, label: offer.segments.map(segment => segment.carrier + (segment.flightNumber ? " " + segment.flightNumber : "")).join(" · "), provider: result?.provider ?? "Flight search", details: [`${stops === 0 ? "Nonstop" : stops + " stop(s)"} · ${formatDuration(total) || "duration not supplied"}`, `Travellers: ${adults}`, offer.connectionNote ?? ""], departureTime: offer.segments[0]?.departure, arrivalTime: offer.segments[offer.segments.length - 1]?.arrival, fareAmount: Number(offer.priceDisplay?.displayAmount ?? offer.amount), fareCurrency: offer.priceDisplay?.displayCurrency ?? offer.currency, priceLabel: price, evidence: "live_offer" })} className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-4 py-3 text-xs font-bold transition ${alreadyAdded ? "bg-[#e8eee7] text-[#31584e]" : "bg-[#123a35] text-white hover:bg-[#1b4a42]"}`}>{alreadyAdded ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}{alreadyAdded ? "Added to My Journey" : "Add to My Journey"}</button></div>
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#123a35]/10 pt-4"><button type="button" disabled={alreadyAdded} onClick={() => addTransportOption({ key: journeyKey, mode: "flight", origin, destination, travelDate: departureDate, label: offer.segments.map(segment => segment.carrier + (segment.flightNumber ? " " + segment.flightNumber : "")).join(" · "), provider: result?.provider ?? "Flight search", details: [`${stops === 0 ? "Nonstop" : stops + " stop(s)"} · ${formatDuration(total) || "duration not supplied"}`, `Travellers: ${adults === "" ? 1 : adults}`, offer.connectionNote ?? ""], departureTime: offer.segments[0]?.departure, arrivalTime: offer.segments[offer.segments.length - 1]?.arrival, fareAmount: Number(offer.priceDisplay?.displayAmount ?? offer.amount), fareCurrency: offer.priceDisplay?.displayCurrency ?? offer.currency, priceLabel: price, evidence: "live_offer" })} className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-4 py-3 text-xs font-bold transition ${alreadyAdded ? "bg-[#e8eee7] text-[#31584e]" : "bg-[#123a35] text-white hover:bg-[#1b4a42]"}`}>{alreadyAdded ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}{alreadyAdded ? "Added to My Journey" : "Add to My Journey"}</button></div>
             </article>;
           })}</div>
           <p className="flex items-start gap-2 text-xs leading-5 text-[#87958f]"><SlidersHorizontal className="mt-0.5 h-3.5 w-3.5 shrink-0" /> Best overall is a TripsForge ranking based on relative price, total journey time and number of stops among these results. It is not an airline recommendation.</p>
         </>}
       </section>}
-      <div className="mx-auto mt-10 max-w-4xl text-center"><p className="text-sm text-[#71857e]">Planning a complete trip instead?</p><a href="/planner" className="mt-2 inline-flex rounded-full border border-[#123a35]/20 px-5 py-2.5 text-sm font-bold hover:bg-white">Open Journey Studio</a></div>
+      <div className="mx-auto mt-10 max-w-4xl text-center"><p className="text-sm text-[#71857e]">Planning a complete trip instead?</p><Link href="/planner" className="mt-2 inline-flex rounded-full border border-[#123a35]/20 px-5 py-2.5 text-sm font-bold hover:bg-white">Open Journey Studio</Link></div>
     </main>
     <SiteFooter />
   </div>;

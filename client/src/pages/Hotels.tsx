@@ -7,16 +7,35 @@ import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import SiteFooter from "@/components/SiteFooter";
 import { setPageSEO } from "@/lib/seo";
+import { addLocalDays, detectBrowserCountryCode, diffLocalDays, isValidLocalIsoDate, localDateString } from "@/lib/localDate";
 
 type HotelOffer = { hotelId: string; name: string; address: string; image: string; rating: number | null; reviewScore: number | null; price: number | null; currency: string; roomName: string; boardType: string; refundable: boolean; rateId?: string; supplier: string };
 type HotelSearchResponse = { status: string; hotels: HotelOffer[]; provider: string; retrievedAt?: string; checkin?: string; checkout?: string; currency?: string };
-const today = new Date().toISOString().slice(0, 10);
-const addDays = (date: string, days: number) => { const value = new Date(date + "T00:00:00"); value.setDate(value.getDate() + days); return value.toISOString().slice(0, 10); };
-const countryCodes: Record<string,string> = { "india":"IN", "united states":"US", "usa":"US", "united kingdom":"GB", "uk":"GB", "united arab emirates":"AE", "france":"FR", "italy":"IT", "spain":"ES", "thailand":"TH", "japan":"JP", "singapore":"SG", "indonesia":"ID", "australia":"AU", "canada":"CA", "germany":"DE", "switzerland":"CH", "nepal":"NP", "sri lanka":"LK", "maldives":"MV", "south africa":"ZA", "new zealand":"NZ", "turkey":"TR", "turkiye":"TR" };
+const countryCodes: Record<string,string> = {
+  "india":"IN", "united states":"US", "usa":"US", "united kingdom":"GB", "uk":"GB", "united arab emirates":"AE", "uae":"AE",
+  "france":"FR", "italy":"IT", "spain":"ES", "portugal":"PT", "netherlands":"NL", "belgium":"BE", "austria":"AT", "greece":"GR",
+  "ireland":"IE", "czech republic":"CZ", "czechia":"CZ", "poland":"PL", "hungary":"HU", "croatia":"HR", "sweden":"SE", "norway":"NO",
+  "denmark":"DK", "finland":"FI", "iceland":"IS", "switzerland":"CH", "germany":"DE", "turkey":"TR", "turkiye":"TR", "türkiye":"TR",
+  "thailand":"TH", "japan":"JP", "singapore":"SG", "indonesia":"ID", "vietnam":"VN", "malaysia":"MY", "philippines":"PH",
+  "south korea":"KR", "korea":"KR", "china":"CN", "hong kong":"HK", "taiwan":"TW", "cambodia":"KH", "laos":"LA", "oman":"OM",
+  "qatar":"QA", "saudi arabia":"SA", "jordan":"JO", "israel":"IL", "egypt":"EG", "morocco":"MA", "kenya":"KE", "tanzania":"TZ",
+  "mauritius":"MU", "seychelles":"SC", "south africa":"ZA", "australia":"AU", "new zealand":"NZ", "fiji":"FJ",
+  "canada":"CA", "mexico":"MX", "brazil":"BR", "argentina":"AR", "chile":"CL", "peru":"PE", "colombia":"CO", "costa rica":"CR",
+  "nepal":"NP", "bhutan":"BT", "sri lanka":"LK", "maldives":"MV", "bangladesh":"BD",
+};
 const getPlaceParts = (place: string) => place.split(/[·,]/).map(part=>part.trim()).filter(Boolean);
 const getCityName = (place: string) => getPlaceParts(place)[0] ?? place.trim();
 const getCountryCode = (place: string) => { const parts = getPlaceParts(place).map(part=>part.toLowerCase()); return countryCodes[parts[parts.length-1] ?? ""] ?? ""; };
-const countryNames: Record<string,string> = { IN:"India", JP:"Japan", US:"United States", GB:"United Kingdom", AE:"United Arab Emirates", FR:"France", IT:"Italy", ES:"Spain", TH:"Thailand", SG:"Singapore", ID:"Indonesia", AU:"Australia", CA:"Canada", DE:"Germany", CH:"Switzerland", NP:"Nepal", LK:"Sri Lanka", MV:"Maldives", ZA:"South Africa", NZ:"New Zealand", TR:"Türkiye" };
+const countryNames: Record<string,string> = {
+  IN:"India", JP:"Japan", US:"United States", GB:"United Kingdom", AE:"United Arab Emirates", FR:"France", IT:"Italy", ES:"Spain",
+  PT:"Portugal", NL:"Netherlands", BE:"Belgium", AT:"Austria", GR:"Greece", IE:"Ireland", CZ:"Czechia", PL:"Poland", HU:"Hungary",
+  HR:"Croatia", SE:"Sweden", NO:"Norway", DK:"Denmark", FI:"Finland", IS:"Iceland", CH:"Switzerland", DE:"Germany", TR:"Türkiye",
+  TH:"Thailand", SG:"Singapore", ID:"Indonesia", VN:"Vietnam", MY:"Malaysia", PH:"Philippines", KR:"South Korea", CN:"China",
+  HK:"Hong Kong", TW:"Taiwan", KH:"Cambodia", LA:"Laos", OM:"Oman", QA:"Qatar", SA:"Saudi Arabia", JO:"Jordan", IL:"Israel",
+  EG:"Egypt", MA:"Morocco", KE:"Kenya", TZ:"Tanzania", MU:"Mauritius", SC:"Seychelles", ZA:"South Africa", AU:"Australia",
+  NZ:"New Zealand", FJ:"Fiji", CA:"Canada", MX:"Mexico", BR:"Brazil", AR:"Argentina", CL:"Chile", PE:"Peru", CO:"Colombia",
+  CR:"Costa Rica", NP:"Nepal", BT:"Bhutan", LK:"Sri Lanka", MV:"Maldives", BD:"Bangladesh",
+};
 function TripsForgeSelect({ label, value, options, onChange, compact=false }: { label?:string; value:string; options:{value:string;label:string;hint?:string}[]; onChange:(value:string)=>void; compact?:boolean }) {
  const [open,setOpen]=useState(false);
  const selected=options.find(option=>option.value===value) ?? options[0];
@@ -31,17 +50,19 @@ function TripsForgeSelect({ label, value, options, onChange, compact=false }: { 
 
 function StayDateField({ label, value, min, onChange }: { label:string; value:string; min?:string; onChange:(value:string)=>void }) {
  const [open,setOpen]=useState(false); const selected = value ? new Date(value + "T12:00:00") : undefined; const minimum = min ? new Date(min + "T00:00:00") : undefined;
- return <div className="min-w-0"><span className="mb-2 block text-[10px] font-bold uppercase tracking-[.14em] text-[#718078]">{label}</span><Popover open={open} onOpenChange={setOpen}><PopoverTrigger asChild><button type="button" className="flex h-12 w-full items-center gap-2 border-b border-[#123a35]/20 text-left hover:border-[#a85b32]"><CalendarDays className="h-4 w-4 shrink-0 text-[#a85b32]"/><span className="min-w-0 flex-1 truncate text-sm font-semibold text-[#123a35]">{selected ? selected.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"}) : "Choose date"}</span></button></PopoverTrigger><PopoverContent align="start" className="z-[1400] w-[min(21rem,calc(100vw-2rem))] rounded-xl border-[#123a35]/10 bg-[#fffdf8] p-2 shadow-xl"><Calendar mode="single" selected={selected} onSelect={date=>{if(date){onChange(new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,10));setOpen(false);}}} disabled={date=>!!minimum&&date<minimum} initialFocus className="mx-auto [--cell-size:2.35rem]"/></PopoverContent></Popover></div>;
+ return <div className="min-w-0"><span className="mb-2 block text-[10px] font-bold uppercase tracking-[.14em] text-[#718078]">{label}</span><Popover open={open} onOpenChange={setOpen}><PopoverTrigger asChild><button type="button" className="flex h-12 w-full items-center gap-2 border-b border-[#123a35]/20 text-left hover:border-[#a85b32]"><CalendarDays className="h-4 w-4 shrink-0 text-[#a85b32]"/><span className="min-w-0 flex-1 truncate text-sm font-semibold text-[#123a35]">{selected ? selected.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"}) : "Choose date"}</span></button></PopoverTrigger><PopoverContent align="start" className="z-[1400] w-[min(21rem,calc(100vw-2rem))] rounded-xl border-[#123a35]/10 bg-[#fffdf8] p-2 shadow-xl"><Calendar mode="single" selected={selected} onSelect={date=>{if(date){onChange(localDateString(date));setOpen(false);}}} disabled={date=>!!minimum&&date<minimum} initialFocus className="mx-auto [--cell-size:2.35rem]"/></PopoverContent></Popover></div>;
 }
 
 export default function Hotels() {
   useEffect(() => setPageSEO({ title: "Hotels | TripsForge", description: "Search live hotel availability and rates for your destination.", path: "/hotels", indexable: false }), []);
   const [, navigate] = useLocation();
   const params = useMemo(() => new URLSearchParams(window.location.search), []);
+  const today = useMemo(() => localDateString(), []);
+  const guestNationality = useMemo(() => detectBrowserCountryCode("IN"), []);
   const [cityName, setCityName] = useState(params.get("destination") ?? "");
-  const [countryCode, setCountryCode] = useState(params.get("countryCode") ?? "IN");
-  const [checkin, setCheckin] = useState(params.get("checkin") ?? addDays(today, 14));
-  const [checkout, setCheckout] = useState(params.get("checkout") ?? addDays(today, 16));
+  const [countryCode, setCountryCode] = useState(params.get("countryCode") ?? "");
+  const [checkin, setCheckin] = useState(params.get("checkin") ?? addLocalDays(today, 14));
+  const [checkout, setCheckout] = useState(params.get("checkout") ?? addLocalDays(today, 16));
   const [adults, setAdults] = useState(Number(params.get("adults") ?? 2));
   const [children, setChildren] = useState(Number(params.get("children") ?? 0));
   const [currency, setCurrency] = useState(params.get("currency") ?? "INR");
@@ -50,7 +71,7 @@ export default function Hotels() {
   const [result, setResult] = useState<HotelSearchResponse | null>(null);
   const [sort, setSort] = useState("recommended");
   const [imageFailures, setImageFailures] = useState<string[]>([]);
-  const nights = Math.max(1, Math.round((new Date(checkout + "T00:00:00").getTime() - new Date(checkin + "T00:00:00").getTime()) / 86400000));
+  const nights = diffLocalDays(checkin, checkout);
   const orderedHotels = useMemo(() => {
     const items = [...(result?.hotels ?? [])];
     if (sort === "price-low") items.sort((a,b)=>(a.price ?? Number.MAX_SAFE_INTEGER)-(b.price ?? Number.MAX_SAFE_INTEGER));
@@ -58,13 +79,30 @@ export default function Hotels() {
     if (sort === "rating") items.sort((a,b)=>(b.rating ?? 0)-(a.rating ?? 0));
     return items;
   }, [result, sort]);
+  const resolveCountryCode = async (query: string) => {
+    try {
+      const url = new URLSearchParams({ input: JSON.stringify({ json: { query } }) });
+      const response = await fetch(`/api/trpc/location.resolve?${url.toString()}`);
+      if (!response.ok) return "";
+      const payload = await response.json() as { result?: { data?: { json?: { countryCode?: string } } } };
+      return String(payload.result?.data?.json?.countryCode ?? "").toUpperCase();
+    } catch {
+      return "";
+    }
+  };
   const search = async (event: React.FormEvent) => {
     event.preventDefault(); setError(""); setResult(null); setImageFailures([]); setLoading(true);
     try {
-      const resolvedCountryCode = getCountryCode(cityName) || countryCode;
+      if (!isValidLocalIsoDate(checkin) || !isValidLocalIsoDate(checkout) || checkout <= checkin) {
+        throw new Error("INVALID_HOTEL_DATES");
+      }
       const resolvedCityName = getCityName(cityName);
+      let resolvedCountryCode = getCountryCode(cityName) || countryCode;
+      if (!resolvedCountryCode && resolvedCityName.length >= 2) {
+        resolvedCountryCode = await resolveCountryCode(cityName);
+      }
       if (!resolvedCountryCode) throw new Error("Choose a destination from the location suggestions so we can identify its country.");
-      const query = new URLSearchParams({ input: JSON.stringify({ json: { cityName: resolvedCityName, countryCode: resolvedCountryCode, checkin, checkout, adults, children, currency, guestNationality: "IN" } }) });
+      const query = new URLSearchParams({ input: JSON.stringify({ json: { cityName: resolvedCityName, countryCode: resolvedCountryCode, checkin, checkout, adults, children, currency, guestNationality } }) });
       const response = await fetch(`/api/trpc/hotels.search?${query.toString()}`);
       const body = await response.json();
       const data = body.result?.data?.json as HotelSearchResponse | undefined;
@@ -73,7 +111,17 @@ export default function Hotels() {
       setResult(data);
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : "Hotel search could not be completed.";
-      setError(message === "HOTEL_PROVIDER_NOT_CONFIGURED" ? "Hotel search is not configured on this deployment yet." : message === "HOTEL_PROVIDER_AUTH_FAILED" ? "Nuitée rejected the API key. Check the NUTIEE_API_KEY environment variable." : message === "INVALID_HOTEL_DATES" ? "Choose a valid check-in and check-out date." : message.startsWith("Choose a destination") ? message : "Nuitée could not return hotel rates right now. Try again in a moment.");
+      setError(
+        message === "HOTEL_PROVIDER_NOT_CONFIGURED"
+          ? "Hotel search is not available on this deployment yet."
+          : message === "HOTEL_PROVIDER_AUTH_FAILED"
+            ? "Hotel pricing is temporarily unavailable. Please try again shortly."
+            : message === "INVALID_HOTEL_DATES"
+              ? "Choose valid check-in and check-out dates (check-out must be after check-in)."
+              : message.startsWith("Choose a destination")
+                ? message
+                : "Could not load hotel rates right now. Please try again in a moment."
+      );
     } finally { setLoading(false); }
   };
   const continuePlanning = () => {
@@ -96,7 +144,7 @@ export default function Hotels() {
       <form onSubmit={search} className="relative z-10 border-y border-[#123a35]/15 py-5 sm:py-7">
         <div className="grid min-w-0 gap-x-7 gap-y-7 sm:grid-cols-2 lg:grid-cols-12 lg:items-end">
           <div className="sm:col-span-2 lg:col-span-5"><LocationSearch label="Destination" value={cityName} placeholder="Search city or country" onChange={value=>{setCityName(value);setResult(null);}} onSelect={place=>{setCityName(getCityName(place.label));setCountryCode(getCountryCode(place.label));setResult(null);}} required minLength={2}/></div>
-          <div className="grid min-w-0 grid-cols-2 gap-4 border-b border-[#123a35]/12 pb-3 sm:col-span-2 sm:gap-6 lg:col-span-4"><StayDateField label="Check in" value={checkin} min={today} onChange={value=>{setCheckin(value);if(checkout<=value)setCheckout(addDays(value,1));}}/><StayDateField label="Check out" value={checkout} min={addDays(checkin,1)} onChange={setCheckout}/></div>
+          <div className="grid min-w-0 grid-cols-2 gap-4 border-b border-[#123a35]/12 pb-3 sm:col-span-2 sm:gap-6 lg:col-span-4"><StayDateField label="Check in" value={checkin} min={today} onChange={value=>{setCheckin(value);if(checkout<=value)setCheckout(addLocalDays(value,1));}}/><StayDateField label="Check out" value={checkout} min={addLocalDays(checkin,1)} onChange={setCheckout}/></div>
           <div className="grid min-w-0 grid-cols-2 gap-4 border-b border-[#123a35]/12 pb-3 sm:col-span-2 sm:gap-6 lg:col-span-3">
             <div><span className="mb-2 block text-[10px] font-bold uppercase tracking-[.14em] text-[#718078]">Adults</span><div className="flex h-12 items-center justify-between border-b border-[#123a35]/20"><button type="button" aria-label="Remove adult" onClick={()=>setAdults(v=>Math.max(1,v-1))} className="grid h-8 w-8 place-items-center text-[#718078]"><Minus className="h-4 w-4"/></button><span className="text-sm font-semibold tabular-nums">{adults}</span><button type="button" aria-label="Add adult" onClick={()=>setAdults(v=>Math.min(9,v+1))} className="grid h-8 w-8 place-items-center text-[#a85b32]"><Plus className="h-4 w-4"/></button></div></div>
             <div><span className="mb-2 block text-[10px] font-bold uppercase tracking-[.14em] text-[#718078]">Children</span><div className="flex h-12 items-center justify-between border-b border-[#123a35]/20"><button type="button" aria-label="Remove child" onClick={()=>setChildren(v=>Math.max(0,v-1))} className="grid h-8 w-8 place-items-center text-[#718078]"><Minus className="h-4 w-4"/></button><span className="text-sm font-semibold tabular-nums">{children}</span><button type="button" aria-label="Add child" onClick={()=>setChildren(v=>Math.min(6,v+1))} className="grid h-8 w-8 place-items-center text-[#a85b32]"><Plus className="h-4 w-4"/></button></div></div>
