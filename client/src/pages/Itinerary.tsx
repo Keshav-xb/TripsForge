@@ -15,7 +15,6 @@ import {
   PencilLine,
   RefreshCw,
   Share2,
-  ShieldAlert,
   Sparkles,
   Timer,
   Trash2,
