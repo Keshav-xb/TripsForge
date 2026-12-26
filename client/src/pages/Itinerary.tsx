@@ -15,6 +15,7 @@ import SiteHeader from "@/components/SiteHeader";
 import LiveRouteMap, { type MapPreviewPlace } from "@/components/LiveRouteMap";
 import AttractionDiscovery, { type AttractionPlace } from "@/components/AttractionDiscovery";
 import { ActivityCard } from "@/components/itinerary/ActivityCard";
+import { ItineraryTransition } from "@/components/itinerary/ItineraryTransition";
 import { OptimizationPreview } from "@/components/itinerary/OptimizationPreview";
 import {
   ActionButton,
@@ -54,12 +55,7 @@ import {
   type OptimizedDay,
 } from "@/lib/itineraryOptimizer";
 
-const stages = [
-  "Setting up your trip…",
-  "Locating your destination…",
-  "Estimating travel budget…",
-  "Preparing your workspace…",
-];
+const TRANSITION_MIN_MS = 2300;
 
 export default function Itinerary() {
   useEffect(() => setPageSEO({ title: "Your Itinerary | TripsForge", description: "View and edit your TripsForge itinerary.", path: "/itinerary", indexable: false }), []);
@@ -229,13 +225,37 @@ export default function Itinerary() {
       alive = false;
     };
   }, [authLoading, isAuthenticated, savedTripId, updateTrip]);
+  const [transitionProgress, setTransitionProgress] = useState(0);
+  const [transitionMinDone, setTransitionMinDone] = useState(false);
+
   useEffect(() => {
-    // Finish setup as soon as destination coordinates are known. Days stay clean
-    // until the user explicitly builds a day or adds places from Explore.
-    if (!isGenerating || !canResearchDestination) return;
+    if (!isGenerating) {
+      setTransitionProgress(0);
+      setTransitionMinDone(false);
+      return;
+    }
+    setStage(0);
+    setTransitionProgress(12);
+    setTransitionMinDone(false);
+    const t1 = window.setTimeout(() => { setStage(1); setTransitionProgress(38); }, 520);
+    const t2 = window.setTimeout(() => { setStage(2); setTransitionProgress(68); }, 1120);
+    const t3 = window.setTimeout(() => { setStage(3); setTransitionProgress(92); }, 1720);
+    const t4 = window.setTimeout(() => { setTransitionProgress(100); setTransitionMinDone(true); }, TRANSITION_MIN_MS);
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+      window.clearTimeout(t3);
+      window.clearTimeout(t4);
+    };
+  }, [isGenerating]);
+
+  useEffect(() => {
+    // Wait until both the smooth editorial transition AND coordinate check finish.
+    if (!isGenerating || !transitionMinDone) return;
+    if (!canResearchDestination && !destinationResolve.isFetched && !destinationResolve.isError) return;
     setResearchNotice(null);
     finishGeneration();
-  }, [isGenerating, canResearchDestination, finishGeneration]);
+  }, [isGenerating, transitionMinDone, canResearchDestination, destinationResolve.isFetched, destinationResolve.isError, finishGeneration]);
 
   const persistTrip = async (nextTrip: ForgedTrip, announce = true) => {
     if (!user) {
@@ -272,30 +292,15 @@ export default function Itinerary() {
     }
   };
   const saveTrip = () => void persistTrip(trip);
-  useEffect(() => {
-    if (!isGenerating) return;
-    setStage(0);
-    const timer = window.setInterval(() => {
-      setStage(current => {
-        if (current >= stages.length - 1) {
-          window.clearInterval(timer);
-          return current;
-        }
-        return current + 1;
-      });
-    }, 650);
-    return () => window.clearInterval(timer);
-  }, [isGenerating]);
 
-  // Keep preparation visible until destination resolution/research settles.
   // A hard ceiling prevents a slow third-party provider trapping the user.
   useEffect(() => {
     if (!isGenerating) return;
     const timer = window.setTimeout(() => {
       setResearchNotice(null);
       finishGeneration();
-      toast.info("Your trip is ready. You can continue editing while place discovery is unavailable.");
-    }, 25000);
+      toast.info("Your trip is ready. You can continue editing while place discovery loads.");
+    }, 10000);
     return () => window.clearTimeout(timer);
   }, [isGenerating, finishGeneration]);
 
@@ -696,28 +701,23 @@ export default function Itinerary() {
     window.setTimeout(() => URL.revokeObjectURL(href), 0);
     toast.success("Printable itinerary downloaded");
   };
-  if (isGenerating)
-    return (
-      <main className="fixed inset-0 z-50 flex min-h-[100dvh] flex-col overflow-hidden bg-[#f7f2e7] px-6 py-8 text-[#173d35] sm:px-10" aria-live="polite">
-        <div className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#52645b]">Building itinerary</p>
-          <h1 className="mt-3 font-display text-3xl tracking-[-.04em] sm:text-5xl">{trip.destination.name.split(",")[0]?.trim() || trip.destination.name}</h1>
-          <p className="mt-2.5 max-w-md text-sm leading-6 text-[#52645b]">Putting together a starting plan. You can edit every stop once it opens.</p>
-          <div className="mt-8 h-px w-full bg-[#202b28]/14" />
-          <ol className="mt-6 space-y-4">
-            {stages.map((item, index) => (
-              <li key={item} className="flex items-center gap-3.5">
-                <span className={index <= stage ? "grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#17312b] text-xs font-semibold text-[#faf9f6]" : "grid h-7 w-7 shrink-0 place-items-center rounded-full border border-[#202b28]/20 text-xs text-[#66766e]"}>
-                  {index < stage ? "✓" : index + 1}
-                </span>
-                <span className={index === stage ? "text-sm font-semibold text-[#17312b] sm:text-base" : "text-sm text-[#66766e] sm:text-base"}>{item}</span>
-                {index === stage && <span className="ml-auto h-1.5 w-12 overflow-hidden rounded-full bg-[#e4dfd2]"><span className="block h-full w-1/2 animate-pulse rounded-full bg-[#17312b]" /></span>}
-              </li>
-            ))}
-          </ol>
-        </div>
-      </main>
+  if (isGenerating) {
+    const { title: loadingTitle, region: loadingRegion } = splitDestinationName(
+      trip.destination.name || trip.plan.destination,
     );
+    return (
+      <ItineraryTransition
+        destination={loadingTitle}
+        region={loadingRegion}
+        dateRange={formatDateRange(trip.plan.startDate, trip.plan.endDate)}
+        travellers={travellers}
+        nights={getTripNights(trip.plan.startDate, trip.plan.endDate)}
+        photoUrl={destinationPhoto}
+        stage={stage}
+        progress={transitionProgress}
+      />
+    );
+  }
 
   if (savedTripId && (authLoading || savedLoading))
     return (

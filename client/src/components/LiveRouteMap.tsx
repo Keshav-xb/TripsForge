@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from "react";
 import { Car, Footprints, Navigation, RefreshCw, Train, X } from "lucide-react";
 import { MapView, type MapMarker } from "@/components/Map";
 import type { MapRouteLine } from "@/components/Map";
+import { InAppDirectionsModal, type DirectionsTarget } from "@/components/itinerary/InAppDirectionsModal";
 import { splitDestinationName } from "@/lib/destinationFormat";
 import type { Activity, DayPlan, Destination } from "@/lib/tripData";
 
@@ -55,14 +56,6 @@ export function getLegGuidance(km: number, exactDuration?: string) {
   };
 }
 
-function buildDirectionsUrl(from: { lat: number; lng: number } | undefined, to: { lat: number; lng: number }, mode: "walking" | "transit" | "driving") {
-  const dest = `${to.lat},${to.lng}`;
-  if (from && isValidPoint(from)) {
-    return `https://www.google.com/maps/dir/?api=1&origin=${from.lat},${from.lng}&destination=${dest}&travelmode=${mode}`;
-  }
-  return `https://www.google.com/maps/dir/?api=1&destination=${dest}&travelmode=${mode}`;
-}
-
 type LiveRouteMapProps = {
   destination: Destination;
   activities: Activity[];
@@ -98,6 +91,7 @@ export default function LiveRouteMap({
   const [mapError, setMapError] = useState(false);
   const [mapAttempt, setMapAttempt] = useState(0);
   const [scope, setScope] = useState<"all" | "day">("all");
+  const [directionsTarget, setDirectionsTarget] = useState<DirectionsTarget | null>(null);
   const { title: cityName } = splitDestinationName(destination.name);
 
   const hasMultipleDaysWithStops = useMemo(
@@ -124,6 +118,7 @@ export default function LiveRouteMap({
       time: string;
       position?: { lat: number; lng: number };
       previousPosition?: { lat: number; lng: number };
+      previousTitle?: string;
       legKm?: number;
       legDuration?: string;
     }> = [];
@@ -134,6 +129,7 @@ export default function LiveRouteMap({
         const color = DAY_COLORS[dayIdx % DAY_COLORS.length];
         const dayPoints: Array<{ lat: number; lng: number }> = [];
         let prevPos: { lat: number; lng: number } | undefined;
+        let prevTitle: string | undefined;
 
         dayItem.activities.forEach(activity => {
           const valid = isValidPoint(activity.location);
@@ -163,9 +159,13 @@ export default function LiveRouteMap({
             time: activity.time || "Unscheduled",
             position: pos,
             previousPosition: prevPos,
+            previousTitle: prevTitle,
             legKm,
           });
-          if (pos) prevPos = pos;
+          if (pos) {
+            prevPos = pos;
+            prevTitle = `Day ${dayItem.day} · ${activity.title}`;
+          }
         });
 
         if (dayPoints.length >= 2) {
@@ -175,6 +175,7 @@ export default function LiveRouteMap({
     } else {
       const color = DAY_COLORS[activeDayIndex % DAY_COLORS.length];
       let prevPos: { lat: number; lng: number } | undefined;
+      let prevTitle: string | undefined;
       activities.forEach((activity, index) => {
         const resolved = route?.resolvedStops?.find(
           stop => stop.id === activity.id || (!stop.id && stop.title === activity.title),
@@ -205,10 +206,14 @@ export default function LiveRouteMap({
           time: activity.time || "Unscheduled",
           position: pos,
           previousPosition: prevPos,
+          previousTitle: prevTitle,
           legKm,
           legDuration: leg?.duration,
         });
-        if (pos) prevPos = pos;
+        if (pos) {
+          prevPos = pos;
+          prevTitle = activity.title;
+        }
       });
 
       if (!route?.available && builtMarkers.length >= 2) {
@@ -377,7 +382,6 @@ export default function LiveRouteMap({
           {listedStops.map(stop => {
             const selected = !previewPlace && selectedId === stop.id;
             const guidance = stop.legKm !== undefined ? getLegGuidance(stop.legKm, stop.legDuration) : null;
-            const dirMode = stop.legKm !== undefined && stop.legKm <= 1.2 ? "walking" : stop.legKm !== undefined && stop.legKm <= 12 ? "transit" : "driving";
             return (
               <li key={stop.id} className={selected ? "bg-[#f3f1ea]" : "bg-[#fdfcf9]"}>
                 {guidance && (
@@ -413,20 +417,36 @@ export default function LiveRouteMap({
                     </span>
                   </button>
                   {stop.position && (
-                    <a
-                      href={buildDirectionsUrl(stop.previousPosition, stop.position, dirMode)}
-                      target="_blank"
-                      rel="noreferrer"
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setDirectionsTarget({
+                          title: stop.title,
+                          location: stop.position!,
+                          fromLocation: stop.previousPosition,
+                          fromTitle: stop.previousTitle,
+                        })
+                      }
                       className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#202b28]/16 bg-[#faf9f6] px-3 py-1.5 text-[11px] font-semibold text-[#17312b] transition-colors hover:bg-[#17312b] hover:text-[#faf9f6]"
                     >
                       <Navigation className="h-3 w-3" /> Route
-                    </a>
+                    </button>
                   )}
                 </div>
               </li>
             );
           })}
         </ol>
+      )}
+
+      {directionsTarget && (
+        <InAppDirectionsModal
+          target={directionsTarget}
+          cityName={cityName}
+          cityCenter={destination.location}
+          itineraryDays={allDays}
+          onClose={() => setDirectionsTarget(null)}
+        />
       )}
     </section>
   );
