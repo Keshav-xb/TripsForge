@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { searchPlaces, resolvePlace, findNearbyPlaces, getRoadRoute, getWikipediaPlaceMedia } from "./lib/geo/openStreetMap.js";
+import { batchFetchWikidataEnrichment, fetchEnglishPlaceDetails, hasNonLatinScript, isExcludedPlaceKind } from "./lib/geo/englishPlace.js";
 import { convertFlightPrice } from "./lib/transport/currencyConversion.js";
 import { invokeLLM } from "./_core/llm.js";
 import { resolveDestinationImage } from "./lib/destinationImages.js";
@@ -284,67 +285,41 @@ export const appRouter = router({
         }
         places = places
           .map(place => ({ ...place, description: hasUsefulDescription(place.description) ? place.description : "" }))
-          .filter(place => !/^(fitness_centre|sports_centre|pitch|information)$/i.test(place.kind ?? ""));
+          .filter(place => !isExcludedPlaceKind(place.kind, place.category));
         const priority = (place: typeof places[number]) =>
-          (place.category === "lodging" ? -100 : 0) +
+          (!hasNonLatinScript(place.name) ? 10 : -8) +
           (["heritage", "culture", "attraction", "nature", "family", "adventure"].includes(place.category) ? 8 : 0) +
           (place.wikipedia ? 5 : 0) + (place.description ? 6 : 0) +
-          (place.image ? 3 : 0) + (place.openingHours ? 2 : 0) +
+          (place.image ? 4 : 0) + (place.openingHours ? 2 : 0) +
           (place.website ? 1 : 0);
         places = places.sort((a, b) => priority(b) - priority(a));
 
         // OSM's Wikidata IDs provide a precise entity link. Batch-fetch English
-        // descriptions, article titles and Commons images rather than guessing
-        // which similarly named Wikipedia article belongs to a venue.
-        const wikidataIds = Array.from(new Set(
-          places.map(place => place.wikidata).filter((id): id is string => Boolean(id && id.startsWith("Q") && /^[0-9]+$/.test(id.slice(1))))
-        )).slice(0, 50);
-        if (wikidataIds.length) {
-          try {
-            const wikidataUrl = new URL("https://www.wikidata.org/w/api.php");
-            wikidataUrl.search = new URLSearchParams({
-              action: "wbgetentities", ids: wikidataIds.join("|"),
-              props: "descriptions|claims|sitelinks", languages: "en",
-              format: "json", origin: "*",
-            }).toString();
-            const wikidataResponse = await fetch(wikidataUrl, {
-              signal: AbortSignal.timeout(5000),
-              headers: {
-                accept: "application/json",
-                "User-Agent": "TripsForge/1.0 (https://www.tripsforge.com; contact: contact@tripsforge.com)",
-              },
-            });
-            if (wikidataResponse.ok) {
-              const payload = await wikidataResponse.json() as {
-                entities?: Record<string, {
-                  descriptions?: { en?: { value?: string } };
-                  sitelinks?: { enwiki?: { title?: string } };
-                  claims?: { P18?: Array<{ mainsnak?: { datavalue?: { value?: string } } }> };
-                }>;
-              };
-              const entities = payload.entities ?? {};
-              places = places.map(place => {
-                const entity = place.wikidata ? entities[place.wikidata] : undefined;
-                if (!entity) return place;
-                const articleTitle = entity.sitelinks?.enwiki?.title;
-                const commonsFile = entity.claims?.P18?.[0]?.mainsnak?.datavalue?.value;
-                return {
-                  ...place,
-                  wikipedia: place.wikipedia || (articleTitle ? "en:" + articleTitle.replaceAll(" ", "_") : ""),
-                  description: hasUsefulDescription(place.description) ? place.description :
-                    hasUsefulDescription(entity.descriptions?.en?.value) ? entity.descriptions?.en?.value ?? "" : "",
-                  image: place.image || (commonsFile
-                    ? "https://commons.wikimedia.org/wiki/Special:FilePath/" + encodeURIComponent(commonsFile)
-                    : ""),
-                  wikipediaUrl: place.wikipediaUrl || (articleTitle
-                    ? "https://en.wikipedia.org/wiki/" + encodeURIComponent(articleTitle.replaceAll(" ", "_"))
-                    : ""),
-                };
-              });
-            }
-          } catch {
-            // Wikidata is enrichment only; continue with OSM and Wikipedia.
-          }
+        // labels, descriptions, article titles and Commons images so non-Latin
+        // names (e.g. Japanese, Korean, Chinese) become proper English titles.
+        const wikidataEntities = await batchFetchWikidataEnrichment(
+          places.map(place => place.wikidata ?? "").filter(Boolean),
+        );
+        if (wikidataEntities.size) {
+          places = places.map(place => {
+            const entity = place.wikidata ? wikidataEntities.get(place.wikidata) : undefined;
+            if (!entity) return place;
+            const englishName = hasNonLatinScript(place.name)
+              ? entity.label || entity.enWikiTitle || place.name
+              : place.name;
+            return {
+              ...place,
+              name: englishName,
+              wikipedia: place.wikipedia || (entity.enWikiTitle ? "en:" + entity.enWikiTitle.replaceAll(" ", "_") : ""),
+              description: hasUsefulDescription(place.description)
+                ? place.description
+                : hasUsefulDescription(entity.description)
+                  ? entity.description ?? ""
+                  : "",
+              image: place.image || entity.image || "",
+              wikipediaUrl: place.wikipediaUrl || entity.wikipediaUrl || "",
+            };
+          });
         }
 
         let activeEnrichmentRequests = 0;
@@ -589,18 +564,46 @@ export const appRouter = router({
           adventure: ["adventure"],
         };
         const allowed = new Set(categoryMatches[input.category]);
-        const selected = discovered
-          .filter(place => allowed.has(place.category))
+        const filtered = discovered
+          .filter(place => allowed.has(place.category) && !isExcludedPlaceKind(place.kind, place.category))
           .slice(0, 60);
-        // Use the exact Wikipedia article attached to the map record for photo
-        // enrichment. Never guess an image from a broad place-name search.
-        const places = await Promise.all(selected.map(async (place, index) => {
-          if (index >= 12 || place.image || !place.wikipedia) return place;
+
+        // Batch-enrich with Wikidata English labels, descriptions, enwiki links,
+        // and Wikimedia Commons images so non-English attractions display properly.
+        const wikidataEntities = await batchFetchWikidataEnrichment(
+          filtered.map(place => place.wikidata ?? "").filter(Boolean),
+        );
+        const withWikidata = filtered.map(place => {
+          const entity = place.wikidata ? wikidataEntities.get(place.wikidata) : undefined;
+          if (!entity) return place;
+          return {
+            ...place,
+            name: hasNonLatinScript(place.name) ? entity.label || entity.enWikiTitle || place.name : place.name,
+            wikipedia: place.wikipedia || (entity.enWikiTitle ? "en:" + entity.enWikiTitle.replaceAll(" ", "_") : ""),
+            description: place.description || entity.description || "",
+            image: place.image || entity.image || "",
+            wikipediaUrl: place.wikipediaUrl || entity.wikipediaUrl || "",
+          };
+        });
+
+        // Sort English-named, photographed, well-described places to the top.
+        const rankPlace = (place: typeof withWikidata[number]) =>
+          (!hasNonLatinScript(place.name) ? 10 : -8) +
+          (place.image ? 8 : 0) +
+          (place.description ? 5 : 0) +
+          (place.wikipedia ? 4 : 0) +
+          (place.openingHours ? 2 : 0) +
+          (place.website ? 1 : 0);
+        const ranked = withWikidata.sort((a, b) => rankPlace(b) - rankPlace(a));
+
+        // Fetch Wikipedia thumbnails for top ranked items that still lack a photo.
+        const places = await Promise.all(ranked.map(async (place, index) => {
+          if (index >= 16 || place.image || !place.wikipedia) return place;
           const media = await getWikipediaPlaceMedia(place.wikipedia).catch(() => null);
           return media ? {
             ...place,
             image: media.url,
-            wikipediaUrl: media.pageUrl,
+            wikipediaUrl: place.wikipediaUrl || media.pageUrl,
           } : place;
         }));
         return {
@@ -609,6 +612,14 @@ export const appRouter = router({
           places,
         };
       }),
+    details: publicProcedure
+      .input(z.object({
+        name: z.string().trim().min(1).max(200),
+        wikipedia: z.string().trim().max(240).optional(),
+        wikidata: z.string().trim().max(40).optional(),
+        destination: z.string().trim().max(160).optional(),
+      }))
+      .query(async ({ input }) => fetchEnglishPlaceDetails(input)),
   }),
   simulator: router({
     interpret: publicProcedure

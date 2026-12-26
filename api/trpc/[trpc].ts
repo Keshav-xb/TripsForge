@@ -89,24 +89,37 @@ async function nearbyPlaces(input: { lat: number; lng: number; category: string;
     const point = element.center ?? (element.lat !== undefined && element.lon !== undefined ? { lat: element.lat, lon: element.lon } : undefined);
     if (!point) return [];
     const tags = element.tags ?? {};
-    const name = tags.name ?? tags["name:en"] ?? tags.official_name;
+    const name = tags["name:en"] ?? tags["int_name"] ?? tags["name:en-GB"] ?? tags.official_name ?? tags.name;
     if (!name) return [];
+    const kind = tags.tourism ?? tags.amenity ?? tags.leisure ?? tags.historic ?? tags.natural ?? tags.shop ?? tags.sport ?? input.category;
+    const isExplicitLodging = /^(hotel|lodging|hostel|guest_house)$/i.test(input.category);
+    if (!isExplicitLodging && /^(hotel|hostel|guest_house|motel|apartment|camp_site|chalet|alpine_hut|boundary_stone|telephone|school|kindergarten|university|college|office|post_box|bench|waste_basket|parking|toilets|recycling|information|fitness_centre|sports_centre|pitch)$/i.test(kind)) {
+      return [];
+    }
     const id = `${element.type}-${element.id}`;
     if (seen.has(id)) return [];
     seen.add(id);
-    const address = [tags["addr:street"], tags["addr:city"] ?? tags["addr:town"], tags["addr:country"]].filter(Boolean).join(", ");
+    const hasNonLatin = (value?: string) => Boolean(value && /[\u0400-\u04ff\u0590-\u06ff\u0900-\u0dff\u0e00-\u0e7f\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af]/.test(value));
+    const address = [tags["addr:street:en"] ?? tags["addr:street"], tags["addr:city:en"] ?? tags["addr:town:en"] ?? tags["addr:city"] ?? tags["addr:town"], tags["addr:country:en"] ?? tags["addr:country"]]
+      .filter((part): part is string => Boolean(part && !hasNonLatin(part)))
+      .join(", ");
     const website = tags.website ?? tags["contact:website"] ?? "";
     const openingHours = tags.opening_hours ?? "";
     const phone = tags.phone ?? tags["contact:phone"] ?? "";
-    const kind = tags.tourism ?? tags.amenity ?? tags.leisure ?? tags.historic ?? tags.natural ?? tags.shop ?? tags.sport ?? input.category;
-    const description = (tags.description ?? tags["description:en"] ?? "").slice(0, 900);
-    const image = /^https?:\/\//i.test(tags.image ?? "") ? tags.image : "";
+    const rawDesc = tags["description:en"] ?? tags.description ?? "";
+    const description = hasNonLatin(rawDesc) ? "" : rawDesc.slice(0, 900);
+    const commons = tags.wikimedia_commons?.replace(/^File:/, "");
+    const commonsImage = commons && !/^Category:/i.test(commons)
+      ? `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(commons)}?width=960`
+      : "";
+    const image = /^https?:\/\//i.test(tags.image ?? "") ? tags.image! : commonsImage;
     const wikipedia = tags.wikipedia ?? "";
+    const wikidata = tags.wikidata ?? "";
     const wikipediaUrl = wikipedia ? `https://${wikipedia.includes(":") ? wikipedia.split(":")[0] : "en"}.wikipedia.org/wiki/${encodeURIComponent(wikipedia.split(":").slice(1).join(":") || wikipedia).replace(/%20/g, "_")}` : "";
     return [{
       id, name, category: input.category, kind, address,
       location: { lat: point.lat, lng: point.lon },
-      website, openingHours, phone, description, image, wikipedia, wikipediaUrl,
+      website, openingHours, phone, description, image, wikipedia, wikidata, wikipediaUrl,
       source: "OpenStreetMap", sourceUrl: `https://www.openstreetmap.org/${element.type}/${element.id}`,
       priceStatus: "not_listed",
     }];
@@ -243,6 +256,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     "places.research",
     "places.plan",
     "places.nearby",
+    "places.details",
     "simulator.interpret",
     "guardian.weather",
     "guardian.assist",

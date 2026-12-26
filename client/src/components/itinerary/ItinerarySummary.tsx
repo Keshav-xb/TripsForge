@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Download, Heart, MapPin, Share2, Sparkles, WalletCards } from "lucide-react";
+import { Check, Download, Heart, MapPin, Share2, WalletCards } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -342,7 +342,7 @@ export function ReplaceDialog({
             onClick={() => selectedPlace && onReplace(selectedPlace)}
             className="inline-flex min-h-10 items-center justify-center gap-2 rounded-md bg-[#17312b] px-4 text-sm font-semibold text-[#faf9f6] transition-colors hover:bg-[#21423a] disabled:cursor-not-allowed disabled:opacity-45"
           >
-            Use selected stop <Sparkles className="h-4 w-4" />
+            Use selected stop <Check className="h-4 w-4" />
           </button>
         </DialogFooter>
       </DialogContent>

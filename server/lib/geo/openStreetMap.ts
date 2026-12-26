@@ -6,6 +6,13 @@
  * Serverless instances do not share state, so this is best-effort protection,
  * not a global rate limiter or a substitute for a hosted cache.
  */
+import {
+  isExcludedPlaceKind,
+  pickEnglishAddress,
+  pickEnglishDescription,
+  pickEnglishName,
+} from "./englishPlace.js";
+
 const USER_AGENT = "TripsForge/1.0 (+https://www.tripsforge.com; contact: contact@tripsforge.com)";
 
 const timeoutMs = 8_000;
@@ -178,15 +185,16 @@ export async function findNearbyPlaces(input: {
     const commonsImage = commons && !/^Category:/i.test(commons)
       ? "https://commons.wikimedia.org/wiki/Special:FilePath/" + encodeURIComponent(commons)
       : "";
+    const kind = tourism || amenity || leisure ||
+      (tags.historic && tags.historic !== "yes" ? tags.historic : "") ||
+      tags.natural || tags.sport || category;
     return {
       id: "osm:" + item.type + ":" + item.id,
-      name: tags["name:en"] ?? tags.int_name ?? tags.name ?? "",
+      name: pickEnglishName(tags),
       category,
-      kind: tourism || amenity || leisure ||
-        (tags.historic && tags.historic !== "yes" ? tags.historic : "") ||
-        tags.natural || tags.sport || category,
-      address: [tags["addr:street"], tags["addr:city"] ?? tags["addr:town"], tags["addr:country"]].filter(Boolean).join(", "),
-      description: tags["description:en"] ?? "",
+      kind,
+      address: pickEnglishAddress(tags),
+      description: pickEnglishDescription(tags),
       image: tags.image || commonsImage,
       website: tags.website ?? tags["contact:website"] ?? "",
       openingHours: tags.opening_hours ?? "",
@@ -200,7 +208,7 @@ export async function findNearbyPlaces(input: {
       source: "OpenStreetMap",
       sourceUrl: "https://www.openstreetmap.org/" + item.type + "/" + item.id,
     };
-  }).filter(item => item.name && item.location.lat !== 0 && item.location.lng !== 0)
+  }).filter(item => item.name && !isExcludedPlaceKind(item.kind, item.category) && item.location.lat !== 0 && item.location.lng !== 0)
     // Some OSM relations have stale or malformed centroids. Never return out-of-area
     // records that can create absurd cross-country itinerary legs.
     .filter(item => distanceKm({ lat: input.lat, lng: input.lng }, item.location) <= radius / 1000 + 1)
