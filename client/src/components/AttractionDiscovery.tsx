@@ -2,19 +2,29 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
+  Backpack,
+  CalendarClock,
   Check,
   ChevronLeft,
   ChevronRight,
   Clock3,
   ExternalLink,
+  Footprints,
   MapPin,
   Navigation,
   Phone,
   Plus,
   RefreshCw,
+  ShieldCheck,
   X,
 } from "lucide-react";
 import { getCategoryVisual, splitDestinationName } from "@/lib/destinationFormat";
+import {
+  buildTransferGuidance,
+  buildVisitBriefing,
+  findItineraryFit,
+} from "@/lib/placeIntelligence";
+import type { DayPlan } from "@/lib/tripData";
 import { trpc } from "@/lib/trpc";
 
 type Category = "attraction" | "culture" | "nature" | "food" | "family" | "heritage" | "adventure";
@@ -110,7 +120,9 @@ function getKindLabel(place: Place) {
 function PlaceReaderModal({
   place,
   cityName,
+  destinationLocation,
   days,
+  itineraryDays,
   targetDay,
   setTargetDay,
   added,
@@ -122,13 +134,15 @@ function PlaceReaderModal({
 }: {
   place: Place;
   cityName: string;
+  destinationLocation: { lat: number; lng: number };
   days: DayOption[];
+  itineraryDays: DayPlan[];
   targetDay: number;
   setTargetDay: (index: number) => void;
   added: boolean;
   failedImages: Record<string, true>;
   markFailed: (id: string) => void;
-  onAdd: (enrichedPlace: Place) => void;
+  onAdd: (enrichedPlace: Place, chosenDayIndex: number) => void;
   onPreviewOnMap?: (enrichedPlace: Place) => void;
   onClose: () => void;
 }) {
@@ -148,14 +162,38 @@ function PlaceReaderModal({
   const displayDescription =
     cleanDescription(enriched?.description) ||
     cleanDescription(place.description) ||
-    `${getKindLabel(place).charAt(0).toUpperCase() + getKindLabel(place).slice(1)} in ${cityName}. Add it to your itinerary to map walking, transit, or driving routes from your other stops.`;
+    `${getKindLabel(place).charAt(0).toUpperCase() + getKindLabel(place).slice(1)} in ${cityName}. Add it to your itinerary to map the smartest route alongside your nearby stops.`;
   const displayImage =
     (place.image && !failedImages[place.id] ? place.image : "") ||
     (enriched?.image && !failedImages[`detail-${place.id}`] ? enriched.image : "");
   const imgKey = displayImage === enriched?.image ? `detail-${place.id}` : place.id;
   const displayAddress = cleanAddress(place.address, cityName);
-  const wikipediaUrl = enriched?.wikipediaUrl || place.wikipediaUrl || "";
   const visual = getCategoryVisual(place.category);
+
+  const fromCenter = useMemo(
+    () => buildTransferGuidance(destinationLocation, place.location),
+    [destinationLocation, place.location],
+  );
+  const fit = useMemo(
+    () => findItineraryFit(place.location, itineraryDays, targetDay),
+    [itineraryDays, place.location, targetDay],
+  );
+  const briefing = useMemo(
+    () =>
+      buildVisitBriefing({
+        name: displayTitle,
+        category: place.category,
+        kind: place.kind,
+        destination: cityName,
+      }),
+    [cityName, displayTitle, place.category, place.kind],
+  );
+
+  // Recommend the smartest day automatically when opening the reader.
+  const [chosenDay, setChosenDay] = useState(fit.bestDayIndex);
+  useEffect(() => {
+    setChosenDay(fit.bestDayIndex);
+  }, [place.id, fit.bestDayIndex]);
 
   const mergedPlace: Place = {
     ...place,
@@ -163,7 +201,6 @@ function PlaceReaderModal({
     description: cleanDescription(enriched?.description) || cleanDescription(place.description) || undefined,
     image: displayImage || place.image,
     address: displayAddress || place.address,
-    wikipediaUrl: wikipediaUrl || place.wikipediaUrl,
   };
 
   return (
@@ -187,6 +224,7 @@ function PlaceReaderModal({
           <X className="h-4 w-4" />
         </button>
 
+        {/* Hero image */}
         <div className={`relative aspect-[16/9] w-full overflow-hidden ${visual.bg}`}>
           {displayImage ? (
             <img
@@ -206,66 +244,180 @@ function PlaceReaderModal({
           )}
         </div>
 
-        <div className="p-6 sm:p-8">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-block rounded-full bg-[#efeee8] px-3 py-1 text-xs font-medium capitalize text-[#40534b]">
-              {getKindLabel(place)}
-            </span>
-            {displaySubtitle && (
-              <span className="text-xs font-medium text-[#66766e]">{displaySubtitle}</span>
+        <div className="space-y-6 p-6 sm:p-8">
+          {/* Title & descriptor */}
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-block rounded-full bg-[#efeee8] px-3 py-1 text-xs font-medium capitalize text-[#40534b]">
+                {getKindLabel(place)}
+              </span>
+              {displaySubtitle && (
+                <span className="text-xs font-medium text-[#66766e]">{displaySubtitle}</span>
+              )}
+            </div>
+
+            <h3 className="mt-3 font-display text-3xl leading-tight tracking-[-.035em] text-[#202b28]">
+              {displayTitle}
+            </h3>
+
+            {/* Quick planning strip */}
+            <div className="mt-4 grid grid-cols-2 gap-3 rounded-2xl bg-[#f3f1ea] p-4 sm:grid-cols-4">
+              <div>
+                <p className="text-[11px] font-medium text-[#66766e]">Time needed</p>
+                <p className="mt-0.5 text-sm font-semibold text-[#202b28]">{briefing.suggestedDuration}</p>
+              </div>
+              <div>
+                <p className="text-[11px] font-medium text-[#66766e]">Best slot</p>
+                <p className="mt-0.5 text-sm font-semibold text-[#202b28]">{briefing.bestSlot}</p>
+              </div>
+              <div>
+                <p className="text-[11px] font-medium text-[#66766e]">From center</p>
+                <p className="mt-0.5 text-sm font-semibold text-[#202b28]">
+                  {fromCenter ? fromCenter.distanceLabel : "—"}
+                </p>
+              </div>
+              <div>
+                <p className="text-[11px] font-medium text-[#66766e]">Best fit</p>
+                <p className="mt-0.5 text-sm font-semibold text-[#17312b]">Day {fit.bestDayNumber}</p>
+              </div>
+            </div>
+          </div>
+
+          {/* Overview */}
+          <div>
+            <h4 className="font-display text-lg text-[#202b28]">About this place</h4>
+            {detailsQuery.isLoading && !cleanDescription(place.description) ? (
+              <div className="mt-2.5 space-y-2.5" aria-busy="true">
+                <div className="h-3.5 w-full animate-pulse rounded bg-[#e8e5dc]" />
+                <div className="h-3.5 w-11/12 animate-pulse rounded bg-[#efeee8]" />
+                <div className="h-3.5 w-3/4 animate-pulse rounded bg-[#efeee8]" />
+              </div>
+            ) : (
+              <p className="mt-2 text-[15px] leading-7 text-[#3f5249]">{displayDescription}</p>
             )}
           </div>
 
-          <h3 className="mt-3 font-display text-3xl leading-tight tracking-[-.035em] text-[#202b28]">
-            {displayTitle}
-          </h3>
+          {/* How to get there + smart itinerary fit */}
+          <div className="space-y-3 border-t border-[#202b28]/10 pt-5">
+            <h4 className="flex items-center gap-2 font-display text-lg text-[#202b28]">
+              <Footprints className="h-4 w-4 text-[#17312b]" /> How to get there
+            </h4>
+            {fromCenter ? (
+              <div className="rounded-xl border border-[#202b28]/10 bg-[#fdfcf9] p-4">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <p className="text-sm font-semibold text-[#202b28]">
+                    {fromCenter.mode} · {fromCenter.durationLabel}
+                  </p>
+                  <span className="text-xs text-[#66766e]">{fromCenter.distanceLabel} from central {cityName}</span>
+                </div>
+                <p className="mt-1.5 text-xs leading-5 text-[#52645b]">{fromCenter.tip}</p>
+              </div>
+            ) : null}
 
-          {detailsQuery.isLoading && !cleanDescription(place.description) ? (
-            <div className="mt-4 space-y-2.5" aria-busy="true">
-              <div className="h-3.5 w-full animate-pulse rounded bg-[#e8e5dc]" />
-              <div className="h-3.5 w-11/12 animate-pulse rounded bg-[#efeee8]" />
-              <div className="h-3.5 w-3/4 animate-pulse rounded bg-[#efeee8]" />
+            <div className="rounded-xl border border-[#17312b]/18 bg-[#eef3ef] p-4">
+              <p className="text-xs font-semibold text-[#17312b]">Recommended for Day {fit.bestDayNumber}</p>
+              <p className="mt-1 text-xs leading-5 text-[#40534b]">{fit.reason}</p>
             </div>
-          ) : (
-            <p className="mt-3 text-[15px] leading-7 text-[#3f5249]">{displayDescription}</p>
+          </div>
+
+          {/* When to visit & entry */}
+          <div className="space-y-2.5 border-t border-[#202b28]/10 pt-5">
+            <h4 className="flex items-center gap-2 font-display text-lg text-[#202b28]">
+              <CalendarClock className="h-4 w-4 text-[#17312b]" /> When to visit
+            </h4>
+            <p className="text-sm leading-6 text-[#40534b]">{briefing.bestTimeToVisit}</p>
+            <p className="text-xs leading-5 text-[#66766e]">{briefing.entryNote}</p>
+            {place.openingHours && (
+              <p className="flex items-start gap-2 pt-1 text-sm font-medium text-[#202b28]">
+                <Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-[#17312b]" />
+                <span>Listed hours: {place.openingHours}</span>
+              </p>
+            )}
+          </div>
+
+          {/* Rules & etiquette */}
+          {briefing.rulesAndEtiquette.length > 0 && (
+            <div className="space-y-2.5 border-t border-[#202b28]/10 pt-5">
+              <h4 className="flex items-center gap-2 font-display text-lg text-[#202b28]">
+                <ShieldCheck className="h-4 w-4 text-[#17312b]" /> Rules & etiquette
+              </h4>
+              <ul className="space-y-2">
+                {briefing.rulesAndEtiquette.map(rule => (
+                  <li key={rule} className="flex items-start gap-2.5 text-sm leading-6 text-[#40534b]">
+                    <Check className="mt-1 h-3.5 w-3.5 shrink-0 text-[#17312b]" />
+                    <span>{rule}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
 
-          <dl className="mt-5 space-y-2.5 border-y border-[#202b28]/10 py-4 text-sm text-[#52645b]">
-            {displayAddress && (
-              <div className="flex items-start gap-2.5">
-                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#17312b]" />
-                <dd>{displayAddress}</dd>
-              </div>
-            )}
-            {place.openingHours && (
-              <div className="flex items-start gap-2.5">
-                <Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-[#17312b]" />
-                <dd>{place.openingHours}</dd>
-              </div>
-            )}
-            {place.phone && (
-              <div className="flex items-start gap-2.5">
-                <Phone className="mt-0.5 h-4 w-4 shrink-0 text-[#17312b]" />
-                <dd>
-                  <a href={`tel:${place.phone.replace(/[^\d+]/g, "")}`} className="underline underline-offset-2 hover:text-[#17312b]">
-                    {place.phone}
-                  </a>
-                </dd>
-              </div>
-            )}
-          </dl>
+          {/* What to bring & pairing */}
+          <div className="space-y-3 border-t border-[#202b28]/10 pt-5">
+            <h4 className="flex items-center gap-2 font-display text-lg text-[#202b28]">
+              <Backpack className="h-4 w-4 text-[#17312b]" /> Good to know
+            </h4>
+            <div className="flex flex-wrap gap-2">
+              {briefing.whatToBring.map(item => (
+                <span
+                  key={item}
+                  className="rounded-full bg-[#efeee8] px-3 py-1 text-xs font-medium text-[#40534b]"
+                >
+                  {item}
+                </span>
+              ))}
+            </div>
+            <p className="text-xs leading-5 text-[#52645b]">{briefing.pairingTip}</p>
+          </div>
 
-          <div className="mt-6 flex flex-wrap items-center gap-2.5">
+          {/* Practical contact & address */}
+          {(displayAddress || place.phone || place.website) && (
+            <dl className="space-y-2.5 border-t border-[#202b28]/10 pt-5 text-sm text-[#52645b]">
+              {displayAddress && (
+                <div className="flex items-start gap-2.5">
+                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#17312b]" />
+                  <dd>{displayAddress}</dd>
+                </div>
+              )}
+              {place.phone && (
+                <div className="flex items-start gap-2.5">
+                  <Phone className="mt-0.5 h-4 w-4 shrink-0 text-[#17312b]" />
+                  <dd>
+                    <a href={`tel:${place.phone.replace(/[^\d+]/g, "")}`} className="underline underline-offset-2 hover:text-[#17312b]">
+                      {place.phone}
+                    </a>
+                  </dd>
+                </div>
+              )}
+              {place.website && (
+                <div className="flex items-start gap-2.5">
+                  <ExternalLink className="mt-0.5 h-4 w-4 shrink-0 text-[#17312b]" />
+                  <dd>
+                    <a href={place.website} target="_blank" rel="noreferrer" className="font-medium underline underline-offset-2 hover:text-[#17312b]">
+                      Official website
+                    </a>
+                  </dd>
+                </div>
+              )}
+            </dl>
+          )}
+
+          {/* Action bar */}
+          <div className="flex flex-wrap items-center gap-2.5 border-t border-[#202b28]/10 pt-5">
             {days.length > 0 && !added && (
               <select
-                value={targetDay}
-                onChange={event => setTargetDay(Number(event.target.value))}
+                value={chosenDay}
+                onChange={event => {
+                  const next = Number(event.target.value);
+                  setChosenDay(next);
+                  setTargetDay(next);
+                }}
                 aria-label="Choose day to add this place"
                 className="h-11 rounded-full border border-[#202b28]/18 bg-[#fdfcf9] px-4 text-sm font-semibold text-[#202b28]"
               >
                 {days.map((day, index) => (
                   <option key={day.day} value={index}>
-                    Day {day.day}
+                    Day {day.day}{index === fit.bestDayIndex ? " (Best fit)" : ""}
                   </option>
                 ))}
               </select>
@@ -274,13 +426,13 @@ function PlaceReaderModal({
             <button
               type="button"
               disabled={added}
-              onClick={() => onAdd(mergedPlace)}
+              onClick={() => onAdd(mergedPlace, chosenDay)}
               className={`inline-flex h-11 items-center gap-2 rounded-full px-6 text-sm font-semibold transition-colors ${
                 added ? "bg-[#e7efe9] text-[#2f5d47]" : "bg-[#17312b] text-[#faf9f6] hover:bg-[#24483f]"
               }`}
             >
               {added ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
-              {added ? "Added to itinerary" : `Add to Day ${days[targetDay]?.day ?? 1}`}
+              {added ? "Added to itinerary" : `Add to Day ${days[chosenDay]?.day ?? 1}`}
             </button>
 
             {onPreviewOnMap && isValidLocation(place.location) && (
@@ -304,31 +456,6 @@ function PlaceReaderModal({
               </a>
             )}
           </div>
-
-          {(place.website || wikipediaUrl) && (
-            <div className="mt-5 flex flex-wrap items-center gap-4 border-t border-[#202b28]/8 pt-4 text-xs font-semibold text-[#52645b]">
-              {place.website && (
-                <a
-                  href={place.website}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 underline underline-offset-4 hover:text-[#17312b]"
-                >
-                  Official website <ExternalLink className="h-3 w-3" />
-                </a>
-              )}
-              {wikipediaUrl && (
-                <a
-                  href={wikipediaUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 underline underline-offset-4 hover:text-[#17312b]"
-                >
-                  Read full guide <ExternalLink className="h-3 w-3" />
-                </a>
-              )}
-            </div>
-          )}
         </div>
       </div>
     </div>
@@ -339,6 +466,7 @@ export default function AttractionDiscovery({
   destination,
   location,
   days,
+  itineraryDays = [],
   existingTitles,
   seedPlaces = [],
   destinationPhoto = "",
@@ -350,6 +478,7 @@ export default function AttractionDiscovery({
   destination: string;
   location: { lat: number; lng: number };
   days: DayOption[];
+  itineraryDays?: DayPlan[];
   existingTitles?: Set<string>;
   seedPlaces?: Place[];
   destinationPhoto?: string;
@@ -395,7 +524,6 @@ export default function AttractionDiscovery({
     },
   );
 
-  // Clean & rank pre-fetched destination places so hotels, schools, telephones, and junk never leak in.
   const cleanSeedPlaces = useMemo(
     () => seedPlaces.filter(isDisplayablePlace).sort((a, b) => rankForDisplay(b) - rankForDisplay(a)),
     [seedPlaces],
@@ -450,9 +578,10 @@ export default function AttractionDiscovery({
   const isAdded = (place: Place) =>
     addedIds.includes(place.id) || Boolean(existingTitles?.has(place.name.trim().toLowerCase()));
 
-  const addPlace = (place: Place) => {
+  const addPlace = (place: Place, chosenDayIndex?: number) => {
     if (isAdded(place)) return;
-    onAdd(place, Math.min(targetDay, Math.max(0, days.length - 1)));
+    const dayIdx = chosenDayIndex ?? targetDay;
+    onAdd(place, Math.min(dayIdx, Math.max(0, days.length - 1)));
     setAddedIds(current => [...current, place.id]);
   };
 
@@ -479,7 +608,7 @@ export default function AttractionDiscovery({
             Discover {cityName}
           </h2>
           <p className="mt-1.5 max-w-xl text-sm leading-6 text-[#52645b]">
-            Swipe through curated collections. Open any card to read the full story, pin it on your map, and add it to any day.
+            Swipe through curated collections. Open any place for full visit guidance, how to get there, rules, and smart day matching.
           </p>
         </div>
 
@@ -503,7 +632,7 @@ export default function AttractionDiscovery({
         </div>
       </div>
 
-      {/* Horizontal sliding editorial niche cards with guaranteed photography */}
+      {/* Horizontal sliding editorial niche cards */}
       <div
         ref={railRef}
         className="mt-6 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-3 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
@@ -556,7 +685,7 @@ export default function AttractionDiscovery({
         })}
       </div>
 
-      {/* Popular highlights right on the open canvas */}
+      {/* Popular highlights */}
       {!validLocation ? (
         <div className="mt-4 rounded-xl border border-[#202b28]/12 bg-[#fdfcf9] p-5 text-sm text-[#52645b]">
           {isResolvingLocation
@@ -587,6 +716,7 @@ export default function AttractionDiscovery({
               const added = isAdded(place);
               const desc = cleanDescription(place.description);
               const addr = cleanAddress(place.address, cityName);
+              const transfer = buildTransferGuidance(location, place.location);
               return (
                 <article
                   key={place.id}
@@ -618,11 +748,7 @@ export default function AttractionDiscovery({
                   <div className="flex flex-1 flex-col p-4">
                     <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-[#66766e]">
                       <span className="capitalize">{getKindLabel(place)}</span>
-                      {place.openingHours && (
-                        <span className="inline-flex items-center gap-1">
-                          <Clock3 className="h-3 w-3" /> Hours
-                        </span>
-                      )}
+                      {transfer && <span>{transfer.distanceLabel} from center</span>}
                     </div>
                     <button type="button" onClick={() => setSelectedPlace(place)} className="mt-1.5 text-left">
                       <h4 className="line-clamp-1 font-display text-xl tracking-[-.025em] text-[#202b28] group-hover:text-[#17312b]">
@@ -630,7 +756,7 @@ export default function AttractionDiscovery({
                       </h4>
                     </button>
                     <p className="mt-1 line-clamp-2 text-xs leading-5 text-[#52645b]">
-                      {desc || `${visual.label} in ${addr}. Tap Read more for full details.`}
+                      {desc || `${visual.label} in ${addr}. Open for visit briefing & directions.`}
                     </p>
                     <div className="mt-auto flex items-center justify-between gap-2 border-t border-[#202b28]/8 pt-3.5">
                       <div className="flex items-center gap-2">
@@ -639,7 +765,7 @@ export default function AttractionDiscovery({
                           onClick={() => setSelectedPlace(place)}
                           className="text-xs font-semibold text-[#52645b] hover:text-[#17312b]"
                         >
-                          Read more
+                          Visit guide
                         </button>
                         {onPreviewOnMap && isValidLocation(place.location) && (
                           <button
@@ -673,7 +799,7 @@ export default function AttractionDiscovery({
         </div>
       ) : null}
 
-      {/* Full editorial niche collection overlay — sits cleanly ABOVE SiteHeader (z-[1200]) */}
+      {/* Full editorial niche collection overlay */}
       {activeNiche && activeNicheMeta && (
         <div
           className="fixed inset-0 z-[1300] flex flex-col bg-[#faf9f6]"
@@ -819,6 +945,7 @@ export default function AttractionDiscovery({
                       const added = isAdded(place);
                       const desc = cleanDescription(place.description);
                       const addr = cleanAddress(place.address, cityName);
+                      const transfer = buildTransferGuidance(location, place.location);
 
                       return (
                         <article
@@ -850,16 +977,17 @@ export default function AttractionDiscovery({
                           </button>
 
                           <div className="flex flex-1 flex-col p-4">
-                            <span className="text-[11px] font-medium capitalize text-[#66766e]">
-                              {getKindLabel(place)}
-                            </span>
+                            <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-[#66766e]">
+                              <span className="capitalize">{getKindLabel(place)}</span>
+                              {transfer && <span>{transfer.distanceLabel}</span>}
+                            </div>
                             <button type="button" onClick={() => setSelectedPlace(place)} className="mt-1 text-left">
                               <h3 className="line-clamp-1 font-display text-xl tracking-[-.025em] text-[#202b28] group-hover:text-[#17312b]">
                                 {place.name}
                               </h3>
                             </button>
                             <p className="mt-1.5 line-clamp-2 text-xs leading-5 text-[#52645b]">
-                              {desc || `${visual.label} in ${addr}. Tap Details to read more.`}
+                              {desc || `${visual.label} in ${addr}. Open for visit briefing & tips.`}
                             </p>
                             <div className="mt-auto flex items-center justify-between gap-2 border-t border-[#202b28]/8 pt-3.5">
                               <div className="flex items-center gap-2">
@@ -868,7 +996,7 @@ export default function AttractionDiscovery({
                                   onClick={() => setSelectedPlace(place)}
                                   className="text-xs font-semibold text-[#52645b] hover:text-[#17312b]"
                                 >
-                                  Details
+                                  Visit guide
                                 </button>
                                 {onPreviewOnMap && isValidLocation(place.location) && (
                                   <button
@@ -906,12 +1034,14 @@ export default function AttractionDiscovery({
         </div>
       )}
 
-      {/* Rich English Place Detail Reader Modal */}
+      {/* Rich native TripsForge Place Intelligence Briefing */}
       {selectedPlace && (
         <PlaceReaderModal
           place={selectedPlace}
           cityName={cityName}
+          destinationLocation={location}
           days={days}
+          itineraryDays={itineraryDays}
           targetDay={targetDay}
           setTargetDay={setTargetDay}
           added={isAdded(selectedPlace)}
