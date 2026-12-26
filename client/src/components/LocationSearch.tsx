@@ -134,7 +134,7 @@ export default function LocationSearch({
 
   return (
     <div className={`relative grid gap-2 text-sm font-bold ${variant === "editorial" ? "w-full" : ""}`}>
-      <span className={variant === "editorial" ? "text-[10px] font-bold uppercase tracking-[.16em] text-[#52645b]" : ""}>{label}</span>
+      <span className={variant === "editorial" ? "text-xs font-medium text-[#52645b]" : ""}>{label}</span>
       <div className="relative">
         
         <input
@@ -173,7 +173,7 @@ export default function LocationSearch({
         <div className={`absolute inset-x-0 ${variant === "editorial" ? "top-[5.2rem]" : "top-[4.8rem]"} z-[45] max-h-80 overflow-y-auto rounded-2xl border border-[#123a35]/12 bg-[#fffdf8] shadow-[0_20px_40px_-24px_rgba(18,58,53,.6)]` }>
           {value.trim().length === 0 ? (
             <>
-              <p className="px-4 pb-2 pt-3 text-[10px] font-black uppercase tracking-[.14em] text-[#52645b]">Explore destinations</p>
+              <p className="px-4 pb-2 pt-3 text-xs font-medium text-[#52645b]">Explore destinations</p>
               {WORLDWIDE_SUGGESTIONS.map(item => (
                 <button
                   type="button"
