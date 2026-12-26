@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   hasNonLatinScript,
   isExcludedPlaceKind,
+  isJunkPlaceName,
+  isValidPlacePhotoUrl,
   pickEnglishAddress,
   pickEnglishDescription,
   pickEnglishName,
@@ -41,9 +43,33 @@ describe("englishPlace helpers", () => {
   it("excludes hotels and junk OSM elements from attraction discovery", () => {
     expect(isExcludedPlaceKind("hotel", "lodging")).toBe(true);
     expect(isExcludedPlaceKind("boundary_stone", "heritage")).toBe(true);
+    expect(isExcludedPlaceKind("stone", "heritage")).toBe(true);
+    expect(isExcludedPlaceKind("wayside_shrine", "heritage")).toBe(true);
+    expect(isExcludedPlaceKind("tomb", "heritage")).toBe(true);
+    expect(isExcludedPlaceKind("nightclub", "heritage")).toBe(true);
     expect(isExcludedPlaceKind("telephone", "culture")).toBe(true);
     expect(isExcludedPlaceKind("school", "culture")).toBe(true);
     expect(isExcludedPlaceKind("museum", "culture")).toBe(false);
     expect(isExcludedPlaceKind("temple", "heritage")).toBe(false);
+  });
+
+  it("rejects placeholder SVGs, magnifying-glass icons, maps, and flags as place photos", () => {
+    expect(isValidPlacePhotoUrl("https://upload.wikimedia.org/wikipedia/commons/thumb/a/a1/Osaka_Castle.jpg/720px-Osaka_Castle.jpg")).toBe(true);
+    expect(isValidPlacePhotoUrl("Osaka_Castle_01.jpg")).toBe(true);
+    expect(isValidPlacePhotoUrl("https://upload.wikimedia.org/wikipedia/commons/9/9a/Search_icon.svg")).toBe(false);
+    expect(isValidPlacePhotoUrl("File:Replace_this_image_male.svg")).toBe(false);
+    expect(isValidPlacePhotoUrl("https://commons.wikimedia.org/wiki/Special:FilePath/Flag_of_Japan.png")).toBe(false);
+    expect(isValidPlacePhotoUrl("https://commons.wikimedia.org/wiki/Special:FilePath/Photo_requested.png")).toBe(false);
+    expect(isValidPlacePhotoUrl("https://commons.wikimedia.org/wiki/Special:FilePath/Location_map_Osaka.png")).toBe(false);
+    expect(isValidPlacePhotoUrl("https://commons.wikimedia.org/wiki/Special:FilePath/Big_scan.tif")).toBe(false);
+  });
+
+  it("filters out chain coffee shops and lowercase Wikidata stub descriptions", () => {
+    expect(isJunkPlaceName("Starbucks")).toBe(true);
+    expect(isJunkPlaceName("McDonald's Shibuya")).toBe(true);
+    expect(isJunkPlaceName("7-Eleven")).toBe(true);
+    expect(isJunkPlaceName("mountain in Minō, Osaka prefecture, Japan")).toBe(true);
+    expect(isJunkPlaceName("Osaka Castle")).toBe(false);
+    expect(isJunkPlaceName("Kuromon Market")).toBe(false);
   });
 });

@@ -7,10 +7,14 @@
  * not a global rate limiter or a substitute for a hosted cache.
  */
 import {
+  hasNonLatinScript,
   isExcludedPlaceKind,
+  isJunkPlaceName,
+  isValidPlacePhotoUrl,
   pickEnglishAddress,
   pickEnglishDescription,
   pickEnglishName,
+  resolveEnglishWikipediaTitle,
 } from "./englishPlace.js";
 
 const USER_AGENT = "TripsForge/1.0 (+https://www.tripsforge.com; contact: contact@tripsforge.com)";
@@ -173,7 +177,11 @@ export async function findNearbyPlaces(input: {
     const tourism = tags.tourism ?? "";
     const amenity = tags.amenity ?? "";
     const leisure = tags.leisure ?? "";
+    const kind = tourism || amenity || leisure ||
+      (tags.historic && tags.historic !== "yes" ? tags.historic : "") ||
+      tags.natural || tags.sport || "";
     const category = /hotel|hostel|guest_house|motel|apartment|camp_site|chalet|alpine_hut/.test(tourism) ? "lodging"
+      : /nightclub|stripclub|brothel|casino|bar|pub/.test(amenity) ? "nightlife"
       : /restaurant|cafe|food_court/.test(amenity) ? "food"
       : /playground|theme_park|zoo|aquarium|miniature_golf/.test(leisure + " " + tourism + " " + amenity) ? "family"
       : /park|nature_reserve|garden|water_park/.test(leisure) || /beach|waterfall|cave|peak/.test(tags.natural ?? "") ? "nature"
@@ -182,20 +190,18 @@ export async function findNearbyPlaces(input: {
       : /zoo|aquarium|theme_park/.test(tourism) || /zoo|aquarium/.test(amenity) ? "family"
       : tags.sport ? "adventure" : "attraction";
     const commons = tags.wikimedia_commons?.replace(/^File:/, "");
-    const commonsImage = commons && !/^Category:/i.test(commons)
-      ? "https://commons.wikimedia.org/wiki/Special:FilePath/" + encodeURIComponent(commons)
+    const commonsImage = commons && isValidPlacePhotoUrl(commons)
+      ? "https://commons.wikimedia.org/wiki/Special:FilePath/" + encodeURIComponent(commons) + "?width=720"
       : "";
-    const kind = tourism || amenity || leisure ||
-      (tags.historic && tags.historic !== "yes" ? tags.historic : "") ||
-      tags.natural || tags.sport || category;
+    const directImage = tags.image && isValidPlacePhotoUrl(tags.image) ? tags.image : "";
     return {
       id: "osm:" + item.type + ":" + item.id,
       name: pickEnglishName(tags),
       category,
-      kind,
+      kind: kind || category,
       address: pickEnglishAddress(tags),
       description: pickEnglishDescription(tags),
-      image: tags.image || commonsImage,
+      image: directImage || commonsImage,
       website: tags.website ?? tags["contact:website"] ?? "",
       openingHours: tags.opening_hours ?? "",
       wikipedia: tags.wikipedia ?? "",
@@ -208,7 +214,14 @@ export async function findNearbyPlaces(input: {
       source: "OpenStreetMap",
       sourceUrl: "https://www.openstreetmap.org/" + item.type + "/" + item.id,
     };
-  }).filter(item => item.name && !isExcludedPlaceKind(item.kind, item.category) && item.location.lat !== 0 && item.location.lng !== 0)
+  }).filter(item =>
+    item.name &&
+    item.category !== "nightlife" &&
+    !isJunkPlaceName(item.name) &&
+    !isExcludedPlaceKind(item.kind, item.category) &&
+    item.location.lat !== 0 &&
+    item.location.lng !== 0,
+  )
     // Some OSM relations have stale or malformed centroids. Never return out-of-area
     // records that can create absurd cross-country itinerary legs.
     .filter(item => distanceKm({ lat: input.lat, lng: input.lng }, item.location) <= radius / 1000 + 1)
@@ -225,6 +238,24 @@ export async function findNearbyPlaces(input: {
       };
       return matches[input.category].includes(item.category);
     })
+    .sort((a, b) => {
+      const iconicKind = /^(castle|palace|museum|gallery|theme_park|zoo|aquarium|cathedral|temple|shrine|viewpoint|park|garden|waterfall|beach|marketplace|theatre|arts_centre)$/i;
+      const score = (item: { name: string; wikipedia: string; wikidata: string; image: string; description: string; kind: string; openingHours: string; website: string }) =>
+        (item.wikipedia ? 25 : 0) +
+        (item.wikidata ? 20 : 0) +
+        (item.image ? 16 : 0) +
+        (!hasNonLatinScript(item.name) ? 14 : -15) +
+        (item.description ? 8 : 0) +
+        (iconicKind.test(item.kind) ? 8 : 0) +
+        (/^(monument|memorial)$/i.test(item.kind) && !item.wikipedia && !item.wikidata && !item.image ? -12 : 0) +
+        (item.openingHours ? 4 : 0) +
+        (item.website ? 3 : 0);
+      return score(b) - score(a);
+    })
+    .filter((item, _index, arr) => {
+      const key = item.name.toLowerCase().replace(/[^a-z0-9\u3040-\u9fff]+/g, "").trim();
+      return arr.findIndex(other => other.name.toLowerCase().replace(/[^a-z0-9\u3040-\u9fff]+/g, "").trim() === key) === _index;
+    })
     .slice(0, input.limit ?? 40);
 }
 
@@ -232,17 +263,24 @@ export async function getWikipediaPlaceMedia(wikipediaTag: string): Promise<{ ur
   const raw = wikipediaTag.trim();
   if (!raw) return null;
   const separator = raw.indexOf(":");
-  const language = separator > 0 ? raw.slice(0, separator) : "en";
-  const title = separator > 0 ? raw.slice(separator + 1) : raw;
-  if (!/^[a-z-]{2,12}$/i.test(language) || !title) return null;
+  const originalLang = separator > 0 ? raw.slice(0, separator) : "en";
+  const originalTitle = separator > 0 ? raw.slice(separator + 1) : raw;
+  if (!/^[a-z-]{2,12}$/i.test(originalLang) || !originalTitle) return null;
+
+  const enTitle = originalLang.toLowerCase() === "en"
+    ? originalTitle.replace(/ /g, "_")
+    : (await resolveEnglishWikipediaTitle(raw))?.replace(/ /g, "_");
+  const language = enTitle ? "en" : originalLang;
+  const title = enTitle || originalTitle;
+
   const url = new URL(`https://${language}.wikipedia.org/w/api.php`);
   url.searchParams.set("action", "query");
   url.searchParams.set("format", "json");
   url.searchParams.set("prop", "pageimages");
-  url.searchParams.set("pithumbsize", "640");
+  url.searchParams.set("pithumbsize", "720");
   url.searchParams.set("titles", title);
   const data = await getJson<{ query?: { pages?: Record<string, { thumbnail?: { source?: string } }> } }>(url);
-  const image = Object.values(data.query?.pages ?? {}).find(page => page.thumbnail?.source)?.thumbnail?.source;
+  const image = Object.values(data.query?.pages ?? {}).find(page => isValidPlacePhotoUrl(page.thumbnail?.source))?.thumbnail?.source;
   if (!image) return null;
   return {
     url: image,

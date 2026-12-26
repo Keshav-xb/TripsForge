@@ -1,6 +1,14 @@
 import { z } from "zod";
 import { searchPlaces, resolvePlace, findNearbyPlaces, getRoadRoute, getWikipediaPlaceMedia } from "./lib/geo/openStreetMap.js";
-import { batchFetchWikidataEnrichment, fetchEnglishPlaceDetails, hasNonLatinScript, isExcludedPlaceKind } from "./lib/geo/englishPlace.js";
+import {
+  batchFetchWikidataEnrichment,
+  fetchEnglishPlaceDetails,
+  fetchWikipediaGeosearchPlaces,
+  hasNonLatinScript,
+  isExcludedPlaceKind,
+  isJunkPlaceName,
+  isValidPlacePhotoUrl,
+} from "./lib/geo/englishPlace.js";
 import { convertFlightPrice } from "./lib/transport/currencyConversion.js";
 import { invokeLLM } from "./_core/llm.js";
 import { resolveDestinationImage } from "./lib/destinationImages.js";
@@ -547,13 +555,21 @@ export const appRouter = router({
         radius: z.number().int().min(500).max(20000).default(20000),
       }))
       .query(async ({ input }) => {
-        const discovered = await findNearbyPlaces({
-          lat: input.lat,
-          lng: input.lng,
-          radiusMeters: input.radius,
-          limit: 100,
-          category: input.category,
-        });
+        const [discovered, wikiPlaces] = await Promise.all([
+          findNearbyPlaces({
+            lat: input.lat,
+            lng: input.lng,
+            radiusMeters: input.radius,
+            limit: 80,
+            category: input.category,
+          }).catch(() => []),
+          fetchWikipediaGeosearchPlaces({
+            lat: input.lat,
+            lng: input.lng,
+            radiusMeters: Math.min(input.radius, 10000),
+            limit: 30,
+          }).catch(() => []),
+        ]);
         const categoryMatches: Record<typeof input.category, string[]> = {
           attraction: ["attraction", "culture", "heritage", "family", "nature"],
           culture: ["culture", "heritage"],
@@ -564,48 +580,73 @@ export const appRouter = router({
           adventure: ["adventure"],
         };
         const allowed = new Set(categoryMatches[input.category]);
-        const filtered = discovered
-          .filter(place => allowed.has(place.category) && !isExcludedPlaceKind(place.kind, place.category))
-          .slice(0, 60);
+        const combined = [...wikiPlaces, ...discovered]
+          .filter(place => allowed.has(place.category) && !isExcludedPlaceKind(place.kind, place.category) && !isJunkPlaceName(place.name))
+          .map(place => ({
+            ...place,
+            image: isValidPlacePhotoUrl(place.image) ? place.image : "",
+          }));
+
+        // Deduplicate by normalized name so famous sights don't appear twice.
+        const seenNames = new Set<string>();
+        const unique = combined.filter(place => {
+          const key = place.name.toLowerCase().replace(/[^a-z0-9\u3040-\u9fff]+/g, "").trim();
+          if (!key || seenNames.has(key)) return false;
+          seenNames.add(key);
+          return true;
+        }).slice(0, 60);
 
         // Batch-enrich with Wikidata English labels, descriptions, enwiki links,
         // and Wikimedia Commons images so non-English attractions display properly.
         const wikidataEntities = await batchFetchWikidataEnrichment(
-          filtered.map(place => place.wikidata ?? "").filter(Boolean),
+          unique.map(place => place.wikidata ?? "").filter(Boolean),
         );
-        const withWikidata = filtered.map(place => {
+        const withWikidata = unique.map(place => {
           const entity = place.wikidata ? wikidataEntities.get(place.wikidata) : undefined;
           if (!entity) return place;
+          const nextName = hasNonLatinScript(place.name)
+            ? entity.label || entity.enWikiTitle || place.name
+            : place.name;
           return {
             ...place,
-            name: hasNonLatinScript(place.name) ? entity.label || entity.enWikiTitle || place.name : place.name,
+            name: nextName,
             wikipedia: place.wikipedia || (entity.enWikiTitle ? "en:" + entity.enWikiTitle.replaceAll(" ", "_") : ""),
             description: place.description || entity.description || "",
-            image: place.image || entity.image || "",
+            image: place.image || (isValidPlacePhotoUrl(entity.image) ? entity.image ?? "" : ""),
             wikipediaUrl: place.wikipediaUrl || entity.wikipediaUrl || "",
           };
-        });
+        }).filter(place => !isJunkPlaceName(place.name));
 
-        // Sort English-named, photographed, well-described places to the top.
+        // Sort English-named, photographed, well-described landmarks to the top.
         const rankPlace = (place: typeof withWikidata[number]) =>
-          (!hasNonLatinScript(place.name) ? 10 : -8) +
-          (place.image ? 8 : 0) +
-          (place.description ? 5 : 0) +
-          (place.wikipedia ? 4 : 0) +
+          (!hasNonLatinScript(place.name) ? 14 : -10) +
+          (place.image ? 14 : 0) +
+          (place.description ? 7 : 0) +
+          (place.wikipedia ? 5 : 0) +
           (place.openingHours ? 2 : 0) +
           (place.website ? 1 : 0);
         const ranked = withWikidata.sort((a, b) => rankPlace(b) - rankPlace(a));
 
         // Fetch Wikipedia thumbnails for top ranked items that still lack a photo.
-        const places = await Promise.all(ranked.map(async (place, index) => {
-          if (index >= 16 || place.image || !place.wikipedia) return place;
+        const enriched = await Promise.all(ranked.map(async (place, index) => {
+          if (index >= 24 || place.image || !place.wikipedia) return place;
           const media = await getWikipediaPlaceMedia(place.wikipedia).catch(() => null);
-          return media ? {
+          return media && isValidPlacePhotoUrl(media.url) ? {
             ...place,
             image: media.url,
             wikipediaUrl: place.wikipediaUrl || media.pageUrl,
           } : place;
         }));
+
+        // Never repeat the exact same image URL across cards in a single category response.
+        const usedPhotos = new Set<string>();
+        const places = enriched.map(place => {
+          if (!place.image) return place;
+          if (usedPhotos.has(place.image)) return { ...place, image: "" };
+          usedPhotos.add(place.image);
+          return place;
+        });
+
         return {
           provider: "OpenStreetMap",
           retrievedAt: new Date().toISOString(),
