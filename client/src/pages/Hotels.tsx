@@ -375,7 +375,7 @@ export default function Hotels() {
 
             <button
               disabled={loading}
-              className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-[#17312b] px-6 text-sm font-semibold text-[#faf9f6] shadow-md transition duration-200 hover:-translate-y-0.5 hover:bg-[#23483f] disabled:translate-y-0 disabled:opacity-60"
+              className="inline-flex h-12 min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-[#17312b] px-6 text-sm font-semibold text-[#faf9f6] shadow-md transition duration-200 hover:-translate-y-0.5 hover:bg-[#23483f] disabled:translate-y-0 disabled:opacity-60 sm:flex-1"
             >
               {loading ? (
                 "Finding available stays…"

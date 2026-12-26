@@ -318,22 +318,6 @@ export function HotelDetailModal({
             </button>
           )}
 
-          {/* Direct in-app reservation */}
-          {hotel.offerId && (
-            <div className="space-y-2 border-t border-[#202b28]/10 pt-5">
-              <button
-                type="button"
-                onClick={() => setBookingOpen(true)}
-                className="inline-flex h-12 w-full items-center justify-center rounded-full bg-[#17312b] text-sm font-semibold text-[#faf9f6] transition-colors hover:bg-[#24483f]"
-              >
-                Book now on TripsForge
-              </button>
-              <p className="text-center text-xs text-[#66766e]">
-                Lock this live rate instantly without leaving TripsForge.
-              </p>
-            </div>
-          )}
-
           {/* Branded booking partner buttons */}
           <div className="space-y-3 border-t border-[#202b28]/10 pt-5">
             <div>

@@ -470,7 +470,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       const apiKey = process.env.NUTIEE_API_KEY;
       if (!apiKey) throw new Error("HOTEL_PROVIDER_NOT_CONFIGURED");
       const offerId = String(input.offerId ?? "").trim();
-      if (!offerId || offerId.length > 512) throw new Error("INVALID_HOTEL_OFFER_ID");
+      if (!offerId || offerId.length > 4096) throw new Error("INVALID_HOTEL_OFFER_ID");
       const response = await fetch("https://book.liteapi.travel/v3.0/rates/prebook", {
         method: "POST",
         headers: { accept: "application/json", "content-type": "application/json", "X-API-Key": apiKey },
