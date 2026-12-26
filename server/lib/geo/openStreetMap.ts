@@ -199,14 +199,35 @@ export async function findNearbyPlaces(input: {
     const englishName = pickEnglishName(tags);
     const localName = pickLocalName(tags, englishName);
     const localAddress = pickLocalAddress(tags);
+    const cuisine = (tags.cuisine ?? "")
+      .split(";")
+      .map(part => part.trim().replaceAll("_", " "))
+      .filter(Boolean)
+      .slice(0, 3)
+      .map(part => part.charAt(0).toUpperCase() + part.slice(1))
+      .join(" · ");
+    const fullEnglishStreet = [tags["addr:housenumber"], tags["addr:street:en"] ?? tags["addr:street"]]
+      .filter((part): part is string => Boolean(part?.trim() && !hasNonLatinScript(part)))
+      .join(" ");
+    const cityPart = [tags["addr:city:en"] ?? tags["addr:city"], tags["addr:country:en"] ?? tags["addr:country"]]
+      .filter((part): part is string => Boolean(part?.trim() && !hasNonLatinScript(part)))
+      .join(", ");
+    const richAddress = [fullEnglishStreet, cityPart].filter(Boolean).join(", ") || pickEnglishAddress(tags);
     return {
       id: "osm:" + item.type + ":" + item.id,
       name: englishName,
       category,
       kind: kind || category,
-      address: pickEnglishAddress(tags),
+      address: richAddress,
       localName: localName || undefined,
       localAddress: localAddress || undefined,
+      cuisine: cuisine || undefined,
+      phone: tags.phone ?? tags["contact:phone"] ?? undefined,
+      priceTag: tags["price:range"] ?? tags.price ?? tags.charge ?? undefined,
+      vegetarian: tags["diet:vegetarian"] === "yes" || tags["diet:vegetarian"] === "only" || undefined,
+      vegan: tags["diet:vegan"] === "yes" || tags["diet:vegan"] === "only" || undefined,
+      takeaway: tags.takeaway === "yes" || tags.takeaway === "only" || undefined,
+      outdoorSeating: tags.outdoor_seating === "yes" || undefined,
       description: pickEnglishDescription(tags),
       image: directImage || commonsImage,
       website: tags.website ?? tags["contact:website"] ?? "",

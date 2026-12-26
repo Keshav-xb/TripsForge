@@ -33,4 +33,35 @@ describe("placeBrief", () => {
       formatOpeningHoursShort("Mo-Fr 09:00-18:00; Sa 10:00-17:00; Su 10:00-16:00; PH off"),
     ).toMatch(/…$/);
   });
+
+  it("scrubs stale wrong-city and defunct-museum descriptions", () => {
+    expect(
+      summarizeForTravel(
+        "The Mint Museum is a cultural institution in Charlotte, North Carolina, USA.",
+        170,
+        "Osaka",
+      ),
+    ).toBe("");
+    expect(
+      summarizeForTravel(
+        "Mint Museum Randolph opened in 1936 in the original Charlotte branch of the US Mint.",
+        170,
+        "Osaka, Japan",
+      ),
+    ).toBe("");
+    expect(
+      summarizeForTravel(
+        "The Osaka City Museum is a former museum in Osaka Castle Park.",
+        170,
+        "Osaka",
+      ),
+    ).toBe("");
+    expect(
+      summarizeForTravel(
+        "Osaka Museum of History overlooks Osaka Castle with full-scale reconstructions of ancient Naniwa.",
+        170,
+        "Osaka",
+      ),
+    ).toContain("Osaka Museum of History");
+  });
 });

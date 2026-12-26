@@ -404,8 +404,27 @@ export const appRouter = router({
                   extract?: string;
                   thumbnail?: { source?: string };
                   content_urls?: { desktop?: { page?: string } };
+                  coordinates?: { lat?: number; lon?: number };
                 };
-                if (isVenueDescription(summary.extract)) {
+                const coord = summary.coordinates;
+                const rad = Math.PI / 180;
+                const isFarAway =
+                  coord &&
+                  typeof coord.lat === "number" &&
+                  typeof coord.lon === "number" &&
+                  place.location.lat !== 0 &&
+                  place.location.lng !== 0 &&
+                  (() => {
+                    const dLat = (coord.lat! - place.location.lat) * rad;
+                    const dLon = (coord.lon! - place.location.lng) * rad;
+                    const h =
+                      Math.sin(dLat / 2) ** 2 +
+                      Math.cos(place.location.lat * rad) *
+                        Math.cos(coord.lat! * rad) *
+                        Math.sin(dLon / 2) ** 2;
+                    return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h)) > 30;
+                  })();
+                if (!isFarAway && isVenueDescription(summary.extract)) {
                   return {
                     ...place,
                     description: summary.extract ?? "",
@@ -459,7 +478,7 @@ export const appRouter = router({
               const candCoord = candidate.coordinates?.[0];
               // Reject wrong-city/wrong-country Wikipedia articles (e.g. Charlotte NC "Mint Museum" for Osaka).
               if (candCoord && place.location.lat !== 0 && place.location.lng !== 0) {
-                if (coordDistanceKm(place.location.lat, place.location.lng, candCoord.lat, candCoord.lon) > 50) {
+                if (coordDistanceKm(place.location.lat, place.location.lng, candCoord.lat, candCoord.lon) > 10) {
                   return false;
                 }
               } else if (input.destination?.trim()) {
@@ -469,14 +488,17 @@ export const appRouter = router({
               }
               const title = normalizeTitle(candidate.title);
               if (title === expectedTitle) return true;
+              const genericWords = new Set(["of", "the", "in", "at", "and", "city", "museum", "park", "temple", "shrine", "gallery", "hall", "center", "centre", "garden", "palace", "castle", "tower", "bridge", "market", "square", "monument", "memorial", "historic", "national"]);
+              const distinctiveExpected = expectedTokens.filter(t => !genericWords.has(t));
               const tokens = title.split(/\s+/).filter(Boolean);
-              const shared = tokens.filter(token => expectedTokens.includes(token));
-              const placeType = /palace|museum|library|fort|park|temple|shrine|monument|memorial|gallery|theatre|theater|garden|zoo|aquarium|tower|bridge|market|square|site|building|landmark|complex/i;
-              const closeTitle = tokens.length >= 2 && tokens.every(token => expectedTokens.includes(token)) &&
-                expectedTokens.length - tokens.length <= 2;
-              const venueTitle = shared.length >= 2 && shared.length / Math.min(tokens.length, expectedTokens.length) >= 0.66 &&
-                tokens.some(token => placeType.test(token));
-              return closeTitle || venueTitle;
+              const distinctiveCand = tokens.filter(t => !genericWords.has(t));
+              // Never match a sibling venue with different distinguishing words (e.g. "Osaka City Museum" vs "Osaka Museum of History").
+              if (distinctiveExpected.length > 0 && distinctiveCand.length > 0) {
+                const allMatch = distinctiveExpected.every(t => distinctiveCand.includes(t)) &&
+                  distinctiveCand.every(t => distinctiveExpected.includes(t));
+                if (allMatch) return true;
+              }
+              return false;
             });
             if (!page?.title || !isVenueDescription(page.extract)) return place;
             const placeDescriptionContext = /fort|museum|palace|park|garden|temple|shrine|memorial|monument|statue|sculpture|gallery|theatre|theater|historic site|landmark|bridge|tower|lake|waterfall|zoo|aquarium|market|square|complex/i;

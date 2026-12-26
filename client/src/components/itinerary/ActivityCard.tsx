@@ -1,30 +1,29 @@
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import {
   ArrowDown,
   ArrowUp,
-  Clock3,
-  Compass,
   ExternalLink,
   Heart,
-  Languages,
   MapPin,
-  Navigation,
+  MoreHorizontal,
   PencilLine,
   Trash2,
-  Utensils,
+  X,
 } from "lucide-react";
-import { TripsForgePicker } from "@/components/ui/TripsForgePicker";
 import { formatCurrency } from "@/lib/currency";
 import { getCategoryVisual } from "@/lib/destinationFormat";
-import {
-  formatOpeningHoursShort,
-  getActivityHighlight,
-  summarizeForTravel,
-} from "@/lib/placeBrief";
+import { formatOpeningHoursShort, summarizeForTravel } from "@/lib/placeBrief";
 import type { Activity } from "@/lib/tripData";
 
+/**
+ * Calm, high-legibility editorial timeline stop.
+ * Uses readable 15px copy, minimal icons, clean text rows, and a single
+ * overflow sheet for editing actions instead of 3 stacked button rows.
+ */
 export function ActivityCard({
   activity,
+  destinationCity,
   routeLeg,
   currency,
   selected,
@@ -46,6 +45,7 @@ export function ActivityCard({
   onMoveDay,
 }: {
   activity: Activity;
+  destinationCity?: string;
   routeLeg?: { distanceKm: number; durationMinutes: number; duration: string };
   currency: string;
   selected: boolean;
@@ -67,11 +67,12 @@ export function ActivityCard({
   onMoveDay: (target: number) => void;
 }) {
   const [imageFailed, setImageFailed] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+
   const visual = getCategoryVisual(activity.category);
   const isBreak = activity.kind === "meal_break";
   const hasPhoto = Boolean(activity.image && !imageFailed && !isBreak);
-  const summary = summarizeForTravel(activity.description, isBreak ? 110 : 155);
-  const highlight = isBreak ? "" : getActivityHighlight(activity.category, activity.kind);
+  const summary = summarizeForTravel(activity.description, 170, destinationCity);
   const hoursShort = formatOpeningHoursShort(activity.openingHours);
 
   const howToReach = routeLeg
@@ -82,264 +83,347 @@ export function ActivityCard({
         : activity.distance
       : "";
 
+  const closeMenu = () => setMenuOpen(false);
+
   return (
     <article
       onClick={onSelect}
-      className={`group relative cursor-pointer pb-7 pl-9 transition-colors sm:pl-11 ${
-        activityIndex < activityCount - 1 ? "border-l border-[#202b28]/14" : "border-l border-transparent"
+      className={`group relative cursor-pointer pb-8 pl-9 sm:pl-11 ${
+        activityIndex < activityCount - 1
+          ? "border-l border-[#202b28]/16"
+          : "border-l border-transparent"
       }`}
     >
-      {/* Timeline node */}
+      {/* Timeline number node */}
       <span
         aria-hidden="true"
-        className={`absolute -left-[13px] top-0.5 grid h-6 w-6 place-items-center rounded-full text-[11px] font-bold tabular-nums transition-colors ${
+        className={`absolute -left-[14px] top-0.5 grid h-7 w-7 place-items-center rounded-full text-xs font-bold tabular-nums ${
           selected
             ? "bg-[#17312b] text-[#faf9f6] ring-4 ring-[#17312b]/12"
             : isBreak
-              ? "border border-[#202b28]/18 bg-[#efeee8] text-[#52645b]"
-              : "border border-[#17312b]/28 bg-[#faf9f6] text-[#17312b]"
+              ? "border border-[#202b28]/20 bg-[#efeee8] text-[#52645b]"
+              : "border border-[#17312b]/35 bg-[#faf9f6] text-[#17312b]"
         }`}
       >
         {activityIndex + 1}
       </span>
 
-      {/* Time + category header row */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#52645b]">
-          <span className="font-semibold tabular-nums text-[#17312b]">
+      {/* Top meta line — clean, high contrast, easy to read on mobile */}
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-[13px] font-medium text-[#52645b]">
+          <strong className="font-semibold tabular-nums text-[#17312b]">
             {activity.time || "Unscheduled"}
-          </span>
-          <span aria-hidden="true" className="text-[#202b28]/25">·</span>
+          </strong>
+          <span className="mx-2 text-[#202b28]/25">·</span>
           <span>{activity.duration}</span>
-          <span aria-hidden="true" className="text-[#202b28]/25">·</span>
-          <span className="font-medium text-[#40534b]">{activity.category}</span>
-        </div>
+          {!isBreak && (
+            <>
+              <span className="mx-2 text-[#202b28]/25">·</span>
+              <span className="text-[#40534b]">{activity.category}</span>
+            </>
+          )}
+        </p>
 
         {activity.cost > 0 && (
-          <span className="rounded-full bg-[#efeee8] px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-[#17312b]">
+          <span className="text-[13px] font-semibold tabular-nums text-[#17312b]">
             {formatCurrency(activity.cost, currency)}
           </span>
         )}
       </div>
 
-      {/* Main open layout — photo + concise briefing */}
-      <div className="mt-2.5 flex flex-col gap-4 sm:flex-row">
-        {!isBreak && (
-          <div className={`relative aspect-[16/10] w-full shrink-0 overflow-hidden rounded-xl sm:h-28 sm:w-40 sm:aspect-auto ${visual.bg}`}>
-            {hasPhoto ? (
-              <img
-                src={activity.image}
-                alt={activity.title}
-                loading="lazy"
-                referrerPolicy="no-referrer"
-                onError={() => setImageFailed(true)}
-                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-              />
-            ) : (
-              <div className={`flex h-full flex-col justify-between p-3 ${visual.text}`}>
-                <span className="text-[10px] font-semibold uppercase tracking-[.08em] opacity-75">
-                  {activity.category}
-                </span>
-                <span className="line-clamp-2 font-display text-sm leading-tight">
-                  {activity.title}
-                </span>
-              </div>
-            )}
-          </div>
-        )}
-
-        <div className="min-w-0 flex-1">
-          <h4 className="font-display text-2xl leading-[1.15] tracking-[-.03em] text-[#17312b]">
+      {/* Lunch break — ultra-clean prompt with one direct action */}
+      {isBreak ? (
+        <div className="mt-2.5 border-b border-[#202b28]/12 pb-6">
+          <h4 className="font-display text-2xl tracking-[-.025em] text-[#17312b]">
             {activity.title}
           </h4>
-
-          {summary && (
-            <p className="mt-1.5 line-clamp-2 text-sm leading-6 text-[#40534b]">
-              {summary}
-            </p>
-          )}
-
-          {/* Structured micro-briefing */}
-          {!isBreak && (
-            <dl className="mt-3 space-y-1.5 text-xs text-[#52645b]">
-              {highlight && (
-                <div className="flex items-start gap-2">
-                  <Compass className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#17312b]" />
-                  <dd className="leading-5">
-                    <span className="font-semibold text-[#202b28]">What to do:</span> {highlight}
-                  </dd>
-                </div>
-              )}
-              {howToReach && (
-                <div className="flex items-start gap-2">
-                  <Navigation className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#17312b]" />
-                  <dd className="leading-5">
-                    <span className="font-semibold text-[#202b28]">Getting here:</span> {howToReach}
-                  </dd>
-                </div>
-              )}
-              {hoursShort && (
-                <div className="flex items-start gap-2">
-                  <Clock3 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#17312b]" />
-                  <dd className="leading-5">
-                    <span className="font-semibold text-[#202b28]">Hours:</span> {hoursShort}
-                  </dd>
-                </div>
-              )}
-              {activity.address && (
-                <div className="flex items-start gap-2">
-                  <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#66766e]" />
-                  <dd className="truncate leading-5 text-[#66766e]">{activity.address}</dd>
-                </div>
-              )}
-            </dl>
-          )}
+          <p className="mt-1.5 text-[15px] leading-6 text-[#40534b]">
+            Pause to eat nearby before your next stop.
+          </p>
+          <div className="mt-4 flex flex-wrap items-center gap-2.5">
+            {onFindFoodNearby && (
+              <button
+                type="button"
+                onClick={event => {
+                  event.stopPropagation();
+                  onFindFoodNearby();
+                }}
+                className="inline-flex h-10 items-center rounded-full bg-[#17312b] px-5 text-sm font-semibold text-[#faf9f6] transition-colors hover:bg-[#24483f]"
+              >
+                Compare restaurants nearby
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={event => {
+                event.stopPropagation();
+                setMenuOpen(true);
+              }}
+              aria-label="More options for lunch break"
+              className="grid h-10 w-10 place-items-center rounded-full border border-[#202b28]/16 bg-[#fdfcf9] text-[#40534b] hover:border-[#17312b]"
+            >
+              <MoreHorizontal className="h-4 w-4" />
+            </button>
+          </div>
         </div>
-      </div>
+      ) : (
+        <div className="mt-3 border-b border-[#202b28]/12 pb-6">
+          {/* Photo + details */}
+          <div className="flex flex-col gap-4 sm:flex-row">
+            {hasPhoto ? (
+              <div className={`relative aspect-[16/10] w-full shrink-0 overflow-hidden rounded-xl sm:h-32 sm:w-44 sm:aspect-auto ${visual.bg}`}>
+                <img
+                  src={activity.image}
+                  alt={activity.title}
+                  loading="lazy"
+                  referrerPolicy="no-referrer"
+                  onError={() => setImageFailed(true)}
+                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                />
+              </div>
+            ) : null}
 
-      {/* Calm, unboxed action bar */}
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#202b28]/10 pb-5">
-        <div className="flex flex-wrap items-center gap-2">
-          {!isBreak && activity.location && (
+            <div className="min-w-0 flex-1">
+              <h4 className="font-display text-[26px] leading-[1.12] tracking-[-.03em] text-[#17312b]">
+                {activity.title}
+              </h4>
+
+              {summary && (
+                <p className="mt-2 text-[15px] leading-6 text-[#3f5249]">
+                  {summary}
+                </p>
+              )}
+
+              {(howToReach || hoursShort || activity.address) && (
+                <dl className="mt-3.5 space-y-1.5 text-[13px] leading-5">
+                  {howToReach && (
+                    <div className="flex gap-2.5">
+                      <dt className="w-[74px] shrink-0 font-semibold text-[#66766e]">Get there</dt>
+                      <dd className="min-w-0 font-medium text-[#17312b]">{howToReach}</dd>
+                    </div>
+                  )}
+                  {hoursShort && (
+                    <div className="flex gap-2.5">
+                      <dt className="w-[74px] shrink-0 font-semibold text-[#66766e]">Hours</dt>
+                      <dd className="min-w-0 text-[#202b28]">{hoursShort}</dd>
+                    </div>
+                  )}
+                  {activity.address && (
+                    <div className="flex gap-2.5">
+                      <dt className="w-[74px] shrink-0 font-semibold text-[#66766e]">Address</dt>
+                      <dd className="min-w-0 truncate text-[#40534b]">{activity.address}</dd>
+                    </div>
+                  )}
+                </dl>
+              )}
+            </div>
+          </div>
+
+          {/* Single calm action row — no stacked icon spam */}
+          <div className="mt-5 flex flex-wrap items-center gap-2">
+            {activity.location && (
+              <button
+                type="button"
+                onClick={event => {
+                  event.stopPropagation();
+                  if (onOpenDirections) onOpenDirections();
+                  else onShowOnMap();
+                }}
+                className="inline-flex h-10 items-center rounded-full bg-[#17312b] px-5 text-sm font-semibold text-[#faf9f6] transition-colors hover:bg-[#24483f]"
+              >
+                Route
+              </button>
+            )}
+            {onFindFoodNearby && activity.location && (
+              <button
+                type="button"
+                onClick={event => {
+                  event.stopPropagation();
+                  onFindFoodNearby();
+                }}
+                className="inline-flex h-10 items-center rounded-full border border-[#202b28]/16 bg-[#fdfcf9] px-4 text-sm font-semibold text-[#17312b] transition-colors hover:border-[#17312b]"
+              >
+                Eat nearby
+              </button>
+            )}
+            {onShowDriverCard && (activity.location || activity.localName || activity.address) && (
+              <button
+                type="button"
+                onClick={event => {
+                  event.stopPropagation();
+                  onShowDriverCard();
+                }}
+                className="inline-flex h-10 items-center rounded-full border border-[#202b28]/16 bg-[#fdfcf9] px-4 text-sm font-semibold text-[#17312b] transition-colors hover:border-[#17312b]"
+              >
+                Driver card
+              </button>
+            )}
             <button
               type="button"
               onClick={event => {
                 event.stopPropagation();
-                if (onOpenDirections) onOpenDirections();
-                else onShowOnMap();
+                setMenuOpen(true);
               }}
-              className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[#17312b] px-3.5 text-xs font-semibold text-[#faf9f6] transition-colors hover:bg-[#24483f]"
+              aria-label={`More actions for ${activity.title}`}
+              className="ml-auto grid h-10 w-10 place-items-center rounded-full border border-[#202b28]/16 bg-[#fdfcf9] text-[#40534b] transition-colors hover:border-[#17312b] hover:text-[#17312b]"
             >
-              <Navigation className="h-3 w-3" /> Route
+              <MoreHorizontal className="h-4 w-4" />
             </button>
-          )}
-          {!isBreak && onShowDriverCard && (activity.location || activity.localName || activity.address) && (
-            <button
-              type="button"
-              onClick={event => {
-                event.stopPropagation();
-                onShowDriverCard();
-              }}
-              className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[#efeee8] px-3 text-xs font-semibold text-[#17312b] transition-colors hover:bg-[#e4e1d7]"
-            >
-              <Languages className="h-3 w-3" /> Driver card
-            </button>
-          )}
-          {!isBreak && onFindFoodNearby && activity.location && (
-            <button
-              type="button"
-              onClick={event => {
-                event.stopPropagation();
-                onFindFoodNearby();
-              }}
-              className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[#efeee8] px-3 text-xs font-semibold text-[#17312b] transition-colors hover:bg-[#e4e1d7]"
-            >
-              <Utensils className="h-3 w-3" /> Eat nearby
-            </button>
-          )}
-          {activity.location && (
-            <button
-              type="button"
-              onClick={event => {
-                event.stopPropagation();
-                onShowOnMap();
-              }}
-              className="inline-flex h-8 items-center gap-1 px-1.5 text-xs font-medium text-[#52645b] hover:text-[#17312b]"
-            >
-              <MapPin className="h-3 w-3" /> Pin
-            </button>
-          )}
-          {activity.website && (
-            <a
-              href={activity.website}
-              target="_blank"
-              rel="noreferrer"
+          </div>
+        </div>
+      )}
+
+      {/* Clean TripsForge action sheet for secondary stop actions */}
+      {menuOpen &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[1750] flex items-end justify-center bg-[#0c211d]/55 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
+            role="presentation"
+            onClick={event => {
+              event.stopPropagation();
+              closeMenu();
+            }}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label={`Actions for ${activity.title}`}
               onClick={event => event.stopPropagation()}
-              className="inline-flex h-8 items-center gap-1 px-1.5 text-xs font-medium text-[#52645b] hover:text-[#17312b]"
+              className="w-full max-w-sm overflow-hidden rounded-t-3xl border border-[#202b28]/12 bg-[#faf9f6] text-[#17312b] shadow-2xl sm:rounded-2xl"
             >
-              <ExternalLink className="h-3 w-3" /> Site
-            </a>
-          )}
-        </div>
+              <div className="mx-auto mt-2.5 h-1 w-10 rounded-full bg-[#202b28]/15 sm:hidden" />
+              <div className="flex items-center justify-between gap-3 border-b border-[#202b28]/10 px-5 py-4">
+                <h3 className="truncate font-display text-xl text-[#17312b]">{activity.title}</h3>
+                <button
+                  type="button"
+                  onClick={closeMenu}
+                  aria-label="Close actions"
+                  className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-[#202b28]/12 text-[#52645b]"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
 
-        <div className="flex flex-wrap items-center gap-1">
-          <button
-            type="button"
-            onClick={event => {
-              event.stopPropagation();
-              onSave();
-            }}
-            className={`grid h-8 w-8 place-items-center rounded-lg transition-colors ${
-              saved
-                ? "bg-[#17312b] text-[#faf9f6]"
-                : "text-[#52645b] hover:bg-[#efeee8] hover:text-[#17312b]"
-            }`}
-            aria-label="Save stop"
-          >
-            <Heart className={`h-3.5 w-3.5 ${saved ? "fill-current" : ""}`} />
-          </button>
-          <button
-            type="button"
-            onClick={event => {
-              event.stopPropagation();
-              onReplace();
-            }}
-            className="grid h-8 w-8 place-items-center rounded-lg text-[#52645b] hover:bg-[#efeee8] hover:text-[#17312b]"
-            aria-label="Replace stop"
-          >
-            <PencilLine className="h-3.5 w-3.5" />
-          </button>
-          <button
-            type="button"
-            disabled={activityIndex === 0}
-            onClick={event => {
-              event.stopPropagation();
-              onMoveUp();
-            }}
-            className="grid h-8 w-8 place-items-center rounded-lg text-[#52645b] hover:bg-[#efeee8] disabled:opacity-30"
-            aria-label="Move stop earlier"
-          >
-            <ArrowUp className="h-3.5 w-3.5" />
-          </button>
-          <button
-            type="button"
-            disabled={activityIndex >= activityCount - 1}
-            onClick={event => {
-              event.stopPropagation();
-              onMoveDown();
-            }}
-            className="grid h-8 w-8 place-items-center rounded-lg text-[#52645b] hover:bg-[#efeee8] disabled:opacity-30"
-            aria-label="Move stop later"
-          >
-            <ArrowDown className="h-3.5 w-3.5" />
-          </button>
-          {days.length > 1 && (
-            <TripsForgePicker
-              compact
-              title="Move stop to day"
-              ariaLabel="Move stop to another day"
-              value={String(dayIndex)}
-              options={days.map(option => ({
-                value: String(option.index),
-                label: `Day ${option.day}`,
-                hint: option.title,
-              }))}
-              onChange={val => onMoveDay(Number(val))}
-            />
-          )}
-          <button
-            type="button"
-            onClick={event => {
-              event.stopPropagation();
-              onRemove();
-            }}
-            className="grid h-8 w-8 place-items-center rounded-lg text-[#9f3a2b] hover:bg-[#f9ecea]"
-            aria-label="Remove stop"
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-          </button>
-        </div>
-      </div>
+              <div className="divide-y divide-[#202b28]/8 p-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onSave();
+                    closeMenu();
+                  }}
+                  className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-semibold hover:bg-[#efeee8]"
+                >
+                  <Heart className={`h-4 w-4 ${saved ? "fill-current text-[#17312b]" : "text-[#52645b]"}`} />
+                  {saved ? "Remove from saved" : "Save stop"}
+                </button>
+
+                {activity.location && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onShowOnMap();
+                      closeMenu();
+                    }}
+                    className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-semibold hover:bg-[#efeee8]"
+                  >
+                    <MapPin className="h-4 w-4 text-[#52645b]" />
+                    Pin on itinerary map
+                  </button>
+                )}
+
+                {activity.website && (
+                  <a
+                    href={activity.website}
+                    target="_blank"
+                    rel="noreferrer"
+                    onClick={closeMenu}
+                    className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-semibold hover:bg-[#efeee8]"
+                  >
+                    <ExternalLink className="h-4 w-4 text-[#52645b]" />
+                    Official website
+                  </a>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    onReplace();
+                    closeMenu();
+                  }}
+                  className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-semibold hover:bg-[#efeee8]"
+                >
+                  <PencilLine className="h-4 w-4 text-[#52645b]" />
+                  Replace this stop
+                </button>
+
+                <button
+                  type="button"
+                  disabled={activityIndex === 0}
+                  onClick={() => {
+                    onMoveUp();
+                    closeMenu();
+                  }}
+                  className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-semibold hover:bg-[#efeee8] disabled:opacity-35"
+                >
+                  <ArrowUp className="h-4 w-4 text-[#52645b]" />
+                  Move earlier
+                </button>
+
+                <button
+                  type="button"
+                  disabled={activityIndex >= activityCount - 1}
+                  onClick={() => {
+                    onMoveDown();
+                    closeMenu();
+                  }}
+                  className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-semibold hover:bg-[#efeee8] disabled:opacity-35"
+                >
+                  <ArrowDown className="h-4 w-4 text-[#52645b]" />
+                  Move later
+                </button>
+
+                {days.length > 1 && (
+                  <div className="px-4 py-3">
+                    <p className="mb-2 text-xs font-semibold text-[#66766e]">Move to another day</p>
+                    <div className="flex flex-wrap gap-2">
+                      {days.map(option => (
+                        <button
+                          key={option.index}
+                          type="button"
+                          onClick={() => {
+                            onMoveDay(option.index);
+                            closeMenu();
+                          }}
+                          className={`rounded-full px-3.5 py-1.5 text-xs font-semibold ${
+                            option.index === dayIndex
+                              ? "bg-[#17312b] text-[#faf9f6]"
+                              : "bg-[#efeee8] text-[#17312b] hover:bg-[#e1ded3]"
+                          }`}
+                        >
+                          Day {option.day}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    onRemove();
+                    closeMenu();
+                  }}
+                  className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-semibold text-[#9f3a2b] hover:bg-[#f9ecea]"
+                >
+                  <Trash2 className="h-4 w-4" />
+                  Remove from Day {days[dayIndex]?.day ?? 1}
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
     </article>
   );
 }
