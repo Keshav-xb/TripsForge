@@ -451,10 +451,100 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
           boardType: String(rate?.boardType ?? ""),
           refundable: Boolean(rate?.cancellationPolicies?.refundableTag === "RFN" || rate?.refundable),
           rateId: typeof rate?.rateId === "string" ? rate.rateId : undefined,
+          offerId: String(roomTypes[0]?.offerId ?? rate?.offerId ?? item.offerId ?? "") || undefined,
         }];
       });
       res.setHeader("cache-control", "private, max-age=60");
-      return send(req, res, 200, trpcData({ status: hotels.length ? "offers_found" : "no_availability", hotels, provider: "TripsForge Live Rates", retrievedAt: new Date().toISOString(), checkin, checkout, currency }));
+      return send(req, res, 200, trpcData({
+        status: hotels.length ? "offers_found" : "no_availability",
+        hotels,
+        provider: "TripsForge Live Rates",
+        bookingMode: /^sand/i.test(apiKey) ? "sandbox" : "live",
+        retrievedAt: new Date().toISOString(),
+        checkin,
+        checkout,
+        currency,
+      }));
+    }
+    if (path === "hotels.prebook") {
+      const apiKey = process.env.NUTIEE_API_KEY;
+      if (!apiKey) throw new Error("HOTEL_PROVIDER_NOT_CONFIGURED");
+      const offerId = String(input.offerId ?? "").trim();
+      if (!offerId || offerId.length > 512) throw new Error("INVALID_HOTEL_OFFER_ID");
+      const response = await fetch("https://book.liteapi.travel/v3.0/rates/prebook", {
+        method: "POST",
+        headers: { accept: "application/json", "content-type": "application/json", "X-API-Key": apiKey },
+        body: JSON.stringify({ offerId, usePaymentSdk: true }),
+        signal: AbortSignal.timeout(15000),
+      });
+      const payload = await response.json().catch(() => ({})) as Record<string, unknown>;
+      if (!response.ok) {
+        const msg = typeof (payload.error as any)?.message === "string"
+          ? (payload.error as any).message
+          : typeof payload.message === "string" ? payload.message : "";
+        throw new Error(msg ? `HOTEL_PREBOOK_FAILED:${msg.slice(0, 140)}` : "HOTEL_PREBOOK_FAILED");
+      }
+      const data = (payload.data && typeof payload.data === "object" ? payload.data : payload) as Record<string, unknown>;
+      const prebookId = String(data.prebookId ?? "").trim();
+      const transactionId = String(data.transactionId ?? "").trim();
+      if (!prebookId) throw new Error("HOTEL_PREBOOK_MISSING_ID");
+      const price = Number(data.price ?? 0);
+      return send(req, res, 200, trpcData({
+        prebookId,
+        transactionId: transactionId || undefined,
+        secretKey: typeof data.secretKey === "string" ? data.secretKey : undefined,
+        price: Number.isFinite(price) && price > 0 ? price : null,
+        currency: String(data.currency ?? "USD").toUpperCase(),
+        hotelId: String(data.hotelId ?? ""),
+        checkin: String(data.checkin ?? ""),
+        checkout: String(data.checkout ?? ""),
+        priceDifferencePercent: Number(data.priceDifferencePercent ?? 0) || 0,
+        cancellationChanged: Boolean(data.cancellationChanged),
+        boardChanged: Boolean(data.boardChanged),
+        environment: /^sand/i.test(apiKey) ? "sandbox" : "live",
+      }));
+    }
+    if (path === "hotels.book") {
+      const apiKey = process.env.NUTIEE_API_KEY;
+      if (!apiKey) throw new Error("HOTEL_PROVIDER_NOT_CONFIGURED");
+      const prebookId = String(input.prebookId ?? "").trim();
+      const transactionId = String(input.transactionId ?? "").trim();
+      const firstName = String(input.firstName ?? "").trim().slice(0, 80);
+      const lastName = String(input.lastName ?? "").trim().slice(0, 80);
+      const email = String(input.email ?? "").trim().slice(0, 120);
+      const remarks = String(input.remarks ?? "").trim().slice(0, 300);
+      if (!prebookId || !transactionId) throw new Error("INVALID_BOOKING_SESSION");
+      if (!firstName || !lastName || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("INVALID_GUEST_DETAILS");
+      const response = await fetch("https://book.liteapi.travel/v3.0/rates/book", {
+        method: "POST",
+        headers: { accept: "application/json", "content-type": "application/json", "X-API-Key": apiKey },
+        body: JSON.stringify({
+          prebookId,
+          holder: { firstName, lastName, email },
+          payment: { method: "TRANSACTION_ID", transactionId },
+          guests: [{ occupancyNumber: 1, firstName, lastName, email, ...(remarks ? { remarks } : {}) }],
+        }),
+        signal: AbortSignal.timeout(20000),
+      });
+      const payload = await response.json().catch(() => ({})) as Record<string, unknown>;
+      if (!response.ok) {
+        const msg = typeof (payload.error as any)?.message === "string"
+          ? (payload.error as any).message
+          : typeof payload.message === "string" ? payload.message : "";
+        throw new Error(msg ? `HOTEL_BOOK_FAILED:${msg.slice(0, 140)}` : "HOTEL_BOOK_FAILED");
+      }
+      const data = (payload.data && typeof payload.data === "object" ? payload.data : payload) as Record<string, unknown>;
+      return send(req, res, 200, trpcData({
+        bookingId: String(data.bookingId ?? ""),
+        hotelConfirmationCode: String(data.hotelConfirmationCode ?? ""),
+        status: String(data.status ?? "CONFIRMED"),
+        checkin: String(data.checkin ?? ""),
+        checkout: String(data.checkout ?? ""),
+        hotelName: String((data.hotel as any)?.name ?? ""),
+        price: Number(data.price ?? 0) || null,
+        currency: String(data.currency ?? "").toUpperCase(),
+        environment: /^sand/i.test(apiKey) ? "sandbox" : "live",
+      }));
     }
     if (path === "cityGuide.research") {
       const result = await researchCityGuide(input.city, input.placeType);
