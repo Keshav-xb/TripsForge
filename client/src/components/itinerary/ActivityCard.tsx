@@ -5,12 +5,14 @@ import {
   ArrowUp,
   ExternalLink,
   Heart,
+  Languages,
   MapPin,
   MoreHorizontal,
   PencilLine,
   Trash2,
   X,
 } from "lucide-react";
+import { sanitizeDisplayAddress } from "@/lib/bookingPartners";
 import { formatCurrency } from "@/lib/currency";
 import { getCategoryVisual } from "@/lib/destinationFormat";
 import { formatOpeningHoursShort, summarizeForTravel } from "@/lib/placeBrief";
@@ -74,6 +76,7 @@ export function ActivityCard({
   const hasPhoto = Boolean(activity.image && !imageFailed && !isBreak);
   const summary = summarizeForTravel(activity.description, 170, destinationCity);
   const hoursShort = formatOpeningHoursShort(activity.openingHours);
+  const cleanAddress = sanitizeDisplayAddress(activity.address);
 
   const howToReach = routeLeg
     ? `${routeLeg.distanceKm} km · ${routeLeg.duration} drive from previous`
@@ -194,7 +197,7 @@ export function ActivityCard({
                 </p>
               )}
 
-              {(howToReach || hoursShort || activity.address) && (
+              {(howToReach || hoursShort || cleanAddress) && (
                 <dl className="mt-3.5 space-y-1.5 text-[13px] leading-5">
                   {howToReach && (
                     <div className="flex gap-2.5">
@@ -208,10 +211,10 @@ export function ActivityCard({
                       <dd className="min-w-0 text-[#202b28]">{hoursShort}</dd>
                     </div>
                   )}
-                  {activity.address && (
+                  {cleanAddress && (
                     <div className="flex gap-2.5">
                       <dt className="w-[74px] shrink-0 font-semibold text-[#66766e]">Address</dt>
-                      <dd className="min-w-0 truncate text-[#40534b]">{activity.address}</dd>
+                      <dd className="min-w-0 truncate text-[#40534b]">{cleanAddress}</dd>
                     </div>
                   )}
                 </dl>
@@ -244,18 +247,6 @@ export function ActivityCard({
                 className="inline-flex h-10 items-center rounded-full border border-[#202b28]/16 bg-[#fdfcf9] px-4 text-sm font-semibold text-[#17312b] transition-colors hover:border-[#17312b]"
               >
                 Eat nearby
-              </button>
-            )}
-            {onShowDriverCard && (activity.location || activity.localName || activity.address) && (
-              <button
-                type="button"
-                onClick={event => {
-                  event.stopPropagation();
-                  onShowDriverCard();
-                }}
-                className="inline-flex h-10 items-center rounded-full border border-[#202b28]/16 bg-[#fdfcf9] px-4 text-sm font-semibold text-[#17312b] transition-colors hover:border-[#17312b]"
-              >
-                Driver card
               </button>
             )}
             <button
@@ -329,6 +320,20 @@ export function ActivityCard({
                   >
                     <MapPin className="h-4 w-4 text-[#52645b]" />
                     Pin on itinerary map
+                  </button>
+                )}
+
+                {onShowDriverCard && (activity.location || activity.localName || cleanAddress) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onShowDriverCard();
+                      closeMenu();
+                    }}
+                    className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-semibold hover:bg-[#efeee8]"
+                  >
+                    <Languages className="h-4 w-4 text-[#52645b]" />
+                    Show to driver card
                   </button>
                 )}
 
