@@ -12,6 +12,7 @@ export function ActivityCard({
   saved,
   onSelect,
   onShowOnMap,
+  onShowDriverCard,
   onSave,
   onReplace,
   dayIndex,
@@ -30,6 +31,7 @@ export function ActivityCard({
   saved: boolean;
   onSelect: () => void;
   onShowOnMap: () => void;
+  onShowDriverCard?: () => void;
   onSave: () => void;
   onReplace: () => void;
   dayIndex: number;
@@ -133,6 +135,18 @@ export function ActivityCard({
                   className="text-[#17312b] underline decoration-[#17312b]/30 underline-offset-4 hover:decoration-[#17312b]"
                 >
                   Show on map
+                </button>
+              )}
+              {onShowDriverCard && activity.kind !== "meal_break" && (activity.location || activity.localName || activity.address) && (
+                <button
+                  type="button"
+                  onClick={event => {
+                    event.stopPropagation();
+                    onShowDriverCard();
+                  }}
+                  className="text-[#52645b] underline decoration-[#202b28]/25 underline-offset-4 hover:text-[#17312b]"
+                >
+                  Driver card
                 </button>
               )}
               {activity.website && (

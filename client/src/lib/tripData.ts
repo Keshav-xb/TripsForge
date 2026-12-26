@@ -33,6 +33,8 @@ export type Activity = {
   source?: string;
   wikipediaUrl?: string;
   directionsUrl?: string;
+  localName?: string;
+  localAddress?: string;
 };
 
 export type PlanInputs = {
