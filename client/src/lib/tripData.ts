@@ -479,7 +479,7 @@ export const INDIAN_DESTINATIONS: Destination[] = [
     region: "Uttarakhand",
     location: { lat: 30.0869, lng: 78.2676 },
     image:
-      "https://images.unsplash.com/photo-1581793745862-99ರ್ಮ?auto=format&fit=crop&w=1000&q=85",
+      "https://images.unsplash.com/photo-1793765321137-975858f3daed?auto=format&fit=crop&w=1000&q=85",
     price: 9800,
     bestTime: "Sep — Nov",
     category: "Adventure & nature",

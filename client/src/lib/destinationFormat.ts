@@ -11,6 +11,22 @@ export function splitDestinationName(rawName: string): { title: string; region: 
   return { title, region };
 }
 
+/** Deduplicates repeated city/region tokens from geocoder strings (e.g. "Tokyo, Tokyo, Japan" -> "Tokyo, Japan"). */
+export function formatCleanPlaceLabel(rawName: string): string {
+  const seen = new Set<string>();
+  const parts = rawName
+    .split(",")
+    .map(part => part.trim())
+    .filter(part => {
+      if (!part) return false;
+      const key = part.toLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  return parts.join(", ") || rawName.trim();
+}
+
 /** Category fallback labels and calm editorial tint classes when venue photos fail to load. */
 export function getCategoryVisual(category?: string): { bg: string; text: string; label: string } {
   switch ((category ?? "").toLowerCase()) {

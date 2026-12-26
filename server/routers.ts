@@ -4,6 +4,7 @@ import {
   batchFetchWikidataEnrichment,
   fetchEnglishPlaceDetails,
   fetchWikipediaGeosearchPlaces,
+  fetchWikipediaTrendingPlaces,
   hasNonLatinScript,
   isExcludedPlaceKind,
   isJunkPlaceName,
@@ -265,42 +266,74 @@ export const appRouter = router({
       .input(z.object({
         lat: z.number().min(-90).max(90),
         lng: z.number().min(-180).max(180),
-        radius: z.number().int().min(2000).max(20000).default(20000),
+        radius: z.number().int().min(2000).max(20000).default(12000),
+        destination: z.string().trim().max(160).optional(),
       }))
       .query(async ({ input }) => {
-        let places: Awaited<ReturnType<typeof findNearbyPlaces>> = [];
-        let providerUnavailable = false;
-        try {
-          places = await findNearbyPlaces({
-            lat: input.lat, lng: input.lng, radiusMeters: input.radius, limit: 100,
-          });
-        } catch {
-          try {
-            places = await findNearbyPlaces({
-              lat: input.lat, lng: input.lng, radiusMeters: 20000, limit: 100,
-            });
-          } catch {
-            providerUnavailable = true;
-          }
-        }
-        if (places.length < 18 && input.radius < 20000 && !providerUnavailable) {
-          const expanded = await findNearbyPlaces({
-            lat: input.lat, lng: input.lng, radiusMeters: 20000, limit: 100,
-          }).catch(() => []);
-          const byId = new Map(places.map(place => [place.id, place]));
-          for (const place of expanded) byId.set(place.id, place);
-          places = Array.from(byId.values()).slice(0, 100);
-        }
-        places = places
-          .map(place => ({ ...place, description: hasUsefulDescription(place.description) ? place.description : "" }))
-          .filter(place => !isExcludedPlaceKind(place.kind, place.category));
-        const priority = (place: typeof places[number]) =>
-          (!hasNonLatinScript(place.name) ? 10 : -8) +
-          (["heritage", "culture", "attraction", "nature", "family", "adventure"].includes(place.category) ? 8 : 0) +
-          (place.wikipedia ? 5 : 0) + (place.description ? 6 : 0) +
-          (place.image ? 4 : 0) + (place.openingHours ? 2 : 0) +
-          (place.website ? 1 : 0);
-        places = places.sort((a, b) => priority(b) - priority(a));
+        const primaryRadius = Math.min(input.radius, 12000);
+        const [osmResult, trendingWiki, geoWiki] = await Promise.all([
+          (async () => {
+            try {
+              const items = await findNearbyPlaces({
+                lat: input.lat, lng: input.lng, radiusMeters: primaryRadius, limit: 80,
+              });
+              return { items, unavailable: false };
+            } catch {
+              try {
+                // Retry with a tighter radius so dense megacities (Osaka, Tokyo, London) respond fast.
+                const items = await findNearbyPlaces({
+                  lat: input.lat, lng: input.lng, radiusMeters: 5000, limit: 60,
+                });
+                return { items, unavailable: false };
+              } catch {
+                return { items: [] as Awaited<ReturnType<typeof findNearbyPlaces>>, unavailable: true };
+              }
+            }
+          })(),
+          input.destination?.trim()
+            ? fetchWikipediaTrendingPlaces({
+                city: input.destination,
+                lat: input.lat,
+                lng: input.lng,
+                limit: 20,
+              }).catch(() => [])
+            : Promise.resolve([]),
+          fetchWikipediaGeosearchPlaces({
+            lat: input.lat,
+            lng: input.lng,
+            radiusMeters: Math.min(primaryRadius, 10000),
+            limit: 30,
+          }).catch(() => []),
+        ]);
+
+        const seenNames = new Set<string>();
+        const combined = [...trendingWiki, ...geoWiki, ...osmResult.items]
+          .filter(place => !isExcludedPlaceKind(place.kind, place.category) && !isJunkPlaceName(place.name))
+          .filter(place => {
+            const key = place.name.toLowerCase().replace(/[^a-z0-9\u3040-\u9fff]+/g, "").trim();
+            if (!key || seenNames.has(key)) return false;
+            seenNames.add(key);
+            return true;
+          })
+          .map(place => ({
+            ...place,
+            description: hasUsefulDescription(place.description) ? place.description : "",
+            image: isValidPlacePhotoUrl(place.image) ? place.image : "",
+          }));
+
+        let places: typeof combined = combined;
+        const providerUnavailable = osmResult.unavailable && trendingWiki.length === 0 && geoWiki.length === 0;
+        const priority = (place: typeof places[number]) => {
+          const views = "popularityViews" in place && typeof place.popularityViews === "number" ? place.popularityViews : 0;
+          return (views > 0 ? Math.min(35, Math.log10(views) * 9) : 0) +
+            (place.id.startsWith("wiki:") && place.image ? 14 : 0) +
+            (!hasNonLatinScript(place.name) ? 10 : -8) +
+            (["heritage", "culture", "attraction", "nature", "family", "adventure"].includes(place.category) ? 8 : 0) +
+            (place.wikipedia ? 5 : 0) + (place.description ? 6 : 0) +
+            (place.image ? 6 : 0) + (place.openingHours ? 2 : 0) +
+            (place.website ? 1 : 0);
+        };
+        places = places.sort((a, b) => priority(b) - priority(a)).slice(0, 80);
 
         // OSM's Wikidata IDs provide a precise entity link. Batch-fetch English
         // labels, descriptions, article titles and Commons images so non-Latin
@@ -438,10 +471,20 @@ export const appRouter = router({
             };
           } catch { return place; }
         })));
+        const usedResearchPhotos = new Set<string>();
+        const cleaned = enriched
+          .filter(place => !isJunkPlaceName(place.name))
+          .map(place => {
+            const safeImage = isValidPlacePhotoUrl(place.image) ? place.image : "";
+            if (!safeImage) return { ...place, image: "" };
+            if (usedResearchPhotos.has(safeImage)) return { ...place, image: "" };
+            usedResearchPhotos.add(safeImage);
+            return { ...place, image: safeImage };
+          });
         return {
           provider: "OpenStreetMap + Wikidata + Wikimedia",
           retrievedAt: new Date().toISOString(),
-          places: enriched,
+          places: cleaned,
           unavailable: providerUnavailable,
         };
       }),
@@ -553,16 +596,25 @@ export const appRouter = router({
         lng: z.number().min(-180).max(180),
         category: z.enum(["attraction", "culture", "nature", "food", "family", "heritage", "adventure"]),
         radius: z.number().int().min(500).max(20000).default(20000),
+        destination: z.string().trim().max(160).optional(),
       }))
       .query(async ({ input }) => {
-        const [discovered, wikiPlaces] = await Promise.all([
+        const [discovered, trendingWiki, wikiPlaces] = await Promise.all([
           findNearbyPlaces({
             lat: input.lat,
             lng: input.lng,
-            radiusMeters: input.radius,
+            radiusMeters: Math.min(input.radius, 12000),
             limit: 80,
             category: input.category,
           }).catch(() => []),
+          input.destination?.trim()
+            ? fetchWikipediaTrendingPlaces({
+                city: input.destination,
+                lat: input.lat,
+                lng: input.lng,
+                limit: 20,
+              }).catch(() => [])
+            : Promise.resolve([]),
           fetchWikipediaGeosearchPlaces({
             lat: input.lat,
             lng: input.lng,
@@ -580,7 +632,7 @@ export const appRouter = router({
           adventure: ["adventure"],
         };
         const allowed = new Set(categoryMatches[input.category]);
-        const combined = [...wikiPlaces, ...discovered]
+        const combined = [...trendingWiki, ...wikiPlaces, ...discovered]
           .filter(place => allowed.has(place.category) && !isExcludedPlaceKind(place.kind, place.category) && !isJunkPlaceName(place.name))
           .map(place => ({
             ...place,

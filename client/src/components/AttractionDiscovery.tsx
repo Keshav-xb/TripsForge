@@ -52,6 +52,7 @@ export type AttractionPlace = {
   source?: string;
   sourceUrl?: string;
   priceStatus?: string;
+  popularityViews?: number;
 };
 type Place = AttractionPlace;
 type DayOption = { day: number; title: string };
@@ -561,7 +562,7 @@ export default function AttractionDiscovery({
   const validLocation = isValidLocation(location);
 
   const nicheResult = trpc.places.nearby.useQuery(
-    { lat: location.lat, lng: location.lng, category: activeNiche ?? "attraction", radius: 20000 },
+    { lat: location.lat, lng: location.lng, category: activeNiche ?? "attraction", radius: 12000, destination: cityName || undefined },
     {
       enabled: validLocation && Boolean(activeNiche),
       retry: false,
@@ -570,10 +571,34 @@ export default function AttractionDiscovery({
     },
   );
 
-  const cleanSeedPlaces = useMemo(
-    () => seedPlaces.filter(isDisplayablePlace).sort((a, b) => rankForDisplay(b) - rankForDisplay(a)),
-    [seedPlaces],
+  const rawSeedCount = seedPlaces.filter(isDisplayablePlace).length;
+  const trendingFallback = trpc.places.nearby.useQuery(
+    { lat: location.lat, lng: location.lng, category: "attraction", radius: 10000, destination: cityName || undefined },
+    {
+      enabled: validLocation && rawSeedCount < 4,
+      retry: 1,
+      staleTime: 15 * 60 * 1000,
+      refetchOnWindowFocus: false,
+    },
   );
+
+  const cleanSeedPlaces = useMemo(() => {
+    const merged = [...seedPlaces, ...((trendingFallback.data?.places ?? []) as Place[])];
+    const seen = new Set<string>();
+    return merged
+      .filter(isDisplayablePlace)
+      .filter(place => {
+        const key = place.name.toLowerCase().replace(/[^a-z0-9\u3040-\u9fff]+/g, "").trim();
+        if (!key || seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      })
+      .sort((a, b) => {
+        const aScore = (a.popularityViews && a.popularityViews > 0 ? Math.min(30, Math.log10(a.popularityViews) * 8) : 0) + rankForDisplay(a);
+        const bScore = (b.popularityViews && b.popularityViews > 0 ? Math.min(30, Math.log10(b.popularityViews) * 8) : 0) + rankForDisplay(b);
+        return bScore - aScore;
+      });
+  }, [seedPlaces, trendingFallback.data?.places]);
 
   const seededByNiche = useMemo(() => {
     const map = new Map<Category, Place[]>();
@@ -806,7 +831,7 @@ export default function AttractionDiscovery({
         <div className="mt-8">
           <div className="mb-4 flex items-baseline justify-between gap-3">
             <h3 className="font-display text-xl tracking-[-.03em] text-[#202b28] sm:text-2xl">
-              Popular right now in {cityName}
+              Top trending in {cityName}
             </h3>
             <button
               type="button"
@@ -904,7 +929,37 @@ export default function AttractionDiscovery({
             })}
           </div>
         </div>
-      ) : null}
+      ) : trendingFallback.isLoading ? (
+        <div className="mt-8" aria-busy="true">
+          <div className="mb-4 h-7 w-52 animate-pulse rounded bg-[#e8e5dc]" />
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {[1, 2, 3].map(item => (
+              <div key={item} className="overflow-hidden rounded-2xl border border-[#202b28]/10 bg-[#fdfcf9]">
+                <div className="aspect-[16/10] animate-pulse bg-[#e8e5dc]" />
+                <div className="space-y-2 p-4">
+                  <div className="h-3 w-20 animate-pulse rounded bg-[#e8e5dc]" />
+                  <div className="h-5 w-2/3 animate-pulse rounded bg-[#efeee8]" />
+                  <div className="h-3 w-full animate-pulse rounded bg-[#efeee8]" />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#202b28]/12 bg-[#fdfcf9] p-5">
+          <div>
+            <h3 className="font-display text-xl text-[#202b28]">Top trending in {cityName}</h3>
+            <p className="mt-0.5 text-xs text-[#52645b]">Tap any collection above or refresh to load local highlights.</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => void trendingFallback.refetch()}
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#202b28]/18 bg-[#faf9f6] px-4 py-2 text-xs font-semibold text-[#17312b] hover:border-[#17312b]"
+          >
+            <RefreshCw className="h-3.5 w-3.5" /> Refresh places
+          </button>
+        </div>
+      )}
 
       {/* Full editorial niche collection overlay — waits for data & photos before reveal */}
       {activeNiche && activeNicheMeta && (

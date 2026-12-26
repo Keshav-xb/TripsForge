@@ -11,7 +11,7 @@ import { trpc } from "@/lib/trpc";
 
 const imageFallback = (route: RouteRecord) => {
   const key = `${route.slug} ${route.country}`.toLowerCase();
-  if (key.includes("canada") || key.includes("rockies")) return "https://images.unsplash.com/photo-1503614472-8c93d56cdccf?auto=format&fit=crop&w=2200&q=88";
+  if (key.includes("canada") || key.includes("rockies")) return "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=2200&q=88";
   if (key.includes("japan")) return "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=2200&q=88";
   if (key.includes("portugal")) return "https://images.unsplash.com/photo-1555881400-74d7acaacd8b?auto=format&fit=crop&w=2200&q=88";
   if (key.includes("patagonia") || key.includes("chile") || key.includes("argentina")) return "https://images.unsplash.com/photo-1530789253388-582c481c54b0?auto=format&fit=crop&w=2200&q=88";

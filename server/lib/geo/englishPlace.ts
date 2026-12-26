@@ -322,6 +322,185 @@ export async function fetchWikipediaGeosearchPlaces(input: {
   }
 }
 
+function haversineKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
+  const rad = Math.PI / 180;
+  const dLat = (b.lat - a.lat) * rad;
+  const dLng = (b.lng - a.lng) * rad;
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLng / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+}
+
+function classifyWikiPlace(text: string): { category: string; kind: string } {
+  const category = /\b(market|bazaar|food|restaurant|cafe|bakery|arcade|street food)\b/i.test(text)
+    ? "food"
+    : /\b(zoo|aquarium|theme park|ferris wheel|amusement)\b/i.test(text)
+      ? "family"
+      : /\b(park|garden|waterfall|lake|beach|mountain|island|botanical|river|path|walk)\b/i.test(text)
+        ? "nature"
+        : /\b(castle|palace|temple|shrine|cathedral|church|mosque|fort|ruins|monument|memorial|heritage|villa)\b/i.test(text)
+          ? "heritage"
+          : /\b(museum|gallery|theatre|theater|hall|library|art)\b/i.test(text)
+            ? "culture"
+            : "attraction";
+
+  const kind = /\bcastle\b/i.test(text) ? "castle"
+    : /\btemple\b/i.test(text) ? "temple"
+    : /\bshrine\b/i.test(text) ? "shrine"
+    : /\bfort|fortress\b/i.test(text) ? "castle"
+    : /\bmuseum\b/i.test(text) ? "museum"
+    : /\bgallery\b/i.test(text) ? "gallery"
+    : /\bgarden\b/i.test(text) ? "garden"
+    : /\bpark\b/i.test(text) ? "park"
+    : /\bmarket|bazaar\b/i.test(text) ? "marketplace"
+    : /\baquarium\b/i.test(text) ? "aquarium"
+    : /\bzoo\b/i.test(text) ? "zoo"
+    : /\btower|observatory\b/i.test(text) ? "viewpoint"
+    : /\btheatre|theater\b/i.test(text) ? "theatre"
+    : /\bpalace|villa\b/i.test(text) ? "palace"
+    : "attraction";
+
+  return { category, kind };
+}
+
+/**
+ * Fetches real trending/iconic English-named attractions for a city using
+ * Wikipedia's curated tourist attraction categories ranked by 14-day pageviews.
+ * Works fast (~250ms) and stays resilient when Overpass times out in dense cities.
+ */
+export async function fetchWikipediaTrendingPlaces(input: {
+  city: string;
+  lat: number;
+  lng: number;
+  limit?: number;
+}): Promise<
+  Array<{
+    id: string;
+    name: string;
+    category: string;
+    kind: string;
+    address: string;
+    description: string;
+    image: string;
+    website: string;
+    openingHours: string;
+    wikipedia: string;
+    wikidata: string;
+    wikipediaUrl: string;
+    location: { lat: number; lng: number };
+    source: string;
+    sourceUrl: string;
+    popularityViews?: number;
+  }>
+> {
+  const cleanCity = input.city.split(",")[0]?.trim() ?? "";
+  if (cleanCity.length < 2) return [];
+  const citySlug = cleanCity.replace(/\s+/g, "_");
+  const limit = Math.min(24, Math.max(4, input.limit ?? 16));
+  const candidateCategories = [
+    `Category:Tourist_attractions_in_${citySlug}`,
+    `Category:Visitor_attractions_in_${citySlug}`,
+    `Category:Landmarks_in_${citySlug}`,
+  ];
+  const hasOrigin = Number.isFinite(input.lat) && Number.isFinite(input.lng) && (input.lat !== 0 || input.lng !== 0);
+  const skipPattern = /\b(cemetery|grave|tomb|murder|massacre|sliced noses|former radio|office complex|shopping mall|department store|station|list of|outline of|tourism in|prefecture|ward of|high school|university|hospital|consulate|embassy|airport|election|company|corporation|island group)\b/i;
+  const iconicPattern = /\b(castle|palace|temple|shrine|fort|museum|tower|aquarium|zoo|market|bazaar|garden|park|cathedral|mosque|observatory|theme park|bridge|square|district|area|villa)\b/i;
+
+  for (const cat of candidateCategories) {
+    try {
+      const url = new URL("https://en.wikipedia.org/w/api.php");
+      url.search = new URLSearchParams({
+        action: "query",
+        generator: "categorymembers",
+        gcmtitle: cat,
+        gcmtype: "page",
+        gcmlimit: "50",
+        prop: "coordinates|pageimages|description|info|pageviews",
+        pilimit: "50",
+        pithumbsize: "720",
+        pvipdays: "14",
+        inprop: "url",
+        format: "json",
+        origin: "*",
+      }).toString();
+
+      const response = await fetch(url, {
+        signal: AbortSignal.timeout(5000),
+        headers: { accept: "application/json", "User-Agent": USER_AGENT },
+      });
+      if (!response.ok) continue;
+      const data = (await response.json()) as {
+        query?: {
+          pages?: Record<
+            string,
+            {
+              pageid: number;
+              title?: string;
+              description?: string;
+              thumbnail?: { source?: string };
+              fullurl?: string;
+              coordinates?: Array<{ lat: number; lon: number }>;
+              pageviews?: Record<string, number | null>;
+            }
+          >;
+        };
+      };
+
+      const pages = Object.values(data.query?.pages ?? {});
+      const results = pages.flatMap(page => {
+        const title = page.title?.trim() ?? "";
+        const coord = page.coordinates?.[0];
+        if (!title || !coord || isJunkPlaceName(title)) return [];
+        const text = `${title} ${page.description ?? ""}`;
+        if (skipPattern.test(text)) return [];
+        if (hasOrigin && haversineKm({ lat: input.lat, lng: input.lng }, { lat: coord.lat, lng: coord.lon }) > 60) {
+          return [];
+        }
+        const rawThumb = page.thumbnail?.source ?? "";
+        const image = isValidPlacePhotoUrl(rawThumb) ? rawThumb : "";
+        if (!image) return [];
+        const views = Object.values(page.pageviews ?? {}).reduce<number>((sum, value) => sum + (value ?? 0), 0);
+        const { category, kind } = classifyWikiPlace(text);
+        const description = (page.description ?? "").trim();
+        return [{
+          id: `wiki:${page.pageid}`,
+          name: title,
+          category,
+          kind,
+          address: cleanCity,
+          description: description ? description.charAt(0).toUpperCase() + description.slice(1) : "",
+          image,
+          website: "",
+          openingHours: "",
+          wikipedia: `en:${title.replaceAll(" ", "_")}`,
+          wikidata: "",
+          wikipediaUrl: page.fullurl || `https://en.wikipedia.org/wiki/${encodeURIComponent(title.replaceAll(" ", "_"))}`,
+          location: { lat: coord.lat, lng: coord.lon },
+          source: "Wikimedia",
+          sourceUrl: page.fullurl || "",
+          popularityViews: views > 0 ? views : undefined,
+          _rank:
+            (views > 0 ? Math.log10(views) * 10 : 0) +
+            (iconicPattern.test(text) ? 14 : 0) +
+            (description ? 4 : 0),
+        }];
+      });
+
+      if (results.length >= 3) {
+        return results
+          .sort((a, b) => b._rank - a._rank)
+          .slice(0, limit)
+          .map(({ _rank, ...place }) => place);
+      }
+    } catch {
+      // Try next category candidate.
+    }
+  }
+
+  return [];
+}
+
 /** Resolves a non-English Wikipedia tag (e.g. "ja:ロームシアター京都") to its official English Wikipedia title. */
 export async function resolveEnglishWikipediaTitle(wikipediaTag: string): Promise<string | null> {
   const raw = wikipediaTag.trim();
