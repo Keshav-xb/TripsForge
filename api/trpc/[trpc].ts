@@ -386,14 +386,17 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
           }
         } catch { /* keep live rate results even if supplemental hotel photos time out */ }
       }
+      const htmlEntityMap: Record<string, string> = {
+        "&nbsp;": " ",
+        "&amp;": "&",
+        "&quot;": '"',
+        "&#39;": "'",
+      };
       const stripHtml = (raw: unknown) =>
         typeof raw === "string"
           ? raw
               .replace(/<[^>]+>/g, " ")
-              .replace(/&nbsp;/gi, " ")
-              .replace(/&amp;/gi, "&")
-              .replace(/&quot;/gi, '"')
-              .replace(/&#39;/gi, "'")
+              .replace(/&(nbsp|amp|quot|#39);/gi, match => htmlEntityMap[match.toLowerCase()] ?? match)
               .replace(/\s+/g, " ")
               .trim()
           : "";
