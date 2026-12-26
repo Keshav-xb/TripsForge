@@ -15,6 +15,7 @@ import {
 import { MapView, type MapMarker } from "@/components/Map";
 import type { MapRouteLine } from "@/components/Map";
 import { ShowToDriverModal } from "@/components/itinerary/ShowToDriverModal";
+import { TripsForgePicker } from "@/components/ui/TripsForgePicker";
 import { buildTransferGuidance, type GeoPoint } from "@/lib/placeIntelligence";
 import {
   buildRideOptions,
@@ -300,21 +301,20 @@ export function InAppDirectionsModal({
           {/* Origin & mode controls */}
           <div className="space-y-3 border-b border-[#202b28]/10 bg-[#fdfcf9] px-5 py-4 sm:px-6">
             <div className="flex flex-wrap items-center gap-2">
-              <label className="flex min-w-[200px] flex-1 items-center gap-2 rounded-full border border-[#202b28]/16 bg-[#faf9f6] px-3.5 py-2 text-xs text-[#52645b]">
-                <MapPin className="h-3.5 w-3.5 shrink-0 text-[#355469]" />
-                <span className="sr-only">Starting point</span>
-                <select
+              <div className="min-w-[200px] flex-1">
+                <TripsForgePicker
+                  title="Starting point"
+                  ariaLabel="Starting point"
+                  prefix="From: "
                   value={selectedOrigin?.key ?? "center"}
-                  onChange={event => setOriginKey(event.target.value)}
-                  className="w-full min-w-0 bg-transparent text-xs font-semibold text-[#202b28] outline-none"
-                >
-                  {originOptions.map(opt => (
-                    <option key={opt.key} value={opt.key}>
-                      From: {opt.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  leadingIcon={<MapPin className="h-3.5 w-3.5 shrink-0 text-[#355469]" />}
+                  options={originOptions.map(opt => ({
+                    value: opt.key,
+                    label: opt.label,
+                  }))}
+                  onChange={setOriginKey}
+                />
+              </div>
 
               <button
                 type="button"

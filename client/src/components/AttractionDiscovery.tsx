@@ -23,6 +23,7 @@ import { getCategoryVisual, splitDestinationName } from "@/lib/destinationFormat
 import { capitalizeSentence, preloadImages } from "@/lib/preloadImages";
 import { InAppDirectionsModal, type DirectionsTarget } from "@/components/itinerary/InAppDirectionsModal";
 import { ShowToDriverModal, type DriverCardTarget } from "@/components/itinerary/ShowToDriverModal";
+import { TripsForgePicker } from "@/components/ui/TripsForgePicker";
 import {
   buildTransferGuidance,
   buildVisitBriefing,
@@ -434,22 +435,23 @@ function PlaceReaderModal({
           {/* Action bar */}
           <div className="flex flex-wrap items-center gap-2.5 border-t border-[#202b28]/10 pt-5">
             {days.length > 0 && !added && (
-              <select
-                value={chosenDay}
-                onChange={event => {
-                  const next = Number(event.target.value);
+              <TripsForgePicker
+                compact
+                title="Add to which day?"
+                ariaLabel="Choose day to add this place"
+                value={String(chosenDay)}
+                options={days.map((day, index) => ({
+                  value: String(index),
+                  label: `Day ${day.day}${index === fit.bestDayIndex ? " · Best fit" : ""}`,
+                  hint: day.title,
+                }))}
+                onChange={val => {
+                  const next = Number(val);
                   setChosenDay(next);
                   setTargetDay(next);
                 }}
-                aria-label="Choose day to add this place"
-                className="h-11 rounded-full border border-[#202b28]/18 bg-[#fdfcf9] px-4 text-sm font-semibold text-[#202b28]"
-              >
-                {days.map((day, index) => (
-                  <option key={day.day} value={index}>
-                    Day {day.day}{index === fit.bestDayIndex ? " (Best fit)" : ""}
-                  </option>
-                ))}
-              </select>
+                className="inline-flex h-11 items-center gap-2 rounded-full border border-[#202b28]/18 bg-[#fdfcf9] px-4 text-sm font-semibold text-[#17312b] hover:border-[#17312b]"
+              />
             )}
 
             <button
@@ -1045,20 +1047,22 @@ export default function AttractionDiscovery({
 
               <div className="flex items-center gap-2">
                 {days.length > 0 && (
-                  <label className="flex items-center gap-2 text-xs font-medium text-[#52645b]">
-                    Add to
-                    <select
-                      value={targetDay}
-                      onChange={event => setTargetDay(Number(event.target.value))}
-                      className="h-9 rounded-full border border-[#202b28]/18 bg-[#fdfcf9] px-3.5 text-xs font-semibold text-[#202b28]"
-                    >
-                      {days.map((day, index) => (
-                        <option key={day.day} value={index}>
-                          Day {day.day}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                  <div className="flex items-center gap-2 text-xs font-medium text-[#52645b]">
+                    <span>Add to</span>
+                    <TripsForgePicker
+                      compact
+                      title="Add places to day"
+                      ariaLabel="Target day for adding places"
+                      value={String(targetDay)}
+                      options={days.map((day, index) => ({
+                        value: String(index),
+                        label: `Day ${day.day}`,
+                        hint: day.title,
+                      }))}
+                      onChange={val => setTargetDay(Number(val))}
+                      className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#202b28]/18 bg-[#fdfcf9] px-3.5 text-xs font-semibold text-[#17312b] hover:border-[#17312b]"
+                    />
+                  </div>
                 )}
                 <button
                   type="button"

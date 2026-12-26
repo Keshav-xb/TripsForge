@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { TripsForgePicker } from "@/components/ui/TripsForgePicker";
 import { Link } from "wouter";
 import {
   AlertTriangle,
@@ -333,18 +334,17 @@ export default function JourneyTimeline({
                                 className="h-10 w-full border-b border-[#202b28]/25 bg-transparent px-0 text-sm text-[#202b28] outline-none focus:border-[#17312b]"
                               />
                             </label>
-                            <label className="grid gap-1.5">
+                            <div className="grid gap-1.5">
                               <span className="text-[11px] font-semibold uppercase tracking-[.1em] text-[#52645b]">Timezone offset</span>
-                              <select
+                              <TripsForgePicker
+                                title="Timezone offset"
+                                ariaLabel="Timezone offset"
                                 value={offsetInput}
-                                onChange={event => setOffsetInput(event.target.value)}
-                                className="h-10 w-full border-b border-[#202b28]/25 bg-transparent px-0 text-sm text-[#202b28] outline-none focus:border-[#17312b]"
-                              >
-                                {offsetOptions.map(([code, label]) => (
-                                  <option key={code} value={code}>{label}</option>
-                                ))}
-                              </select>
-                            </label>
+                                options={offsetOptions.map(([code, label]) => ({ value: code, label }))}
+                                onChange={setOffsetInput}
+                                className="flex h-10 w-full items-center justify-between gap-2 border-b border-[#202b28]/25 bg-transparent px-0 text-sm text-[#202b28] outline-none hover:border-[#17312b]"
+                              />
+                            </div>
                           </div>
                           {scheduleError && (
                             <p role="alert" className="mt-3 text-xs font-medium text-[#9f3a2b]">{scheduleError}</p>

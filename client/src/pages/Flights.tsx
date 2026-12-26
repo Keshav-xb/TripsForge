@@ -5,6 +5,7 @@ import { AlertCircle, ArrowLeftRight, Clock3, Luggage, SlidersHorizontal, Users,
 import TransportDatePicker from "@/components/TransportDatePicker";
 import { DepartureTimeWindow, departureMatchesWindow, defaultDepartureWindow, type DepartureWindow } from "@/components/DepartureTimeWindow";
 import SiteHeader from "@/components/SiteHeader";
+import { TripsForgePicker } from "@/components/ui/TripsForgePicker";
 import { useTrip } from "@/contexts/TripContext";
 import SiteFooter from "@/components/SiteFooter";
 import LocationSearch from "@/components/LocationSearch";
@@ -127,7 +128,17 @@ export default function Flights() {
           <DepartureTimeWindow value={timeWindow} onChange={setTimeWindow} />
           <div className="grid min-w-0 grid-cols-2 gap-4">
             <label className="grid gap-2 text-sm font-bold"><span className="flex items-center gap-2"><Users className="h-4 w-4 text-[#52645b]" /> Adults</span><input type="number" inputMode="numeric" min="1" max="9" step="1" value={adults} onChange={e => { const value = e.target.value; if (value === "") { setAdults(""); return; } const parsed = Number(value); if (Number.isInteger(parsed)) setAdults(Math.max(1, Math.min(9, parsed))); }} onBlur={() => { if (adults === "") setAdults(1); }} aria-label="Number of adults" className="border-b border-[#123a35]/20 bg-transparent px-1 py-3.5 font-medium outline-none focus:border-[#17312b]" /></label>
-            <label className="grid gap-2 text-sm font-bold">Currency<select value={currency} onChange={e => setCurrency(e.target.value)} className="border-b border-[#123a35]/20 bg-transparent px-1 py-3.5 font-medium outline-none focus:border-[#17312b]">{currencies.map(code => <option key={code}>{code}</option>)}</select></label>
+            <div className="grid gap-2 text-sm font-bold">
+              <span>Currency</span>
+              <TripsForgePicker
+                title="Currency"
+                ariaLabel="Currency"
+                value={currency}
+                options={currencies.map(code => ({ value: code, label: code }))}
+                onChange={setCurrency}
+                className="flex h-12 w-full items-center justify-between gap-2 border-b border-[#123a35]/20 bg-transparent px-1 text-sm font-medium text-[#123a35] outline-none hover:border-[#17312b]"
+              />
+            </div>
           </div>
         </div>
         <button disabled={loading} className="mt-5 flex min-h-12 w-full items-center justify-center rounded-md bg-[#123a35] px-5 py-3 font-bold text-white transition hover:bg-[#1d514a] disabled:opacity-60 sm:w-auto sm:min-w-52">{loading ? "Searching available offers…" : "Search flights"}</button>
