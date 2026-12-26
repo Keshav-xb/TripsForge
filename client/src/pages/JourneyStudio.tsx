@@ -46,7 +46,7 @@ function DateField({ label, value, min, onChange }: { label:string; value:string
  const [open,setOpen]=useState(false);
  const selected=value?new Date(`${value}T12:00:00`):undefined;
  const minimum=min?new Date(`${min}T12:00:00`):undefined;
- return <div className="grid min-w-0 gap-2"><span className="text-xs font-bold uppercase tracking-[.12em] text-[#71857e]">{label}</span><Popover open={open} onOpenChange={setOpen}><PopoverTrigger asChild><button type="button" className="flex min-h-[48px] w-full items-center gap-2 border-b border-[#17312b]/20 bg-transparent py-2 text-left transition hover:border-[#17312b] focus-visible:outline-none"><span className="grid h-7 w-7 shrink-0 place-items-center text-[#52645b]"><CalendarDays className="h-5 w-5"/></span><span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold text-[#17312b]">{selected?selected.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric",year:"numeric"}):"Choose date"}</span></span><ArrowUpRight className="h-4 w-4 text-[#9aaba4]"/></button></PopoverTrigger><PopoverContent align="start" className="z-[1400] w-[min(21rem,calc(100vw-2rem))] rounded-2xl border-[#17312b]/10 bg-white p-2 shadow-xl"><Calendar mode="single" selected={selected} onSelect={date=>{if(date){onChange(new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,10));setOpen(false);}}} disabled={date=>!!minimum&&date<minimum} initialFocus className="mx-auto [--cell-size:2.35rem]"/></PopoverContent></Popover></div>;
+ return <div className="grid min-w-0 gap-2"><span className="text-xs font-medium text-[#52645b]">{label}</span><Popover open={open} onOpenChange={setOpen}><PopoverTrigger asChild><button type="button" className="flex min-h-[48px] w-full items-center gap-2 border-b border-[#17312b]/20 bg-transparent py-2 text-left transition hover:border-[#17312b] focus-visible:outline-none"><span className="grid h-7 w-7 shrink-0 place-items-center text-[#52645b]"><CalendarDays className="h-5 w-5"/></span><span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold text-[#17312b]">{selected?selected.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric",year:"numeric"}):"Choose date"}</span></span><ArrowUpRight className="h-4 w-4 text-[#9aaba4]"/></button></PopoverTrigger><PopoverContent align="start" className="z-[1400] w-[min(21rem,calc(100vw-2rem))] rounded-2xl border-[#17312b]/10 bg-white p-2 shadow-xl"><Calendar mode="single" selected={selected} onSelect={date=>{if(date){onChange(new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,10));setOpen(false);}}} disabled={date=>!!minimum&&date<minimum} initialFocus className="mx-auto [--cell-size:2.35rem]"/></PopoverContent></Popover></div>;
 }
 
 export default function JourneyStudio() {
@@ -691,7 +691,7 @@ export default function JourneyStudio() {
         <div className="grid items-start gap-5">
           <section className="min-w-0 space-y-8">
             <section id="trip-details" className="scroll-mt-6 border-b border-[#17312b]/12 pb-7">
-              <div className="mb-5"><p className="text-[10px] font-black uppercase tracking-[.16em] text-[#52645b]">01 · Journey essentials</p><h2 className="mt-2 font-display text-2xl sm:text-3xl">Your route</h2><p className="mt-1 text-sm text-[#71857e]">Set your departure and destination.</p></div>
+              <div className="mb-5"><p className="text-xs font-medium text-[#52645b]">01 · Journey essentials</p><h2 className="mt-2 font-display text-2xl sm:text-3xl">Your route</h2><p className="mt-1 text-sm text-[#71857e]">Set your departure and destination.</p></div>
               <div>
               <LocationSearch
                 label="Departure city"
@@ -727,7 +727,7 @@ export default function JourneyStudio() {
               <section className="overflow-hidden">
                 <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
                   <div className="min-w-0">
-                    <p className="text-[10px] font-black uppercase tracking-[.16em] text-[#52645b]">02 · Transportation</p>
+                    <p className="text-xs font-medium text-[#52645b]">02 · Transportation</p>
                     <h2 className="mt-2 font-display text-2xl tracking-tight sm:text-3xl">Search transport</h2>
                     <p className="mt-2 max-w-xl text-sm leading-6 text-[#71857e]">Compare available transport options.</p>
                     <nav aria-label="Choose transport type" className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-xs font-semibold">
@@ -762,7 +762,7 @@ export default function JourneyStudio() {
             <section id="trip-stays" className="scroll-mt-6 border-b border-[#17312b]/12 py-7">
               <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
                 <div className="max-w-2xl">
-                  <p className="text-[10px] font-black uppercase tracking-[.16em] text-[#52645b]">03 · Where you stay</p>
+                  <p className="text-xs font-medium text-[#52645b]">03 · Where you stay</p>
                   <h2 className="mt-2 font-display text-2xl sm:text-3xl">Find your stay</h2>
                   <p className="mt-2 text-sm leading-6 text-[#71857e]">Check stays for your destination and dates.</p>
                   <p className="mt-3 text-xs font-semibold text-[#45645b]">{draft.destination || "Choose a destination first"} <span className="px-1 text-[#a0afa6]">·</span> {draft.startDate} to {draft.endDate} <span className="px-1 text-[#a0afa6]">·</span> {draft.adults} traveller{draft.adults===1?"":"s"}</p>
@@ -780,14 +780,14 @@ export default function JourneyStudio() {
             <section id="trip-budget" className="scroll-mt-6 border-y border-[#17312b]/12 py-7">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
-                  <p className="text-[10px] font-black uppercase tracking-[.16em] text-[#52645b]">04 · Spending plan</p>
+                  <p className="text-xs font-medium text-[#52645b]">04 · Spending plan</p>
                   <h2 className="mt-2 font-display text-3xl">Trip budget</h2>
                   <p className="mt-2 max-w-xl text-sm leading-6 text-[#71857e]">Adjustable destination estimate. Not a live supplier quote.</p>
                 </div>
               </div>
               <div className="mt-6 grid gap-5 border-y border-[#17312b]/12 py-5 sm:grid-cols-2">
                 <div className="min-w-0">
-                  <label className="block text-[10px] font-bold uppercase tracking-[.14em] text-[#71857e]">Display currency</label>
+                  <label className="block text-xs font-medium text-[#52645b]">Display currency</label>
                   <Select value={draft.currency} onValueChange={async currency => {
                     const previousCurrency = draft.currency;
                     setPreferredCurrency(currency as "INR" | "USD" | "EUR" | "GBP");
@@ -831,14 +831,14 @@ export default function JourneyStudio() {
                   </Select>
                 </div>
                 <div className="min-w-0">
-                  <p className="text-[10px] font-bold uppercase tracking-[.14em] text-[#71857e]">Destination currency</p>
+                  <p className="text-xs font-medium text-[#52645b]">Destination currency</p>
                   <p className="mt-2 flex min-h-11 items-center text-base font-semibold">{getDestinationBudgetCurrency(draft.destination) ?? "Not available"}</p>
                   <p className="mt-1 text-xs text-[#71857e]">{draft.destination ? draft.destination.split(",").slice(-1)[0]?.trim() : "Select a destination"}</p>
                 </div>
                 <div className="border-t border-[#17312b]/10 pt-4 sm:col-span-2">
                   <div className="flex flex-wrap items-end justify-between gap-3">
                     <div>
-                      <p className="text-[10px] font-bold uppercase tracking-[.14em] text-[#71857e]">Estimated trip total</p>
+                      <p className="text-xs font-medium text-[#52645b]">Estimated trip total</p>
                       <p className="mt-1 font-display text-4xl leading-none tabular-nums">{currentBudget.total > 0 ? money(currentBudget.total, draft.currency) : "Awaiting details"}</p>
                     </div>
                     <div className="flex gap-4 border-b border-[#17312b]/10 text-sm">

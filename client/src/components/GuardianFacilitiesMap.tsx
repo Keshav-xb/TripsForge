@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Crosshair, Hospital, Loader2, MapPin, ShieldAlert, Sparkles } from "lucide-react";
+import { Crosshair, Hospital, Landmark, Loader2, MapPin, ShieldAlert } from "lucide-react";
 import { MapView, type MapMarker } from "@/components/Map";
 import type { Destination } from "@/lib/tripData";
 import { userFacingError } from "@/lib/userFacingError";
@@ -18,7 +18,7 @@ const facilityTypes: { id: FacilityType; label: string; icon: typeof Hospital }[
   { id: "hospital", label: "Hospitals", icon: Hospital },
   { id: "police", label: "Police", icon: ShieldAlert },
   { id: "pharmacy", label: "Pharmacies", icon: Crosshair },
-  { id: "attraction", label: "Attractions", icon: Sparkles },
+  { id: "attraction", label: "Attractions", icon: Landmark },
 ];
 
 export default function GuardianFacilitiesMap({ destination, userLocation }: Props) {
@@ -62,7 +62,7 @@ export default function GuardianFacilitiesMap({ destination, userLocation }: Pro
       id: place.id,
       label: place.name,
       position: place.location,
-      description: place.address || "Mapped from OpenStreetMap data",
+      description: place.address || "Tap pin for location",
     })),
   ], [places]);
 
@@ -80,7 +80,7 @@ export default function GuardianFacilitiesMap({ destination, userLocation }: Pro
       <div className="p-4">
         <div className="mb-3 flex items-center justify-between gap-3">
           <h3 className="text-sm font-black text-[#123a35]">Nearby {facilityTypes.find(item => item.id === type)?.label.toLowerCase()}</h3>
-          {loading ? <Loader2 className="h-4 w-4 animate-spin text-[#52645b]" /> : <span className="text-[11px] font-semibold text-[#6d847d]">OpenStreetMap data</span>}
+          {loading ? <Loader2 className="h-4 w-4 animate-spin text-[#52645b]" /> : <span className="text-[11px] font-medium text-[#66766e]">Within 5 km</span>}
         </div>
         {error ? (
           <p className="rounded-xl bg-[#fff3e9] p-3 text-xs font-semibold text-[#8a4d2b]">Nearby search is temporarily unavailable. Please try again shortly.</p>
@@ -97,9 +97,9 @@ export default function GuardianFacilitiesMap({ destination, userLocation }: Pro
             ))}
           </div>
         ) : (
-          <p className="rounded-xl bg-[#f3f5f1] p-3 text-xs font-medium text-[#6d847d]">{loading ? "Searching OpenStreetMap…" : "No named places found in this area. Try another category or location."}</p>
+          <p className="rounded-xl bg-[#f3f5f1] p-3 text-xs font-medium text-[#6d847d]">{loading ? "Searching nearby…" : "No named places found in this area. Try another category or location."}</p>
         )}
-        <p className="mt-3 text-[10px] leading-4 text-[#82938d]">Community-maintained OpenStreetMap data. Results may be incomplete and are not an emergency dispatch service.</p>
+        <p className="mt-3 text-[10px] leading-4 text-[#82938d]">Results may be incomplete and are not an emergency dispatch service.</p>
       </div>
     </div>
   );
