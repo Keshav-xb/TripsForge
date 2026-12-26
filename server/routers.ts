@@ -426,10 +426,11 @@ export const appRouter = router({
             if (!expectedTitle) return place;
             const searchUrl = new URL("https://en.wikipedia.org/w/api.php");
             searchUrl.search = new URLSearchParams({
-              action: "query", generator: "search", gsrsearch: place.name,
+              action: "query", generator: "search",
+              gsrsearch: [place.name, input.destination ?? ""].filter(Boolean).join(" ").trim(),
               gsrnamespace: "0", gsrlimit: "5",
-              prop: "extracts|pageimages|info", exintro: "1", explaintext: "1",
-              piprop: "thumbnail", pithumbsize: "1000", inprop: "url", format: "json",
+              prop: "extracts|pageimages|info|coordinates", exintro: "1", explaintext: "1",
+              piprop: "thumbnail", pithumbsize: "720", inprop: "url", format: "json",
             }).toString();
             const searchResponse = await fetch(searchUrl, {
               signal: AbortSignal.timeout(4500),
@@ -442,11 +443,30 @@ export const appRouter = router({
             const searchData = await searchResponse.json() as {
               query?: { pages?: Record<string, {
                 title?: string; extract?: string; thumbnail?: { source?: string }; fullurl?: string;
+                coordinates?: Array<{ lat: number; lon: number }>;
               }> };
+            };
+            const coordDistanceKm = (lat1: number, lon1: number, lat2: number, lon2: number) => {
+              const rad = Math.PI / 180;
+              const dLat = (lat2 - lat1) * rad;
+              const dLon = (lon2 - lon1) * rad;
+              const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLon / 2) ** 2;
+              return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
             };
             const expectedTokens = expectedTitle.split(/\s+/).filter(Boolean);
             const page = Object.values(searchData.query?.pages ?? {}).find(candidate => {
               if (!candidate.title) return false;
+              const candCoord = candidate.coordinates?.[0];
+              // Reject wrong-city/wrong-country Wikipedia articles (e.g. Charlotte NC "Mint Museum" for Osaka).
+              if (candCoord && place.location.lat !== 0 && place.location.lng !== 0) {
+                if (coordDistanceKm(place.location.lat, place.location.lng, candCoord.lat, candCoord.lon) > 50) {
+                  return false;
+                }
+              } else if (input.destination?.trim()) {
+                const cityToken = input.destination.split(",")[0].trim().toLowerCase();
+                const bodyLower = `${candidate.title} ${candidate.extract ?? ""}`.toLowerCase();
+                if (cityToken.length >= 3 && !bodyLower.includes(cityToken)) return false;
+              }
               const title = normalizeTitle(candidate.title);
               if (title === expectedTitle) return true;
               const tokens = title.split(/\s+/).filter(Boolean);

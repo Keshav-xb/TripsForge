@@ -15,7 +15,9 @@ import SiteHeader from "@/components/SiteHeader";
 import LiveRouteMap, { type MapPreviewPlace } from "@/components/LiveRouteMap";
 import AttractionDiscovery, { type AttractionPlace } from "@/components/AttractionDiscovery";
 import { ActivityCard } from "@/components/itinerary/ActivityCard";
+import { InAppDirectionsModal, type DirectionsTarget } from "@/components/itinerary/InAppDirectionsModal";
 import { ItineraryTransition } from "@/components/itinerary/ItineraryTransition";
+import { LocalPicksExplorer, type LocalFocusAnchor, type LocalPicksTab } from "@/components/itinerary/LocalPicksExplorer";
 import { OptimizationPreview } from "@/components/itinerary/OptimizationPreview";
 import { ShowToDriverModal, type DriverCardTarget } from "@/components/itinerary/ShowToDriverModal";
 import { TransportPartnersSection } from "@/components/itinerary/TransportPartnersSection";
@@ -126,6 +128,9 @@ export default function Itinerary() {
   const [saved, setSaved] = useState<string[]>([]);
   const [replaceTarget, setReplaceTarget] = useState<Activity | null>(null);
   const [driverTarget, setDriverTarget] = useState<DriverCardTarget | null>(null);
+  const [directionsTarget, setDirectionsTarget] = useState<DirectionsTarget | null>(null);
+  const [localTab, setLocalTab] = useState<LocalPicksTab>("eat");
+  const [localFocus, setLocalFocus] = useState<LocalFocusAnchor | null>(null);
   const [savedTripId, setSavedTripId] = useState<string | null>(() =>
     new URLSearchParams(window.location.search).get("saved")
   );
@@ -353,7 +358,6 @@ export default function Itinerary() {
     const timer = window.setTimeout(() => {
       setResearchNotice(null);
       finishGeneration();
-      toast.info("Your trip is ready. You can continue editing while place discovery loads.");
     }, 10000);
     return () => window.clearTimeout(timer);
   }, [isGenerating, finishGeneration]);
@@ -1029,6 +1033,7 @@ export default function Itinerary() {
               ["discover-attractions", "Discover"],
               ["route-studio", "Your plan"],
               ["itinerary-map", "Map"],
+              ["local-picks", "Eat & stay"],
               ["budget-tools", "Budget & tools"],
             ].map(([id, label]) => (
               <button
@@ -1232,7 +1237,7 @@ export default function Itinerary() {
                           </button>
                         </div>
                       ) : (
-                        <ol className="space-y-3">
+                        <ol className="pl-3.5 pt-1 sm:pl-4">
                           {item.activities.map((activity, activityIndex) => (
                             <li key={activity.id}>
                               <ActivityCard
@@ -1253,6 +1258,25 @@ export default function Itinerary() {
                                   setMapPreview(null);
                                   setSelectedId(activity.id);
                                   document.getElementById("itinerary-map")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                                }}
+                                onOpenDirections={() => {
+                                  if (!activity.location) return;
+                                  const prevActivity = activityIndex > 0 ? item.activities[activityIndex - 1] : undefined;
+                                  setDirectionsTarget({
+                                    title: activity.title,
+                                    location: activity.location,
+                                    address: activity.address,
+                                    localName: activity.localName,
+                                    localAddress: activity.localAddress,
+                                    fromLocation: prevActivity?.location,
+                                    fromTitle: prevActivity?.title,
+                                  });
+                                }}
+                                onFindFoodNearby={() => {
+                                  if (!activity.location) return;
+                                  setLocalFocus({ title: activity.title, location: activity.location });
+                                  setLocalTab("eat");
+                                  document.getElementById("local-picks")?.scrollIntoView({ behavior: "smooth", block: "start" });
                                 }}
                                 onSave={() => saveActivity(activity.id)}
                                 onShowDriverCard={() =>
@@ -1308,6 +1332,45 @@ export default function Itinerary() {
             </div>
           )}
         </section>
+
+        {/* Restaurants, stays & activities around the city or any stop */}
+        <LocalPicksExplorer
+          cityName={destTitle}
+          fullDestination={trip.destination.name}
+          cityCenter={destinationPoint}
+          startDate={trip.plan.startDate}
+          endDate={trip.plan.endDate}
+          adults={trip.plan.adults}
+          childrenCount={trip.plan.children}
+          currency={trip.plan.currency}
+          days={itineraryDays.map(entry => ({ day: entry.day, title: entry.title }))}
+          targetDayIndex={activeDay}
+          existingTitles={existingTitles}
+          activeTab={localTab}
+          onTabChange={setLocalTab}
+          focusAnchor={localFocus}
+          onClearFocus={() => setLocalFocus(null)}
+          onAddPlace={addAttractionToDay}
+          onPreviewOnMap={place => {
+            setMapPreview({
+              id: `preview-${place.id}`,
+              title: place.name,
+              location: place.location,
+              description: place.description,
+              category: place.category,
+            });
+            document.getElementById("itinerary-map")?.scrollIntoView({ behavior: "smooth", block: "start" });
+          }}
+          onShowDriver={place =>
+            setDriverTarget({
+              title: place.name,
+              localName: place.localName,
+              address: place.address,
+              localAddress: place.localAddress,
+              location: place.location,
+            })
+          }
+        />
 
         {/* Budget & trip tools band */}
         <section id="budget-tools" className="scroll-mt-24 border-t border-[#202b28]/10 pt-12">
@@ -1429,6 +1492,17 @@ export default function Itinerary() {
           target={driverTarget}
           cityName={destTitle}
           onClose={() => setDriverTarget(null)}
+        />
+      )}
+      {directionsTarget && (
+        <InAppDirectionsModal
+          target={directionsTarget}
+          cityName={destTitle}
+          cityCenter={destinationPoint}
+          itineraryDays={itineraryDays}
+          currency={trip.plan.currency}
+          onLogTransportCost={logTransportCost}
+          onClose={() => setDirectionsTarget(null)}
         />
       )}
     </div>
