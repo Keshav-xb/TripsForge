@@ -71,7 +71,21 @@ const NICHES: NicheMeta[] = [
 ];
 
 const JUNK_PLACE_KINDS =
-  /^(hotel|hostel|guest_house|motel|apartment|camp_site|chalet|alpine_hut|boundary_stone|telephone|school|kindergarten|university|college|office|post_box|bench|waste_basket|atm|parking|toilets|recycling|information|fitness_centre|sports_centre|pitch|fuel|bank|pharmacy|hospital|clinic|dentist)$/i;
+  /^(hotel|hostel|guest_house|motel|apartment|camp_site|chalet|alpine_hut|boundary_stone|milestone|stone|wayside_shrine|wayside_cross|grave|tomb|charcoal_pile|telephone|school|kindergarten|university|college|office|post_box|bench|waste_basket|atm|parking|toilets|recycling|information|fitness_centre|sports_centre|pitch|fuel|bank|pharmacy|hospital|clinic|dentist|nightclub|stripclub|brothel|casino|convenience|supermarket|fast_food|bar|pub)$/i;
+
+const isJunkName = (name?: string) =>
+  Boolean(
+    name &&
+      (/^(starbucks|mcdonald'?s|kfc|subway|burger king|wendy'?s|pizza hut|domino'?s|7-?eleven|lawson|familymart|family mart|doutor|tully'?s|costco|walmart|dunkin'?)(\b|\s|$)/i.test(name.trim()) ||
+        /^(mountain|park|building|temple|shrine|monument|bridge|river|lake|street|district|station|school|museum|church|garden|island|castle)\s+in\s+/i.test(name.trim())),
+  );
+
+const isCleanPhotoUrl = (url?: string) => {
+  if (!url?.trim()) return false;
+  const lower = url.toLowerCase();
+  if (/\.(svg|tif|tiff|pdf|ogv|webm|gif|ico)(\?|$|#)/i.test(lower)) return false;
+  return !/replace[_\s-]?this[_\s-]?image|no[_\s-]?image|no[_\s-]?photo|photo[_\s-]?requested|image[_\s-]?needed|question[_\s-]?book|commons-logo|flag[_\s-]?of|coat[_\s-]?of[_\s-]?arms|seal[_\s-]?of|location[_\s-]?map|map[_\s-]?of|locator|placeholder|pictogram|magnifying|search[_\s-]?icon|ambox|emblem|insignia|disambig|stub/i.test(lower);
+};
 
 const hasNonLatin = (value?: string) =>
   Boolean(value && /[\u0400-\u04ff\u0590-\u06ff\u0900-\u0dff\u0e00-\u0e7f\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af]/.test(value));
@@ -80,7 +94,11 @@ const isValidLocation = (loc?: { lat: number; lng: number }) =>
   Boolean(loc && Number.isFinite(loc.lat) && Number.isFinite(loc.lng) && (loc.lat !== 0 || loc.lng !== 0));
 
 const isDisplayablePlace = (place: Place) =>
-  Boolean(place.name?.trim()) && place.category !== "lodging" && !JUNK_PLACE_KINDS.test((place.kind ?? "").trim());
+  Boolean(place.name?.trim()) &&
+  !isJunkName(place.name) &&
+  place.category !== "lodging" &&
+  place.category !== "nightlife" &&
+  !JUNK_PLACE_KINDS.test((place.kind ?? "").trim());
 
 const cleanAddress = (address?: string, cityFallback?: string) => {
   if (!address?.trim()) return cityFallback ?? "";
@@ -97,10 +115,10 @@ const cleanDescription = (description?: string) => {
 };
 
 const rankForDisplay = (place: Place) =>
-  (!hasNonLatin(place.name) ? 10 : -8) +
-  (place.image ? 8 : 0) +
-  (cleanDescription(place.description) ? 5 : 0) +
-  (place.wikipedia ? 3 : 0) +
+  (!hasNonLatin(place.name) ? 14 : -10) +
+  (isCleanPhotoUrl(place.image) ? 12 : 0) +
+  (cleanDescription(place.description) ? 6 : 0) +
+  (place.wikipedia ? 4 : 0) +
   (place.openingHours ? 2 : 0) +
   (place.website ? 1 : 0);
 
@@ -168,8 +186,8 @@ function PlaceReaderModal({
     cleanDescription(place.description) ||
     `${getKindLabel(place).charAt(0).toUpperCase() + getKindLabel(place).slice(1)} in ${cityName}. Add it to your itinerary to map the smartest route alongside your nearby stops.`;
   const displayImage =
-    (place.image && !failedImages[place.id] ? place.image : "") ||
-    (enriched?.image && !failedImages[`detail-${place.id}`] ? enriched.image : "");
+    (place.image && isCleanPhotoUrl(place.image) && !failedImages[place.id] ? place.image : "") ||
+    (enriched?.image && isCleanPhotoUrl(enriched.image) && !failedImages[`detail-${place.id}`] ? enriched.image : "");
   const imgKey = displayImage === enriched?.image ? `detail-${place.id}` : place.id;
   const displayAddress = cleanAddress(place.address, cityName);
   const visual = getCategoryVisual(place.category);
@@ -703,48 +721,58 @@ export default function AttractionDiscovery({
         className="mt-6 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-3 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         aria-label={`Attraction collections in ${cityName}`}
       >
-        {NICHES.map((niche, idx) => {
-          const nicheItems = seededByNiche.get(niche.id) ?? [];
-          const realPhotoPlace = nicheItems.find(p => p.image && !failedImages[`niche-${p.id}`]);
-          const primarySrc = realPhotoPlace?.image || (idx === 0 && destinationPhoto ? destinationPhoto : niche.fallbackImage);
-          const primaryKey = realPhotoPlace ? `niche-${realPhotoPlace.id}` : `niche-primary-${niche.id}`;
-          const finalSrc = failedImages[primaryKey] ? niche.fallbackImage : primarySrc;
+        {(() => {
+          const usedCoverUrls = new Set<string>();
+          return NICHES.map((niche, idx) => {
+            const nicheItems = seededByNiche.get(niche.id) ?? [];
+            const realPhotoPlace = nicheItems.find(
+              p => isCleanPhotoUrl(p.image) && !failedImages[`niche-${p.id}`] && !usedCoverUrls.has(p.image!),
+            );
+            const primarySrc =
+              realPhotoPlace?.image ||
+              (idx === 0 && isCleanPhotoUrl(destinationPhoto) && !usedCoverUrls.has(destinationPhoto)
+                ? destinationPhoto
+                : niche.fallbackImage);
+            if (primarySrc) usedCoverUrls.add(primarySrc);
+            const primaryKey = realPhotoPlace ? `niche-${realPhotoPlace.id}` : `niche-primary-${niche.id}`;
+            const finalSrc = failedImages[primaryKey] ? niche.fallbackImage : primarySrc;
 
-          return (
-            <button
-              key={niche.id}
-              type="button"
-              onClick={() => openNiche(niche.id)}
-              className={`group relative aspect-[3/4] w-[220px] shrink-0 snap-start overflow-hidden rounded-2xl bg-gradient-to-br text-left transition-transform duration-300 hover:-translate-y-1 sm:w-[255px] ${niche.gradient}`}
-            >
-              <img
-                src={finalSrc}
-                alt={niche.label}
-                loading="lazy"
-                referrerPolicy="no-referrer"
-                onError={() => markFailed(primaryKey)}
-                className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#0b1d19]/90 via-[#0b1d19]/28 to-[#0b1d19]/42" />
-              <div className="relative flex h-full flex-col justify-between p-5 text-white">
-                <div className="flex items-center justify-between">
-                  <span className="rounded-full bg-[#0b1d19]/42 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-sm">
-                    {nicheItems.length > 0 ? `${nicheItems.length} places` : "Explore"}
-                  </span>
-                  <span className="grid h-8 w-8 place-items-center rounded-full bg-[#0b1d19]/42 text-white backdrop-blur-sm transition-transform duration-300 group-hover:translate-x-0.5">
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </span>
+            return (
+              <button
+                key={niche.id}
+                type="button"
+                onClick={() => openNiche(niche.id)}
+                className={`group relative aspect-[3/4] w-[220px] shrink-0 snap-start overflow-hidden rounded-2xl bg-gradient-to-br text-left transition-transform duration-300 hover:-translate-y-1 sm:w-[255px] ${niche.gradient}`}
+              >
+                <img
+                  src={finalSrc}
+                  alt={niche.label}
+                  loading="lazy"
+                  referrerPolicy="no-referrer"
+                  onError={() => markFailed(primaryKey)}
+                  className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#0b1d19]/90 via-[#0b1d19]/28 to-[#0b1d19]/42" />
+                <div className="relative flex h-full flex-col justify-between p-5 text-white">
+                  <div className="flex items-center justify-between">
+                    <span className="rounded-full bg-[#0b1d19]/42 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-sm">
+                      {nicheItems.length > 0 ? `${nicheItems.length} places` : "Explore"}
+                    </span>
+                    <span className="grid h-8 w-8 place-items-center rounded-full bg-[#0b1d19]/42 text-white backdrop-blur-sm transition-transform duration-300 group-hover:translate-x-0.5">
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </span>
+                  </div>
+                  <div>
+                    <h3 className="font-display text-2xl leading-tight tracking-[-.03em] sm:text-[26px]">
+                      {niche.label}
+                    </h3>
+                    <p className="mt-1 text-xs text-white/85">{niche.tagline}</p>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="font-display text-2xl leading-tight tracking-[-.03em] sm:text-[26px]">
-                    {niche.label}
-                  </h3>
-                  <p className="mt-1 text-xs text-white/85">{niche.tagline}</p>
-                </div>
-              </div>
-            </button>
-          );
-        })}
+              </button>
+            );
+          });
+        })()}
       </div>
 
       {/* Popular highlights */}
@@ -771,7 +799,7 @@ export default function AttractionDiscovery({
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {featuredPlaces.map(place => {
               const visual = getCategoryVisual(place.category);
-              const showPhoto = Boolean(place.image && !failedImages[place.id]);
+              const showPhoto = Boolean(place.image && isCleanPhotoUrl(place.image) && !failedImages[place.id]);
               const added = isAdded(place);
               const desc = cleanDescription(place.description);
               const addr = cleanAddress(place.address, cityName);
@@ -1056,7 +1084,7 @@ export default function AttractionDiscovery({
                   <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                     {visiblePlaces.slice(0, 32).map(place => {
                       const visual = getCategoryVisual(place.category);
-                      const showPhoto = Boolean(place.image && !failedImages[place.id]);
+                      const showPhoto = Boolean(place.image && isCleanPhotoUrl(place.image) && !failedImages[place.id]);
                       const added = isAdded(place);
                       const desc = cleanDescription(place.description);
                       const addr = cleanAddress(place.address, cityName);

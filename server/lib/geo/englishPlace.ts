@@ -6,14 +6,42 @@ export function hasNonLatinScript(value?: string): boolean {
   return /[\u0400-\u04ff\u0590-\u06ff\u0900-\u0dff\u0e00-\u0e7f\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af]/.test(value);
 }
 
-/** Junk or lodging OSM kinds that must never appear inside sightseeing/culture/attraction lists. */
+/** Rejects SVG placeholders, magnifying-glass icons, maps, flags, logos, and huge TIFFs. */
+export function isValidPlacePhotoUrl(value?: string): boolean {
+  if (!value?.trim()) return false;
+  const decoded = (() => {
+    try { return decodeURIComponent(value).toLowerCase(); }
+    catch { return value.toLowerCase(); }
+  })();
+  if (/\.(svg|tif|tiff|pdf|ogv|webm|gif|ico)(\?|$|#)/i.test(decoded)) return false;
+  const banned = /replace[_\s-]?this[_\s-]?image|no[_\s-]?image|no[_\s-]?photo|photo[_\s-]?requested|image[_\s-]?needed|question[_\s-]?book|commons-logo|wikimedia[_\s-]?logo|wiki[_\s-]?letter|flag[_\s-]?of[_\s-]|coat[_\s-]?of[_\s-]?arms|seal[_\s-]?of[_\s-]|location[_\s-]?map|map[_\s-]?of[_\s-]|locator|blank[_\s-]?map|placeholder|pictogram|magnifying|search[_\s-]?icon|disambig|ambox|emblem|insignia|crystal[_\s-]?clear|nuvola|gnome-|folder[_\s-]?hex|edit-clear|stub|symbol[_\s-]/i;
+  if (banned.test(decoded)) return false;
+  if (/^https?:\/\//i.test(value.trim())) return true;
+  // Raw Wikimedia Commons filename check (when no scheme is present)
+  return !/^(category|file):/i.test(decoded) && /\.(jpe?g|png|webp)$/i.test(decoded);
+}
+
+/** Junk, minor, commercial-chain, or lodging OSM kinds that do not belong in curated sightseeing lists. */
 export const EXCLUDED_PLACE_KINDS =
-  /^(hotel|hostel|guest_house|motel|apartment|camp_site|chalet|alpine_hut|boundary_stone|telephone|school|kindergarten|university|college|office|post_box|bench|waste_basket|atm|parking|toilets|recycling|information|fitness_centre|sports_centre|pitch|fuel|bank|pharmacy|hospital|clinic|dentist|fire_station|police|parking_entrance|vending_machine|drinking_water|bicycle_parking|shelter|bus_stop)$/i;
+  /^(hotel|hostel|guest_house|motel|apartment|camp_site|chalet|alpine_hut|boundary_stone|milestone|stone|wayside_shrine|wayside_cross|grave|tomb|charcoal_pile|telephone|school|kindergarten|university|college|office|post_box|bench|waste_basket|atm|parking|toilets|recycling|information|fitness_centre|sports_centre|pitch|fuel|bank|pharmacy|hospital|clinic|dentist|fire_station|police|parking_entrance|vending_machine|drinking_water|bicycle_parking|shelter|bus_stop|nightclub|stripclub|brothel|casino|convenience|supermarket|fast_food|bar|pub)$/i;
 
 export function isExcludedPlaceKind(kind?: string, category?: string): boolean {
   if (category === "lodging") return true;
   if (!kind) return false;
   return EXCLUDED_PLACE_KINDS.test(kind.trim());
+}
+
+/** Filters out generic chain stores and lowercase Wikidata stub descriptions masquerading as titles. */
+export function isJunkPlaceName(name?: string): boolean {
+  const trimmed = (name ?? "").trim();
+  if (!trimmed || trimmed.length < 2) return true;
+  if (/^(starbucks|mcdonald'?s|kfc|subway|burger king|wendy'?s|pizza hut|domino'?s|7-?eleven|seven-?eleven|lawson|familymart|family mart|doutor|tully'?s|mos burger|yoshinoya|sukiya|matsuya|saizeriya|costco|walmart|dunkin'?|tim hortons|coffee bean|taco bell|popeyes|chipotle|panera)(\b|\s|$)/i.test(trimmed)) {
+    return true;
+  }
+  if (/^(mountain|park|building|temple|shrine|monument|bridge|river|lake|street|district|station|school|museum|church|garden|island|castle)\s+in\s+/i.test(trimmed)) {
+    return true;
+  }
+  return false;
 }
 
 /** Picks the cleanest English-first name from OSM tags. */
@@ -95,14 +123,18 @@ export async function batchFetchWikidataEnrichment(ids: string[]): Promise<Map<s
 
     for (const [id, entity] of Object.entries(entities)) {
       const enWikiTitle = entity.sitelinks?.enwiki?.title;
+      const rawLabel = entity.labels?.en?.value?.trim();
+      const label = rawLabel && !isJunkPlaceName(rawLabel) ? rawLabel : undefined;
       const commonsFile = entity.claims?.P18?.[0]?.mainsnak?.datavalue?.value;
+      const image =
+        commonsFile && isValidPlacePhotoUrl(commonsFile)
+          ? `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(commonsFile)}?width=720`
+          : undefined;
       result.set(id, {
-        label: entity.labels?.en?.value,
+        label,
         description: entity.descriptions?.en?.value,
         enWikiTitle,
-        image: commonsFile
-          ? `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(commonsFile)}?width=960`
-          : undefined,
+        image,
         wikipediaUrl: enWikiTitle
           ? `https://en.wikipedia.org/wiki/${encodeURIComponent(enWikiTitle.replaceAll(" ", "_"))}`
           : undefined,
@@ -113,6 +145,147 @@ export async function batchFetchWikidataEnrichment(ids: string[]): Promise<Map<s
   }
 
   return result;
+}
+
+/**
+ * Fetches notable, English-titled, photographed landmarks near coordinates directly
+ * from English Wikipedia Geosearch so global cities always surface real iconic sights.
+ */
+export async function fetchWikipediaGeosearchPlaces(input: {
+  lat: number;
+  lng: number;
+  radiusMeters?: number;
+  limit?: number;
+}): Promise<
+  Array<{
+    id: string;
+    name: string;
+    category: string;
+    kind: string;
+    address: string;
+    description: string;
+    image: string;
+    website: string;
+    openingHours: string;
+    wikipedia: string;
+    wikidata: string;
+    wikipediaUrl: string;
+    location: { lat: number; lng: number };
+    source: string;
+    sourceUrl: string;
+  }>
+> {
+  const radius = Math.min(10000, Math.max(1000, Math.round(input.radiusMeters ?? 8000)));
+  const limit = Math.min(30, Math.max(5, input.limit ?? 24));
+
+  try {
+    const url = new URL("https://en.wikipedia.org/w/api.php");
+    url.search = new URLSearchParams({
+      action: "query",
+      generator: "geosearch",
+      ggscoord: `${input.lat}|${input.lng}`,
+      ggsradius: String(radius),
+      ggslimit: String(limit),
+      prop: "coordinates|pageimages|description|extracts|info",
+      exintro: "1",
+      explaintext: "1",
+      exchars: "320",
+      piprop: "thumbnail",
+      pithumbsize: "720",
+      inprop: "url",
+      format: "json",
+      origin: "*",
+    }).toString();
+
+    const response = await fetch(url, {
+      signal: AbortSignal.timeout(5500),
+      headers: { accept: "application/json", "User-Agent": USER_AGENT },
+    });
+    if (!response.ok) return [];
+    const data = (await response.json()) as {
+      query?: {
+        pages?: Record<
+          string,
+          {
+            pageid: number;
+            title?: string;
+            description?: string;
+            extract?: string;
+            thumbnail?: { source?: string };
+            fullurl?: string;
+            coordinates?: Array<{ lat: number; lon: number }>;
+          }
+        >;
+      };
+    };
+
+    const pages = Object.values(data.query?.pages ?? {});
+    return pages.flatMap(page => {
+      const title = page.title?.trim() ?? "";
+      const coord = page.coordinates?.[0];
+      if (!title || !coord || isJunkPlaceName(title)) return [];
+
+      const text = `${title} ${page.description ?? ""} ${page.extract ?? ""}`.toLowerCase();
+      // Skip stations, wards, incidents, schools, people, companies, and generic districts.
+      if (/\b(railway station|metro station|subway station|train station|high school|university|hospital|ward of |prefecture|murder|massacre|earthquake|bombing|company|corporation|bank|hotel|department store|consulate|embassy|election)\b/i.test(text)) {
+        return [];
+      }
+      // Keep only genuine travel-worthy spots.
+      const travelSignal = /\b(castle|palace|temple|shrine|cathedral|church|mosque|museum|gallery|park|garden|zoo|aquarium|tower|observatory|market|bazaar|monument|memorial|bridge|theatre|theater|hall|plaza|square|district|street|landmark|fort|ruins|beach|island|waterfall|lake|mountain|theme park|ferris wheel|arcade|shopping)\b/i;
+      if (!travelSignal.test(text)) return [];
+
+      const rawThumb = page.thumbnail?.source ?? "";
+      const image = isValidPlacePhotoUrl(rawThumb) ? rawThumb : "";
+      if (!image) return [];
+
+      const category = /\b(market|bazaar|food|restaurant|cafe|bakery|arcade)\b/i.test(text)
+        ? "food"
+        : /\b(zoo|aquarium|theme park|ferris wheel|amusement)\b/i.test(text)
+          ? "family"
+          : /\b(park|garden|waterfall|lake|beach|mountain|island|botanical)\b/i.test(text)
+            ? "nature"
+            : /\b(castle|palace|temple|shrine|cathedral|church|mosque|fort|ruins|monument|memorial|heritage)\b/i.test(text)
+              ? "heritage"
+              : /\b(museum|gallery|theatre|theater|hall|library)\b/i.test(text)
+                ? "culture"
+                : "attraction";
+
+      const kind = /\bcastle\b/i.test(text) ? "castle"
+        : /\btemple\b/i.test(text) ? "temple"
+        : /\bshrine\b/i.test(text) ? "shrine"
+        : /\bmuseum\b/i.test(text) ? "museum"
+        : /\bgallery\b/i.test(text) ? "gallery"
+        : /\bgarden\b/i.test(text) ? "garden"
+        : /\bpark\b/i.test(text) ? "park"
+        : /\bmarket|bazaar\b/i.test(text) ? "marketplace"
+        : /\baquarium\b/i.test(text) ? "aquarium"
+        : /\bzoo\b/i.test(text) ? "zoo"
+        : /\btower|observatory\b/i.test(text) ? "viewpoint"
+        : /\btheatre|theater\b/i.test(text) ? "theatre"
+        : /\bpalace\b/i.test(text) ? "palace"
+        : "attraction";
+
+      return [{
+        id: `wiki:${page.pageid}`,
+        name: title,
+        category,
+        kind,
+        address: "",
+        description: (page.extract || page.description || "").trim().slice(0, 600),
+        image,
+        website: "",
+        openingHours: "",
+        wikipedia: `en:${title.replaceAll(" ", "_")}`,
+        wikidata: "",
+        wikipediaUrl: page.fullurl || `https://en.wikipedia.org/wiki/${encodeURIComponent(title.replaceAll(" ", "_"))}`,
+        location: { lat: coord.lat, lng: coord.lon },
+        source: "OpenStreetMap",
+        sourceUrl: page.fullurl || "",
+      }];
+    });
+  } catch {
+    return [];
+  }
 }
 
 /** Resolves a non-English Wikipedia tag (e.g. "ja:ロームシアター京都") to its official English Wikipedia title. */
@@ -175,12 +348,15 @@ async function fetchEnglishWikipediaSummary(title: string): Promise<{
       content_urls?: { desktop?: { page?: string } };
     };
     if (data.type === "disambiguation") return null;
-    if (!data.extract && !data.thumbnail?.source && !data.originalimage?.source) return null;
+    const thumb = isValidPlacePhotoUrl(data.thumbnail?.source) ? data.thumbnail!.source! : "";
+    const orig = isValidPlacePhotoUrl(data.originalimage?.source) ? data.originalimage!.source! : "";
+    const image = thumb || orig;
+    if (!data.extract && !image) return null;
     return {
       title: data.title,
       subtitle: data.description,
       description: data.extract,
-      image: data.thumbnail?.source || data.originalimage?.source || "",
+      image,
       wikipediaUrl: data.content_urls?.desktop?.page || "",
     };
   } catch {
@@ -242,7 +418,6 @@ export async function fetchEnglishPlaceDetails(input: {
     }
   }
 
-  // Fallback: targeted English Wikipedia search using place name (+ city context if helpful).
   const queryText = wdLabel || (!hasNonLatinScript(input.name) ? input.name : "");
   const city = input.destination?.split(",")[0]?.trim() ?? "";
   if (queryText) {
@@ -258,7 +433,7 @@ export async function fetchEnglishPlaceDetails(input: {
         exintro: "1",
         explaintext: "1",
         piprop: "thumbnail",
-        pithumbsize: "960",
+        pithumbsize: "720",
         inprop: "url",
         format: "json",
         origin: "*",
@@ -295,11 +470,12 @@ export async function fetchEnglishPlaceDetails(input: {
           return targetTokens.length >= 2 && overlap / targetTokens.length >= 0.65;
         });
         if (match?.title && match.extract) {
+          const thumb = isValidPlacePhotoUrl(match.thumbnail?.source) ? match.thumbnail!.source! : "";
           return {
             title: match.title,
             subtitle: match.description || wdDesc,
             description: match.extract.slice(0, 1400),
-            image: match.thumbnail?.source || wdImage,
+            image: thumb || wdImage,
             wikipediaUrl: match.fullurl || wdUrl,
             matched: true,
           };
