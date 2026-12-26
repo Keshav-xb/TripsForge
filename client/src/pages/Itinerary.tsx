@@ -4,9 +4,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   ArrowLeft,
-  Compass,
   RefreshCw,
   Route,
+  Sparkles,
   Undo2,
 } from "lucide-react";
 import { Link, useLocation } from "wouter";
@@ -906,7 +906,7 @@ export default function Itinerary() {
                   onClick={() => void buildDayOnDemand(0)}
                   className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#faf9f6] px-6 text-sm font-semibold text-[#17312b] shadow-lg transition-transform hover:-translate-y-0.5 disabled:opacity-60"
                 >
-                  <Compass className="h-4 w-4" />
+                  <Sparkles className="h-4 w-4" />
                   {buildingDayIndex === 0 ? "Building Day 1…" : "Build Day 1"}
                 </button>
               )}
@@ -979,6 +979,7 @@ export default function Itinerary() {
           destination={trip.destination.name}
           location={destinationPoint}
           days={itineraryDays.map(item => ({ day: item.day, title: item.title }))}
+          itineraryDays={itineraryDays}
           existingTitles={existingTitles}
           seedPlaces={researchResult.data?.places ?? []}
           destinationPhoto={destinationPhoto}
@@ -1132,7 +1133,7 @@ export default function Itinerary() {
                             onClick={() => void buildDayOnDemand(index)}
                             className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-[#17312b] px-6 text-sm font-semibold text-[#faf9f6] transition-colors hover:bg-[#24483f] disabled:opacity-50"
                           >
-                            <Compass className="h-4 w-4" />
+                            <Sparkles className="h-4 w-4" />
                             {buildingThisDay ? `Building Day ${item.day}…` : `Build Day ${item.day}`}
                           </button>
                         </div>
