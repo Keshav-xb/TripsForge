@@ -19,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { getCategoryVisual, splitDestinationName } from "@/lib/destinationFormat";
+import { capitalizeSentence, preloadImages } from "@/lib/preloadImages";
 import { InAppDirectionsModal, type DirectionsTarget } from "@/components/itinerary/InAppDirectionsModal";
 import {
   buildTransferGuidance,
@@ -92,7 +93,7 @@ const cleanAddress = (address?: string, cityFallback?: string) => {
 
 const cleanDescription = (description?: string) => {
   if (!description?.trim()) return "";
-  return hasNonLatin(description) ? "" : description.trim();
+  return hasNonLatin(description) ? "" : capitalizeSentence(description);
 };
 
 const rankForDisplay = (place: Place) =>
@@ -490,6 +491,10 @@ export default function AttractionDiscovery({
   onPreviewOnMap?: (place: Place) => void;
 }) {
   const [activeNiche, setActiveNiche] = useState<Category | null>(null);
+  const [collectionReady, setCollectionReady] = useState(false);
+  const [collectionProgress, setCollectionProgress] = useState(18);
+  const [collectionStatus, setCollectionStatus] = useState("Finding local places…");
+  const preloadedNiches = useRef<Set<Category>>(new Set());
   const [selectedPlace, setSelectedPlace] = useState<Place | null>(null);
   const [directionsTarget, setDirectionsTarget] = useState<DirectionsTarget | null>(null);
   const [targetDay, setTargetDay] = useState(defaultDayIndex);
@@ -553,6 +558,63 @@ export default function AttractionDiscovery({
     if (activeNiche) return seededByNiche.get(activeNiche) ?? [];
     return [];
   }, [activeNiche, nicheResult.data?.places, seededByNiche]);
+
+  const openNiche = (nicheId: Category) => {
+    setPlaceType("all");
+    setActiveNiche(nicheId);
+    if (preloadedNiches.current.has(nicheId)) {
+      setCollectionReady(true);
+      setCollectionProgress(100);
+    } else {
+      setCollectionReady(false);
+      setCollectionProgress(20);
+      setCollectionStatus("Curating local places…");
+    }
+  };
+
+  useEffect(() => {
+    if (!activeNiche) return;
+    if (preloadedNiches.current.has(activeNiche)) {
+      setCollectionReady(true);
+      return;
+    }
+    if (validLocation && nicheResult.isLoading && !nicheResult.isError) {
+      setCollectionProgress(42);
+      setCollectionStatus(`Gathering ${activeNiche === "attraction" ? "top sights" : activeNiche} in ${cityName}…`);
+      return;
+    }
+
+    let cancelled = false;
+    setCollectionProgress(72);
+    setCollectionStatus("Loading photos…");
+
+    const topItems = activePlaces.slice(0, 8);
+    const urls = topItems.map(p => p.image).filter((u): u is string => Boolean(u));
+
+    void preloadImages(urls, { maxCount: 8, perImageTimeoutMs: 2500, overallTimeoutMs: 3800 }).then(failedUrls => {
+      if (cancelled) return;
+      if (failedUrls.length) {
+        const failedSet = new Set(failedUrls);
+        setFailedImages(current => {
+          const next = { ...current };
+          topItems.forEach(p => {
+            if (p.image && failedSet.has(p.image)) next[p.id] = true;
+          });
+          return next;
+        });
+      }
+      setCollectionProgress(100);
+      window.setTimeout(() => {
+        if (cancelled) return;
+        preloadedNiches.current.add(activeNiche);
+        setCollectionReady(true);
+      }, 180);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeNiche, activePlaces, cityName, nicheResult.isError, nicheResult.isLoading, validLocation]);
 
   const placeTypes = useMemo(
     () =>
@@ -652,10 +714,7 @@ export default function AttractionDiscovery({
             <button
               key={niche.id}
               type="button"
-              onClick={() => {
-                setPlaceType("all");
-                setActiveNiche(niche.id);
-              }}
+              onClick={() => openNiche(niche.id)}
               className={`group relative aspect-[3/4] w-[220px] shrink-0 snap-start overflow-hidden rounded-2xl bg-gradient-to-br text-left transition-transform duration-300 hover:-translate-y-1 sm:w-[255px] ${niche.gradient}`}
             >
               <img
@@ -666,13 +725,13 @@ export default function AttractionDiscovery({
                 onError={() => markFailed(primaryKey)}
                 className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#0b1d19]/90 via-[#0b1d19]/28 to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#0b1d19]/90 via-[#0b1d19]/28 to-[#0b1d19]/42" />
               <div className="relative flex h-full flex-col justify-between p-5 text-white">
                 <div className="flex items-center justify-between">
-                  <span className="rounded-full bg-white/18 px-3 py-1 text-[11px] font-semibold backdrop-blur-sm">
+                  <span className="rounded-full bg-[#0b1d19]/42 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-sm">
                     {nicheItems.length > 0 ? `${nicheItems.length} places` : "Explore"}
                   </span>
-                  <span className="grid h-8 w-8 place-items-center rounded-full bg-white/18 backdrop-blur-sm transition-transform duration-300 group-hover:translate-x-0.5">
+                  <span className="grid h-8 w-8 place-items-center rounded-full bg-[#0b1d19]/42 text-white backdrop-blur-sm transition-transform duration-300 group-hover:translate-x-0.5">
                     <ArrowRight className="h-3.5 w-3.5" />
                   </span>
                 </div>
@@ -703,10 +762,7 @@ export default function AttractionDiscovery({
             </h3>
             <button
               type="button"
-              onClick={() => {
-                setPlaceType("all");
-                setActiveNiche("attraction");
-              }}
+              onClick={() => openNiche("attraction")}
               className="text-xs font-semibold text-[#17312b] underline decoration-[#17312b]/30 underline-offset-4 hover:decoration-[#17312b]"
             >
               See all
@@ -802,7 +858,7 @@ export default function AttractionDiscovery({
         </div>
       ) : null}
 
-      {/* Full editorial niche collection overlay */}
+      {/* Full editorial niche collection overlay — waits for data & photos before reveal */}
       {activeNiche && activeNicheMeta && (
         <div
           className="fixed inset-0 z-[1300] flex flex-col bg-[#faf9f6]"
@@ -810,6 +866,61 @@ export default function AttractionDiscovery({
           aria-modal="true"
           aria-label={`${activeNicheMeta.label} in ${cityName}`}
         >
+          {!collectionReady && (
+            <div
+              className="fixed inset-0 z-[1310] flex flex-col overflow-hidden bg-[#0c211d] text-[#faf9f6]"
+              aria-live="polite"
+              aria-busy="true"
+            >
+              <img
+                src={activeNicheMeta.fallbackImage}
+                alt=""
+                aria-hidden="true"
+                className="absolute inset-0 h-full w-full object-cover opacity-30"
+              />
+              <div className="absolute inset-0 bg-gradient-to-b from-[#0b1f1b]/80 via-[#0c211d]/85 to-[#081714]/96" />
+
+              <div className="relative flex items-center justify-between px-6 py-6 sm:px-10">
+                <div className="flex items-center gap-2.5">
+                  <img
+                    src="/assets/tripsforge-logo-192.png"
+                    alt=""
+                    className="h-7 w-7 rounded-full object-contain"
+                  />
+                  <span className="font-display text-lg tracking-[-.02em] text-[#faf9f6]">
+                    TripsForge
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveNiche(null)}
+                  aria-label="Cancel loading collection"
+                  className="grid h-9 w-9 place-items-center rounded-full bg-white/12 text-white backdrop-blur hover:bg-white/22"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="relative mx-auto flex w-full max-w-lg flex-1 flex-col justify-center px-6 pb-12 sm:px-10">
+                <p className="text-xs font-medium uppercase tracking-[.14em] text-[#e6d5b8]">
+                  {cityName} collection
+                </p>
+                <h2 className="mt-2 font-display text-4xl leading-[1.02] tracking-[-.04em] text-white sm:text-6xl">
+                  {activeNicheMeta.label}
+                </h2>
+                <p className="mt-2.5 text-sm text-white/75">{activeNicheMeta.tagline}</p>
+
+                <div className="mt-8 h-[2px] w-full overflow-hidden rounded-full bg-white/15">
+                  <div
+                    className="h-full rounded-full bg-[#e6d5b8] transition-[width] duration-300 ease-out"
+                    style={{ width: `${Math.min(100, Math.max(15, collectionProgress))}%` }}
+                  />
+                </div>
+                <p className="mt-3 text-xs font-medium text-white/70">{collectionStatus}</p>
+              </div>
+            </div>
+          )}
+
           <header className="sticky top-0 z-10 border-b border-[#202b28]/12 bg-[#faf9f6]/95 backdrop-blur-md">
             <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-5 py-4 lg:px-10">
               <div className="flex min-w-0 items-center gap-3">
@@ -862,10 +973,7 @@ export default function AttractionDiscovery({
                 <button
                   key={niche.id}
                   type="button"
-                  onClick={() => {
-                    setActiveNiche(niche.id);
-                    setPlaceType("all");
-                  }}
+                  onClick={() => openNiche(niche.id)}
                   className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
                     activeNiche === niche.id
                       ? "bg-[#17312b] text-[#faf9f6]"
@@ -878,7 +986,11 @@ export default function AttractionDiscovery({
             </div>
           </header>
 
-          <div className="flex-1 overflow-y-auto">
+          <div
+            className={`flex-1 overflow-y-auto transition-opacity duration-300 ease-out ${
+              collectionReady ? "opacity-100" : "opacity-0"
+            }`}
+          >
             <div className="mx-auto max-w-[1440px] px-5 py-6 lg:px-10">
               {nicheResult.isLoading && activePlaces.length === 0 ? (
                 <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" aria-busy="true">
