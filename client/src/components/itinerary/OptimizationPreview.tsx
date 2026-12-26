@@ -1,4 +1,4 @@
-import { Sparkles } from "lucide-react";
+import { ArrowRight, Route } from "lucide-react";
 import type { OptimizedDay } from "@/lib/itineraryOptimizer";
 import type { DayPlan } from "@/lib/tripData";
 
@@ -18,8 +18,8 @@ export function OptimizationPreview({
       <div className="flex items-start justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 text-[#52645b]">
-            <Sparkles className="h-4 w-4" />
-            <p className="atlas-label">Concierge preview</p>
+            <Route className="h-4 w-4" />
+            <p className="atlas-label">Route suggestion</p>
           </div>
           <h4 className="mt-2 font-display text-2xl tracking-[-.04em]">
             A smoother route is ready.
@@ -87,7 +87,7 @@ export function OptimizationPreview({
           onClick={onApply}
           className="inline-flex items-center gap-2 rounded-full bg-[#123a35] px-4 py-2.5 text-sm font-bold text-white"
         >
-          Apply optimized day <Sparkles className="h-4 w-4 text-[#cfe0d7]" />
+          Apply optimized day <ArrowRight className="h-4 w-4 text-[#cfe0d7]" />
         </button>
       </div>
     </section>
