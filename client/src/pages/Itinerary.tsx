@@ -48,6 +48,7 @@ import { estimateDestinationBudget, getDestinationBudgetCurrency } from "@/lib/b
 import { calculateAllBudgetScenarios, getTripNights } from "@/lib/tripBudget";
 import { buildSingleDayPlan, scheduleActivitiesWithRouteLegs } from "@/lib/autonomousItinerary";
 import { splitDestinationName } from "@/lib/destinationFormat";
+import { preloadImages } from "@/lib/preloadImages";
 import {
   applyOptimizedDay,
   optimizeDay,
@@ -226,36 +227,83 @@ export default function Itinerary() {
     };
   }, [authLoading, isAuthenticated, savedTripId, updateTrip]);
   const [transitionProgress, setTransitionProgress] = useState(0);
+  const [transitionAssetsReady, setTransitionAssetsReady] = useState(false);
   const [transitionMinDone, setTransitionMinDone] = useState(false);
+  const preloadStartedRef = useRef(false);
 
   useEffect(() => {
     if (!isGenerating) {
       setTransitionProgress(0);
+      setTransitionAssetsReady(false);
       setTransitionMinDone(false);
+      preloadStartedRef.current = false;
       return;
     }
     setStage(0);
-    setTransitionProgress(12);
+    setTransitionProgress(18);
     setTransitionMinDone(false);
-    const t1 = window.setTimeout(() => { setStage(1); setTransitionProgress(38); }, 520);
-    const t2 = window.setTimeout(() => { setStage(2); setTransitionProgress(68); }, 1120);
-    const t3 = window.setTimeout(() => { setStage(3); setTransitionProgress(92); }, 1720);
-    const t4 = window.setTimeout(() => { setTransitionProgress(100); setTransitionMinDone(true); }, TRANSITION_MIN_MS);
+    const t1 = window.setTimeout(() => { setStage(1); setTransitionProgress(current => Math.max(current, 40)); }, 550);
+    const t2 = window.setTimeout(() => { setStage(2); setTransitionProgress(current => Math.max(current, 65)); }, 1150);
+    const tMin = window.setTimeout(() => setTransitionMinDone(true), TRANSITION_MIN_MS);
     return () => {
       window.clearTimeout(t1);
       window.clearTimeout(t2);
-      window.clearTimeout(t3);
-      window.clearTimeout(t4);
+      window.clearTimeout(tMin);
     };
   }, [isGenerating]);
 
+  // Preload destination hero photo + top attraction photos while the curtain is visible
+  // so everything renders instantaneously with zero pop-in once the itinerary opens.
   useEffect(() => {
-    // Wait until both the smooth editorial transition AND coordinate check finish.
-    if (!isGenerating || !transitionMinDone) return;
-    if (!canResearchDestination && !destinationResolve.isFetched && !destinationResolve.isError) return;
-    setResearchNotice(null);
-    finishGeneration();
-  }, [isGenerating, transitionMinDone, canResearchDestination, destinationResolve.isFetched, destinationResolve.isError, finishGeneration]);
+    if (!isGenerating || preloadStartedRef.current) return;
+    const coordsSettled = canResearchDestination || destinationResolve.isFetched || destinationResolve.isError;
+    if (!coordsSettled) return;
+    if (destinationImage.isLoading) return;
+    if (canResearchDestination && researchResult.isLoading && !researchResult.isError) return;
+
+    preloadStartedRef.current = true;
+    let cancelled = false;
+    setStage(3);
+    setTransitionProgress(84);
+
+    const placePhotos = (researchResult.data?.places ?? [])
+      .map(p => p.image)
+      .filter((u): u is string => Boolean(u))
+      .slice(0, 4);
+
+    void preloadImages([destinationPhoto, ...placePhotos], {
+      maxCount: 5,
+      perImageTimeoutMs: 2600,
+      overallTimeoutMs: 4200,
+    }).finally(() => {
+      if (cancelled) return;
+      setTransitionProgress(100);
+      setTransitionAssetsReady(true);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    isGenerating,
+    canResearchDestination,
+    destinationResolve.isFetched,
+    destinationResolve.isError,
+    destinationImage.isLoading,
+    researchResult.isLoading,
+    researchResult.isError,
+    researchResult.data?.places,
+    destinationPhoto,
+  ]);
+
+  useEffect(() => {
+    if (!isGenerating || !transitionMinDone || !transitionAssetsReady) return;
+    const fadeTimer = window.setTimeout(() => {
+      setResearchNotice(null);
+      finishGeneration();
+    }, 220);
+    return () => window.clearTimeout(fadeTimer);
+  }, [isGenerating, transitionMinDone, transitionAssetsReady, finishGeneration]);
 
   const persistTrip = async (nextTrip: ForgedTrip, announce = true) => {
     if (!user) {
