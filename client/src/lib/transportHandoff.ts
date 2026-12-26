@@ -33,8 +33,19 @@ export type IntercityHandoffOption = {
   id: "12go" | "redbus" | "omio" | "rome2rio";
   name: string;
   modes: string;
+  bestFor: string;
+  description: string;
+  accent: string;
   url: string;
   isAffiliateConfigured: boolean;
+};
+
+export type OutsideRecommendation = {
+  id: string;
+  name: string;
+  tag: string;
+  description: string;
+  url: string;
 };
 
 export type DriverPhrase = {
@@ -323,6 +334,14 @@ export function buildIntercityLinks(input: {
       id: "12go",
       name: "12Go",
       modes: region === "india" ? "Trains, buses & cabs" : "Trains, buses & ferries",
+      bestFor: region === "japan" ? "Rail & highway buses" : "Multi-mode booking",
+      description:
+        region === "japan"
+          ? "Compare Shinkansen, limited express trains, and highway buses in one English checkout."
+          : region === "india"
+            ? "Compare intercity trains, sleeper buses, and private transfers side by side."
+            : "Popular across Asia for booking trains, ferries, and intercity buses in English.",
+      accent: "#0d7377",
       url: aff12Go.url,
       isAffiliateConfigured: aff12Go.configured,
     });
@@ -335,6 +354,9 @@ export function buildIntercityLinks(input: {
       id: "redbus",
       name: "redBus",
       modes: "Intercity buses",
+      bestFor: "AC sleeper & Volvo",
+      description: "Widest seat inventory for Indian state and private intercity buses with live boarding points.",
+      accent: "#c0392b",
       url: affRedbus.url,
       isAffiliateConfigured: affRedbus.configured,
     });
@@ -347,6 +369,9 @@ export function buildIntercityLinks(input: {
       id: "omio",
       name: "Omio",
       modes: "Trains, buses & flights",
+      bestFor: "Single-ticket compare",
+      description: "Compare rail carriers, long-distance coaches, and short flights on a single mobile ticket.",
+      accent: "#1e4b8f",
       url: affOmio.url,
       isAffiliateConfigured: affOmio.configured,
     });
@@ -355,12 +380,156 @@ export function buildIntercityLinks(input: {
   options.push({
     id: "rome2rio",
     name: "Rome2Rio",
-    modes: "Compare all routes",
+    modes: "All routes & transfers",
+    bestFor: "Door-to-door overview",
+    description: "See every possible train, bus, flight, ferry, or driving option with rough travel times.",
+    accent: "#4a3f6b",
     url: `https://www.rome2rio.com/s/${encodeURIComponent(input.origin.split(",")[0].trim())}/${encodeURIComponent(input.destination.split(",")[0].trim())}`,
     isAffiliateConfigured: false,
   });
 
   return options;
+}
+
+/**
+ * Recommends trusted direct / outside booking options tailored by region so
+ * travellers can compare official carrier fares, rail passes, and flights.
+ */
+export function getOutsideTransportRecommendations(input: {
+  origin: string;
+  destination: string;
+}): OutsideRecommendation[] {
+  const region = detectTravelRegion(`${input.origin} ${input.destination}`);
+  const fromCity = input.origin.split(",")[0]?.trim() || "";
+  const toCity = input.destination.split(",")[0]?.trim() || "";
+  const flightQuery = encodeURIComponent(`flights from ${fromCity} to ${toCity}`);
+
+  switch (region) {
+    case "japan":
+      return [
+        {
+          id: "smartex",
+          name: "SmartEX (Official)",
+          tag: "Shinkansen direct",
+          description: "Official JR app for booking Tokaido–Sanyo bullet train seats directly with zero agency markup.",
+          url: "https://smart-ex.jp/en/index.php",
+        },
+        {
+          id: "jrpass",
+          name: "Japan Rail Pass",
+          tag: "Multi-city pass",
+          description: "Check whether a 7-, 14-, or 21-day pass saves money when combining Tokyo, Kyoto, and Osaka.",
+          url: "https://japanrailpass.net/en/",
+        },
+        {
+          id: "klook-jp",
+          name: "Klook",
+          tag: "Passes & airport rail",
+          description: "Handy for IC cards, regional rail passes, Haruka/Narita Express tickets, and luggage forwarding.",
+          url: `https://www.klook.com/search/result/?query=${encodeURIComponent(toCity || "Japan rail pass")}`,
+        },
+      ];
+    case "india":
+      return [
+        {
+          id: "irctc",
+          name: "IRCTC (Official)",
+          tag: "Trains at base fare",
+          description: "Official Indian Railways portal for reserved train tickets without third-party convenience fees.",
+          url: "https://www.irctc.co.in/",
+        },
+        {
+          id: "ixigo",
+          name: "ixigo",
+          tag: "PNR & seat alerts",
+          description: "Track live train running status, PNR confirmation predictions, and domestic flight deals.",
+          url: "https://www.ixigo.com/trains",
+        },
+        {
+          id: "gflights-in",
+          name: "Google Flights",
+          tag: "Compare flights",
+          description: "Quickly compare IndiGo, Air India, and Akasa Air fares across flexible departure dates.",
+          url: `https://www.google.com/travel/flights?q=${flightQuery}`,
+        },
+      ];
+    case "europe":
+    case "uk":
+      return [
+        {
+          id: "raileurope",
+          name: "Trainline",
+          tag: "Official rail fares",
+          description: "Direct UK & European rail tickets including Eurostar, TGV, Trenitalia, and DB with mobile passes.",
+          url: "https://www.thetrainline.com/",
+        },
+        {
+          id: "flixbus",
+          name: "FlixBus",
+          tag: "Budget coaches",
+          description: "Low-cost intercity buses connecting major European cities when trains sell out or run expensive.",
+          url: "https://global.flixbus.com/",
+        },
+        {
+          id: "gflights-eu",
+          name: "Google Flights",
+          tag: "Budget airlines",
+          description: "Compare Ryanair, easyJet, Vueling, and legacy carriers with baggage fee transparency.",
+          url: `https://www.google.com/travel/flights?q=${flightQuery}`,
+        },
+      ];
+    case "sea":
+      return [
+        {
+          id: "klook-sea",
+          name: "Klook",
+          tag: "Airport & ferries",
+          description: "Pre-booked airport transfers, island ferries, rail passes, and SIM/eSIM pickup in one place.",
+          url: `https://www.klook.com/search/result/?query=${encodeURIComponent(toCity || "transfer")}`,
+        },
+        {
+          id: "gflights-sea",
+          name: "Google Flights",
+          tag: "Short-haul flights",
+          description: "Compare AirAsia, Scoot, VietJet, and full-service flights across Southeast Asia.",
+          url: `https://www.google.com/travel/flights?q=${flightQuery}`,
+        },
+      ];
+    case "north_america":
+      return [
+        {
+          id: "amtrak",
+          name: "Amtrak (Official)",
+          tag: "Intercity rail",
+          description: "Book Northeast Corridor and scenic US rail routes directly for the best change flexibility.",
+          url: "https://www.amtrak.com/",
+        },
+        {
+          id: "gflights-na",
+          name: "Google Flights",
+          tag: "Airfare calendar",
+          description: "Track lowest nonstop fares and flexible departure dates across US & Canadian carriers.",
+          url: `https://www.google.com/travel/flights?q=${flightQuery}`,
+        },
+      ];
+    default:
+      return [
+        {
+          id: "gflights-global",
+          name: "Google Flights",
+          tag: "Compare airfares",
+          description: "Fast date-grid airfare comparison across airlines worldwide with direct carrier booking.",
+          url: `https://www.google.com/travel/flights?q=${flightQuery}`,
+        },
+        {
+          id: "klook-global",
+          name: "Klook",
+          tag: "Transfers & passes",
+          description: "Check airport express trains, private pickups, and city transit passes.",
+          url: `https://www.klook.com/search/result/?query=${encodeURIComponent(toCity || "airport transfer")}`,
+        },
+      ];
+  }
 }
 
 /** Polite local-language phrase for showing a destination card to a taxi driver. */

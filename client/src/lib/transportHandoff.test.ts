@@ -4,6 +4,7 @@ import {
   buildRideOptions,
   detectTravelRegion,
   getDriverPhrase,
+  getOutsideTransportRecommendations,
 } from "./transportHandoff";
 
 describe("detectTravelRegion", () => {
@@ -123,5 +124,22 @@ describe("getDriverPhrase", () => {
     expect(getDriverPhrase("sea", "Bangkok, Thailand").language).toBe("Thai");
     expect(getDriverPhrase("europe", "Paris, France").language).toBe("French");
     expect(getDriverPhrase("uk", "London").language).toBe("English");
+  });
+});
+
+describe("getOutsideTransportRecommendations", () => {
+  it("recommends SmartEX, JR Pass, and Klook for Japan routes", () => {
+    const recs = getOutsideTransportRecommendations({ origin: "Tokyo, Japan", destination: "Osaka" });
+    expect(recs.map(r => r.id)).toEqual(["smartex", "jrpass", "klook-jp"]);
+  });
+
+  it("recommends IRCTC, ixigo, and Google Flights for India routes", () => {
+    const recs = getOutsideTransportRecommendations({ origin: "Delhi", destination: "Jaipur" });
+    expect(recs.map(r => r.id)).toEqual(["irctc", "ixigo", "gflights-in"]);
+  });
+
+  it("recommends Trainline, FlixBus, and Google Flights for European routes", () => {
+    const recs = getOutsideTransportRecommendations({ origin: "Paris", destination: "Amsterdam" });
+    expect(recs.map(r => r.id)).toEqual(["raileurope", "flixbus", "gflights-eu"]);
   });
 });

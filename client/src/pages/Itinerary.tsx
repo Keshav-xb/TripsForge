@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   ArrowLeft,
-  ExternalLink,
   RefreshCw,
   Route,
   Sparkles,
@@ -19,6 +18,7 @@ import { ActivityCard } from "@/components/itinerary/ActivityCard";
 import { ItineraryTransition } from "@/components/itinerary/ItineraryTransition";
 import { OptimizationPreview } from "@/components/itinerary/OptimizationPreview";
 import { ShowToDriverModal, type DriverCardTarget } from "@/components/itinerary/ShowToDriverModal";
+import { TransportPartnersSection } from "@/components/itinerary/TransportPartnersSection";
 import {
   ActionButton,
   BudgetSummary,
@@ -26,7 +26,6 @@ import {
   ReplaceDialog,
   TripSummary,
 } from "@/components/itinerary/ItinerarySummary";
-import { buildIntercityLinks } from "@/lib/transportHandoff";
 import { useTrip } from "@/contexts/TripContext";
 import { trpc } from "@/lib/trpc";
 import {
@@ -39,7 +38,6 @@ import {
 } from "@/lib/supabaseTrips";
 import { getSupabaseErrorMessage } from "@/lib/supabase";
 import { shouldRestoreSavedTrip } from "@/lib/savedTripRestore";
-import type { TransportLeg } from "@/lib/transportLegs";
 import {
   formatDateRange,
   type Activity,
@@ -148,7 +146,9 @@ export default function Itinerary() {
     { match: /\brome\b/i, url: "https://images.unsplash.com/photo-1552832230-c0197dd311b5?auto=format&fit=crop&w=1800&q=85" },
     { match: /\bparis\b/i, url: "https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=1800&q=85" },
     { match: /\blondon\b/i, url: "https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=1800&q=85" },
-    { match: /\btokyo\b/i, url: "https://images.unsplash.com/photo-1540959733332-eab4de120e73?auto=format&fit=crop&w=1800&q=85" },
+    { match: /\btokyo\b/i, url: "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1800&q=85" },
+    { match: /\bkyoto\b/i, url: "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1800&q=85" },
+    { match: /\bosaka\b/i, url: "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1800&q=85" },
     { match: /\bbarcelona\b/i, url: "https://images.unsplash.com/photo-1583422409516-2895a77efded?auto=format&fit=crop&w=1800&q=85" },
     { match: /\bjaipur\b/i, url: "https://images.unsplash.com/photo-1599661046827-dacff0c0f09a?auto=format&fit=crop&w=1800&q=85" },
     { match: /\bdelhi\b/i, url: "https://images.unsplash.com/photo-1587474260584-136574528ed5?auto=format&fit=crop&w=1800&q=85" },
@@ -162,10 +162,12 @@ export default function Itinerary() {
     () => ({ ...trip.destination, location: destinationPoint }),
     [trip.destination, destinationPoint],
   );
+  const trpcUtils = trpc.useUtils();
+  const researchCityName = splitDestinationName(destinationName).title;
   const canResearchDestination = Number.isFinite(destinationPoint.lat) &&
     Number.isFinite(destinationPoint.lng) && (destinationPoint.lat !== 0 || destinationPoint.lng !== 0);
   const researchResult = trpc.places.research.useQuery(
-    { lat: destinationPoint.lat, lng: destinationPoint.lng, radius: 20000 },
+    { lat: destinationPoint.lat, lng: destinationPoint.lng, radius: 12000, destination: researchCityName || undefined },
     { enabled: canResearchDestination, retry: 1, staleTime: 10 * 60 * 1000, refetchOnWindowFocus: false }
   );
   useEffect(() => {
@@ -570,10 +572,30 @@ export default function Itinerary() {
     }
     setBuildingDayIndex(targetDayIndex);
     try {
-      const places =
+      let places =
         researchResult.data?.places?.length
           ? researchResult.data.places
           : (await researchResult.refetch()).data?.places ?? [];
+      if (!places.length) {
+        // Fallback to fast trending attractions endpoint if full research is unavailable.
+        const nearby = await trpcUtils.places.nearby
+          .fetch({
+            lat: destinationPoint.lat,
+            lng: destinationPoint.lng,
+            category: "attraction",
+            radius: 10000,
+            destination: researchCityName || undefined,
+          })
+          .catch(() => null);
+        places = (nearby?.places ?? []).map(place => ({
+          ...place,
+          category: (
+            ["attraction", "culture", "nature", "food", "family", "heritage", "adventure"].includes(place.category)
+              ? place.category
+              : "attraction"
+          ) as "attraction" | "culture" | "nature" | "food" | "family" | "heritage" | "adventure",
+        }));
+      }
       if (!places.length) {
         toast.info("No nearby places found right now. Try browsing a collection above.");
         return;
@@ -760,7 +782,7 @@ export default function Itinerary() {
       )
       .join("");
     const cleanDest = splitDestinationName(trip.destination.name).title;
-    const documentHtml = `<!doctype html><html><head><meta charset="utf-8"><title>${escape(cleanDest)} — TripsForge</title><style>body{font-family:system-ui,-apple-system,sans-serif;max-width:760px;margin:48px auto;padding:0 24px;color:#202b28;background:#faf9f6;line-height:1.55}h1,h2{font-family:Georgia,serif}h1{font-size:40px;margin-bottom:6px}h2{margin-top:32px;border-bottom:1px solid #d5d7cf;padding-bottom:8px}li{margin:16px 0}small,p{color:#52645b}.meta{padding:12px 16px;background:#efeee8;border-radius:8px}</style></head><body><h1>${escape(cleanDest)}</h1><p class="meta">${escape(formatDateRange(trip.plan.startDate, trip.plan.endDate))} · ${travellers} travellers · ${escape(formatMoney(trip.budget.total))} estimate</p>${transport ? `<section><h2>Transport</h2><ol>${transport}</ol></section>` : ""}${days}</body></html>`;
+    const documentHtml = `<!doctype html><html><head><meta charset="utf-8"><title>${escape(cleanDest)} — TripsForge</title><style>body{font-family:system-ui,-apple-system,sans-serif;max-width:760px;margin:48px auto;padding:0 24px;color:#202b28;background:#faf9f6;line-height:1.55}h1,h2{font-family:Georgia,serif}h1{font-size:40px;margin-bottom:6px}h2{margin-top:32px;border-bottom:1px solid #d5d7cf;padding-bottom:8px}li{margin:16px 0}small,p{color:#52645b}.meta{padding:12px 16px;background:#efeee8;border-radius:8px}</style></head><body><h1>${escape(cleanDest)}</h1><p class="meta">${escape(formatDateRange(trip.plan.startDate, trip.plan.endDate))} · ${travellers} travellers · ${escape(formatMoney(displayedBudget.total))} estimate</p>${transport ? `<section><h2>Transport</h2><ol>${transport}</ol></section>` : ""}${days}</body></html>`;
     const href = URL.createObjectURL(
       new Blob([documentHtml], { type: "text/html" })
     );
@@ -1333,101 +1355,14 @@ export default function Itinerary() {
           <div className="grid gap-8 lg:grid-cols-2">
             <div className="space-y-6">
               <BudgetSummary trip={trip} budget={displayedBudget} />
-              {(trip.transportLegs ?? []).length > 0 ? (
-                <section className="rounded-2xl border border-[#202b28]/12 bg-[#fdfcf9] p-6">
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="font-display text-2xl tracking-[-.03em] text-[#202b28]">Transport legs</h3>
-                    {savedTripId && <span className="text-xs font-medium text-[#52645b]">Saved</span>}
-                  </div>
-                  <ol className="mt-4 divide-y divide-[#202b28]/10">
-                    {(trip.transportLegs ?? []).map((leg: TransportLeg) => {
-                      const ticketLinks = buildIntercityLinks({
-                        origin: leg.origin,
-                        destination: leg.destination,
-                        travelDate: leg.travelDate,
-                        mode: leg.mode,
-                      });
-                      return (
-                        <li key={leg.id} className="space-y-2.5 py-3.5 first:pt-0 last:pb-0">
-                          <div className="flex items-center justify-between gap-3">
-                            <div className="min-w-0">
-                              <p className="text-sm font-semibold text-[#202b28]">
-                                {leg.origin} → {leg.destination}
-                              </p>
-                              <p className="mt-0.5 text-xs capitalize text-[#66766e]">
-                                {leg.mode} · {leg.travelDate || "Date not set"}
-                              </p>
-                            </div>
-                            <p className="shrink-0 text-sm font-semibold tabular-nums text-[#202b28]">
-                              {leg.unitCost > 0 ? formatMoney(leg.unitCost) : "Not entered"}
-                            </p>
-                          </div>
-                          {ticketLinks.length > 0 && (
-                            <div className="flex flex-wrap gap-1.5">
-                              {ticketLinks.map(option => (
-                                <a
-                                  key={option.id}
-                                  href={option.url}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1.5 rounded-full border border-[#202b28]/16 bg-[#faf9f6] px-3 py-1 text-[11px] font-semibold text-[#17312b] transition-colors hover:border-[#17312b] hover:bg-[#efeee8]"
-                                >
-                                  <span>{option.name}</span>
-                                  <span className="font-normal text-[#66766e]">· {option.modes}</span>
-                                  <ExternalLink className="h-3 w-3 text-[#66766e]" />
-                                </a>
-                              ))}
-                            </div>
-                          )}
-                        </li>
-                      );
-                    })}
-                  </ol>
-                  <p className="mt-4 border-t border-[#202b28]/10 pt-3 text-[11px] text-[#66766e]">
-                    Opens partner booking sites · live fares and seat availability are shown there.
-                  </p>
-                </section>
-              ) : trip.plan.startLocation?.trim() &&
-                trip.plan.startLocation.trim().toLowerCase() !== destTitle.toLowerCase() ? (
-                <section className="rounded-2xl border border-[#202b28]/12 bg-[#fdfcf9] p-6">
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <h3 className="font-display text-2xl tracking-[-.03em] text-[#202b28]">
-                      Getting to {destTitle}
-                    </h3>
-                    <Link
-                      href="/transportation"
-                      className="text-xs font-semibold text-[#17312b] underline underline-offset-4"
-                    >
-                      Compare routes
-                    </Link>
-                  </div>
-                  <p className="mt-1.5 text-sm text-[#52645b]">
-                    {trip.plan.startLocation} → {destTitle}
-                  </p>
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    {buildIntercityLinks({
-                      origin: trip.plan.startLocation,
-                      destination: destTitle,
-                      travelDate: trip.plan.startDate,
-                    }).map(option => (
-                      <a
-                        key={option.id}
-                        href={option.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-full border border-[#202b28]/16 bg-[#faf9f6] px-3.5 py-2 text-xs font-semibold text-[#17312b] transition-colors hover:border-[#17312b] hover:bg-[#efeee8]"
-                      >
-                        <span>{option.name}</span>
-                        <span className="font-normal text-[#66766e]">· {option.modes}</span>
-                        <ExternalLink className="h-3 w-3 text-[#66766e]" />
-                      </a>
-                    ))}
-                  </div>
-                  <p className="mt-3 text-[11px] text-[#66766e]">
-                    Opens partner booking sites · live fares and schedules are shown there.
-                  </p>
-                </section>
-              ) : null}
+              <TransportPartnersSection
+                legs={trip.transportLegs ?? []}
+                startLocation={trip.plan.startLocation}
+                destinationTitle={destTitle}
+                startDate={trip.plan.startDate}
+                isSaved={Boolean(savedTripId)}
+                formatMoney={formatMoney}
+              />
             </div>
 
             <div className="space-y-6">

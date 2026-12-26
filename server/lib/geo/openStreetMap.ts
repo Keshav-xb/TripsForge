@@ -140,17 +140,17 @@ export async function findNearbyPlaces(input: {
 }) {
   const radius = Math.min(Math.max(input.radiusMeters ?? 5000, 500), 20_000);
   const around = "(around:" + radius + "," + input.lat + "," + input.lng + ")";
-  const query = "[out:json][timeout:20];("
-    + "node" + around + "[name][tourism];way" + around + "[name][tourism];relation" + around + "[name][tourism];"
-    + "node" + around + "[name][historic];way" + around + "[name][historic];relation" + around + "[name][historic];"
+  const includeSport = input.category === "adventure";
+  const query = "[out:json][timeout:18];("
+    + "node" + around + "[name][tourism];way" + around + "[name][tourism];"
+    + "node" + around + "[name][historic];way" + around + "[name][historic];"
     + "node" + around + "[name][heritage];way" + around + "[name][heritage];"
     + "node" + around + "[name][amenity~\"museum|restaurant|cafe|theatre|arts_centre|zoo|aquarium|food_court|playground\"];"
     + "way" + around + "[name][amenity~\"museum|restaurant|cafe|theatre|arts_centre|zoo|aquarium|food_court|playground\"];"
     + "node" + around + "[name][leisure~\"park|nature_reserve|garden|water_park|playground|miniature_golf\"];"
     + "way" + around + "[name][leisure~\"park|nature_reserve|garden|water_park|playground|miniature_golf\"];"
     + "node" + around + "[name][natural~\"beach|waterfall|cave|peak\"];"
-    + "way" + around + "[name][natural~\"beach|waterfall|cave|peak\"];"
-    + "node" + around + "[name][sport];"
+    + (includeSport ? "node" + around + "[name][sport];" : "")
     + ");out center tags;";
   type OverpassResponse = { elements?: Array<{
     type: string; id: number; lat?: number; lon?: number;

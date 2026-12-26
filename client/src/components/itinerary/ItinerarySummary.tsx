@@ -92,7 +92,7 @@ export function BudgetSummary({ trip, budget }: { trip: ForgedTrip; budget: Forg
         <div className="flex items-baseline justify-between">
           <span className="text-sm font-semibold text-[#202b28]">Total</span>
           <span className="font-display text-2xl tabular-nums text-[#202b28]">
-            {trip.budget.total > 0 ? formatCurrency(trip.budget.total, trip.plan.currency) : "Not set"}
+            {budget.total > 0 ? formatCurrency(budget.total, trip.plan.currency) : "Not set"}
           </span>
         </div>
         <p className="mt-1.5 text-xs text-[#66766e]">

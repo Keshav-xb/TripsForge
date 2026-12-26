@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getCategoryVisual, splitDestinationName } from "./destinationFormat";
+import { formatCleanPlaceLabel, getCategoryVisual, splitDestinationName } from "./destinationFormat";
 import { buildSingleDayPlan, type ResearchPlace } from "./autonomousItinerary";
 import type { ForgedTrip } from "./tripData";
 
@@ -80,6 +80,8 @@ describe("destinationFormat", () => {
       region: "Rajasthan, India",
     });
     expect(splitDestinationName("")).toEqual({ title: "", region: "" });
+    expect(formatCleanPlaceLabel("Tokyo, Tokyo, Japan")).toBe("Tokyo, Japan");
+    expect(formatCleanPlaceLabel("Osaka, osaka, Japan")).toBe("Osaka, Japan");
   });
 
   it("returns calm editorial fallback visuals for known and unknown categories", () => {
