@@ -7,6 +7,8 @@ import {
   pickEnglishAddress,
   pickEnglishDescription,
   pickEnglishName,
+  pickLocalAddress,
+  pickLocalName,
 } from "./englishPlace";
 
 describe("englishPlace helpers", () => {
@@ -71,5 +73,18 @@ describe("englishPlace helpers", () => {
     expect(isJunkPlaceName("mountain in Minō, Osaka prefecture, Japan")).toBe(true);
     expect(isJunkPlaceName("Osaka Castle")).toBe(false);
     expect(isJunkPlaceName("Kuromon Market")).toBe(false);
+  });
+
+  it("extracts distinct local-script names and addresses for Show to Driver cards", () => {
+    expect(pickLocalName({ name: "清水寺", "name:en": "Kiyomizu-dera" }, "Kiyomizu-dera")).toBe("清水寺");
+    expect(pickLocalName({ name: "Eiffel Tower", "name:en": "Eiffel Tower" }, "Eiffel Tower")).toBe("");
+    expect(pickLocalName({ name: "Kiyomizu-dera" }, "Kiyomizu-dera")).toBe("");
+    expect(
+      pickLocalAddress({ "addr:city": "京都市", "addr:district": "東山区", "addr:country": "JP" }),
+    ).toBe("京都市 東山区");
+    expect(
+      pickLocalAddress({ "addr:full": "〒605-0862 京都市東山区清水1-294", "addr:city": "京都市" }),
+    ).toBe("〒605-0862 京都市東山区清水1-294");
+    expect(pickLocalAddress({ "addr:city": "Paris", "addr:country": "FR" })).toBe("");
   });
 });

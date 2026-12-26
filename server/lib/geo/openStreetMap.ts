@@ -14,6 +14,8 @@ import {
   pickEnglishAddress,
   pickEnglishDescription,
   pickEnglishName,
+  pickLocalAddress,
+  pickLocalName,
   resolveEnglishWikipediaTitle,
 } from "./englishPlace.js";
 
@@ -194,12 +196,17 @@ export async function findNearbyPlaces(input: {
       ? "https://commons.wikimedia.org/wiki/Special:FilePath/" + encodeURIComponent(commons) + "?width=720"
       : "";
     const directImage = tags.image && isValidPlacePhotoUrl(tags.image) ? tags.image : "";
+    const englishName = pickEnglishName(tags);
+    const localName = pickLocalName(tags, englishName);
+    const localAddress = pickLocalAddress(tags);
     return {
       id: "osm:" + item.type + ":" + item.id,
-      name: pickEnglishName(tags),
+      name: englishName,
       category,
       kind: kind || category,
       address: pickEnglishAddress(tags),
+      localName: localName || undefined,
+      localAddress: localAddress || undefined,
       description: pickEnglishDescription(tags),
       image: directImage || commonsImage,
       website: tags.website ?? tags["contact:website"] ?? "",

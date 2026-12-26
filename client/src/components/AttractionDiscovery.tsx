@@ -10,6 +10,7 @@ import {
   Clock3,
   ExternalLink,
   Footprints,
+  Languages,
   MapPin,
   Navigation,
   Phone,
@@ -21,6 +22,7 @@ import {
 import { getCategoryVisual, splitDestinationName } from "@/lib/destinationFormat";
 import { capitalizeSentence, preloadImages } from "@/lib/preloadImages";
 import { InAppDirectionsModal, type DirectionsTarget } from "@/components/itinerary/InAppDirectionsModal";
+import { ShowToDriverModal, type DriverCardTarget } from "@/components/itinerary/ShowToDriverModal";
 import {
   buildTransferGuidance,
   buildVisitBriefing,
@@ -36,6 +38,8 @@ export type AttractionPlace = {
   category: string;
   kind?: string;
   address?: string;
+  localName?: string;
+  localAddress?: string;
   description?: string;
   location: { lat: number; lng: number };
   image?: string;
@@ -151,6 +155,7 @@ function PlaceReaderModal({
   onAdd,
   onPreviewOnMap,
   onOpenDirections,
+  onShowDriver,
   onClose,
 }: {
   place: Place;
@@ -166,6 +171,7 @@ function PlaceReaderModal({
   onAdd: (enrichedPlace: Place, chosenDayIndex: number) => void;
   onPreviewOnMap?: (enrichedPlace: Place) => void;
   onOpenDirections: (enrichedPlace: Place) => void;
+  onShowDriver: (enrichedPlace: Place) => void;
   onClose: () => void;
 }) {
   const detailsQuery = trpc.places.details.useQuery(
@@ -476,6 +482,14 @@ function PlaceReaderModal({
                 <Navigation className="h-4 w-4" /> Directions
               </button>
             )}
+
+            <button
+              type="button"
+              onClick={() => onShowDriver(mergedPlace)}
+              className="inline-flex h-11 items-center gap-1.5 rounded-full border border-[#17312b]/20 bg-[#eef3ef] px-5 text-sm font-semibold text-[#17312b] hover:bg-[#17312b] hover:text-[#faf9f6]"
+            >
+              <Languages className="h-4 w-4" /> Driver card
+            </button>
           </div>
         </div>
       </div>
@@ -493,6 +507,8 @@ export default function AttractionDiscovery({
   destinationPhoto = "",
   isResolvingLocation = false,
   defaultDayIndex = 0,
+  currency,
+  onLogTransportCost,
   onAdd,
   onPreviewOnMap,
 }: {
@@ -505,6 +521,8 @@ export default function AttractionDiscovery({
   destinationPhoto?: string;
   isResolvingLocation?: boolean;
   defaultDayIndex?: number;
+  currency?: string;
+  onLogTransportCost?: (amount: number, label: string) => void;
   onAdd: (place: Place, dayIndex: number) => void;
   onPreviewOnMap?: (place: Place) => void;
 }) {
@@ -515,6 +533,7 @@ export default function AttractionDiscovery({
   const preloadedNiches = useRef<Set<Category>>(new Set());
   const [selectedPlace, setSelectedPlace] = useState<Place | null>(null);
   const [directionsTarget, setDirectionsTarget] = useState<DirectionsTarget | null>(null);
+  const [driverTarget, setDriverTarget] = useState<DriverCardTarget | null>(null);
   const [targetDay, setTargetDay] = useState(defaultDayIndex);
   const [addedIds, setAddedIds] = useState<string[]>([]);
   const [failedImages, setFailedImages] = useState<Record<string, true>>({});
@@ -529,6 +548,7 @@ export default function AttractionDiscovery({
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
+      if (driverTarget || directionsTarget) return;
       if (selectedPlace) setSelectedPlace(null);
       else if (activeNiche) setActiveNiche(null);
     };
@@ -536,7 +556,7 @@ export default function AttractionDiscovery({
       window.addEventListener("keydown", onKeyDown);
       return () => window.removeEventListener("keydown", onKeyDown);
     }
-  }, [activeNiche, selectedPlace]);
+  }, [activeNiche, directionsTarget, driverTarget, selectedPlace]);
 
   const validLocation = isValidLocation(location);
 
@@ -1197,6 +1217,17 @@ export default function AttractionDiscovery({
               title: enrichedPlace.name,
               location: enrichedPlace.location,
               address: enrichedPlace.address,
+              localName: enrichedPlace.localName,
+              localAddress: enrichedPlace.localAddress,
+            });
+          }}
+          onShowDriver={enrichedPlace => {
+            setDriverTarget({
+              title: enrichedPlace.name,
+              localName: enrichedPlace.localName,
+              address: enrichedPlace.address,
+              localAddress: enrichedPlace.localAddress,
+              location: enrichedPlace.location,
             });
           }}
           onClose={() => setSelectedPlace(null)}
@@ -1210,7 +1241,18 @@ export default function AttractionDiscovery({
           cityName={cityName}
           cityCenter={location}
           itineraryDays={itineraryDays}
+          currency={currency}
+          onLogTransportCost={onLogTransportCost}
           onClose={() => setDirectionsTarget(null)}
+        />
+      )}
+
+      {/* Taxi-ready pocket card with local script */}
+      {driverTarget && (
+        <ShowToDriverModal
+          target={driverTarget}
+          cityName={cityName}
+          onClose={() => setDriverTarget(null)}
         />
       )}
     </section>

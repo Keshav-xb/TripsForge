@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   ArrowLeft,
+  ExternalLink,
   RefreshCw,
   Route,
   Sparkles,
@@ -17,6 +18,7 @@ import AttractionDiscovery, { type AttractionPlace } from "@/components/Attracti
 import { ActivityCard } from "@/components/itinerary/ActivityCard";
 import { ItineraryTransition } from "@/components/itinerary/ItineraryTransition";
 import { OptimizationPreview } from "@/components/itinerary/OptimizationPreview";
+import { ShowToDriverModal, type DriverCardTarget } from "@/components/itinerary/ShowToDriverModal";
 import {
   ActionButton,
   BudgetSummary,
@@ -24,6 +26,7 @@ import {
   ReplaceDialog,
   TripSummary,
 } from "@/components/itinerary/ItinerarySummary";
+import { buildIntercityLinks } from "@/lib/transportHandoff";
 import { useTrip } from "@/contexts/TripContext";
 import { trpc } from "@/lib/trpc";
 import {
@@ -124,6 +127,7 @@ export default function Itinerary() {
   const [selectedId, setSelectedId] = useState(trip.days?.[0]?.activities?.[0]?.id);
   const [saved, setSaved] = useState<string[]>([]);
   const [replaceTarget, setReplaceTarget] = useState<Activity | null>(null);
+  const [driverTarget, setDriverTarget] = useState<DriverCardTarget | null>(null);
   const [savedTripId, setSavedTripId] = useState<string | null>(() =>
     new URLSearchParams(window.location.search).get("saved")
   );
@@ -465,6 +469,8 @@ export default function Itinerary() {
         location: place.location,
         image: place.image || undefined,
         address: place.address || undefined,
+        localName: place.localName || undefined,
+        localAddress: place.localAddress || undefined,
         kind: place.kind,
         openingHours: place.openingHours || undefined,
         website: place.website || undefined,
@@ -480,6 +486,20 @@ export default function Itinerary() {
     setActiveDay(dayIndex);
     setSelectedId(`osm-${place.id}`);
     toast.success(`${place.name} added to Day ${dayIndex + 1}`);
+  };
+  const logTransportCost = (amount: number, label: string) => {
+    if (!Number.isFinite(amount) || amount <= 0) return;
+    const base = trip.budget.total > 0 ? trip.budget : displayedBudget;
+    const nextTransportation = Math.round((base.transportation + amount) * 100) / 100;
+    const nextBudget = {
+      ...base,
+      transportation: nextTransportation,
+      total: Math.round((nextTransportation + base.hotels + base.food + base.activities + base.miscellaneous) * 100) / 100,
+    };
+    const nextTrip = { ...trip, budget: nextBudget };
+    updateTrip(nextTrip);
+    if (user) void persistTrip(nextTrip, false);
+    toast.success(`Added ${formatMoney(amount)} to transport budget (${label})`);
   };
   const selectDay = (index: number, firstActivityId?: string) => {
     setMapPreview(null);
@@ -639,6 +659,8 @@ export default function Itinerary() {
                   : `${place.category} stop in ${splitDestinationName(trip.destination.name).title}.`),
               location: place.location,
               address: place.address,
+              localName: place.localName,
+              localAddress: place.localAddress,
               image: place.image,
               website: place.website,
               openingHours: place.openingHours,
@@ -1033,6 +1055,8 @@ export default function Itinerary() {
           destinationPhoto={destinationPhoto}
           isResolvingLocation={isResolvingLocation}
           defaultDayIndex={activeDay}
+          currency={trip.plan.currency}
+          onLogTransportCost={logTransportCost}
           onAdd={addAttractionToDay}
           onPreviewOnMap={place => {
             setMapPreview({
@@ -1209,6 +1233,15 @@ export default function Itinerary() {
                                   document.getElementById("itinerary-map")?.scrollIntoView({ behavior: "smooth", block: "start" });
                                 }}
                                 onSave={() => saveActivity(activity.id)}
+                                onShowDriverCard={() =>
+                                  setDriverTarget({
+                                    title: activity.title,
+                                    localName: activity.localName,
+                                    address: activity.address,
+                                    localAddress: activity.localAddress,
+                                    location: activity.location,
+                                  })
+                                }
                                 onReplace={() => setReplaceTarget(activity)}
                                 dayIndex={index}
                                 days={itineraryDays.map((entry, dayIdx) => ({ day: entry.day, title: entry.title, index: dayIdx }))}
@@ -1238,6 +1271,8 @@ export default function Itinerary() {
                   previewPlace={mapPreview}
                   onClearPreview={() => setMapPreview(null)}
                   isResolvingLocation={isResolvingLocation}
+                  currency={trip.plan.currency}
+                  onLogTransportCost={logTransportCost}
                   onSelect={(id, targetDayIndex) => {
                     setMapPreview(null);
                     if (typeof targetDayIndex === "number" && targetDayIndex !== activeDay) {
@@ -1298,31 +1333,101 @@ export default function Itinerary() {
           <div className="grid gap-8 lg:grid-cols-2">
             <div className="space-y-6">
               <BudgetSummary trip={trip} budget={displayedBudget} />
-              {(trip.transportLegs ?? []).length > 0 && (
+              {(trip.transportLegs ?? []).length > 0 ? (
                 <section className="rounded-2xl border border-[#202b28]/12 bg-[#fdfcf9] p-6">
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="font-display text-2xl tracking-[-.03em] text-[#202b28]">Transport legs</h3>
                     {savedTripId && <span className="text-xs font-medium text-[#52645b]">Saved</span>}
                   </div>
                   <ol className="mt-4 divide-y divide-[#202b28]/10">
-                    {(trip.transportLegs ?? []).map((leg: TransportLeg) => (
-                      <li key={leg.id} className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
-                        <div className="min-w-0">
-                          <p className="text-sm font-semibold text-[#202b28]">
-                            {leg.origin} → {leg.destination}
-                          </p>
-                          <p className="mt-0.5 text-xs capitalize text-[#66766e]">
-                            {leg.mode} · {leg.travelDate || "Date not set"}
-                          </p>
-                        </div>
-                        <p className="shrink-0 text-sm font-semibold tabular-nums text-[#202b28]">
-                          {leg.unitCost > 0 ? formatMoney(leg.unitCost) : "Not entered"}
-                        </p>
-                      </li>
-                    ))}
+                    {(trip.transportLegs ?? []).map((leg: TransportLeg) => {
+                      const ticketLinks = buildIntercityLinks({
+                        origin: leg.origin,
+                        destination: leg.destination,
+                        travelDate: leg.travelDate,
+                        mode: leg.mode,
+                      });
+                      return (
+                        <li key={leg.id} className="space-y-2.5 py-3.5 first:pt-0 last:pb-0">
+                          <div className="flex items-center justify-between gap-3">
+                            <div className="min-w-0">
+                              <p className="text-sm font-semibold text-[#202b28]">
+                                {leg.origin} → {leg.destination}
+                              </p>
+                              <p className="mt-0.5 text-xs capitalize text-[#66766e]">
+                                {leg.mode} · {leg.travelDate || "Date not set"}
+                              </p>
+                            </div>
+                            <p className="shrink-0 text-sm font-semibold tabular-nums text-[#202b28]">
+                              {leg.unitCost > 0 ? formatMoney(leg.unitCost) : "Not entered"}
+                            </p>
+                          </div>
+                          {ticketLinks.length > 0 && (
+                            <div className="flex flex-wrap gap-1.5">
+                              {ticketLinks.map(option => (
+                                <a
+                                  key={option.id}
+                                  href={option.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1.5 rounded-full border border-[#202b28]/16 bg-[#faf9f6] px-3 py-1 text-[11px] font-semibold text-[#17312b] transition-colors hover:border-[#17312b] hover:bg-[#efeee8]"
+                                >
+                                  <span>{option.name}</span>
+                                  <span className="font-normal text-[#66766e]">· {option.modes}</span>
+                                  <ExternalLink className="h-3 w-3 text-[#66766e]" />
+                                </a>
+                              ))}
+                            </div>
+                          )}
+                        </li>
+                      );
+                    })}
                   </ol>
+                  <p className="mt-4 border-t border-[#202b28]/10 pt-3 text-[11px] text-[#66766e]">
+                    Opens partner booking sites · live fares and seat availability are shown there.
+                  </p>
                 </section>
-              )}
+              ) : trip.plan.startLocation?.trim() &&
+                trip.plan.startLocation.trim().toLowerCase() !== destTitle.toLowerCase() ? (
+                <section className="rounded-2xl border border-[#202b28]/12 bg-[#fdfcf9] p-6">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <h3 className="font-display text-2xl tracking-[-.03em] text-[#202b28]">
+                      Getting to {destTitle}
+                    </h3>
+                    <Link
+                      href="/transportation"
+                      className="text-xs font-semibold text-[#17312b] underline underline-offset-4"
+                    >
+                      Compare routes
+                    </Link>
+                  </div>
+                  <p className="mt-1.5 text-sm text-[#52645b]">
+                    {trip.plan.startLocation} → {destTitle}
+                  </p>
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {buildIntercityLinks({
+                      origin: trip.plan.startLocation,
+                      destination: destTitle,
+                      travelDate: trip.plan.startDate,
+                    }).map(option => (
+                      <a
+                        key={option.id}
+                        href={option.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-[#202b28]/16 bg-[#faf9f6] px-3.5 py-2 text-xs font-semibold text-[#17312b] transition-colors hover:border-[#17312b] hover:bg-[#efeee8]"
+                      >
+                        <span>{option.name}</span>
+                        <span className="font-normal text-[#66766e]">· {option.modes}</span>
+                        <ExternalLink className="h-3 w-3 text-[#66766e]" />
+                      </a>
+                    ))}
+                  </div>
+                  <p className="mt-3 text-[11px] text-[#66766e]">
+                    Opens partner booking sites · live fares and schedules are shown there.
+                  </p>
+                </section>
+              ) : null}
             </div>
 
             <div className="space-y-6">
@@ -1384,6 +1489,13 @@ export default function Itinerary() {
         onOpenChange={open => !open && setReplaceTarget(null)}
         onReplace={replaceActivity}
       />
+      {driverTarget && (
+        <ShowToDriverModal
+          target={driverTarget}
+          cityName={destTitle}
+          onClose={() => setDriverTarget(null)}
+        />
+      )}
     </div>
   );
 }

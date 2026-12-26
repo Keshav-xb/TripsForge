@@ -70,6 +70,40 @@ export function pickEnglishAddress(tags: Record<string, string | undefined>): st
     .join(", ");
 }
 
+/**
+ * Returns the original local-script name (e.g. "清水寺") ONLY when it exists
+ * and differs from the English display name — used exclusively for "Show to driver".
+ */
+export function pickLocalName(tags: Record<string, string | undefined>, englishName: string): string {
+  const raw = tags.name?.trim() || "";
+  if (!raw) return "";
+  if (raw.toLowerCase() === englishName.trim().toLowerCase()) return "";
+  return hasNonLatinScript(raw) ? raw : "";
+}
+
+/**
+ * Returns the original local-script address fragments ONLY when present and
+ * containing non-Latin text — used exclusively for "Show to driver" cards.
+ */
+export function pickLocalAddress(tags: Record<string, string | undefined>): string {
+  const parts = [
+    tags["addr:full"],
+    tags["addr:province"],
+    tags["addr:city"],
+    tags["addr:district"] ?? tags["addr:suburb"],
+    tags["addr:street"],
+    tags["addr:housenumber"],
+  ]
+    .map(part => part?.trim() ?? "")
+    .filter(Boolean);
+  if (parts.length === 0) return "";
+  // Prefer addr:full if tagged in local script to keep natural address ordering (e.g. Japanese).
+  const full = tags["addr:full"]?.trim() ?? "";
+  if (full && hasNonLatinScript(full)) return full;
+  const nonLatinParts = parts.filter(part => part !== full && hasNonLatinScript(part));
+  return Array.from(new Set(nonLatinParts)).join(" ");
+}
+
 /** Picks English description before generic local-language description. */
 export function pickEnglishDescription(tags: Record<string, string | undefined>): string {
   const en = tags["description:en"]?.trim();

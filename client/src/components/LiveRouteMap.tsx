@@ -66,6 +66,8 @@ type LiveRouteMapProps = {
   onClearPreview?: () => void;
   onSelect: (activityId: string, dayIndex?: number) => void;
   isResolvingLocation?: boolean;
+  currency?: string;
+  onLogTransportCost?: (amount: number, label: string) => void;
   route?: {
     available: boolean;
     distanceKm?: number;
@@ -86,6 +88,8 @@ export default function LiveRouteMap({
   onClearPreview,
   onSelect,
   isResolvingLocation = false,
+  currency,
+  onLogTransportCost,
   route,
 }: LiveRouteMapProps) {
   const [mapError, setMapError] = useState(false);
@@ -116,6 +120,9 @@ export default function LiveRouteMap({
       color: string;
       title: string;
       time: string;
+      address?: string;
+      localName?: string;
+      localAddress?: string;
       position?: { lat: number; lng: number };
       previousPosition?: { lat: number; lng: number };
       previousTitle?: string;
@@ -157,6 +164,9 @@ export default function LiveRouteMap({
             color,
             title: activity.title,
             time: activity.time || "Unscheduled",
+            address: activity.address,
+            localName: activity.localName,
+            localAddress: activity.localAddress,
             position: pos,
             previousPosition: prevPos,
             previousTitle: prevTitle,
@@ -204,6 +214,9 @@ export default function LiveRouteMap({
           color,
           title: activity.title,
           time: activity.time || "Unscheduled",
+          address: activity.address || resolved?.formattedAddress,
+          localName: activity.localName,
+          localAddress: activity.localAddress,
           position: pos,
           previousPosition: prevPos,
           previousTitle: prevTitle,
@@ -423,6 +436,9 @@ export default function LiveRouteMap({
                         setDirectionsTarget({
                           title: stop.title,
                           location: stop.position!,
+                          address: stop.address,
+                          localName: stop.localName,
+                          localAddress: stop.localAddress,
                           fromLocation: stop.previousPosition,
                           fromTitle: stop.previousTitle,
                         })
@@ -445,6 +461,8 @@ export default function LiveRouteMap({
           cityName={cityName}
           cityCenter={destination.location}
           itineraryDays={allDays}
+          currency={currency}
+          onLogTransportCost={onLogTransportCost}
           onClose={() => setDirectionsTarget(null)}
         />
       )}
