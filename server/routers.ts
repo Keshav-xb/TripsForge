@@ -840,7 +840,7 @@ export const appRouter = router({
           title: z.string().trim().min(2).max(180), location: coordinateSchema,
           placeId: z.string().trim().max(300).optional(),
         })).min(2).max(12),
-        mode: z.enum(["driving"]).default("driving"), alternatives: z.boolean().default(false),
+        mode: z.enum(["driving", "walking", "bicycling"]).default("driving"), alternatives: z.boolean().default(false),
       }))
       .query(async ({ input }) => {
         try {

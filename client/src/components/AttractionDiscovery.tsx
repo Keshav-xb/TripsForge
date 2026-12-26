@@ -19,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { getCategoryVisual, splitDestinationName } from "@/lib/destinationFormat";
+import { InAppDirectionsModal, type DirectionsTarget } from "@/components/itinerary/InAppDirectionsModal";
 import {
   buildTransferGuidance,
   buildVisitBriefing,
@@ -130,6 +131,7 @@ function PlaceReaderModal({
   markFailed,
   onAdd,
   onPreviewOnMap,
+  onOpenDirections,
   onClose,
 }: {
   place: Place;
@@ -144,6 +146,7 @@ function PlaceReaderModal({
   markFailed: (id: string) => void;
   onAdd: (enrichedPlace: Place, chosenDayIndex: number) => void;
   onPreviewOnMap?: (enrichedPlace: Place) => void;
+  onOpenDirections: (enrichedPlace: Place) => void;
   onClose: () => void;
 }) {
   const detailsQuery = trpc.places.details.useQuery(
@@ -446,14 +449,13 @@ function PlaceReaderModal({
             )}
 
             {isValidLocation(place.location) && (
-              <a
-                href={`https://www.google.com/maps/dir/?api=1&destination=${place.location.lat},${place.location.lng}`}
-                target="_blank"
-                rel="noreferrer"
+              <button
+                type="button"
+                onClick={() => onOpenDirections(mergedPlace)}
                 className="inline-flex h-11 items-center gap-1.5 rounded-full border border-[#202b28]/18 bg-[#fdfcf9] px-5 text-sm font-semibold text-[#202b28] hover:border-[#17312b]"
               >
                 <Navigation className="h-4 w-4" /> Directions
-              </a>
+              </button>
             )}
           </div>
         </div>
@@ -489,6 +491,7 @@ export default function AttractionDiscovery({
 }) {
   const [activeNiche, setActiveNiche] = useState<Category | null>(null);
   const [selectedPlace, setSelectedPlace] = useState<Place | null>(null);
+  const [directionsTarget, setDirectionsTarget] = useState<DirectionsTarget | null>(null);
   const [targetDay, setTargetDay] = useState(defaultDayIndex);
   const [addedIds, setAddedIds] = useState<string[]>([]);
   const [failedImages, setFailedImages] = useState<Record<string, true>>({});
@@ -1049,7 +1052,25 @@ export default function AttractionDiscovery({
           markFailed={markFailed}
           onAdd={addPlace}
           onPreviewOnMap={onPreviewOnMap ? previewPlaceOnMap : undefined}
+          onOpenDirections={enrichedPlace => {
+            setDirectionsTarget({
+              title: enrichedPlace.name,
+              location: enrichedPlace.location,
+              address: enrichedPlace.address,
+            });
+          }}
           onClose={() => setSelectedPlace(null)}
+        />
+      )}
+
+      {/* Embedded in-app route & directions modal (zero Google Maps redirect) */}
+      {directionsTarget && (
+        <InAppDirectionsModal
+          target={directionsTarget}
+          cityName={cityName}
+          cityCenter={location}
+          itineraryDays={itineraryDays}
+          onClose={() => setDirectionsTarget(null)}
         />
       )}
     </section>
