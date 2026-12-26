@@ -361,7 +361,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
         body: JSON.stringify({ cityName, countryCode, checkin, checkout, currency, guestNationality, occupancies: [occupancy], limit: 30, maxRatesPerHotel: 1, timeout: 10, roomMapping: true, includeHotelData: true }),
         signal: AbortSignal.timeout(12000),
       });
-      if (response.status === 204) return send(req, res, 200, trpcData({ status: "no_availability", hotels: [], provider: "Nuitée Connect" }));
+      if (response.status === 204) return send(req, res, 200, trpcData({ status: "no_availability", hotels: [], provider: "TripsForge Live Rates" }));
       const payload = await response.json() as Record<string, unknown>;
       if (!response.ok) {
         const providerMessage = typeof payload.message === "string" ? payload.message : typeof payload.error === "string" ? payload.error : "";
@@ -386,6 +386,17 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
           }
         } catch { /* keep live rate results even if supplemental hotel photos time out */ }
       }
+      const stripHtml = (raw: unknown) =>
+        typeof raw === "string"
+          ? raw
+              .replace(/<[^>]+>/g, " ")
+              .replace(/&nbsp;/gi, " ")
+              .replace(/&amp;/gi, "&")
+              .replace(/&quot;/gi, '"')
+              .replace(/&#39;/gi, "'")
+              .replace(/\s+/g, " ")
+              .trim()
+          : "";
       const hotels = rawHotels.slice(0, 30).flatMap((item: any) => {
         if (!item || typeof item !== "object") return [];
         const hotel = item.hotel ?? item.hotelData ?? item.hotelDetails ?? hotelMetadata.get(String(item.hotelId ?? "")) ?? {};
@@ -394,11 +405,41 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
         const rate = rates[0];
         const amount = Number(item.offerRetailRate?.amount ?? rate?.retailRate?.total?.[0]?.amount ?? rate?.price ?? rate?.total ?? rate?.amount);
         const rateCurrency = String(item.offerRetailRate?.currency ?? rate?.retailRate?.total?.[0]?.currency ?? rate?.currency ?? currency).toUpperCase();
+        const rawImages = Array.isArray(hotel.hotelImages)
+          ? hotel.hotelImages
+              .map((photo: any) => (typeof photo === "string" ? photo : String(photo?.url ?? photo?.urlHd ?? "")))
+              .filter((url: string) => /^https?:\/\//i.test(url))
+          : [];
+        const primaryImage = String(hotel.main_photo ?? hotel.mainPhoto ?? hotel.thumbnail ?? hotel.hotelImages?.find?.((photo: any) => photo?.defaultImage)?.url ?? rawImages[0] ?? "");
+        const images = Array.from(new Set([primaryImage, ...rawImages].filter((url: string) => /^https?:\/\//i.test(url)))).slice(0, 5);
+        const rawFacilities = Array.isArray(hotel.hotelFacilities) ? hotel.hotelFacilities : Array.isArray(hotel.facilities) ? hotel.facilities : [];
+        const amenities = Array.from(
+          new Set(
+            rawFacilities
+              .map((entry: any) => (typeof entry === "string" ? entry : String(entry?.name ?? "")))
+              .map((label: string) => label.trim())
+              .filter((label: string) => Boolean(label) && label.length <= 40),
+          ),
+        ).slice(0, 8);
+        const lat = Number(hotel.latitude ?? hotel.lat ?? item.latitude);
+        const lng = Number(hotel.longitude ?? hotel.lng ?? hotel.lon ?? item.longitude);
+        const location = Number.isFinite(lat) && Number.isFinite(lng) && (lat !== 0 || lng !== 0) ? { lat, lng } : undefined;
+        const description = stripHtml(hotel.hotelDescription ?? hotel.description ?? item.description).slice(0, 700);
+        const checkInTime = String(hotel.checkinCheckoutTimes?.checkin ?? hotel.checkinCheckoutTimes?.checkinStart ?? hotel.checkInTime ?? "").trim();
+        const checkOutTime = String(hotel.checkinCheckoutTimes?.checkout ?? hotel.checkOutTime ?? "").trim();
         return [{
           hotelId: String(item.hotelId ?? hotel.hotelId ?? ""),
           name: String(hotel.name ?? hotel.hotelName ?? item.name ?? "Hotel"),
           address: String(hotel.address ?? hotel.hotelAddress ?? item.address ?? ""),
-          image: String(hotel.main_photo ?? hotel.mainPhoto ?? hotel.thumbnail ?? hotel.hotelImages?.find?.((photo: any) => photo?.defaultImage)?.url ?? hotel.hotelImages?.[0]?.url ?? ""),
+          city: String(hotel.city ?? cityName).trim(),
+          country: String(hotel.country ?? countryCode).trim(),
+          description: description || undefined,
+          image: primaryImage,
+          images,
+          amenities,
+          checkInTime: checkInTime || undefined,
+          checkOutTime: checkOutTime || undefined,
+          location,
           rating: Number(hotel.stars ?? hotel.rating ?? hotel.starRating ?? 0) || null,
           reviewScore: Number(hotel.rating ?? hotel.reviewScore ?? 0) || null,
           price: Number.isFinite(amount) && amount > 0 ? amount : null,
@@ -407,11 +448,10 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
           boardType: String(rate?.boardType ?? ""),
           refundable: Boolean(rate?.cancellationPolicies?.refundableTag === "RFN" || rate?.refundable),
           rateId: typeof rate?.rateId === "string" ? rate.rateId : undefined,
-          supplier: String(rate?.supplier ?? "Nuitée"),
         }];
       });
       res.setHeader("cache-control", "private, max-age=60");
-      return send(req, res, 200, trpcData({ status: hotels.length ? "offers_found" : "no_availability", hotels, provider: "Nuitée Connect", retrievedAt: new Date().toISOString(), checkin, checkout, currency }));
+      return send(req, res, 200, trpcData({ status: hotels.length ? "offers_found" : "no_availability", hotels, provider: "TripsForge Live Rates", retrievedAt: new Date().toISOString(), checkin, checkout, currency }));
     }
     if (path === "cityGuide.research") {
       const result = await researchCityGuide(input.city, input.placeType);

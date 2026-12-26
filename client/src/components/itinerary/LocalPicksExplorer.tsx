@@ -769,11 +769,6 @@ export function LocalPicksExplorer({
                                 Check &amp; book
                                 <ExternalLink className="h-3.5 w-3.5" />
                               </a>
-                              {hotel.supplier && (
-                                <span className="text-[13px] text-[#66766e]">
-                                  Rate via {hotel.supplier}
-                                </span>
-                              )}
                             </div>
                           </div>
                         </div>

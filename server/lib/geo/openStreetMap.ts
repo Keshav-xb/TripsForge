@@ -206,13 +206,39 @@ export async function findNearbyPlaces(input: {
       .slice(0, 3)
       .map(part => part.charAt(0).toUpperCase() + part.slice(1))
       .join(" · ");
-    const fullEnglishStreet = [tags["addr:housenumber"], tags["addr:street:en"] ?? tags["addr:street"]]
-      .filter((part): part is string => Boolean(part?.trim() && !hasNonLatinScript(part)))
-      .join(" ");
-    const cityPart = [tags["addr:city:en"] ?? tags["addr:city"], tags["addr:country:en"] ?? tags["addr:country"]]
-      .filter((part): part is string => Boolean(part?.trim() && !hasNonLatinScript(part)))
+    const englishStreet = [tags["addr:street:en"], tags["addr:street"]].find(
+      (part): part is string => Boolean(part?.trim() && !hasNonLatinScript(part)),
+    );
+    const fullEnglishStreet = englishStreet
+      ? [tags["addr:housenumber"], englishStreet]
+          .filter((part): part is string => Boolean(part?.trim() && !hasNonLatinScript(part)))
+          .join(" ")
+      : "";
+    const districtPart = [
+      tags["addr:neighbourhood:en"],
+      tags["addr:suburb:en"],
+      tags["addr:quarter:en"],
+      tags["addr:district:en"],
+      tags["addr:neighbourhood"],
+      tags["addr:suburb"],
+      tags["addr:quarter"],
+      tags["addr:district"],
+    ].find((part): part is string => Boolean(part?.trim() && !hasNonLatinScript(part)));
+    const cityPart = [
+      [tags["addr:city:en"], tags["addr:town:en"], tags["addr:city"], tags["addr:town"]].find(
+        (part): part is string => Boolean(part?.trim() && !hasNonLatinScript(part)),
+      ),
+      [tags["addr:country:en"], tags["addr:country"]].find(
+        (part): part is string => Boolean(part?.trim() && !hasNonLatinScript(part)),
+      ),
+    ]
+      .filter((part): part is string => Boolean(part?.trim()))
       .join(", ");
-    const richAddress = [fullEnglishStreet, cityPart].filter(Boolean).join(", ") || pickEnglishAddress(tags);
+    const candidateAddress = [fullEnglishStreet, districtPart, cityPart].filter(Boolean).join(", ") || pickEnglishAddress(tags);
+    const richAddress =
+      candidateAddress && candidateAddress.trim().length >= 4 && !/^[\d\s\-/,.:#]+$/.test(candidateAddress.trim())
+        ? candidateAddress.trim()
+        : "";
     return {
       id: "osm:" + item.type + ":" + item.id,
       name: englishName,

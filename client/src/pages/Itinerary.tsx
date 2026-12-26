@@ -17,10 +17,12 @@ import AttractionDiscovery, { type AttractionPlace } from "@/components/Attracti
 import { ActivityCard } from "@/components/itinerary/ActivityCard";
 import { InAppDirectionsModal, type DirectionsTarget } from "@/components/itinerary/InAppDirectionsModal";
 import { ItineraryTransition } from "@/components/itinerary/ItineraryTransition";
-import { LocalPicksExplorer, type LocalFocusAnchor, type LocalPicksTab } from "@/components/itinerary/LocalPicksExplorer";
+import { DiningSection } from "@/components/itinerary/DiningSection";
+import { type LocalFocusAnchor } from "@/components/itinerary/LocalPicksExplorer";
 import { NearbyFoodModal, type NearbyFoodAnchor } from "@/components/itinerary/NearbyFoodModal";
 import { OptimizationPreview } from "@/components/itinerary/OptimizationPreview";
 import { ShowToDriverModal, type DriverCardTarget } from "@/components/itinerary/ShowToDriverModal";
+import { StaysSection } from "@/components/itinerary/StaysSection";
 import { TransportPartnersSection } from "@/components/itinerary/TransportPartnersSection";
 import {
   ActionButton,
@@ -130,7 +132,6 @@ export default function Itinerary() {
   const [replaceTarget, setReplaceTarget] = useState<Activity | null>(null);
   const [driverTarget, setDriverTarget] = useState<DriverCardTarget | null>(null);
   const [directionsTarget, setDirectionsTarget] = useState<DirectionsTarget | null>(null);
-  const [localTab, setLocalTab] = useState<LocalPicksTab>("eat");
   const [localFocus, setLocalFocus] = useState<LocalFocusAnchor | null>(null);
   const [foodModalAnchor, setFoodModalAnchor] = useState<NearbyFoodAnchor | null>(null);
   const [savedTripId, setSavedTripId] = useState<string | null>(() =>
@@ -1051,8 +1052,9 @@ export default function Itinerary() {
               ["discover-attractions", "Discover"],
               ["route-studio", "Your plan"],
               ["itinerary-map", "Map"],
-              ["local-picks", "Eat & stay"],
-              ["budget-tools", "Budget & tools"],
+              ["stays", "Stays"],
+              ["dining", "Dining"],
+              ["budget-tools", "Budget"],
             ].map(([id, label]) => (
               <button
                 key={id}
@@ -1362,21 +1364,35 @@ export default function Itinerary() {
           )}
         </section>
 
-        {/* Restaurants, stays & activities around the city or any stop */}
-        <LocalPicksExplorer
+        {/* Standalone Stays section — live hotels, clean room cards, detail modal & partner buttons */}
+        <StaysSection
           cityName={destTitle}
           fullDestination={trip.destination.name}
-          cityCenter={destinationPoint}
           startDate={trip.plan.startDate}
           endDate={trip.plan.endDate}
           adults={trip.plan.adults}
           childrenCount={trip.plan.children}
           currency={trip.plan.currency}
+          onOpenHotelDirections={hotel => {
+            if (!hotel.location) return;
+            setDirectionsTarget({
+              title: hotel.name,
+              location: hotel.location,
+              address: hotel.address,
+              fromLocation: itineraryDays[activeDay]?.activities?.[0]?.location ?? destinationPoint,
+              fromTitle: itineraryDays[activeDay]?.activities?.[0]?.title ?? destTitle,
+            });
+          }}
+        />
+
+        {/* Standalone Dining section — cuisine photography, price ranges, fixed addresses & menu buttons */}
+        <DiningSection
+          cityName={destTitle}
+          cityCenter={destinationPoint}
+          currency={trip.plan.currency}
           days={itineraryDays.map(entry => ({ day: entry.day, title: entry.title }))}
           targetDayIndex={activeDay}
           existingTitles={existingTitles}
-          activeTab={localTab}
-          onTabChange={setLocalTab}
           focusAnchor={localFocus}
           onClearFocus={() => setLocalFocus(null)}
           onAddPlace={addAttractionToDay}
@@ -1390,15 +1406,6 @@ export default function Itinerary() {
             });
             document.getElementById("itinerary-map")?.scrollIntoView({ behavior: "smooth", block: "start" });
           }}
-          onShowDriver={place =>
-            setDriverTarget({
-              title: place.name,
-              localName: place.localName,
-              address: place.address,
-              localAddress: place.localAddress,
-              location: place.location,
-            })
-          }
         />
 
         {/* Budget & trip tools band */}
@@ -1551,15 +1558,6 @@ export default function Itinerary() {
               localAddress: place.localAddress,
               fromLocation: foodModalAnchor.location,
               fromTitle: foodModalAnchor.title,
-            });
-          }}
-          onShowDriver={place => {
-            setDriverTarget({
-              title: place.name,
-              localName: place.localName,
-              address: place.address,
-              localAddress: place.localAddress,
-              location: place.location,
             });
           }}
           onClose={() => setFoodModalAnchor(null)}

@@ -9,9 +9,11 @@ import {
 } from "lucide-react";
 import type { AttractionPlace } from "@/components/AttractionDiscovery";
 import {
-  estimateMealPrice,
-  getDiningCompareLink,
-} from "@/lib/diningEstimate";
+  getDiningPhotoFallback,
+  getRegionDiningPartner,
+  sanitizeDisplayAddress,
+} from "@/lib/bookingPartners";
+import { estimateMealPrice } from "@/lib/diningEstimate";
 import { formatOpeningHoursShort } from "@/lib/placeBrief";
 import { buildTransferGuidance, type GeoPoint } from "@/lib/placeIntelligence";
 import { trpc } from "@/lib/trpc";
@@ -41,8 +43,8 @@ const splitCuisines = (cuisine?: string): string[] =>
 
 /**
  * Stop-anchored nearby dining comparison sheet.
- * Opens directly over the itinerary so travelers can compare distance, cuisine,
- * estimated meal cost, hours, and menu links without scrolling down the page.
+ * Opens directly over the itinerary with cuisine thumbnails, cleaned addresses,
+ * consistent estimated meal costs, and branded menu/review buttons.
  */
 export function NearbyFoodModal({
   anchor,
@@ -52,7 +54,6 @@ export function NearbyFoodModal({
   existingTitles,
   onAddPlace,
   onOpenDirections,
-  onShowDriver,
   onClose,
 }: {
   anchor: NearbyFoodAnchor;
@@ -62,7 +63,6 @@ export function NearbyFoodModal({
   existingTitles: Set<string>;
   onAddPlace: (place: AttractionPlace, dayIndex: number, replaceMealBreakId?: string) => void;
   onOpenDirections: (place: AttractionPlace) => void;
-  onShowDriver: (place: AttractionPlace) => void;
   onClose: () => void;
 }) {
   const [sortMode, setSortMode] = useState<SortMode>("nearest");
@@ -97,9 +97,10 @@ export function NearbyFoodModal({
     const raw = (foodQuery.data?.places ?? []) as AttractionPlace[];
     return raw
       .filter(place => place.name?.trim())
-      .map(place => {
-        const transfer = buildTransferGuidance(anchor.location, place.location);
-        const meal = estimateMealPrice({
+      .map(place => ({
+        place,
+        transfer: buildTransferGuidance(anchor.location, place.location),
+        meal: estimateMealPrice({
           destination: cityName,
           coords: place.location,
           currency,
@@ -107,18 +108,16 @@ export function NearbyFoodModal({
           cuisine: place.cuisine,
           priceTag: place.priceTag,
           name: place.name,
-        });
-        const cuisines = splitCuisines(place.cuisine);
-        return { place, transfer, meal, cuisines };
-      });
+        }),
+        cuisines: splitCuisines(place.cuisine),
+        cleanAddress: sanitizeDisplayAddress(place.address),
+      }));
   }, [anchor.location, cityName, currency, foodQuery.data?.places]);
 
   const cuisineOptions = useMemo(() => {
     const counts = new Map<string, number>();
     for (const item of enriched) {
-      for (const c of item.cuisines) {
-        counts.set(c, (counts.get(c) ?? 0) + 1);
-      }
+      for (const c of item.cuisines) counts.set(c, (counts.get(c) ?? 0) + 1);
       if (item.cuisines.length === 0 && item.place.kind) {
         const kindLabel = formatLabel(item.place.kind);
         if (kindLabel) counts.set(kindLabel, (counts.get(kindLabel) ?? 0) + 1);
@@ -188,7 +187,6 @@ export function NearbyFoodModal({
         onClick={event => event.stopPropagation()}
         className="flex max-h-[90dvh] w-full max-w-3xl flex-col overflow-hidden rounded-t-3xl bg-[#faf9f6] shadow-2xl sm:rounded-3xl"
       >
-        {/* Header */}
         <div className="flex items-start justify-between gap-4 border-b border-[#202b28]/12 px-5 pb-4 pt-5 sm:px-7">
           <div className="min-w-0">
             <h3
@@ -197,10 +195,10 @@ export function NearbyFoodModal({
             >
               Eat near {anchor.title}
             </h3>
-            <p className="mt-1 text-[15px] leading-6 text-[#40534b]">
+            <p className="mt-1 text-[14px] leading-6 text-[#40534b] sm:text-[15px]">
               {priceRangeSummary
                 ? `${priceRangeSummary.count} spots within 2.5 km${priceRangeSummary.closestLabel ? ` · closest ${priceRangeSummary.closestLabel}` : ""}${priceRangeSummary.minLabel && priceRangeSummary.maxLabel ? ` · Est. ${priceRangeSummary.minLabel}–${priceRangeSummary.maxLabel} / person` : ""}`
-                : `Compare nearby restaurants, cafes & meal costs within 2.5 km of ${anchor.title}.`}
+                : `Compare nearby restaurants, cafés & meal costs within 2.5 km of ${anchor.title}.`}
             </p>
           </div>
           <button
@@ -213,10 +211,8 @@ export function NearbyFoodModal({
           </button>
         </div>
 
-        {/* Sort + cuisine filter bar */}
         <div className="space-y-3 border-b border-[#202b28]/10 bg-[#f4f2ec] px-5 py-3.5 sm:px-7">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="mr-1 text-[13px] font-semibold text-[#52645b]">Sort:</span>
             {(
               [
                 ["nearest", "Nearest"],
@@ -259,18 +255,17 @@ export function NearbyFoodModal({
           )}
         </div>
 
-        {/* Comparison list */}
         <div className="flex-1 overflow-y-auto px-5 py-2 sm:px-7">
           {foodQuery.isLoading ? (
             <div className="divide-y divide-[#202b28]/10" aria-busy="true">
               {[1, 2, 3, 4].map(item => (
-                <div key={item} className="space-y-2.5 py-5">
-                  <div className="flex justify-between gap-4">
+                <div key={item} className="flex gap-4 py-5">
+                  <div className="h-20 w-24 shrink-0 animate-pulse rounded-xl bg-[#e8e5dc]" />
+                  <div className="flex-1 space-y-2.5">
                     <div className="h-5 w-1/2 animate-pulse rounded bg-[#e8e5dc]" />
-                    <div className="h-5 w-24 animate-pulse rounded bg-[#e8e5dc]" />
+                    <div className="h-4 w-3/4 animate-pulse rounded bg-[#efeee8]" />
+                    <div className="h-4 w-2/5 animate-pulse rounded bg-[#efeee8]" />
                   </div>
-                  <div className="h-4 w-3/4 animate-pulse rounded bg-[#efeee8]" />
-                  <div className="h-4 w-2/5 animate-pulse rounded bg-[#efeee8]" />
                 </div>
               ))}
             </div>
@@ -300,10 +295,16 @@ export function NearbyFoodModal({
             </div>
           ) : (
             <ul className="divide-y divide-[#202b28]/12">
-              {rows.map(({ place, transfer, meal, cuisines }) => {
-                const showThumb = Boolean(place.image && !failedImages[place.id]);
+              {rows.map(({ place, transfer, meal, cuisines, cleanAddress }) => {
+                const fallback = getDiningPhotoFallback({
+                  kind: place.kind,
+                  cuisine: place.cuisine,
+                  name: place.name,
+                });
+                const hasRealPhoto = Boolean(place.image && !failedImages[place.id]);
+                const imageSrc = hasRealPhoto ? (place.image as string) : fallback.src;
                 const added = existingTitles.has(place.name.trim().toLowerCase());
-                const compare = getDiningCompareLink({
+                const partner = getRegionDiningPartner({
                   name: place.name,
                   cityName,
                   localName: place.localName,
@@ -315,7 +316,7 @@ export function NearbyFoodModal({
                   place.outdoorSeating ? "Outdoor seating" : "",
                 ].filter(Boolean);
                 const subtitle = [
-                  cuisines.length > 0 ? cuisines.join(", ") : formatLabel(place.kind || "Restaurant"),
+                  cuisines.length > 0 ? cuisines.slice(0, 2).join(" · ") : formatLabel(place.kind || "Restaurant"),
                   transfer ? `${transfer.distanceLabel} · ${transfer.durationLabel}` : "",
                 ]
                   .filter(Boolean)
@@ -324,68 +325,46 @@ export function NearbyFoodModal({
                 return (
                   <li key={place.id} className="py-5">
                     <div className="flex gap-4">
-                      {showThumb && (
-                        <img
-                          src={place.image}
-                          alt={place.name}
-                          loading="lazy"
-                          referrerPolicy="no-referrer"
-                          onError={() => setFailedImages(curr => ({ ...curr, [place.id]: true }))}
-                          className="hidden h-20 w-24 shrink-0 rounded-xl bg-[#e8e5dc] object-cover sm:block"
-                        />
-                      )}
+                      <img
+                        src={imageSrc}
+                        alt={hasRealPhoto ? place.name : `${fallback.label} atmosphere for ${place.name}`}
+                        loading="lazy"
+                        referrerPolicy="no-referrer"
+                        onError={() => setFailedImages(curr => ({ ...curr, [place.id]: true }))}
+                        className="h-20 w-24 shrink-0 rounded-xl bg-[#e8e5dc] object-cover sm:h-24 sm:w-28"
+                      />
 
                       <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
-                          <div className="min-w-0">
-                            <h4 className="font-display text-xl leading-snug tracking-[-.02em] text-[#17312b] sm:text-[22px]">
-                              {place.name}
-                            </h4>
-                            <p className="mt-0.5 text-[14px] text-[#40534b]">{subtitle}</p>
-                          </div>
+                        <h4 className="font-display text-xl leading-snug tracking-[-.02em] text-[#17312b]">
+                          {place.name}
+                        </h4>
+                        <p className="mt-0.5 text-[13px] text-[#40534b] sm:text-[14px]">{subtitle}</p>
+                        <p className="mt-1 text-[14px] font-semibold tabular-nums text-[#17312b]">
+                          {meal.label}
+                          <span className="ml-1.5 font-normal text-[#52645b]">
+                            {meal.isProviderTag ? "· Venue tag" : `· ${meal.tierLabel} per person`}
+                          </span>
+                        </p>
 
-                          <div className="shrink-0 text-left sm:text-right">
-                            <p className="text-[15px] font-semibold tabular-nums text-[#17312b]">
-                              {meal.label}
-                            </p>
-                            <p className="text-[13px] text-[#52645b]">
-                              {meal.isProviderTag ? "Venue tag" : `${meal.tierLabel} · per person`}
-                            </p>
-                          </div>
-                        </div>
-
-                        {(place.address || place.openingHours || place.phone) && (
-                          <dl className="mt-2.5 space-y-1 text-[13px] leading-5">
-                            {place.address && (
-                              <div className="flex gap-2.5">
-                                <dt className="w-16 shrink-0 font-semibold text-[#66766e]">Address</dt>
-                                <dd className="min-w-0 text-[#40534b]">{place.address}</dd>
-                              </div>
-                            )}
+                        {(cleanAddress || place.openingHours || place.phone) && (
+                          <div className="mt-1.5 space-y-0.5 text-[13px] leading-5 text-[#40534b]">
+                            {cleanAddress && <p className="truncate">{cleanAddress}</p>}
                             {place.openingHours && (
-                              <div className="flex gap-2.5">
-                                <dt className="w-16 shrink-0 font-semibold text-[#66766e]">Hours</dt>
-                                <dd className="min-w-0 text-[#202b28]">
-                                  {formatOpeningHoursShort(place.openingHours)}
-                                </dd>
-                              </div>
+                              <p className="truncate text-[#202b28]">
+                                {formatOpeningHoursShort(place.openingHours)}
+                              </p>
                             )}
-                            {place.phone && (
-                              <div className="flex gap-2.5">
-                                <dt className="w-16 shrink-0 font-semibold text-[#66766e]">Phone</dt>
-                                <dd className="min-w-0 tabular-nums text-[#40534b]">{place.phone}</dd>
-                              </div>
-                            )}
-                          </dl>
+                            {place.phone && <p className="tabular-nums">{place.phone}</p>}
+                          </div>
                         )}
 
                         {tags.length > 0 && (
-                          <p className="mt-2 text-[13px] font-medium text-[#2f5d47]">
+                          <p className="mt-1.5 text-[13px] font-medium text-[#245940]">
                             {tags.join(" · ")}
                           </p>
                         )}
 
-                        <div className="mt-3.5 flex flex-wrap items-center gap-2">
+                        <div className="mt-3 flex flex-wrap items-center gap-2">
                           <button
                             type="button"
                             disabled={added && !isReplacingLunch}
@@ -395,7 +374,7 @@ export function NearbyFoodModal({
                             }}
                             className={`inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold transition-colors ${
                               added && !isReplacingLunch
-                                ? "bg-[#e7efe9] text-[#2f5d47]"
+                                ? "bg-[#e6f0e8] text-[#245940]"
                                 : "bg-[#17312b] text-[#faf9f6] hover:bg-[#24483f]"
                             }`}
                           >
@@ -422,25 +401,20 @@ export function NearbyFoodModal({
                             Route
                           </button>
 
-                          <button
-                            type="button"
-                            onClick={() => {
-                              onClose();
-                              onShowDriver(place);
-                            }}
-                            className="inline-flex h-9 items-center rounded-full border border-[#202b28]/16 bg-[#fdfcf9] px-3.5 text-[13px] font-semibold text-[#17312b] hover:border-[#17312b]"
-                          >
-                            Driver card
-                          </button>
-
                           <a
-                            href={compare.url}
+                            href={partner.url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex h-9 items-center gap-1 px-2 text-[13px] font-semibold text-[#17312b] underline underline-offset-4 hover:text-[#2f5d47]"
+                            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#202b28]/16 bg-[#fdfcf9] pl-1.5 pr-3 text-[13px] font-semibold text-[#17312b] hover:border-[#17312b]"
                           >
-                            {compare.label}
-                            <ExternalLink className="h-3 w-3" />
+                            <span
+                              aria-hidden="true"
+                              className={`grid h-6 w-6 place-items-center rounded-full text-[11px] font-bold ${partner.badgeBg} ${partner.badgeText}`}
+                            >
+                              {partner.shortMark}
+                            </span>
+                            {partner.label}
+                            <ExternalLink className="h-3 w-3 text-[#66766e]" />
                           </a>
                         </div>
                       </div>
@@ -452,9 +426,8 @@ export function NearbyFoodModal({
           )}
         </div>
 
-        {/* Honest footnote */}
         <div className="border-t border-[#202b28]/10 bg-[#f4f2ec] px-5 py-3 text-[13px] text-[#52645b] sm:px-7">
-          Meal prices are estimated local ranges per person unless marked by the venue. Open Menu &amp; prices for current menus.
+          Meal prices are local per-person estimates unless tagged by the venue. Restaurants without a public photo show a matching cuisine image.
         </div>
       </div>
     </div>
