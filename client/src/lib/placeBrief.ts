@@ -6,12 +6,23 @@
 const TRIVIA_SENTENCE =
   /\b(interim ceo|president and ceo|board of directors|inaugural director|assumed the role|phd|former executive|appointed as|resigned|succeeded by|listed on the stock|also referred to as)\b/i;
 
-export function summarizeForTravel(raw?: string, maxChars = 165): string {
+export function summarizeForTravel(raw?: string, maxChars = 165, destinationCity?: string): string {
   const cleaned = (raw ?? "")
     .replace(/\s*\([^)]*[\u3040-\u9fff\uac00-\ud7af\u0e00-\u0e7f]+[^)]*\)/g, "") // drop inline CJK/Thai parentheticals
     .replace(/\s+/g, " ")
     .trim();
   if (!cleaned) return "";
+
+  // Guard against stale saved trips carrying wrong-country Wikipedia bios (e.g. Charlotte NC in Osaka).
+  const city = (destinationCity ?? "").split(",")[0]?.trim().toLowerCase() ?? "";
+  if (city === "osaka" || city === "kyoto" || city === "tokyo" || city === "japan") {
+    if (/\b(charlotte,\s*north carolina|mint museum randolph|mint museum uptown|arkansas arts center|is a former museum)\b/i.test(cleaned)) {
+      return "";
+    }
+  }
+  if (/\bis a former museum\b/i.test(cleaned)) {
+    return "";
+  }
 
   const sentences = cleaned
     .split(/(?<=[.!?])\s+/)

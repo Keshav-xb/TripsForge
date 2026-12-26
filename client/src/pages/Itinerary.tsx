@@ -18,6 +18,7 @@ import { ActivityCard } from "@/components/itinerary/ActivityCard";
 import { InAppDirectionsModal, type DirectionsTarget } from "@/components/itinerary/InAppDirectionsModal";
 import { ItineraryTransition } from "@/components/itinerary/ItineraryTransition";
 import { LocalPicksExplorer, type LocalFocusAnchor, type LocalPicksTab } from "@/components/itinerary/LocalPicksExplorer";
+import { NearbyFoodModal, type NearbyFoodAnchor } from "@/components/itinerary/NearbyFoodModal";
 import { OptimizationPreview } from "@/components/itinerary/OptimizationPreview";
 import { ShowToDriverModal, type DriverCardTarget } from "@/components/itinerary/ShowToDriverModal";
 import { TransportPartnersSection } from "@/components/itinerary/TransportPartnersSection";
@@ -131,6 +132,7 @@ export default function Itinerary() {
   const [directionsTarget, setDirectionsTarget] = useState<DirectionsTarget | null>(null);
   const [localTab, setLocalTab] = useState<LocalPicksTab>("eat");
   const [localFocus, setLocalFocus] = useState<LocalFocusAnchor | null>(null);
+  const [foodModalAnchor, setFoodModalAnchor] = useState<NearbyFoodAnchor | null>(null);
   const [savedTripId, setSavedTripId] = useState<string | null>(() =>
     new URLSearchParams(window.location.search).get("saved")
   );
@@ -445,9 +447,9 @@ export default function Itinerary() {
     () => itineraryDays.reduce((sum, item) => sum + item.activities.length, 0),
     [itineraryDays]
   );
-  const addAttractionToDay = (place: AttractionPlace, dayIndex: number) => {
+  const addAttractionToDay = (place: AttractionPlace, dayIndex: number, replaceMealBreakId?: string) => {
     const existing = itineraryDays.some(item => item.activities.some(activity => activity.id === `osm-${place.id}`));
-    if (existing) {
+    if (existing && !replaceMealBreakId) {
       toast.message("This place is already in your itinerary");
       return;
     }
@@ -458,20 +460,21 @@ export default function Itinerary() {
         attraction: "Culture", culture: "Culture", nature: "Nature", food: "Food",
         family: "Family", heritage: "History", adventure: "Adventure",
       };
-      const activity: Activity = {
+      const buildActivity = (time: string, duration: string, marker: number): Activity => ({
         id: `osm-${place.id}`,
-        time: times[Math.min(item.activities.length, times.length - 1)],
+        time,
         title: place.name,
         description:
           place.description?.trim() ||
-          (place.address
-            ? `${(place.kind ?? place.category).replaceAll("_", " ")} located at ${place.address}.`
-            : `${(place.kind ?? place.category).replaceAll("_", " ")} in ${splitDestinationName(trip.destination.name).title}.`),
+          [
+            place.cuisine ? `${place.cuisine} dining` : (place.kind ?? place.category).replaceAll("_", " "),
+            place.address ? `located at ${place.address}.` : `in ${splitDestinationName(trip.destination.name).title}.`,
+          ].join(" "),
         category: categoryMap[place.category] ?? "Local pick",
         cost: 0,
-        duration: "Time not verified",
+        duration,
         distance: "Not calculated",
-        marker: item.activities.length + 1,
+        marker,
         location: place.location,
         image: place.image || undefined,
         address: place.address || undefined,
@@ -483,7 +486,22 @@ export default function Itinerary() {
         source: place.source,
         sourceUrl: place.sourceUrl,
         wikipediaUrl: place.wikipediaUrl,
-      };
+      });
+
+      if (replaceMealBreakId) {
+        const replaced = item.activities.map((existingAct, idx) =>
+          existingAct.id === replaceMealBreakId
+            ? buildActivity(existingAct.time || times[Math.min(idx, times.length - 1)], existingAct.duration || "60 min", existingAct.marker || idx + 1)
+            : existingAct,
+        );
+        return { ...item, activities: replaced };
+      }
+
+      const activity = buildActivity(
+        times[Math.min(item.activities.length, times.length - 1)],
+        "Time not verified",
+        item.activities.length + 1,
+      );
       return { ...item, activities: [...item.activities, activity], subtitle: `${item.activities.length + 1} selected places` };
     });
     const nextTrip = { ...trip, days: nextDays };
@@ -491,7 +509,7 @@ export default function Itinerary() {
     if (user) void persistTrip(nextTrip, false);
     setActiveDay(dayIndex);
     setSelectedId(`osm-${place.id}`);
-    toast.success(`${place.name} added to Day ${dayIndex + 1}`);
+    toast.success(replaceMealBreakId ? `${place.name} set for lunch on Day ${dayIndex + 1}` : `${place.name} added to Day ${dayIndex + 1}`);
   };
   const logTransportCost = (amount: number, label: string) => {
     if (!Number.isFinite(amount) || amount <= 0) return;
@@ -1242,6 +1260,7 @@ export default function Itinerary() {
                             <li key={activity.id}>
                               <ActivityCard
                                 activity={activity}
+                                destinationCity={destTitle}
                                 routeLeg={(() => {
                                   if (!liveRoute.data?.available || !liveRoute.data.legs) return undefined;
                                   const stopIndex = routableStops.findIndex(stop => stop.id === activity.id);
@@ -1273,10 +1292,20 @@ export default function Itinerary() {
                                   });
                                 }}
                                 onFindFoodNearby={() => {
-                                  if (!activity.location) return;
-                                  setLocalFocus({ title: activity.title, location: activity.location });
-                                  setLocalTab("eat");
-                                  document.getElementById("local-picks")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                                  const isBreak = activity.kind === "meal_break";
+                                  const prevWithLocation = [...item.activities.slice(0, activityIndex)]
+                                    .reverse()
+                                    .find(prev => prev.location && (prev.location.lat !== 0 || prev.location.lng !== 0));
+                                  const anchorLoc = activity.location && (activity.location.lat !== 0 || activity.location.lng !== 0)
+                                    ? activity.location
+                                    : prevWithLocation?.location ?? destinationPoint;
+                                  if (!anchorLoc || (anchorLoc.lat === 0 && anchorLoc.lng === 0)) return;
+                                  setFoodModalAnchor({
+                                    title: isBreak ? (prevWithLocation?.title || destTitle) : activity.title,
+                                    location: anchorLoc,
+                                    replaceMealBreakId: isBreak ? activity.id : undefined,
+                                    dayIndex: index,
+                                  });
                                 }}
                                 onSave={() => saveActivity(activity.id)}
                                 onShowDriverCard={() =>
@@ -1503,6 +1532,37 @@ export default function Itinerary() {
           currency={trip.plan.currency}
           onLogTransportCost={logTransportCost}
           onClose={() => setDirectionsTarget(null)}
+        />
+      )}
+      {foodModalAnchor && (
+        <NearbyFoodModal
+          anchor={foodModalAnchor}
+          cityName={destTitle}
+          currency={trip.plan.currency}
+          dayNumber={itineraryDays[foodModalAnchor.dayIndex]?.day ?? foodModalAnchor.dayIndex + 1}
+          existingTitles={existingTitles}
+          onAddPlace={addAttractionToDay}
+          onOpenDirections={place => {
+            setDirectionsTarget({
+              title: place.name,
+              location: place.location,
+              address: place.address,
+              localName: place.localName,
+              localAddress: place.localAddress,
+              fromLocation: foodModalAnchor.location,
+              fromTitle: foodModalAnchor.title,
+            });
+          }}
+          onShowDriver={place => {
+            setDriverTarget({
+              title: place.name,
+              localName: place.localName,
+              address: place.address,
+              localAddress: place.localAddress,
+              location: place.location,
+            });
+          }}
+          onClose={() => setFoodModalAnchor(null)}
         />
       )}
     </div>

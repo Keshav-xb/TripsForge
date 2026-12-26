@@ -47,6 +47,12 @@ export type AttractionPlace = {
   website?: string;
   openingHours?: string;
   phone?: string;
+  cuisine?: string;
+  priceTag?: string;
+  vegetarian?: boolean;
+  vegan?: boolean;
+  takeaway?: boolean;
+  outdoorSeating?: boolean;
   wikipedia?: string;
   wikidata?: string;
   wikipediaUrl?: string;
