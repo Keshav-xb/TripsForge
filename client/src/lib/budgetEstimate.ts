@@ -155,26 +155,69 @@ export function estimateDestinationBudget(input: {
       currency: input.currency,
     };
   };
-  const people = input.adults + input.children;
   const stay = base.accommodation * factorFor("accommodation");
   const food = base.food * factorFor("food");
-  const activities = base.activities * factorFor("activities");
-  const localTravel = base.localTravel * factorFor("localTravel");
-  const extras = base.extras * factorFor("extras");
-  const buffer = ((stay * Math.max(1, input.rooms)) + ((food + activities + localTravel + extras) * people)) * input.nights * 0.1;
   const items: BudgetCostItem[] = [
-    make("stay", "Accommodation", "accommodation", stay, "per_room_per_night"),
-    make("food", "Food and dining", "food", food, "per_person_per_night"),
-    make("activities", "Activities and experiences", "activities", activities, "per_person_per_night"),
-    make("local-travel", "Local transport", "miscellaneous", localTravel * input.nights, "per_person"),
-    make("extras", "Daily essentials", "shopping", extras, "per_person_per_night"),
-    make("buffer", "Contingency", "contingency", buffer, "per_trip"),
+    make("stay", "Stays", "accommodation", stay, "per_room_per_night"),
+    make("food", "Food & dining", "food", food, "per_person_per_night"),
   ];
   return {
     items, currency: input.currency, profileFound: true,
-    excludes: ["Flights and intercity transport", "Visa and insurance", "Live supplier prices"],
+    excludes: ["Activities, shopping, visas & insurance"],
     profileLevel: cityProfile ? "city" : "country",
     sourceLabel: cityProfile?.sourceLabel ?? "TripsForge indicative country baseline",
     seasonalFactor,
   };
 }
+
+function haversineKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
+  const rad = (deg: number) => (deg * Math.PI) / 180;
+  const dLat = rad(b.lat - a.lat);
+  const dLng = rad(b.lng - a.lng);
+  const s1 = Math.sin(dLat / 2);
+  const s2 = Math.sin(dLng / 2);
+  const h = s1 * s1 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * s2 * s2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(Math.max(0, 1 - h)));
+}
+
+/**
+ * Estimates a realistic indicative round-trip flight cost per person based on
+ * origin-to-destination great-circle distance and cabin tier (economy/expected/comfort).
+ * Returns values converted from INR baseline using `inrToDisplayRate`.
+ */
+export function estimateFlightBudget(input: {
+  originPoint?: { lat: number; lng: number };
+  destinationPoint?: { lat: number; lng: number };
+  adults: number;
+  currency: string;
+  inrToDisplayRate?: number;
+  scenario: BudgetScenario;
+}): { total: number; perPerson: number; distanceKm: number } | null {
+  if (!input.originPoint || !input.destinationPoint || input.adults < 1) return null;
+  const distanceKm = Math.round(haversineKm(input.originPoint, input.destinationPoint));
+  if (distanceKm < 120) return null;
+
+  // Indicative round-trip base fare in INR (tiered by real-world route distance)
+  let perPersonInr: number;
+  if (distanceKm < 700) perPersonInr = 4200 + distanceKm * 5.2;
+  else if (distanceKm < 2200) perPersonInr = 6500 + distanceKm * 6.0;
+  else if (distanceKm < 5500) perPersonInr = 14000 + distanceKm * 5.4;
+  else perPersonInr = 26000 + distanceKm * 4.8;
+
+  const mult = input.scenario === "economy" ? 0.82 : input.scenario === "comfort" ? 1.48 : 1;
+  const rate =
+    input.currency === "INR"
+      ? 1
+      : Number.isFinite(input.inrToDisplayRate) && (input.inrToDisplayRate ?? 0) > 0
+        ? input.inrToDisplayRate!
+        : 0;
+  if (!rate) return null;
+
+  const perPerson = Math.round((perPersonInr * mult * rate) / (input.currency === "INR" ? 100 : 1)) * (input.currency === "INR" ? 100 : 1);
+  return {
+    perPerson,
+    total: perPerson * input.adults,
+    distanceKm,
+  };
+}
+

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { estimateDestinationBudget, getDestinationBudgetCurrency } from "./budgetEstimate";
+import { estimateDestinationBudget, estimateFlightBudget, getDestinationBudgetCurrency } from "./budgetEstimate";
 
 const estimate = (destination: string, travelMonth = 5) => estimateDestinationBudget({
   destination, currency: "JPY", nights: 5, adults: 2, children: 0, rooms: 1, travelMonth,
@@ -90,6 +90,19 @@ describe("destination budget model", () => {
     });
     expect(result.profileFound).toBe(true);
     expect(result.profileLevel).toBe("city");
-    expect(result.items.length).toBeGreaterThan(0);
+    expect(result.items.map(i => i.id)).toEqual(["model-stay", "model-food"]);
+  });
+
+  it("computes realistic round-trip flight estimates from coordinates", () => {
+    const delhiToTokyo = estimateFlightBudget({
+      originPoint: { lat: 28.6139, lng: 77.209 },
+      destinationPoint: { lat: 35.6762, lng: 139.6503 },
+      adults: 2,
+      currency: "INR",
+      scenario: "expected",
+    });
+    expect(delhiToTokyo).not.toBeNull();
+    expect(delhiToTokyo!.distanceKm).toBeGreaterThan(5500);
+    expect(delhiToTokyo!.total).toBe(delhiToTokyo!.perPerson * 2);
   });
 });

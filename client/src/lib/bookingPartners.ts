@@ -14,6 +14,19 @@ export type StayPartnerOption = {
   brandText: string;
 };
 
+export type FlightPartnerId = "skyscanner" | "google_flights" | "tripcom" | "kayak" | "makemytrip";
+
+export type FlightPartnerOption = {
+  id: FlightPartnerId;
+  name: string;
+  tagline: string;
+  href: string;
+  isAffiliateActive: boolean;
+  badgeText: string;
+  brandBg: string;
+  brandText: string;
+};
+
 export type CleanedRoomInfo = {
   title: string;
   notes: string[];
@@ -26,7 +39,10 @@ export function hasActiveAffiliateLinks(): boolean {
   return Boolean(
     ENV.VITE_BOOKING_AFFILIATE_AID?.trim() ||
       ENV.VITE_AGODA_AFFILIATE_CID?.trim() ||
-      ENV.VITE_EXPEDIA_AFFILIATE_ID?.trim(),
+      ENV.VITE_EXPEDIA_AFFILIATE_ID?.trim() ||
+      ENV.VITE_SKYSCANNER_AFFILIATE_ID?.trim() ||
+      ENV.VITE_TRIPCOM_AFFILIATE_ID?.trim() ||
+      ENV.VITE_KAYAK_AFFILIATE_ID?.trim(),
   );
 }
 
@@ -267,4 +283,129 @@ export function getRegionDiningPartner(input: {
     badgeText: "text-[#faf9f6]",
     url: `https://www.google.com/search?q=${query}+menu+price+reviews`,
   };
+}
+
+/**
+ * Builds affiliate-ready flight booking partner links pre-filled with the exact
+ * route, airport codes, date, passenger count, and airline selected by the traveler.
+ */
+export function buildFlightPartnerOptions(input: {
+  originCode?: string;
+  destinationCode?: string;
+  originLabel: string;
+  destinationLabel: string;
+  departureDate: string;
+  adults?: number;
+  airline?: string;
+  currency?: string;
+}): FlightPartnerOption[] {
+  const fromCode = (input.originCode ?? "").trim().toUpperCase();
+  const toCode = (input.destinationCode ?? "").trim().toUpperCase();
+  const from = fromCode || input.originLabel.trim();
+  const to = toCode || input.destinationLabel.trim();
+  const adults = Math.max(1, Math.min(9, input.adults ?? 1));
+  const isoDate = /^\d{4}-\d{2}-\d{2}$/.test(input.departureDate) ? input.departureDate : "";
+  const compactDate = isoDate ? isoDate.slice(2).replace(/-/g, "") : "";
+  const currency = (input.currency ?? "INR").toUpperCase();
+  const isIndia =
+    detectTravelRegion(input.originLabel) === "india" ||
+    detectTravelRegion(input.destinationLabel) === "india" ||
+    ["DEL", "BOM", "BLR", "MAA", "CCU", "HYD", "GOI", "GOX", "COK", "JAI", "AMD", "PNQ"].includes(fromCode) ||
+    ["DEL", "BOM", "BLR", "MAA", "CCU", "HYD", "GOI", "GOX", "COK", "JAI", "AMD", "PNQ"].includes(toCode);
+
+  const skyscannerAff = ENV.VITE_SKYSCANNER_AFFILIATE_ID?.trim();
+  const skyscannerUrl =
+    fromCode && toCode && compactDate
+      ? `https://www.skyscanner.co.in/transport/flights/${fromCode.toLowerCase()}/${toCode.toLowerCase()}/${compactDate}/?adultsv2=${adults}&currency=${encodeURIComponent(currency)}${skyscannerAff ? `&associateid=${encodeURIComponent(skyscannerAff)}` : ""}`
+      : `https://www.skyscanner.co.in/flights-from/${encodeURIComponent(from.toLowerCase().replace(/\s+/g, "-"))}/`;
+
+  const googleQuery = [
+    `Flights from ${from} to ${to}`,
+    isoDate ? `on ${isoDate}` : "",
+    input.airline ? `with ${input.airline}` : "",
+    adults > 1 ? `for ${adults} adults` : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const googleFlightsUrl = `https://www.google.com/travel/flights?q=${encodeURIComponent(googleQuery)}&curr=${encodeURIComponent(currency)}`;
+
+  const tripAff = ENV.VITE_TRIPCOM_AFFILIATE_ID?.trim();
+  const tripParams = new URLSearchParams({
+    dcity: fromCode.toLowerCase() || from,
+    acity: toCode.toLowerCase() || to,
+    ddate: isoDate,
+    quantity: String(adults),
+    curr: currency,
+    triptype: "ow",
+    class: "y",
+  });
+  if (tripAff) tripParams.set("Allianceid", tripAff);
+  const tripComUrl = `https://www.trip.com/flights/showfarefirst?${tripParams.toString()}`;
+
+  const kayakAff = ENV.VITE_KAYAK_AFFILIATE_ID?.trim();
+  const kayakBase =
+    fromCode && toCode && isoDate
+      ? `https://www.kayak.co.in/flights/${fromCode}-${toCode}/${isoDate}/${adults}adults`
+      : `https://www.kayak.co.in/flights`;
+  const kayakUrl = kayakAff ? `${kayakBase}?a=${encodeURIComponent(kayakAff)}` : kayakBase;
+
+  const partners: FlightPartnerOption[] = [
+    {
+      id: "skyscanner",
+      name: "Skyscanner",
+      tagline: "Fast fare compare",
+      href: skyscannerUrl,
+      isAffiliateActive: Boolean(skyscannerAff),
+      badgeText: "S",
+      brandBg: "bg-[#0770e3]",
+      brandText: "text-white",
+    },
+    {
+      id: "google_flights",
+      name: "Google Flights",
+      tagline: "Direct airline fares",
+      href: googleFlightsUrl,
+      isAffiliateActive: false,
+      badgeText: "G",
+      brandBg: "bg-[#1a73e8]",
+      brandText: "text-white",
+    },
+    {
+      id: "tripcom",
+      name: "Trip.com",
+      tagline: "Global e-tickets",
+      href: tripComUrl,
+      isAffiliateActive: Boolean(tripAff),
+      badgeText: "T",
+      brandBg: "bg-[#287dfa]",
+      brandText: "text-white",
+    },
+    {
+      id: "kayak",
+      name: "Kayak",
+      tagline: "Flexible date grid",
+      href: kayakUrl,
+      isAffiliateActive: Boolean(kayakAff),
+      badgeText: "K",
+      brandBg: "bg-[#ff690f]",
+      brandText: "text-white",
+    },
+  ];
+
+  if (isIndia && fromCode && toCode && isoDate) {
+    const [yyyy, mm, dd] = isoDate.split("-");
+    const mmtDate = `${dd}/${mm}/${yyyy}`;
+    partners.splice(2, 0, {
+      id: "makemytrip",
+      name: "MakeMyTrip",
+      tagline: "UPI & India fares",
+      href: `https://www.makemytrip.com/flight/search?itinerary=${fromCode}-${toCode}-${mmtDate}&tripType=O&paxType=A-${adults}_C-0_I-0&cabinClass=E`,
+      isAffiliateActive: false,
+      badgeText: "MM",
+      brandBg: "bg-[#eb2226]",
+      brandText: "text-white",
+    });
+  }
+
+  return partners;
 }
