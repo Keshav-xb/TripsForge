@@ -1,6 +1,8 @@
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
-import { Check, Clock3, ExternalLink, Luggage, Plane, Plus, ShieldCheck, X } from "lucide-react";
+import { Check, Clock3, Luggage, Plus, X } from "lucide-react";
+import { FlightPartnerButtons } from "@/components/itinerary/BookingPartnerButtons";
+import { buildFlightPartnerOptions } from "@/lib/bookingPartners";
 
 export type FlightSegmentView = {
   from: string;
@@ -74,9 +76,8 @@ const layoverMinutes = (segments: FlightSegmentView[], index: number) => {
 };
 
 /**
- * In-app flight briefing & journey-save modal.
- * Keeps all flight comparison and trip-building inside TripsForge with zero
- * internal provider or API names leaked to the traveler.
+ * Clean editorial flight detail sheet with top brand-logo booking partner buttons
+ * pre-filled with the traveler's exact selected route, date, airline, and passengers.
  */
 export function FlightDetailsModal({
   offer,
@@ -85,6 +86,7 @@ export function FlightDetailsModal({
   destinationLabel,
   departureDate,
   adults,
+  currency,
   totalMinutes,
   alreadyAdded,
   onAddToJourney,
@@ -96,6 +98,7 @@ export function FlightDetailsModal({
   destinationLabel: string;
   departureDate: string;
   adults: number;
+  currency?: string;
   totalMinutes: number;
   alreadyAdded: boolean;
   onAddToJourney: () => void;
@@ -118,13 +121,23 @@ export function FlightDetailsModal({
   const last = offer.segments[offer.segments.length - 1];
   const stops = Math.max(0, offer.segments.length - 1);
   const airlineName = first?.carrier || "Airline";
-  const fareSearchUrl = `https://www.google.com/travel/flights?q=${encodeURIComponent(
-    `Flights from ${first?.from || originLabel} to ${last?.to || destinationLabel} on ${departureDate} ${airlineName}`,
-  )}`;
+  const fromCode = /^[A-Z]{3}$/i.test(first?.from ?? "") ? first.from : undefined;
+  const toCode = /^[A-Z]{3}$/i.test(last?.to ?? "") ? last.to : undefined;
+
+  const partners = buildFlightPartnerOptions({
+    originCode: fromCode ?? (/^[A-Z]{3}$/i.test(originLabel) ? originLabel : undefined),
+    destinationCode: toCode ?? (/^[A-Z]{3}$/i.test(destinationLabel) ? destinationLabel : undefined),
+    originLabel,
+    destinationLabel,
+    departureDate,
+    adults,
+    airline: airlineName,
+    currency: currency || offer.priceDisplay?.displayCurrency || offer.currency,
+  });
 
   const modal = (
     <div
-      className="fixed inset-0 z-[1550] flex items-end justify-center bg-[#0c211d]/60 backdrop-blur-[3px] sm:items-center sm:p-5"
+      className="fixed inset-0 z-[1550] flex items-end justify-center bg-[#14201c]/55 backdrop-blur-[3px] sm:items-center sm:p-5"
       onClick={onClose}
     >
       <div
@@ -132,22 +145,19 @@ export function FlightDetailsModal({
         aria-modal="true"
         aria-labelledby="flight-detail-title"
         onClick={event => event.stopPropagation()}
-        className="flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl bg-[#faf9f6] shadow-2xl transition-all duration-300 sm:rounded-3xl"
+        className="flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl bg-[#faf9f6] shadow-2xl sm:rounded-2xl"
       >
-        {/* Dark forest editorial header */}
-        <div className="relative bg-gradient-to-br from-[#0f2924] via-[#17312b] to-[#1f453c] px-6 pb-6 pt-5 text-[#faf9f6] sm:px-7">
+        {/* Clean editorial header */}
+        <div className="border-b border-[#17312b]/12 bg-[#fffdf8] px-6 pb-5 pt-5 sm:px-7">
           <div className="flex items-start justify-between gap-4">
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-full bg-white/15 px-3 py-0.5 text-xs font-semibold backdrop-blur-sm">
-                  {stops === 0 ? "Nonstop" : `${stops} stop${stops > 1 ? "s" : ""}`}
-                </span>
-                <span className="text-xs text-white/75">{airlineName}</span>
-              </div>
-              <h3 id="flight-detail-title" className="mt-2 font-display text-3xl tracking-[-.03em]">
-                {first?.from || originLabel} <span className="mx-1 text-white/50">→</span> {last?.to || destinationLabel}
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-[#52645b]">
+                {airlineName} · {stops === 0 ? "Nonstop" : `${stops} stop${stops > 1 ? "s" : ""}`}
+              </p>
+              <h3 id="flight-detail-title" className="mt-1 font-display text-3xl tracking-[-.03em] text-[#17312b]">
+                {first?.from || originLabel} <span className="mx-1 text-[#82918a]">→</span> {last?.to || destinationLabel}
               </h3>
-              <p className="mt-1 text-sm text-white/80">
+              <p className="mt-1 text-sm text-[#52645b]">
                 {formatDuration(totalMinutes)} total · {adults} traveller{adults === 1 ? "" : "s"} · {departureDate}
               </p>
             </div>
@@ -155,105 +165,113 @@ export function FlightDetailsModal({
               type="button"
               onClick={onClose}
               aria-label="Close flight details"
-              className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/15 text-white hover:bg-white/25"
+              className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-[#17312b]/15 text-[#17312b] transition hover:bg-[#f2efe8]"
             >
               <X className="h-4 w-4" />
             </button>
           </div>
         </div>
 
-        {/* Scrollable segment timeline */}
-        <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5 sm:px-7">
+        {/* Scrollable body: booking partners FIRST, then segment timeline */}
+        <div className="flex-1 space-y-6 overflow-y-auto px-6 py-5 sm:px-7">
+          {/* Direct booking partner logos */}
+          <section className="space-y-3 border-b border-[#17312b]/12 pb-6">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h4 className="font-display text-xl text-[#17312b]">Compare &amp; book this flight</h4>
+              <span className="text-sm font-semibold tabular-nums text-[#17312b]">{priceLabel}</span>
+            </div>
+            <p className="text-sm text-[#52645b]">
+              Opens your selected route, date, and traveller count directly on the partner site.
+            </p>
+            <FlightPartnerButtons partners={partners} />
+          </section>
+
           {offer.connectionNote && (
-            <div className="rounded-2xl border border-[#e9cda9] bg-[#fff6e9] p-4 text-sm leading-6 text-[#7c4a18]">
+            <div className="border-l-2 border-[#b77b3b] bg-[#fbf5ec] px-4 py-3 text-sm leading-6 text-[#6f4418]">
               {offer.connectionNote}
             </div>
           )}
 
-          <div className="space-y-4">
-            {offer.segments.map((segment, index) => {
-              const layover = index < offer.segments.length - 1 ? layoverMinutes(offer.segments, index) : undefined;
-              return (
-                <div key={`${segment.from}-${segment.to}-${index}`} className="space-y-3">
-                  <div className="rounded-2xl border border-[#202b28]/10 bg-[#fdfcf9] p-4">
-                    <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[#52645b]">
-                      <span>{segment.carrier}{segment.flightNumber ? ` · ${segment.flightNumber}` : ""}</span>
+          {/* Clean open timeline */}
+          <section className="space-y-4">
+            <h4 className="font-display text-xl text-[#17312b]">Flight schedule</h4>
+            <div className="divide-y divide-[#17312b]/10 border-y border-[#17312b]/10">
+              {offer.segments.map((segment, index) => {
+                const layover = index < offer.segments.length - 1 ? layoverMinutes(offer.segments, index) : undefined;
+                return (
+                  <div key={`${segment.from}-${segment.to}-${index}`} className="py-5">
+                    <div className="flex items-center justify-between gap-2 text-sm text-[#52645b]">
+                      <span className="font-semibold text-[#17312b]">
+                        {segment.carrier}{segment.flightNumber ? ` · ${segment.flightNumber}` : ""}
+                      </span>
                       {segment.duration && <span>{formatDuration(segment.duration)}</span>}
                     </div>
 
-                    <div className="mt-3 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+                    <div className="mt-3 grid grid-cols-[1fr_auto_1fr] items-center gap-4">
                       <div>
-                        <p className="text-2xl font-bold tabular-nums text-[#17312b]">{formatTime(segment.departure)}</p>
-                        <p className="text-sm font-semibold text-[#40534b]">{segment.from}</p>
+                        <p className="text-2xl font-semibold tabular-nums text-[#17312b]">{formatTime(segment.departure)}</p>
+                        <p className="text-sm font-semibold text-[#314a44]">{segment.from}</p>
                         <p className="mt-0.5 text-xs text-[#66766e]">{formatDateTime(segment.departure)}</p>
                       </div>
-                      <div className="flex flex-col items-center text-[#52645b]">
-                        <Plane className="h-4 w-4" />
-                        <div className="mt-1 h-px w-14 bg-[#202b28]/20 sm:w-20" />
+                      <div className="flex items-center gap-2 text-[#66766e]" aria-hidden="true">
+                        <span className="h-1.5 w-1.5 rounded-full bg-[#17312b]" />
+                        <span className="h-px w-12 bg-[#17312b]/25 sm:w-20" />
+                        <span className="h-1.5 w-1.5 rounded-full border border-[#17312b]" />
                       </div>
                       <div className="text-right">
-                        <p className="text-2xl font-bold tabular-nums text-[#17312b]">{formatTime(segment.arrival)}</p>
-                        <p className="text-sm font-semibold text-[#40534b]">{segment.to}</p>
+                        <p className="text-2xl font-semibold tabular-nums text-[#17312b]">{formatTime(segment.arrival)}</p>
+                        <p className="text-sm font-semibold text-[#314a44]">{segment.to}</p>
                         <p className="mt-0.5 text-xs text-[#66766e]">{formatDateTime(segment.arrival)}</p>
                       </div>
                     </div>
 
-                    <div className="mt-3 flex items-center gap-2 border-t border-[#202b28]/8 pt-3 text-xs text-[#52645b]">
+                    <div className="mt-3 flex items-center gap-2 text-xs text-[#52645b]">
                       <Luggage className="h-3.5 w-3.5 shrink-0" />
                       <span>
-                        {segment.baggage?.length ? segment.baggage.join(" · ") : "Confirm baggage allowance with airline before booking"}
+                        {segment.baggage?.length
+                          ? segment.baggage.join(" · ")
+                          : "Check baggage allowance before checkout"}
                       </span>
                     </div>
+
+                    {layover !== undefined && (
+                      <div className="mt-4 inline-flex items-center gap-2 bg-[#f2efe8] px-3 py-1.5 text-xs font-medium text-[#314a44]">
+                        <Clock3 className="h-3.5 w-3.5 text-[#52645b]" />
+                        Layover in {segment.to} · {layover < 60 ? `${layover}m` : `${Math.floor(layover / 60)}h ${layover % 60}m`}
+                      </div>
+                    )}
                   </div>
+                );
+              })}
+            </div>
+          </section>
 
-                  {layover !== undefined && (
-                    <div className="flex items-center gap-2 rounded-xl bg-[#f3f0e7] px-4 py-2.5 text-xs font-semibold text-[#40534b]">
-                      <Clock3 className="h-3.5 w-3.5 text-[#66766e]" />
-                      Layover in {segment.to} · {layover < 60 ? `${layover}m` : `${Math.floor(layover / 60)}h ${layover % 60}m`}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-
-          <div className="flex items-start gap-2.5 rounded-2xl bg-[#f1efe8] px-4 py-3 text-xs leading-5 text-[#40534b]">
-            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#245940]" />
-            <span>
-              Fare shown ({priceLabel}) is a live search snapshot. Add this flight to <strong>My Journey</strong> to keep your trip budget and schedule synced.
-            </span>
-          </div>
+          <p className="text-xs leading-5 text-[#66766e]">
+            Fares are live snapshots and may update at checkout. Save this flight to keep your trip budget and arrival schedule synced.
+          </p>
         </div>
 
         {/* Sticky footer */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#202b28]/10 bg-[#faf9f6] px-6 py-4 sm:px-7">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#17312b]/12 bg-[#fffdf8] px-6 py-4 sm:px-7">
           <div>
             <p className="font-display text-2xl leading-none tabular-nums text-[#17312b]">{priceLabel}</p>
-            <p className="mt-1 text-xs text-[#52645b]">Estimated total · {adults} traveller{adults === 1 ? "" : "s"}</p>
+            <p className="mt-1 text-xs text-[#52645b]">
+              Estimated total · {adults} traveller{adults === 1 ? "" : "s"}
+            </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <a
-              href={fareSearchUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex h-11 items-center gap-1.5 rounded-full border border-[#202b28]/18 bg-[#fdfcf9] px-4 text-sm font-semibold text-[#17312b] hover:border-[#17312b]"
-            >
-              Check fare <ExternalLink className="h-3.5 w-3.5" />
-            </a>
-            <button
-              type="button"
-              disabled={alreadyAdded}
-              onClick={onAddToJourney}
-              className={`inline-flex h-11 items-center gap-1.5 rounded-full px-5 text-sm font-semibold transition-colors ${
-                alreadyAdded
-                  ? "bg-[#e6f0e8] text-[#245940]"
-                  : "bg-[#17312b] text-[#faf9f6] hover:bg-[#24483f]"
-              }`}
-            >
-              {alreadyAdded ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
-              {alreadyAdded ? "In My Journey" : "Add to My Journey"}
-            </button>
-          </div>
+          <button
+            type="button"
+            disabled={alreadyAdded}
+            onClick={onAddToJourney}
+            className={`inline-flex h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold transition-colors ${
+              alreadyAdded
+                ? "bg-[#e6f0e8] text-[#245940]"
+                : "bg-[#17312b] text-[#faf9f6] hover:bg-[#24483f]"
+            }`}
+          >
+            {alreadyAdded ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+            {alreadyAdded ? "Saved to journey" : "Save to My Journey"}
+          </button>
         </div>
       </div>
     </div>

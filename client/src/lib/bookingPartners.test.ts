@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildFlightPartnerOptions,
   buildStayPartnerOptions,
   cleanRoomName,
   formatBoardLabel,
@@ -65,5 +66,35 @@ describe("bookingPartners", () => {
     expect(getRegionDiningPartner({ name: "GOKAN", cityName: "Osaka" }).label).toBe("Tabelog");
     expect(getRegionDiningPartner({ name: "LMB", cityName: "Jaipur" }).label).toBe("Zomato");
     expect(getRegionDiningPartner({ name: "Cafe", cityName: "Paris" }).label).toBe("Menu & Reviews");
+  });
+
+  it("builds prefilled flight booking partner options with MakeMyTrip for India routes", () => {
+    const indiaFlights = buildFlightPartnerOptions({
+      originCode: "DEL",
+      destinationCode: "NRT",
+      originLabel: "Delhi, India",
+      destinationLabel: "Tokyo, Japan",
+      departureDate: "2027-02-15",
+      adults: 2,
+      airline: "ANA",
+      currency: "INR",
+    });
+    expect(indiaFlights.map(p => p.id)).toEqual(["skyscanner", "google_flights", "makemytrip", "tripcom", "kayak"]);
+    expect(indiaFlights[0].href).toContain("/del/nrt/270215/");
+    expect(indiaFlights[0].href).toContain("adultsv2=2");
+    expect(indiaFlights[2].href).toContain("DEL-NRT-15/02/2027");
+    expect(indiaFlights[3].href).toContain("dcity=del");
+    expect(indiaFlights[4].href).toContain("DEL-NRT/2027-02-15/2adults");
+
+    const globalFlights = buildFlightPartnerOptions({
+      originCode: "CDG",
+      destinationCode: "JFK",
+      originLabel: "Paris, France",
+      destinationLabel: "New York, USA",
+      departureDate: "2027-03-10",
+      adults: 1,
+      currency: "EUR",
+    });
+    expect(globalFlights.map(p => p.id)).toEqual(["skyscanner", "google_flights", "tripcom", "kayak"]);
   });
 });
