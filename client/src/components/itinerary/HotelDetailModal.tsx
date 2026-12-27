@@ -58,6 +58,7 @@ export function HotelDetailModal({
   nights,
   adults,
   currency,
+  bookingMode,
   onOpenDirections,
   onClose,
 }: {
@@ -69,6 +70,7 @@ export function HotelDetailModal({
   nights: number;
   adults: number;
   currency: string;
+  bookingMode?: "sandbox" | "live";
   onOpenDirections?: (hotel: HotelDetailOffer) => void;
   onClose: () => void;
 }) {
@@ -223,9 +225,9 @@ export function HotelDetailModal({
             )}
           </div>
 
-          {/* Primary in-app booking button — right at the top so it's immediately visible */}
-          {hotel.offerId && (
-            <div className="space-y-1.5">
+          {/* Primary booking & comparison — right at the top so travelers see it immediately */}
+          <div className="space-y-3">
+            {hotel.offerId && bookingMode === "live" && (
               <button
                 type="button"
                 onClick={() => setBookingOpen(true)}
@@ -233,11 +235,14 @@ export function HotelDetailModal({
               >
                 Book now on TripsForge
               </button>
-              <p className="text-center text-xs text-[#66766e]">
-                Lock this live rate instantly without leaving TripsForge.
+            )}
+            <div className="space-y-2">
+              <p className="text-[12px] font-semibold uppercase tracking-[.06em] text-[#66766e]">
+                Compare &amp; book on
               </p>
+              <StayPartnerButtons partners={partners} hideInternal compact />
             </div>
-          )}
+          </div>
 
           {/* Room & rate summary */}
           {(room.title || board || hotel.refundable || room.smokeLabel || room.notes.length > 0) && (
@@ -334,16 +339,6 @@ export function HotelDetailModal({
             </button>
           )}
 
-          {/* Branded booking partner buttons */}
-          <div className="space-y-3 border-t border-[#202b28]/10 pt-5">
-            <div>
-              <h4 className="font-display text-xl text-[#17312b]">Compare &amp; book this stay</h4>
-              <p className="mt-0.5 text-[14px] text-[#52645b]">
-                Dates and guests are pre-filled ({startDate || "flexible"} to {endDate || "flexible"} · {Math.max(1, adults)} guest{adults === 1 ? "" : "s"}).
-              </p>
-            </div>
-            <StayPartnerButtons partners={partners} hideInternal />
-          </div>
         </div>
       </div>
       {bookingOpen && (

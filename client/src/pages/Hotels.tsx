@@ -48,6 +48,7 @@ type HotelOffer = HotelDetailOffer & {
 type HotelSearchResponse = {
   status: string;
   hotels: HotelOffer[];
+  bookingMode?: "sandbox" | "live";
   retrievedAt?: string;
   checkin?: string;
   checkout?: string;
@@ -185,8 +186,7 @@ export default function Hotels() {
     }
   };
 
-  const search = async (event: React.FormEvent) => {
-    event.preventDefault();
+  const runSearch = async (targetCity: string, targetCountryCode: string) => {
     setError("");
     setResult(null);
     setImageFailures([]);
@@ -195,10 +195,10 @@ export default function Hotels() {
       if (!isValidLocalIsoDate(checkin) || !isValidLocalIsoDate(checkout) || checkout <= checkin) {
         throw new Error("INVALID_HOTEL_DATES");
       }
-      const resolvedCityName = getCityName(cityName);
-      let resolvedCountryCode = getCountryCode(cityName) || countryCode;
+      const resolvedCityName = getCityName(targetCity);
+      let resolvedCountryCode = getCountryCode(targetCity) || targetCountryCode;
       if (!resolvedCountryCode && resolvedCityName.length >= 2) {
-        resolvedCountryCode = await resolveCountryCode(cityName);
+        resolvedCountryCode = await resolveCountryCode(targetCity);
       }
       if (!resolvedCountryCode) {
         throw new Error("Choose a destination from the location suggestions so we can identify its country.");
@@ -241,6 +241,18 @@ export default function Hotels() {
     } finally {
       setLoading(false);
     }
+  };
+
+  useEffect(() => {
+    const initialDestination = params.get("destination")?.trim();
+    if (!initialDestination || initialDestination.length < 2) return;
+    void runSearch(initialDestination, params.get("countryCode") ?? "");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const search = async (event: React.FormEvent) => {
+    event.preventDefault();
+    await runSearch(cityName, countryCode);
   };
 
   const continuePlanning = () => {
@@ -597,6 +609,7 @@ export default function Hotels() {
           nights={nights}
           adults={adults}
           currency={currency}
+          bookingMode={result?.bookingMode}
           onClose={() => setSelectedHotel(null)}
         />
       )}

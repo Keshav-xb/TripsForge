@@ -1,4 +1,3 @@
-import { ArrowUpRight, ExternalLink } from "lucide-react";
 import { Link } from "wouter";
 import {
   hasActiveAffiliateLinks,
@@ -6,8 +5,8 @@ import {
 } from "@/lib/bookingPartners";
 
 /**
- * Clean brand-wordmark button row for comparing stays across TripsForge and
- * major booking platforms — no raw URLs or messy underlined text links.
+ * Clean brand-logo button row for comparing stays across TripsForge and
+ * major booking platforms — zero external-link icon clutter or raw URLs.
  * Automatically activates commission tracking when VITE_* affiliate IDs are configured.
  */
 export function StayPartnerButtons({
@@ -28,7 +27,7 @@ export function StayPartnerButtons({
         className={
           compact
             ? "flex flex-wrap items-center gap-2"
-            : "grid grid-cols-2 gap-2.5 sm:grid-cols-4"
+            : "grid grid-cols-2 gap-2.5 sm:grid-cols-3"
         }
       >
         {visible.map(partner => {
@@ -37,7 +36,7 @@ export function StayPartnerButtons({
               <span
                 aria-hidden="true"
                 className={`grid shrink-0 place-items-center rounded-lg font-bold leading-none ${
-                  compact ? "h-6 w-6 text-[11px]" : "h-8 w-8 text-[13px]"
+                  compact ? "h-6 w-6 text-[11px]" : "h-9 w-9 text-[14px]"
                 } ${partner.brandBg} ${partner.brandText}`}
               >
                 {partner.badgeText}
@@ -52,11 +51,6 @@ export function StayPartnerButtons({
                   </span>
                 )}
               </span>
-              {partner.isInternal ? (
-                <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[#52645b]" />
-              ) : (
-                <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[#66766e]" />
-              )}
             </>
           );
 
