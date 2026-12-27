@@ -117,6 +117,7 @@ export function StaysSection({
   const [checked, setChecked] = useState(false);
   const [failedImages, setFailedImages] = useState<Record<string, true>>({});
   const [selectedHotel, setSelectedHotel] = useState<HotelDetailOffer | null>(null);
+  const [bookingMode, setBookingMode] = useState<"sandbox" | "live">("sandbox");
 
   const nights = countNights(startDate, endDate);
 
@@ -150,11 +151,13 @@ export function StaysSection({
       .then(async res => {
         if (!res.ok) return null;
         const payload = await res.json();
-        return (payload?.result?.data?.json?.hotels ?? []) as HotelDetailOffer[];
+        return payload?.result?.data?.json as { hotels?: HotelDetailOffer[]; bookingMode?: "sandbox" | "live" } | null;
       })
-      .then(list => {
+      .then(data => {
         if (controller.signal.aborted) return;
+        const list = data?.hotels ?? [];
         setHotels(Array.isArray(list) ? list : []);
+        if (data?.bookingMode) setBookingMode(data.bookingMode);
         setChecked(true);
       })
       .catch(() => {
@@ -418,6 +421,7 @@ export function StaysSection({
           nights={nights}
           adults={adults}
           currency={currency}
+          bookingMode={bookingMode}
           onOpenDirections={onOpenHotelDirections}
           onClose={() => setSelectedHotel(null)}
         />

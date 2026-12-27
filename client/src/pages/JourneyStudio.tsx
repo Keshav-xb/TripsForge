@@ -3,6 +3,7 @@ import { setPageSEO } from "@/lib/seo";
 import { useLocation } from "wouter";
 import { ArrowRight, CalendarDays, Compass, MapPin, Minus, Plus, Users, Wallet, ArrowUpRight, FileUp } from "lucide-react";
 import SiteHeader from "@/components/SiteHeader";
+import { HotelCarouselPreview } from "@/components/HotelCarouselPreview";
 import SiteFooter from "@/components/SiteFooter";
 import LocationSearch from "@/components/LocationSearch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -776,6 +777,13 @@ export default function JourneyStudio() {
                   Search hotels <ArrowRight className="h-4 w-4"/>
                 </button>
               </div>
+              <HotelCarouselPreview
+                destination={draft.destination}
+                startDate={draft.startDate}
+                endDate={draft.endDate}
+                adults={draft.adults}
+                currency={draft.currency}
+              />
             </section>
             <section id="trip-budget" className="scroll-mt-6 border-y border-[#17312b]/12 py-7">
               <div className="flex flex-wrap items-start justify-between gap-4">
