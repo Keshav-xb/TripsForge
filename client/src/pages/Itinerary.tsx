@@ -4,9 +4,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   ArrowLeft,
+  CalendarPlus,
+  Clock,
+  Globe,
   RefreshCw,
   Route,
-  Sparkles,
   Undo2,
 } from "lucide-react";
 import { Link, useLocation } from "wouter";
@@ -14,7 +16,7 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import SiteHeader from "@/components/SiteHeader";
 import LiveRouteMap, { type MapPreviewPlace } from "@/components/LiveRouteMap";
 import AttractionDiscovery, { type AttractionPlace } from "@/components/AttractionDiscovery";
-import { ActivityCard } from "@/components/itinerary/ActivityCard";
+import { ActivityCard, type SwapIntent } from "@/components/itinerary/ActivityCard";
 import { InAppDirectionsModal, type DirectionsTarget } from "@/components/itinerary/InAppDirectionsModal";
 import { ItineraryTransition } from "@/components/itinerary/ItineraryTransition";
 import { DiningSection } from "@/components/itinerary/DiningSection";
@@ -50,11 +52,12 @@ import {
   type ForgedTrip,
 } from "@/lib/tripData";
 import { formatCurrency } from "@/lib/currency";
-import { estimateDestinationBudget, getDestinationBudgetCurrency } from "@/lib/budgetEstimate";
+import { estimateDestinationBudget, getDestinationBudgetCurrency, greatCircleDistanceKm } from "@/lib/budgetEstimate";
 import { calculateAllBudgetScenarios, getTripNights } from "@/lib/tripBudget";
 import { buildSingleDayPlan, scheduleActivitiesWithRouteLegs } from "@/lib/autonomousItinerary";
 import { splitDestinationName } from "@/lib/destinationFormat";
 import { preloadImages } from "@/lib/preloadImages";
+import { computeFlightContext } from "@/lib/travelContext";
 import {
   applyOptimizedDay,
   optimizeDay,
@@ -150,22 +153,52 @@ export default function Itinerary() {
   );
   const destinationName = trip.destination.name || trip.plan.destination;
   const destinationPhotoFallbacks: Array<{ match: RegExp; url: string }> = [
-    { match: /\bnew york\b|\bnyc\b/i, url: "https://images.unsplash.com/photo-1496442226666-8d4d0e62e6e9?auto=format&fit=crop&w=1800&q=85" },
+    { match: /\bnew york\b|\bnyc\b/i, url: "/assets/hero-newyork.jpg" },
     { match: /\brome\b/i, url: "https://images.unsplash.com/photo-1552832230-c0197dd311b5?auto=format&fit=crop&w=1800&q=85" },
-    { match: /\bparis\b/i, url: "https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=1800&q=85" },
-    { match: /\blondon\b/i, url: "https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=1800&q=85" },
-    { match: /\btokyo\b/i, url: "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1800&q=85" },
-    { match: /\bkyoto\b/i, url: "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1800&q=85" },
-    { match: /\bosaka\b/i, url: "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1800&q=85" },
+    { match: /\bparis\b/i, url: "/assets/dest-paris.jpg" },
+    { match: /\blondon\b/i, url: "/assets/dest-london.jpg" },
+    { match: /\btokyo\b/i, url: "/assets/dest-tokyo.jpg" },
+    { match: /\bkyoto\b/i, url: "/assets/dest-kyoto.jpg" },
+    { match: /\bosaka\b/i, url: "/assets/dest-tokyo.jpg" },
+    { match: /\bdubai\b/i, url: "/assets/dest-dubai.jpg" },
+    { match: /\bbali\b/i, url: "/assets/dest-bali.jpg" },
+    { match: /\budaipur\b/i, url: "/assets/dest-udaipur.jpg" },
+    { match: /\brishikesh\b/i, url: "/assets/dest-rishikesh.jpg" },
+    { match: /\bpatagonia\b/i, url: "/assets/dest-patagonia.jpg" },
     { match: /\bbarcelona\b/i, url: "https://images.unsplash.com/photo-1583422409516-2895a77efded?auto=format&fit=crop&w=1800&q=85" },
-    { match: /\bjaipur\b/i, url: "https://images.unsplash.com/photo-1599661046827-dacff0c0f09a?auto=format&fit=crop&w=1800&q=85" },
+    { match: /\bjaipur\b/i, url: "/assets/hero-jaipur.jpg" },
     { match: /\bdelhi\b/i, url: "https://images.unsplash.com/photo-1587474260584-136574528ed5?auto=format&fit=crop&w=1800&q=85" },
   ];
-  const destinationPhoto = destinationImage.data?.image?.url || trip.destination.image ||
+  const destinationPhoto = trip.destination.image ||
+    destinationImage.data?.image?.url ||
     destinationPhotoFallbacks.find(item => item.match.test(destinationName))?.url || "";
   const destinationPoint = hasDestinationCoordinates
     ? storedDestinationPoint
     : destinationResolve.data?.location ?? storedDestinationPoint;
+  const flightContext = useMemo(
+    () =>
+      computeFlightContext({
+        originLabel: trip.plan.startLocation,
+        destinationLabel: trip.destination.name || trip.plan.destination,
+        originPoint: trip.plan.startLocationPoint,
+        destinationPoint:
+          Number.isFinite(destinationPoint.lat) &&
+          Number.isFinite(destinationPoint.lng) &&
+          (destinationPoint.lat !== 0 || destinationPoint.lng !== 0)
+            ? destinationPoint
+            : undefined,
+        travelDate: trip.plan.startDate,
+      }),
+    [
+      trip.plan.startLocation,
+      trip.destination.name,
+      trip.plan.destination,
+      trip.plan.startLocationPoint,
+      destinationPoint,
+      trip.plan.startDate,
+    ],
+  );
+  const [swappingId, setSwappingId] = useState<string | null>(null);
   const resolvedDestination = useMemo(
     () => ({ ...trip.destination, location: destinationPoint }),
     [trip.destination, destinationPoint],
@@ -628,7 +661,15 @@ export default function Itinerary() {
         destination: { ...trip.destination, location: destinationPoint },
         days: itineraryDays,
       };
-      const updated = buildSingleDayPlan(readyTrip, targetDayIndex, places);
+      const isLongHaulArrivalDay = targetDayIndex === 0 && Boolean(flightContext?.isLongHaul);
+      const updated = buildSingleDayPlan(readyTrip, targetDayIndex, places, {
+        startHour: isLongHaulArrivalDay ? 15 : 9,
+        maxStops: isLongHaulArrivalDay ? 3 : undefined,
+        clusterByNeighborhood: true,
+        arrivalNote: isLongHaulArrivalDay
+          ? `After ${flightContext?.flightTimeLabel ?? "long-haul"} flight${flightContext?.timezoneShiftLabel ? ` (${flightContext.timezoneShiftLabel})` : ""}`
+          : undefined,
+      });
       const addedCount =
         updated.days[targetDayIndex].activities.length -
         itineraryDays[targetDayIndex].activities.length;
@@ -648,6 +689,108 @@ export default function Itinerary() {
       toast.error("Couldn’t build this day right now. Please try again.");
     } finally {
       setBuildingDayIndex(null);
+    }
+  };
+  const handleQuickSwap = async (dayIndex: number, activity: Activity, intent: SwapIntent) => {
+    const anchor = activity.location ?? destinationPoint;
+    if (!anchor || (anchor.lat === 0 && anchor.lng === 0)) {
+      setReplaceTarget(activity);
+      return;
+    }
+    setSwappingId(activity.id);
+    try {
+      const usedTitles = new Set(
+        itineraryDays.flatMap(d => d.activities.map(a => a.title.trim().toLowerCase())),
+      );
+      let pool: AttractionPlace[] = (researchResult.data?.places ?? []) as AttractionPlace[];
+      if (pool.length < 4) {
+        const nearby = await trpcUtils.places.nearby
+          .fetch({
+            lat: anchor.lat,
+            lng: anchor.lng,
+            category: intent === "cheaper" ? "nature" : intent === "quieter" ? "culture" : "attraction",
+            radius: 6000,
+            destination: researchCityName || undefined,
+          })
+          .catch(() => null);
+        if (nearby?.places?.length) {
+          pool = [...pool, ...(nearby.places as AttractionPlace[])];
+        }
+      }
+      const candidates = pool.filter(place => {
+        if (!place.name || usedTitles.has(place.name.trim().toLowerCase())) return false;
+        if (place.category === "lodging") return false;
+        return Number.isFinite(place.location?.lat) && Number.isFinite(place.location?.lng);
+      });
+      if (!candidates.length) {
+        toast.info("No instant swap found — pick an alternative below.");
+        setReplaceTarget(activity);
+        return;
+      }
+      const prevActivity = itineraryDays[dayIndex]?.activities.find(
+        (_, i, arr) => arr[i + 1]?.id === activity.id,
+      );
+      const refPoint = prevActivity?.location ?? anchor;
+      const scored = candidates.map(place => {
+        const dist = greatCircleDistanceKm(refPoint, place.location);
+        const kind = (place.kind ?? place.category ?? "").toLowerCase();
+        let score = 0;
+        if (intent === "closer") {
+          score = -dist;
+        } else if (intent === "cheaper") {
+          const isFreeFriendly = /park|garden|memorial|monument|square|viewpoint|library|beach|bridge|plaza|walk|historic|temple|church|nature/.test(kind) || place.category === "nature" || place.category === "heritage";
+          score = (isFreeFriendly ? 10 : 0) - dist * 0.4;
+        } else {
+          // quieter
+          const isCalm = /garden|gallery|library|park|nature|museum|viewpoint|historic|temple|church/.test(kind);
+          const isBustling = /times square|mall|nightlife|market|theme_park|bar|club|stadium|zoo/.test(`${kind} ${place.name}`.toLowerCase());
+          score = (isCalm ? 8 : 0) - (isBustling ? 10 : 0) - dist * 0.3;
+        }
+        return { place, score };
+      });
+      scored.sort((a, b) => b.score - a.score);
+      const chosen = scored[0].place;
+      const updatedDays = itineraryDays.map((item, idx) =>
+        idx !== dayIndex
+          ? item
+          : {
+              ...item,
+              activities: item.activities.map(entry =>
+                entry.id === activity.id
+                  ? {
+                      ...entry,
+                      id: `swap-${chosen.id}`,
+                      title: chosen.name,
+                      description:
+                        chosen.description?.trim() ||
+                        (chosen.address
+                          ? `${chosen.category} stop located at ${chosen.address}.`
+                          : `${chosen.category} stop in ${splitDestinationName(trip.destination.name).title}.`),
+                      location: chosen.location,
+                      address: chosen.address,
+                      localName: chosen.localName,
+                      localAddress: chosen.localAddress,
+                      image: chosen.image,
+                      website: chosen.website,
+                      openingHours: chosen.openingHours,
+                      kind: chosen.kind,
+                      sourceUrl: chosen.wikipediaUrl || chosen.sourceUrl,
+                      distance: "Not calculated",
+                      travelTime: undefined,
+                      cost: 0,
+                    }
+                  : entry,
+              ),
+            },
+      );
+      const nextTrip = { ...trip, days: updatedDays };
+      updateTrip(nextTrip);
+      if (user) void persistTrip(nextTrip, false);
+      toast.success(`Swapped for ${chosen.name} (${intent})`);
+    } catch {
+      toast.error("Couldn't swap this stop right now. Try browsing alternatives.");
+    } finally {
+      setSwappingId(null);
     }
   };
   const clearDay = (targetDayIndex: number) => {
@@ -720,7 +863,7 @@ export default function Itinerary() {
     }));
     const nextTrip = { ...trip, days: updatedDays };
     updateTrip(nextTrip);
-    void persistTrip(nextTrip, false);
+    if (user) void persistTrip(nextTrip, false);
     setReplaceTarget(null);
     toast.success(`Replaced with ${place.name}`);
   };
@@ -785,6 +928,11 @@ export default function Itinerary() {
     }
   };
   const exportTrip = () => {
+    if (!user) {
+      toast.info("Sign in to save, share, or export this itinerary.");
+      navigate("/account?next=/itinerary");
+      return;
+    }
     const escape = (value: string) =>
       value.replace(
         /[&<>"']/g,
@@ -966,16 +1114,16 @@ export default function Itinerary() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <Link
               href="/planner"
-              className="inline-flex items-center gap-2 rounded-full bg-white/12 px-4 py-2 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:bg-white/22"
+              className="inline-flex items-center gap-2 rounded-md border border-white/25 bg-[#111917]/55 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#111917]/80"
             >
-              <ArrowLeft className="h-3.5 w-3.5" /> Edit trip
+              <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.5} /> Edit trip
             </Link>
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={saveTrip}
                 disabled={isSaving}
-                className="rounded-full bg-white/12 px-4 py-2 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:bg-white/22 disabled:opacity-50"
+                className="rounded-md border border-white/25 bg-[#111917]/55 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#111917]/80 disabled:opacity-50"
               >
                 {isSaving ? "Saving…" : savedTripId ? "Save changes" : "Save trip"}
               </button>
@@ -983,7 +1131,7 @@ export default function Itinerary() {
                 type="button"
                 onClick={share}
                 disabled={isSharing}
-                className="rounded-full bg-white/12 px-4 py-2 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:bg-white/22 disabled:opacity-50"
+                className="rounded-md border border-white/25 bg-[#111917]/55 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#111917]/80 disabled:opacity-50"
               >
                 {isSharing ? "Sharing…" : "Share"}
               </button>
@@ -1019,23 +1167,23 @@ export default function Itinerary() {
                   type="button"
                   disabled={buildingDayIndex !== null || !canResearchDestination}
                   onClick={() => void buildDayOnDemand(0)}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#faf9f6] px-6 text-sm font-semibold text-[#17312b] shadow-lg transition-transform hover:-translate-y-0.5 disabled:opacity-60"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-md bg-[#faf9f6] px-6 text-sm font-semibold text-[#202b28] transition-colors hover:bg-[#f3f1ec] disabled:opacity-60"
                 >
-                  <Sparkles className="h-4 w-4" />
+                  <CalendarPlus className="h-4 w-4" strokeWidth={1.5} />
                   {buildingDayIndex === 0 ? "Building Day 1…" : "Build Day 1"}
                 </button>
               )}
               <button
                 type="button"
                 onClick={() => scrollToSection("discover-attractions")}
-                className="inline-flex min-h-11 items-center rounded-full border border-white/30 bg-white/10 px-5 text-sm font-semibold text-white backdrop-blur-md transition-colors hover:bg-white/20"
+                className="inline-flex min-h-11 items-center rounded-md border border-white/30 bg-[#111917]/50 px-5 text-sm font-semibold text-white transition-colors hover:bg-[#111917]/75"
               >
                 Explore collections
               </button>
               <button
                 type="button"
                 onClick={() => scrollToSection("itinerary-map")}
-                className="inline-flex min-h-11 items-center rounded-full border border-white/30 bg-white/10 px-5 text-sm font-semibold text-white backdrop-blur-md transition-colors hover:bg-white/20"
+                className="inline-flex min-h-11 items-center rounded-md border border-white/30 bg-[#111917]/50 px-5 text-sm font-semibold text-white transition-colors hover:bg-[#111917]/75"
               >
                 Open map
               </button>
@@ -1045,7 +1193,7 @@ export default function Itinerary() {
       </section>
 
       {/* Slim editorial section jumper & key metrics */}
-      <div className="sticky top-0 z-20 border-b border-[#202b28]/10 bg-[#faf9f6]/92 backdrop-blur-md">
+      <div className="sticky top-0 z-20 border-b border-[#202b28]/12 bg-[#faf9f6]">
         <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-4 overflow-x-auto px-5 py-2.5 lg:px-10 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <nav aria-label="Jump to section" className="flex items-center gap-1">
             {[
@@ -1238,21 +1386,44 @@ export default function Itinerary() {
                         </div>
                       )}
 
+                      {index === 0 && flightContext?.isLongHaul && (
+                        <div
+                          role="note"
+                          className="mb-5 flex flex-col gap-2 rounded-lg border border-[#202b28]/14 bg-[#f3f1ec] px-4 py-3.5 text-sm text-[#202b28]"
+                        >
+                          <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5">
+                            <span className="inline-flex items-center gap-1.5 font-semibold">
+                              <Clock className="h-3.5 w-3.5 text-[#52645b]" strokeWidth={1.5} />
+                              {flightContext.flightTimeLabel} flight
+                            </span>
+                            {flightContext.timezoneShiftLabel && (
+                              <span className="inline-flex items-center gap-1.5 text-[#40534b]">
+                                <Globe className="h-3.5 w-3.5 text-[#52645b]" strokeWidth={1.5} />
+                                {flightContext.timezoneShiftLabel}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-xs leading-5 text-[#52645b]">
+                            Day 1 starts lightly at 3:00 PM local time after landing — no heavy morning sightseeing scheduled.
+                          </p>
+                        </div>
+                      )}
+
                       {item.activities.length === 0 ? (
-                        <div className="flex flex-col items-start justify-between gap-5 rounded-2xl border border-dashed border-[#202b28]/20 bg-[#f6f4ee] p-6 sm:flex-row sm:items-center sm:p-7">
+                        <div className="flex flex-col items-start justify-between gap-5 rounded-lg border border-dashed border-[#202b28]/20 bg-[#f3f1ec] p-6 sm:flex-row sm:items-center sm:p-7">
                           <div>
                             <h4 className="font-display text-xl text-[#202b28]">Day {item.day} is ready to plan</h4>
                             <p className="mt-1 max-w-md text-sm leading-6 text-[#52645b]">
-                              Generate a balanced route around {trip.plan.interests.slice(0, 3).join(", ") || "top sights"}, or tap any place above to add it.
+                              Build a neighborhood-clustered route around {trip.plan.interests.slice(0, 3).join(", ") || "top sights"}, or tap any place above to add it.
                             </p>
                           </div>
                           <button
                             type="button"
                             disabled={buildingThisDay || !canResearchDestination}
                             onClick={() => void buildDayOnDemand(index)}
-                            className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-[#17312b] px-6 text-sm font-semibold text-[#faf9f6] transition-colors hover:bg-[#24483f] disabled:opacity-50"
+                            className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-md bg-[#202b28] px-6 text-sm font-semibold text-[#faf9f6] transition-colors hover:bg-[#31423e] disabled:opacity-50"
                           >
-                            <Sparkles className="h-4 w-4" />
+                            <CalendarPlus className="h-4 w-4" strokeWidth={1.5} />
                             {buildingThisDay ? `Building Day ${item.day}…` : `Build Day ${item.day}`}
                           </button>
                         </div>
@@ -1320,6 +1491,8 @@ export default function Itinerary() {
                                   })
                                 }
                                 onReplace={() => setReplaceTarget(activity)}
+                                onQuickSwap={intent => void handleQuickSwap(index, activity, intent)}
+                                swapping={swappingId === activity.id}
                                 dayIndex={index}
                                 days={itineraryDays.map((entry, dayIdx) => ({ day: entry.day, title: entry.title, index: dayIdx }))}
                                 activityIndex={activityIndex}
@@ -1473,6 +1646,7 @@ export default function Itinerary() {
                 isSaving={isSaving}
                 isSharing={isSharing}
                 isSaved={Boolean(savedTripId)}
+                isSignedIn={Boolean(user)}
               />
 
               <section className="divide-y divide-[#202b28]/10 rounded-2xl border border-[#202b28]/12 bg-[#fdfcf9]">

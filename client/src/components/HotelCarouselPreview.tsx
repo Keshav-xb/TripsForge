@@ -39,11 +39,54 @@ function inferCountryCode(destination: string): string {
   return "";
 }
 
+export type StayTier = "economy" | "expected" | "comfort";
+
 export type SyncedHotelPricing = {
   medianNightlyPrice: number | null;
   currency: string;
   count: number;
+  tier: StayTier;
 };
+
+const TIER_LABEL: Record<StayTier, string> = {
+  economy: "Budget",
+  expected: "Expected",
+  comfort: "Comfort",
+};
+
+function filterHotelsByTier(list: HotelDetailOffer[], tier: StayTier, nights: number): HotelDetailOffer[] {
+  if (list.length <= 2) return list;
+  const priced = list
+    .filter(h => typeof h.price === "number" && h.price > 0)
+    .sort((a, b) => (a.price ?? 0) - (b.price ?? 0));
+  const unpriced = list.filter(h => !(typeof h.price === "number" && h.price > 0));
+  if (priced.length < 3) {
+    return tier === "comfort" ? [...priced].reverse().concat(unpriced) : priced.concat(unpriced);
+  }
+  const count = priced.length;
+  const third = Math.max(2, Math.ceil(count / 3));
+  if (tier === "economy") {
+    return priced.slice(0, Math.min(count, Math.max(third, 4))).concat(priced.slice(Math.min(count, Math.max(third, 4)))).slice(0, 6);
+  }
+  if (tier === "comfort") {
+    const start = Math.max(0, count - Math.max(third, 4));
+    const upper = priced.slice(start).sort((a, b) => {
+      const scoreDiff = (b.reviewScore ?? 0) - (a.reviewScore ?? 0);
+      if (Math.abs(scoreDiff) > 0.3) return scoreDiff;
+      return (b.price ?? 0) - (a.price ?? 0);
+    });
+    return upper.slice(0, 6);
+  }
+  // Expected: centered around the median nightly price
+  const midStart = Math.max(0, Math.floor((count - Math.min(count, Math.max(third, 4))) / 2));
+  const midSlice = priced.slice(midStart, midStart + Math.min(count, Math.max(third, 4)));
+  const medianNightly = (midSlice[Math.floor(midSlice.length / 2)]?.price ?? 0) / Math.max(1, nights);
+  return [...midSlice].sort((a, b) => {
+    const da = Math.abs((a.price ?? 0) / Math.max(1, nights) - medianNightly);
+    const db = Math.abs((b.price ?? 0) / Math.max(1, nights) - medianNightly);
+    return da - db;
+  }).slice(0, 6);
+}
 
 /**
  * Unified "Stays" card for Journey Studio — merges the search button right into
@@ -56,6 +99,8 @@ export function HotelCarouselPreview({
   adults = 2,
   childrenCount = 0,
   currency = "INR",
+  tier = "expected",
+  onTierChange,
   onPricingSync,
 }: {
   destination: string;
@@ -64,10 +109,12 @@ export function HotelCarouselPreview({
   adults?: number;
   childrenCount?: number;
   currency?: string;
+  tier?: StayTier;
+  onTierChange?: (next: StayTier) => void;
   onPricingSync?: (summary: SyncedHotelPricing) => void;
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
-  const [hotels, setHotels] = useState<HotelDetailOffer[]>([]);
+  const [allHotels, setAllHotels] = useState<HotelDetailOffer[]>([]);
   const [bookingMode, setBookingMode] = useState<"sandbox" | "live">("sandbox");
   const [loading, setLoading] = useState(false);
   const [failedImages, setFailedImages] = useState<Record<string, true>>({});
@@ -79,11 +126,37 @@ export function HotelCarouselPreview({
   const nights = Math.max(1, diffLocalDays(checkin, checkout));
   const cityName = destination.split(/[·,]/)[0]?.trim() ?? "";
 
+  const hotels = useMemo(
+    () => filterHotelsByTier(allHotels, tier, nights),
+    [allHotels, tier, nights],
+  );
+
+  // Sync displayed tier's median nightly price to parent budget in real time
+  useEffect(() => {
+    const nightlyPrices = hotels
+      .map(h => (typeof h.price === "number" && h.price > 0 ? Math.round(h.price / nights) : null))
+      .filter((p): p is number => p !== null)
+      .sort((a, b) => a - b);
+    const medianNightlyPrice =
+      nightlyPrices.length === 0
+        ? null
+        : nightlyPrices.length % 2 === 1
+          ? nightlyPrices[Math.floor(nightlyPrices.length / 2)]
+          : Math.round((nightlyPrices[nightlyPrices.length / 2 - 1] + nightlyPrices[nightlyPrices.length / 2]) / 2);
+    onPricingSync?.({
+      medianNightlyPrice,
+      currency: hotels[0]?.currency || currency,
+      count: hotels.length,
+      tier,
+    });
+    scrollRef.current?.scrollTo({ left: 0, behavior: "smooth" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hotels, nights, currency, tier]);
+
   useEffect(() => {
     if (!cityName || cityName.length < 2) {
-      setHotels([]);
+      setAllHotels([]);
       setLoading(false);
-      onPricingSync?.({ medianNightlyPrice: null, currency, count: 0 });
       return;
     }
     const controller = new AbortController();
@@ -105,9 +178,8 @@ export function HotelCarouselPreview({
           } catch { /* ignore */ }
         }
         if (!code || controller.signal.aborted) {
-          setHotels([]);
+          setAllHotels([]);
           setLoading(false);
-          onPricingSync?.({ medianNightlyPrice: null, currency, count: 0 });
           return;
         }
         try {
@@ -130,29 +202,13 @@ export function HotelCarouselPreview({
           const payload = await res.json();
           const data = payload?.result?.data?.json as { hotels?: HotelDetailOffer[]; bookingMode?: "sandbox" | "live" } | undefined;
           if (!controller.signal.aborted) {
-            const list = Array.isArray(data?.hotels) ? data.hotels.slice(0, 12) : [];
-            setHotels(list);
+            const list = Array.isArray(data?.hotels) ? data.hotels.slice(0, 18) : [];
+            setAllHotels(list);
             if (data?.bookingMode) setBookingMode(data.bookingMode);
-            const nightlyPrices = list
-              .map(h => (typeof h.price === "number" && h.price > 0 ? Math.round(h.price / nights) : null))
-              .filter((p): p is number => p !== null)
-              .sort((a, b) => a - b);
-            const medianNightlyPrice =
-              nightlyPrices.length === 0
-                ? null
-                : nightlyPrices.length % 2 === 1
-                  ? nightlyPrices[Math.floor(nightlyPrices.length / 2)]
-                  : Math.round((nightlyPrices[nightlyPrices.length / 2 - 1] + nightlyPrices[nightlyPrices.length / 2]) / 2);
-            onPricingSync?.({
-              medianNightlyPrice,
-              currency: list[0]?.currency || currency,
-              count: list.length,
-            });
           }
         } catch {
           if (!controller.signal.aborted) {
-            setHotels([]);
-            onPricingSync?.({ medianNightlyPrice: null, currency, count: 0 });
+            setAllHotels([]);
           }
         } finally {
           if (!controller.signal.aborted) setLoading(false);
@@ -165,8 +221,7 @@ export function HotelCarouselPreview({
       clearTimeout(timer);
       controller.abort();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [adults, checkin, checkout, childrenCount, cityName, currency, destination, nights]);
+  }, [adults, checkin, checkout, childrenCount, cityName, currency, destination]);
 
   const guessedCode = inferCountryCode(destination);
   const searchHotelsHref = cityName
@@ -192,7 +247,26 @@ export function HotelCarouselPreview({
           </p>
         </div>
 
-        <div className="flex w-full items-center gap-2 sm:w-auto">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+          {onTierChange && (
+            <div className="inline-flex rounded-full border border-[#202b28]/16 p-0.5" role="group" aria-label="Stay price tier">
+              {(["economy", "expected", "comfort"] as const).map(option => (
+                <button
+                  key={option}
+                  type="button"
+                  onClick={() => onTierChange(option)}
+                  aria-pressed={tier === option}
+                  className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors duration-200 ${
+                    tier === option
+                      ? "bg-[#202b28] text-[#faf9f6]"
+                      : "text-[#52645b] hover:text-[#202b28]"
+                  }`}
+                >
+                  {TIER_LABEL[option]}
+                </button>
+              ))}
+            </div>
+          )}
           {hotels.length > 0 && (
             <div className="hidden items-center gap-1.5 sm:flex">
               <button
@@ -245,8 +319,9 @@ export function HotelCarouselPreview({
         </div>
       ) : (
         <div
+          key={tier}
           ref={scrollRef}
-          className="flex snap-x snap-mandatory gap-5 overflow-x-auto pb-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="flex snap-x snap-mandatory gap-5 overflow-x-auto pb-2 transition-opacity duration-300 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {hotels.map(hotel => {
             const key = hotel.hotelId || hotel.name;

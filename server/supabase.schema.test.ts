@@ -41,4 +41,15 @@ describe("TripsForge Supabase saved-trip policy", () => {
     expect(routeEvidenceMigration).toContain("grant select on table public.travel_route_results to authenticated");
     expect(routeEvidenceMigration).not.toMatch(/grant (insert|update|delete).*travel_route_results/i);
   });
+
+  it("keeps trip squad waitlist insert-only for anonymous visitors with RLS enabled", () => {
+    const waitlistMigration = readFileSync(
+      resolve(process.cwd(), "supabase/migrations/015_trip_squad_waitlist.sql"),
+      "utf8",
+    );
+    expect(waitlistMigration).toContain("alter table public.trip_squad_waitlist enable row level security");
+    expect(waitlistMigration).toContain("revoke all on table public.trip_squad_waitlist from public, anon, authenticated");
+    expect(waitlistMigration).toContain("grant insert on table public.trip_squad_waitlist to anon, authenticated");
+    expect(waitlistMigration).not.toMatch(/grant select.*to anon/i);
+  });
 });

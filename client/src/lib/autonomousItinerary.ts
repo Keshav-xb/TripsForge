@@ -493,6 +493,17 @@ export function curateResearchPlaces(
   return { ...trip, days: nextDays };
 }
 
+export type BuildDayOptions = {
+  /** Override starting hour in 24h local time (e.g., 15 for post-long-haul Day 1 arrival). */
+  startHour?: number;
+  /** Cap total stops added for lighter arrival days. */
+  maxStops?: number;
+  /** Prefer tight geographic clustering around a seed landmark to prevent cross-borough zig-zags. */
+  clusterByNeighborhood?: boolean;
+  /** Concise subtitle note describing arrival context (e.g. timezone shift). */
+  arrivalNote?: string;
+};
+
 /**
  * Builds a single requested day using real nearby places ordered to minimize
  * backtracking. Prefers places with rich descriptions/photos, and falls back
@@ -503,6 +514,7 @@ export function buildSingleDayPlan(
   trip: ForgedTrip,
   dayIndex: number,
   rawPlaces: ResearchPlace[],
+  options?: BuildDayOptions,
 ): ForgedTrip {
   const targetDay = trip.days[dayIndex];
   if (!targetDay || !rawPlaces.length) return trip;
@@ -535,29 +547,51 @@ export function buildSingleDayPlan(
   if (!candidates.length) return trip;
 
   const cityTitle = trip.destination.name.split(",")[0]?.trim() || trip.destination.name;
-  const targetCount = trip.plan.travelStyle === "Relaxed" ? 3 : trip.plan.travelStyle === "Packed" ? 5 : 4;
-  const ranked = candidates
+  const baseTarget = trip.plan.travelStyle === "Relaxed" ? 3 : trip.plan.travelStyle === "Packed" ? 5 : 4;
+  const targetCount = options?.maxStops ? Math.min(baseTarget, options.maxStops) : baseTarget;
+  const scoredCandidates = candidates
     .map(place => ({
       place,
       score:
         relevance(place, trip.plan.interests) +
         (hasUsefulDescription(place.description) ? 3 : 0),
     }))
-    .sort((a, b) => b.score - a.score)
-    .slice(0, targetCount)
-    .map(entry => entry.place);
+    .sort((a, b) => b.score - a.score);
+
+  let ranked: ResearchPlace[];
+  if (options?.clusterByNeighborhood && scoredCandidates.length > 1) {
+    // Pick the top anchor venue, then prefer nearby venues so a single day
+    // stays within one coherent neighborhood/borough instead of zig-zagging.
+    const anchor = scoredCandidates[0].place;
+    const rest = scoredCandidates
+      .slice(1)
+      .map(entry => ({
+        place: entry.place,
+        clusterScore: entry.score - Math.min(12, distanceKm(anchor.location, entry.place.location) * 1.4),
+      }))
+      .sort((a, b) => b.clusterScore - a.clusterScore)
+      .slice(0, Math.max(0, targetCount - 1))
+      .map(entry => entry.place);
+    ranked = [anchor, ...rest];
+  } else {
+    ranked = scoredCandidates.slice(0, targetCount).map(entry => entry.place);
+  }
 
   const ordered = routeOrder(ranked, trip.destination.location);
   const existingState = existingScheduleState(targetDay.activities);
-  let cursor = existingState.cursor;
+  const requestedStartMinutes =
+    typeof options?.startHour === "number" && Number.isFinite(options.startHour)
+      ? Math.max(6 * 60, Math.min(19 * 60, Math.round(options.startHour * 60)))
+      : 9 * 60;
+  let cursor = targetDay.activities.length > 0 ? existingState.cursor : requestedStartMinutes;
   let previous = existingState.previous ?? trip.destination.location;
-  let lunchAdded = targetDay.activities.some(activity => activity.kind === "meal_break");
+  let lunchAdded = targetDay.activities.some(activity => activity.kind === "meal_break") || cursor >= 14 * 60;
   const hasFoodStop = ordered.some(place => place.category === "food");
   const additions: Activity[] = [];
 
   for (const place of ordered) {
     let transfer = estimateTransfer(previous, place.location);
-    let earliest = cursor + transfer.minutes;
+    let earliest = cursor + (additions.length === 0 && targetDay.activities.length === 0 ? 0 : transfer.minutes);
     const duration = visitDuration(place);
     if (!lunchAdded && !hasFoodStop && additions.length > 0 && cursor < 14 * 60 && earliest >= 11 * 60 + 30 && earliest <= 15 * 60) {
       const breakStart = Math.max(cursor, 12 * 60 + 15);
@@ -599,8 +633,8 @@ export function buildSingleDayPlan(
       category,
       cost: 0,
       duration: `${duration} min`,
-      distance: `~${transfer.km.toFixed(1)} km`,
-      travelTime: `~${transfer.minutes} min drive`,
+      distance: additions.length === 0 && targetDay.activities.length === 0 ? "First stop" : `~${transfer.km.toFixed(1)} km`,
+      travelTime: additions.length === 0 && targetDay.activities.length === 0 ? undefined : transfer.km <= 1.2 ? `~${transfer.minutes} min walk` : `~${transfer.minutes} min transit / drive`,
       marker: targetDay.activities.length + additions.length + 1,
       location: place.location,
       image: place.image || undefined,
@@ -618,12 +652,15 @@ export function buildSingleDayPlan(
 
   if (!additions.length) return trip;
 
+  const totalStops = targetDay.activities.length + additions.length;
   const nextDays = trip.days.map((day, idx) =>
     idx === dayIndex
       ? {
           ...day,
           title: day.title && !/^Day \d+$/i.test(day.title.trim()) ? day.title : `${cityTitle} — Day ${day.day}`,
-          subtitle: `${day.activities.length + additions.length} stops planned around your interests`,
+          subtitle: options?.arrivalNote
+            ? `${options.arrivalNote} · ${totalStops} light ${totalStops === 1 ? "stop" : "stops"}`
+            : `${totalStops} stops clustered in one area`,
           activities: [...day.activities, ...additions],
         }
       : day,

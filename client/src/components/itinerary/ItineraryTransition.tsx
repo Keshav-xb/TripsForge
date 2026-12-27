@@ -3,9 +3,9 @@ import { Check } from "lucide-react";
 
 const TRANSITION_STEPS = [
   "Locating your destination",
-  "Estimating travel budget",
-  "Curating local collections",
-  "Opening your itinerary studio",
+  "Loading budget estimates",
+  "Checking nearby places",
+  "Opening your itinerary",
 ];
 
 type ItineraryTransitionProps = {
@@ -20,8 +20,8 @@ type ItineraryTransitionProps = {
 };
 
 /**
- * Full-screen editorial atelier transition shown when continuing from Planner to Itinerary.
- * Keeps the user engaged with smooth progress and soft destination photography while data warms up.
+ * Full-screen editorial transition shown when continuing from Planner to Itinerary.
+ * Calm, honest loading screen while destination photos and nearby places warm up.
  */
 export function ItineraryTransition({
   destination,
@@ -72,8 +72,8 @@ export function ItineraryTransition({
             TripsForge
           </span>
         </div>
-        <span className="text-[11px] font-medium uppercase tracking-[.16em] text-white/55">
-          Preparing folio
+        <span className="text-xs font-medium text-white/60">
+          Loading trip
         </span>
       </div>
 
@@ -105,7 +105,7 @@ export function ItineraryTransition({
           />
         </div>
 
-        {/* Minimalist checklist steps */}
+        {/* Quiet status checklist */}
         <ol className="mt-7 space-y-3.5">
           {TRANSITION_STEPS.map((label, index) => {
             const done = index < stage;
@@ -126,7 +126,7 @@ export function ItineraryTransition({
                         : "border border-white/25 text-white/55"
                   }`}
                 >
-                  {done ? <Check className="h-3.5 w-3.5" /> : index + 1}
+                  {done ? <Check className="h-3.5 w-3.5" strokeWidth={1.5} /> : index + 1}
                 </span>
                 <span
                   className={`text-sm sm:text-[15px] ${
@@ -135,9 +135,6 @@ export function ItineraryTransition({
                 >
                   {label}
                 </span>
-                {active && (
-                  <span className="ml-auto h-1.5 w-1.5 animate-ping rounded-full bg-[#e6d5b8]" />
-                )}
               </li>
             );
           })}

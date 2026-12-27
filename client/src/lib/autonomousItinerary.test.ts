@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { curateResearchPlaces, scheduleActivitiesWithRouteLegs, type ResearchPlace } from "./autonomousItinerary";
+import { buildSingleDayPlan, curateResearchPlaces, scheduleActivitiesWithRouteLegs, type ResearchPlace } from "./autonomousItinerary";
 import { blankPlan, buildTrip } from "./tripData";
 
 const place = (id: string, name: string, lat: number, lng: number, category = "attraction"): ResearchPlace => ({
@@ -366,4 +366,36 @@ describe("autonomous itinerary curation", () => {
     expect(scheduleActivitiesWithRouteLegs(activities, [])).toBe(activities);
   });
 
+  it("schedules long-haul Day 1 lightly at 3 PM and clusters stops in one NYC neighborhood", () => {
+    const trip = buildTrip({
+      ...blankPlan,
+      startLocation: "New Delhi, India",
+      destination: "New York, United States",
+      destinationLocation: { lat: 40.758, lng: -73.9855 },
+      startDate: "2027-01-15",
+      endDate: "2027-01-22",
+      travelStyle: "Packed",
+    });
+    const nycPlaces: ResearchPlace[] = [
+      { ...place("moma", "Museum of Modern Art", 40.7614, -73.9776, "culture"), image: "https://example.com/moma.jpg", wikipediaUrl: "https://en.wikipedia.org/wiki/MoMA" },
+      { ...place("rock", "Rockefeller Center", 40.7587, -73.9787, "attraction"), image: "https://example.com/rock.jpg" },
+      { ...place("bryant", "Bryant Park", 40.7536, -73.9832, "nature"), image: "https://example.com/bryant.jpg" },
+      { ...place("staten", "Staten Island Greenbelt", 40.583, -74.149, "nature"), image: "https://example.com/si.jpg" },
+      { ...place("bronx", "Bronx Zoo", 40.8506, -73.877, "family"), image: "https://example.com/bx.jpg" },
+    ];
+    const updated = buildSingleDayPlan(trip, 0, nycPlaces, {
+      startHour: 15,
+      maxStops: 3,
+      clusterByNeighborhood: true,
+      arrivalNote: "After ~16 hr flight (IST → EST, -10.5 hrs)",
+    });
+
+    const day1 = updated.days[0];
+    expect(day1.activities.length).toBeLessThanOrEqual(3);
+    expect(day1.activities[0].time).toBe("15:00");
+    expect(day1.subtitle).toContain("IST → EST, -10.5 hrs");
+    const titles = day1.activities.map(a => a.title);
+    expect(titles).not.toContain("Staten Island Greenbelt");
+    expect(titles).not.toContain("Bronx Zoo");
+  });
 });
