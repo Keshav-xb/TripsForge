@@ -16,7 +16,7 @@ describe("Explore Routes catalog", () => {
       expect(route.durationDays).toBeGreaterThan(0);
       expect(route.budgetMax).toBeGreaterThanOrEqual(route.budgetMin);
       expect(route.budgetCurrency).toMatch(/^[A-Z]{3}$/);
-      expect(route.photoUrl).toMatch(/^https:\/\//);
+      expect(route.photoUrl).toMatch(/^(https:\/\/|\/assets\/)/);
       expect(route.highlights.length).toBeGreaterThan(0);
     }
   });

@@ -3,7 +3,7 @@ import { setPageSEO } from "@/lib/seo";
 import { useLocation } from "wouter";
 import { ArrowRight, CalendarDays, Check, Loader2, Minus, Plus, ArrowUpRight, X } from "lucide-react";
 import SiteHeader from "@/components/SiteHeader";
-import { HotelCarouselPreview } from "@/components/HotelCarouselPreview";
+import { HotelCarouselPreview, type SyncedHotelPricing } from "@/components/HotelCarouselPreview";
 import { formatCleanPlaceLabel } from "@/lib/destinationFormat";
 import SiteFooter from "@/components/SiteFooter";
 import LocationSearch from "@/components/LocationSearch";
@@ -19,9 +19,41 @@ import { getRouteResearchCache, getStaleRouteResearchCache, setRouteResearchCach
 import type { JourneyPriority } from "../../../server/lib/transport/journeyGraph";
 import { isIndiaRoute, isInternationalRoute } from "@/lib/routeCountry";
 import { userFacingError } from "@/lib/userFacingError";
-import { estimateDestinationBudget, estimateFlightBudget, getDestinationBudgetCurrency } from "@/lib/budgetEstimate";
+import { estimateDestinationBudget, estimateFlightBudget, getDestinationBudgetCurrency, greatCircleDistanceKm } from "@/lib/budgetEstimate";
 import { getPreferredCurrency, setPreferredCurrency } from "@/lib/currency";
 import { CUSTOM_BUDGET_STORAGE_KEY, readSavedCustomBudget, type SavedCustomBudget } from "@/pages/CustomBudget";
+
+const HERO_IMAGE_RULES: Array<[RegExp, string]> = [
+  [/\b(new york|nyc|manhattan|brooklyn|united states|usa)\b/i, "/assets/hero-newyork.jpg"],
+  [/\b(london|united kingdom|uk|england)\b/i, "/assets/dest-london.jpg"],
+  [/\b(tokyo|osaka|japan)\b/i, "/assets/dest-tokyo.jpg"],
+  [/\b(kyoto)\b/i, "/assets/dest-kyoto.jpg"],
+  [/\b(paris|france)\b/i, "/assets/dest-paris.jpg"],
+  [/\b(bali|denpasar|ubud|indonesia)\b/i, "/assets/dest-bali.jpg"],
+  [/\b(dubai|abu dhabi|uae|united arab emirates)\b/i, "/assets/dest-dubai.jpg"],
+  [/\b(patagonia|santiago|el calafate|chile|argentina)\b/i, "/assets/dest-patagonia.jpg"],
+  [/\b(udaipur|jaipur|jodhpur|rajasthan)\b/i, "/assets/dest-udaipur.jpg"],
+  [/\b(rishikesh|uttarakhand)\b/i, "/assets/dest-rishikesh.jpg"],
+  [/\b(goa)\b/i, "/assets/goa-coast.jpg"],
+  [/\b(kerala|kochi|alleppey|alappuzha|munnar)\b/i, "/assets/kerala.jpg"],
+  [/\b(manali|shimla|himachal)\b/i, "/assets/manali.jpg"],
+  [/\b(srinagar|kashmir|gulmarg|pahalgam)\b/i, "/assets/srinagar.jpg"],
+];
+
+function resolveDestinationHeroImage(destination: string): { src: string; alt: string } {
+  const clean = destination.trim();
+  if (!clean) return { src: "/assets/hero-explore.jpg", alt: "Scenic coastal destination view" };
+  const match = HERO_IMAGE_RULES.find(([pattern]) => pattern.test(clean));
+  if (match) return { src: match[1], alt: `${clean} editorial view` };
+  return { src: "/assets/hero-explore.jpg", alt: `${clean} scenic view` };
+}
+
+function addDaysToIso(iso: string, days: number): string {
+  const base = new Date(`${iso}T12:00:00`);
+  if (Number.isNaN(base.getTime())) return iso;
+  base.setDate(base.getDate() + days);
+  return base.toISOString().slice(0, 10);
+}
 
 const interests: Interest[] = ["Nature", "Food", "History", "Adventure", "Shopping", "Nightlife", "Photography", "Culture", "Beaches", "Architecture", "Family"];
 const budgetDefaults: Array<{ category: BudgetCategory; label: string; rule: BudgetQuantityRule }> = [
@@ -711,11 +743,53 @@ export default function JourneyStudio() {
     children: 0, infants: 0, rooms, currency: draft.currency, items: effectiveBudgetItems,
   }), [draft.startDate, draft.endDate, draft.adults, draft.children, draft.currency, rooms, effectiveBudgetItems]);
 
+  const [syncedHotelPricing, setSyncedHotelPricing] = useState<SyncedHotelPricing | null>(null);
+  const datesManuallyEdited = useRef(false);
+
+  // Reset synced hotel rate immediately whenever destination or currency changes
+  useEffect(() => {
+    setSyncedHotelPricing(null);
+  }, [draft.destination, draft.currency]);
+
+  const routeDistanceKm = useMemo(() => {
+    if (!draft.startLocationPoint || !draft.destinationLocation) return 0;
+    return Math.round(greatCircleDistanceKm(draft.startLocationPoint, draft.destinationLocation));
+  }, [draft.startLocationPoint, draft.destinationLocation]);
+
+  const isLongHaulFlightOnly = useMemo(() => {
+    if (!draft.startLocation.trim() || !draft.destination.trim()) return false;
+    const intl = isInternationalRoute(draft.startLocation, draft.destination);
+    return intl && routeDistanceKm > 2800;
+  }, [draft.startLocation, draft.destination, routeDistanceKm]);
+
+  // Smart default trip length based on route distance whenever dates haven't been manually edited
+  useEffect(() => {
+    if (datesManuallyEdited.current || !routeDistanceKm || !draft.startDate) return;
+    if (params.get("endDate")) return;
+    const recommendedNights =
+      routeDistanceKm > 3000 ? 7 : routeDistanceKm > 900 ? 5 : 3;
+    const nextEnd = addDaysToIso(draft.startDate, recommendedNights);
+    setDraft(curr => (curr.endDate === nextEnd ? curr : { ...curr, endDate: nextEnd }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [routeDistanceKm, draft.startDate]);
+
+  const heroImage = useMemo(() => resolveDestinationHeroImage(draft.destination), [draft.destination]);
+
   const currentBudget = budgetScenarios[activeScenario];
-  const stayLineTotal = useMemo(() => {
+  const modeledStayTotal = useMemo(() => {
     const line = currentBudget.lines.find(l => l.id === "model-stay" || l.category === "accommodation");
     return line ? line.total : 0;
   }, [currentBudget]);
+  const stayFromLoadedHotels =
+    syncedHotelPricing &&
+    syncedHotelPricing.medianNightlyPrice &&
+    syncedHotelPricing.currency === draft.currency &&
+    tripNights > 0
+      ? syncedHotelPricing.medianNightlyPrice * tripNights * rooms
+      : null;
+  const stayLineTotal = stayFromLoadedHotels !== null ? stayFromLoadedHotels : modeledStayTotal;
+  const stayPriceSource = stayFromLoadedHotels !== null ? "live_median" : "modeled";
+
   const foodLineTotal = useMemo(() => {
     const line = currentBudget.lines.find(l => l.id === "model-food" || l.category === "food");
     return line ? line.total : 0;
@@ -893,11 +967,12 @@ export default function JourneyStudio() {
       <SiteHeader />
 
       {/* Full-bleed editorial photograph hero */}
-      <section className="relative isolate min-h-[300px] overflow-hidden sm:min-h-[380px]">
+      <section className="relative isolate min-h-[300px] overflow-hidden bg-[#17312b] sm:min-h-[380px]">
         <img
-          src="/assets/srinagar.jpg"
-          alt="Dal Lake and mountains in Srinagar"
-          className="absolute inset-0 -z-20 h-full w-full object-cover object-center"
+          key={heroImage.src}
+          src={heroImage.src}
+          alt={heroImage.alt}
+          className="absolute inset-0 -z-20 h-full w-full object-cover object-center transition-opacity duration-300"
         />
         <div
           aria-hidden="true"
@@ -960,9 +1035,11 @@ export default function JourneyStudio() {
                     triggerDestinationPrep();
                   }}
                 />
-                {draft.startLocationPoint && (
-                  <p className="mt-1.5 text-xs font-medium text-[#245940]">Departure selected</p>
-                )}
+                <div className="mt-1.5 min-h-[18px]">
+                  {draft.startLocationPoint && (
+                    <p className="text-xs font-medium text-[#245940]">Departure selected</p>
+                  )}
+                </div>
               </div>
 
               <div>
@@ -972,11 +1049,13 @@ export default function JourneyStudio() {
                   placeholder="Search destination city"
                   onChange={value => {
                     setRouteResearch(null);
+                    setSyncedHotelPricing(null);
                     patch({ destination: value, destinationLocation: undefined });
                     setTransportLegs(legs => legs.map((leg, index) => (index === legs.length - 1 ? { ...leg, destination: value } : leg)));
                   }}
                   onSelect={location => {
                     setRouteResearch(null);
+                    setSyncedHotelPricing(null);
                     const destinationCurrency = getDestinationBudgetCurrency(location.label);
                     const hasEnteredCosts = budgetItems.some(item => item.unitCost > 0);
                     patch({
@@ -988,29 +1067,31 @@ export default function JourneyStudio() {
                     triggerDestinationPrep();
                   }}
                 />
-                {draft.destinationLocation && (
-                  <p className="mt-1.5 text-xs font-medium text-[#245940]">Destination selected</p>
-                )}
+                <div className="mt-1.5 min-h-[18px]">
+                  {draft.destinationLocation && (
+                    <p className="text-xs font-medium text-[#245940]">Destination selected</p>
+                  )}
+                </div>
               </div>
             </div>
 
-            {destinationPreparing && (
-              <div
-                role="status"
-                aria-live="polite"
-                className="mt-5 flex items-center gap-3 border-l-2 border-[#17312b] bg-[#f2efe8] px-4 py-3 text-sm text-[#17312b]"
-              >
-                <Loader2 className="h-4 w-4 animate-spin text-[#17312b]" />
-                <span>Updating route estimate, nearby stays, and local budget…</span>
-              </div>
-            )}
+            {/* Reserved fixed-height status slot prevents layout shift when selecting a city */}
+            <div className="mt-2 flex min-h-[44px] items-center" role="status" aria-live="polite">
+              {destinationPreparing ? (
+                <div className="flex w-full items-center gap-3 border-l-2 border-[#17312b] bg-[#f2efe8] px-4 py-2.5 text-sm text-[#17312b]">
+                  <Loader2 className="h-4 w-4 animate-spin text-[#17312b]" />
+                  <span>Updating route estimate, nearby stays, and local budget…</span>
+                </div>
+              ) : null}
+            </div>
 
-            <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto] lg:items-end">
+            <div className="mt-3 grid gap-6 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto] lg:items-end">
               <DateField
                 label="Departure"
                 value={draft.startDate}
                 min={dateOffset(0)}
                 onChange={value => {
+                  datesManuallyEdited.current = true;
                   setRouteResearch(null);
                   patch({ startDate: value, ...(draft.endDate < value ? { endDate: value } : {}) });
                 }}
@@ -1019,7 +1100,10 @@ export default function JourneyStudio() {
                 label="Return"
                 value={draft.endDate}
                 min={draft.startDate || dateOffset(0)}
-                onChange={value => patch({ endDate: value })}
+                onChange={value => {
+                  datesManuallyEdited.current = true;
+                  patch({ endDate: value });
+                }}
               />
               <div className="flex items-center justify-between gap-6 border-b border-[#17312b]/20 py-2.5 lg:min-w-[200px]">
                 <span className="text-sm font-semibold text-[#17312b]">
@@ -1056,7 +1140,7 @@ export default function JourneyStudio() {
             </div>
           </section>
 
-          {/* Getting there — crisp editorial link rows, zero boxed icon squares */}
+          {/* Getting there — route-aware transport mode filtering */}
           <section id="transport-plan" className="scroll-mt-24 py-12">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
@@ -1064,15 +1148,22 @@ export default function JourneyStudio() {
                   Getting there
                 </h2>
                 <p className="mt-1.5 text-sm text-[#52645b]">
-                  {shortLabel(draft.startLocation) || "Departure city"} → {shortLabel(draft.destination) || "Destination"}
-                  {draft.startDate
-                    ? ` · ${new Date(draft.startDate + "T12:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}`
-                    : ""}
+                  {draft.startLocation.trim() && draft.destination.trim() ? (
+                    <>
+                      {shortLabel(draft.startLocation)} → {shortLabel(draft.destination)}
+                      {draft.startDate
+                        ? ` · ${new Date(draft.startDate + "T12:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}`
+                        : ""}
+                    </>
+                  ) : (
+                    "Select both your departure city and destination above to compare transport."
+                  )}
                 </p>
               </div>
 
               <button
                 type="button"
+                disabled={!draft.startLocation.trim() || !draft.destination.trim()}
                 onClick={() => {
                   const query = new URLSearchParams();
                   if (draft.startLocation) query.set("origin", draft.startLocation);
@@ -1092,35 +1183,55 @@ export default function JourneyStudio() {
                   }
                   navigate("/transport?" + query.toString());
                 }}
-                className="inline-flex h-10 items-center gap-2 rounded-full bg-[#17312b] px-5 text-sm font-semibold text-[#faf9f6] transition hover:bg-[#23483f]"
+                className="inline-flex h-10 items-center gap-2 rounded-full bg-[#17312b] px-5 text-sm font-semibold text-[#faf9f6] transition hover:bg-[#23483f] disabled:cursor-not-allowed disabled:opacity-40"
               >
                 Compare all <ArrowRight className="h-4 w-4" />
               </button>
             </div>
 
-            <nav aria-label="Choose transport type" className="mt-6 grid grid-cols-2 gap-x-8 gap-y-0 border-t border-[#17312b]/12 sm:grid-cols-4">
-              {[
-                { href: "/flights?" + transportQuery, label: "Flights", detail: "Compare schedules & partner fares" },
-                { href: "/transport/train?" + transportQuery, label: "Trains", detail: "Direct & connecting rail" },
-                { href: "/transport/car?" + transportQuery, label: "Road", detail: "Driving time & distance" },
-                { href: "/transport/bus?" + transportQuery, label: "Buses", detail: "Published coach routes" },
-              ].map(({ href, label, detail }) => (
+            {isLongHaulFlightOnly ? (
+              <div className="mt-6 grid gap-4 border-t border-[#17312b]/12 pt-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
                 <a
-                  key={label}
-                  href={href}
-                  className="group border-b border-[#17312b]/12 py-4 transition hover:border-[#17312b]"
+                  href={"/flights?" + transportQuery}
+                  className="group border border-[#17312b] bg-[#17312b] px-5 py-4 text-[#faf9f6] transition hover:bg-[#23483f]"
                 >
-                  <span className="flex items-center justify-between text-base font-semibold text-[#17312b]">
-                    {label}
-                    <ArrowRight className="h-4 w-4 text-[#66766e] transition group-hover:translate-x-1 group-hover:text-[#17312b]" />
+                  <span className="flex items-center justify-between text-base font-semibold">
+                    Flights (primary)
+                    <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
                   </span>
-                  <span className="mt-1 block text-xs text-[#52645b]">{detail}</span>
+                  <span className="mt-1 block text-xs text-white/80">
+                    Compare live schedules &amp; partner fares · ~{routeDistanceKm.toLocaleString()} km one-way
+                  </span>
                 </a>
-              ))}
-            </nav>
+                <div className="flex items-center border-l-2 border-[#17312b]/30 bg-[#f4f1ea] px-5 py-4 text-sm leading-6 text-[#314a44]">
+                  Flights + local transit recommended for this distance. Overland trains, road driving, and buses are not available between these continents.
+                </div>
+              </div>
+            ) : (
+              <nav aria-label="Choose transport type" className="mt-6 grid grid-cols-2 gap-x-8 gap-y-0 border-t border-[#17312b]/12 sm:grid-cols-4">
+                {[
+                  { href: "/flights?" + transportQuery, label: "Flights", detail: "Compare schedules & partner fares" },
+                  { href: "/transport/train?" + transportQuery, label: "Trains", detail: "Direct & connecting rail" },
+                  { href: "/transport/car?" + transportQuery, label: "Road", detail: "Driving time & distance" },
+                  { href: "/transport/bus?" + transportQuery, label: "Buses", detail: "Published coach routes" },
+                ].map(({ href, label, detail }) => (
+                  <a
+                    key={label}
+                    href={href}
+                    className="group border-b border-[#17312b]/12 py-4 transition hover:border-[#17312b]"
+                  >
+                    <span className="flex items-center justify-between text-base font-semibold text-[#17312b]">
+                      {label}
+                      <ArrowRight className="h-4 w-4 text-[#66766e] transition group-hover:translate-x-1 group-hover:text-[#17312b]" />
+                    </span>
+                    <span className="mt-1 block text-xs text-[#52645b]">{detail}</span>
+                  </a>
+                ))}
+              </nav>
+            )}
           </section>
 
-          {/* Stays — unified slider */}
+          {/* Stays — unified slider synced directly with budget */}
           <section id="trip-stays" className="scroll-mt-24 py-12">
             <HotelCarouselPreview
               destination={draft.destination}
@@ -1129,6 +1240,7 @@ export default function JourneyStudio() {
               adults={draft.adults}
               childrenCount={draft.children}
               currency={draft.currency}
+              onPricingSync={setSyncedHotelPricing}
             />
           </section>
 
@@ -1336,18 +1448,24 @@ export default function JourneyStudio() {
                   </div>
                 </div>
 
-                {modeledBudget.profileFound && (
+                {(modeledBudget.profileFound || stayPriceSource === "live_median") && (
                   <p className="mt-4 text-xs text-[#66766e]">
-                    {modeledBudget.profileLevel === "city" ? "City-level" : "Country-level"} seasonal estimate
-                    {flightEstimate ? ` · ~${flightEstimate.distanceKm.toLocaleString()} km round-trip flight` : ""}
-                    {!draft.startLocationPoint ? " · Pin your departure city above to include flights" : ""}
+                    {stayPriceSource === "live_median" && syncedHotelPricing?.medianNightlyPrice
+                      ? `Stays synced to median hotel rate (${money(syncedHotelPricing.medianNightlyPrice, draft.currency)}/night)`
+                      : modeledBudget.profileLevel === "city"
+                        ? "City-level seasonal estimate"
+                        : "Country-level seasonal estimate"}
+                    {flightEstimate ? ` · ~${flightEstimate.roundTripDistanceKm.toLocaleString()} km round-trip flight` : ""}
+                    {!draft.startLocationPoint ? " · Select your departure city above to include flights" : ""}
                   </p>
                 )}
               </div>
 
               <dl className="divide-y divide-[#17312b]/10 border-y border-[#17312b]/10">
                 <div className="flex items-baseline justify-between py-3.5 text-sm">
-                  <dt className="font-medium text-[#52645b]">Stays ({tripNights} {tripNights === 1 ? "night" : "nights"}, {rooms} {rooms === 1 ? "room" : "rooms"})</dt>
+                  <dt className="font-medium text-[#52645b]">
+                    Stays ({tripNights} {tripNights === 1 ? "night" : "nights"}, {rooms} {rooms === 1 ? "room" : "rooms"})
+                  </dt>
                   <dd className="font-semibold tabular-nums text-[#17312b]">
                     {stayLineTotal > 0 ? money(stayLineTotal, draft.currency) : "—"}
                   </dd>
@@ -1357,7 +1475,7 @@ export default function JourneyStudio() {
                     Flights {transportTotal > 0 ? "(selected)" : flightEstimate ? "(round-trip est.)" : ""}
                   </dt>
                   <dd className="font-semibold tabular-nums text-[#17312b]">
-                    {flightLineTotal > 0 ? money(flightLineTotal, draft.currency) : "Pin origin"}
+                    {flightLineTotal > 0 ? money(flightLineTotal, draft.currency) : "Select departure city"}
                   </dd>
                 </div>
                 <div className="flex items-baseline justify-between py-3.5 text-sm">
@@ -1370,7 +1488,7 @@ export default function JourneyStudio() {
             </div>
           </section>
 
-          {/* Interests */}
+          {/* Interests — balanced wrap prevents orphan chip on desktop */}
           <section id="trip-interests" className="scroll-mt-24 py-12">
             <h2 className="font-display text-3xl tracking-[-.03em] text-[#17312b]">
               Experiences you care about
@@ -1378,7 +1496,7 @@ export default function JourneyStudio() {
             <p className="mt-1.5 text-sm text-[#52645b]">
               Helps tailor your day-by-day recommendations once your itinerary opens.
             </p>
-            <div className="mt-5 flex flex-wrap gap-2.5">
+            <div className="mt-5 flex max-w-2xl flex-wrap gap-2.5">
               {interests.map(interest => {
                 const active = draft.interests.includes(interest);
                 return (

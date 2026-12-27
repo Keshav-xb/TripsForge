@@ -209,12 +209,55 @@ type OpenMeteoGeocodingResult = {
   admin1?: string;
   admin2?: string;
   feature_code?: string;
+  population?: number;
 };
+
+const MAJOR_CITY_HUBS = new Set([
+  "new york", "new york city", "london", "paris", "tokyo", "osaka", "kyoto", "delhi", "new delhi",
+  "mumbai", "bengaluru", "bangalore", "chennai", "kolkata", "hyderabad", "jaipur", "goa", "udaipur",
+  "dubai", "abu dhabi", "singapore", "bangkok", "bali", "denpasar", "sydney", "melbourne",
+  "rome", "milan", "florence", "venice", "barcelona", "madrid", "lisbon", "amsterdam", "berlin",
+  "zurich", "istanbul", "cape town", "cairo", "toronto", "vancouver", "los angeles", "san francisco",
+  "chicago", "miami", "seattle", "boston", "washington", "hong kong", "seoul", "taipei", "shanghai",
+  "beijing", "santiago", "buenos aires", "lima", "cusco", "rio de janeiro", "mexico city", "auckland",
+  "queenstown", "doha", "kuala lumpur", "manila", "hanoi", "ho chi minh city", "phuket",
+]);
+
+function rankLocationCandidate(
+  query: string,
+  item: { name: string; description: string; placeType?: string; population?: number },
+): number {
+  const q = query.trim().toLowerCase();
+  const name = item.name.trim().toLowerCase();
+  const desc = item.description.trim().toLowerCase();
+  const type = (item.placeType ?? "").toLowerCase();
+  let score = 0;
+
+  if (name === q) score += 1000;
+  else if (name.startsWith(q)) score += 450;
+  else if (desc.startsWith(q)) score += 300;
+  else if (name.includes(q)) score += 180;
+  else if (desc.includes(q)) score += 60;
+
+  if (MAJOR_CITY_HUBS.has(name) || MAJOR_CITY_HUBS.has(q) && name.includes(q)) score += 360;
+  if (type === "pplc" || type === "city" || type === "city-state") score += 260;
+  else if (type === "ppla" || type === "ppla2" || type === "airport" || type === "aerodrome") score += 200;
+  else if (type === "town" || type === "borough" || type === "municipality") score += 120;
+  else if (type === "county" || type === "administrative" || type === "hamlet") score -= 120;
+
+  if (typeof item.population === "number" && item.population > 0) {
+    score += Math.min(480, Math.log10(item.population + 1) * 75);
+  }
+  if (!q.includes("county") && /\bcounty\b/i.test(item.name)) score -= 200;
+  if (!q.includes("township") && /\btownship\b/i.test(item.name)) score -= 200;
+
+  return score;
+}
 
 async function openMeteoLocationSearch(query: string) {
   const url = new URL("https://geocoding-api.open-meteo.com/v1/search");
   url.searchParams.set("name", query);
-  url.searchParams.set("count", "8");
+  url.searchParams.set("count", "20");
   url.searchParams.set("language", "en");
   url.searchParams.set("format", "json");
   const response = await fetch(url, {
@@ -223,17 +266,28 @@ async function openMeteoLocationSearch(query: string) {
   });
   if (!response.ok) throw new Error(`OPEN_METEO_GEOCODING_HTTP_${response.status}`);
   const data = await response.json() as { results?: OpenMeteoGeocodingResult[] };
-  return (data.results ?? []).map(item => {
-    const secondary = [item.admin2, item.admin1, item.country].filter(Boolean).join(", ");
-    const description = [item.name, secondary].filter(Boolean).join(", ");
-    return {
-      placeId: `geonames:${item.id}`,
-      description,
-      location: { lat: item.latitude, lng: item.longitude },
-      name: item.name,
-      secondary,
-    };
-  });
+  return (data.results ?? [])
+    .map(item => {
+      const secondary = [item.admin2, item.admin1, item.country].filter(Boolean).join(", ");
+      const description = [item.name, secondary].filter(Boolean).join(", ");
+      return {
+        placeId: `geonames:${item.id}`,
+        placeType: item.feature_code ?? "unknown",
+        description,
+        location: { lat: item.latitude, lng: item.longitude },
+        name: item.name,
+        secondary,
+        _score: rankLocationCandidate(query, {
+          name: item.name,
+          description,
+          placeType: item.feature_code,
+          population: item.population,
+        }),
+      };
+    })
+    .sort((a, b) => b._score - a._score)
+    .slice(0, 8)
+    .map(({ _score, ...rest }) => rest);
 }
 export default async function handler(req: IncomingMessage, res: ServerResponse) {
   const path = new URL(req.url ?? "", "https://tripsforge.local").pathname.replace(/^\/api\/trpc\//, "");
@@ -578,24 +632,38 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     if (path === "location.search") {
       const url = new URL("https://photon.komoot.io/api/");
       url.searchParams.set("q", String(input.query ?? ""));
-      url.searchParams.set("limit", "8");
+      url.searchParams.set("limit", "18");
       url.searchParams.set("lang", "en");
       const query = String(input.query ?? "").trim();
       if (query.length < 2 || query.length > 120) {
         return send(req, res, 200, trpcData({ provider: "OpenStreetMap / Photon", retrievedAt: new Date().toISOString(), results: [] }));
       }
-      let results: Array<{ placeId: string; description: string; location: Point; name: string; secondary: string }>;
+      let results: Array<{ placeId: string; placeType?: string; description: string; location: Point; name: string; secondary: string }>;
       let provider = "OpenStreetMap / Photon";
       try {
         const data = await photonSearch(url) as { features?: PhotonFeature[] };
-        results = (data.features ?? []).map(feature => ({
-          placeId: feature.properties.osm_type && feature.properties.osm_id ? `${feature.properties.osm_type}:${feature.properties.osm_id}` : "",
-          placeType: feature.properties.type ?? "unknown",
-          description: label(feature.properties),
-          location: { lat: feature.geometry.coordinates[1], lng: feature.geometry.coordinates[0] },
-          name: feature.properties.name ?? label(feature.properties),
-          secondary: [feature.properties.city, feature.properties.state, feature.properties.country].filter(Boolean).join(", "),
-        })).filter(item => item.description);
+        results = (data.features ?? [])
+          .map(feature => {
+            const desc = label(feature.properties);
+            const itemName = feature.properties.name ?? desc;
+            return {
+              placeId: feature.properties.osm_type && feature.properties.osm_id ? `${feature.properties.osm_type}:${feature.properties.osm_id}` : "",
+              placeType: feature.properties.type ?? "unknown",
+              description: desc,
+              location: { lat: feature.geometry.coordinates[1], lng: feature.geometry.coordinates[0] },
+              name: itemName,
+              secondary: [feature.properties.city, feature.properties.state, feature.properties.country].filter(Boolean).join(", "),
+              _score: rankLocationCandidate(query, {
+                name: itemName,
+                description: desc,
+                placeType: feature.properties.type,
+              }),
+            };
+          })
+          .filter(item => item.description)
+          .sort((a, b) => b._score - a._score)
+          .slice(0, 8)
+          .map(({ _score, ...rest }) => rest);
       } catch {
         results = await openMeteoLocationSearch(query);
         provider = "Open-Meteo Geocoding (fallback)";

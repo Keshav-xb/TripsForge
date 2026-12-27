@@ -128,7 +128,7 @@ export const SAMPLE_ROUTES: RouteRecord[] = [
     budgetMax: 4200,
     budgetCurrency: "USD",
     travelStyles: ["Adventure", "Nature", "Active"],
-    photoUrl: image("photo-1530789253388-582c481c54b0"),
+    photoUrl: "/assets/dest-patagonia.jpg",
     overview: "A dramatic southern traverse for glacier light, granite peaks and long days outside the usual map.",
     highlights: ["Torres del Paine trails", "Perito Moreno Glacier", "Laguna de los Tres"],
     isSample: true,

@@ -89,24 +89,43 @@ function distanceKm(a: GeoPoint, b: GeoPoint) {
 export async function searchPlaces(query: string) {
   const url = new URL("https://geocoding-api.open-meteo.com/v1/search");
   url.searchParams.set("name", query);
-  url.searchParams.set("count", "8");
+  url.searchParams.set("count", "20");
   url.searchParams.set("language", "en");
   url.searchParams.set("format", "json");
   const data = await getJson<{ results?: Array<{
     id: number; name: string; latitude: number; longitude: number;
-    country?: string; admin1?: string; admin2?: string; feature_code?: string;
+    country?: string; admin1?: string; admin2?: string; feature_code?: string; population?: number;
   }> }>(url);
-  return (data.results ?? []).map(item => {
-    const secondary = [item.admin2, item.admin1, item.country].filter(Boolean).join(", ");
-    return {
-      placeId: `geonames:${item.id}`,
-      description: [item.name, secondary].filter(Boolean).join(", "),
-      name: item.name,
-      secondary,
-      placeType: item.feature_code ?? "unknown",
-      location: { lat: item.latitude, lng: item.longitude },
-    };
-  });
+  const q = query.trim().toLowerCase();
+  return (data.results ?? [])
+    .map(item => {
+      const secondary = [item.admin2, item.admin1, item.country].filter(Boolean).join(", ");
+      const description = [item.name, secondary].filter(Boolean).join(", ");
+      const lower = item.name.trim().toLowerCase();
+      const fc = (item.feature_code ?? "").toLowerCase();
+      let score = 0;
+      if (lower === q) score += 1000;
+      else if (lower.startsWith(q)) score += 450;
+      else if (lower.includes(q)) score += 180;
+      if (fc === "pplc") score += 300;
+      else if (fc === "ppla") score += 220;
+      else if (fc === "ppla2") score += 140;
+      if (typeof item.population === "number" && item.population > 0) {
+        score += Math.min(480, Math.log10(item.population + 1) * 75);
+      }
+      return {
+        placeId: `geonames:${item.id}`,
+        description,
+        name: item.name,
+        secondary,
+        placeType: item.feature_code ?? "unknown",
+        location: { lat: item.latitude, lng: item.longitude },
+        _score: score,
+      };
+    })
+    .sort((a, b) => b._score - a._score)
+    .slice(0, 8)
+    .map(({ _score, ...rest }) => rest);
 }
 
 export async function resolvePlace(query: string) {
