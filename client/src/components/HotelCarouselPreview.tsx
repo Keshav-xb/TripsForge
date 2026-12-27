@@ -39,6 +39,12 @@ function inferCountryCode(destination: string): string {
   return "";
 }
 
+export type SyncedHotelPricing = {
+  medianNightlyPrice: number | null;
+  currency: string;
+  count: number;
+};
+
 /**
  * Unified "Stays" card for Journey Studio — merges the search button right into
  * the header above the horizontal left-to-right hotel slider (zero duplicate blocks).
@@ -50,6 +56,7 @@ export function HotelCarouselPreview({
   adults = 2,
   childrenCount = 0,
   currency = "INR",
+  onPricingSync,
 }: {
   destination: string;
   startDate?: string;
@@ -57,6 +64,7 @@ export function HotelCarouselPreview({
   adults?: number;
   childrenCount?: number;
   currency?: string;
+  onPricingSync?: (summary: SyncedHotelPricing) => void;
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [hotels, setHotels] = useState<HotelDetailOffer[]>([]);
@@ -75,6 +83,7 @@ export function HotelCarouselPreview({
     if (!cityName || cityName.length < 2) {
       setHotels([]);
       setLoading(false);
+      onPricingSync?.({ medianNightlyPrice: null, currency, count: 0 });
       return;
     }
     const controller = new AbortController();
@@ -98,6 +107,7 @@ export function HotelCarouselPreview({
         if (!code || controller.signal.aborted) {
           setHotels([]);
           setLoading(false);
+          onPricingSync?.({ medianNightlyPrice: null, currency, count: 0 });
           return;
         }
         try {
@@ -120,11 +130,30 @@ export function HotelCarouselPreview({
           const payload = await res.json();
           const data = payload?.result?.data?.json as { hotels?: HotelDetailOffer[]; bookingMode?: "sandbox" | "live" } | undefined;
           if (!controller.signal.aborted) {
-            setHotels(Array.isArray(data?.hotels) ? data.hotels.slice(0, 12) : []);
+            const list = Array.isArray(data?.hotels) ? data.hotels.slice(0, 12) : [];
+            setHotels(list);
             if (data?.bookingMode) setBookingMode(data.bookingMode);
+            const nightlyPrices = list
+              .map(h => (typeof h.price === "number" && h.price > 0 ? Math.round(h.price / nights) : null))
+              .filter((p): p is number => p !== null)
+              .sort((a, b) => a - b);
+            const medianNightlyPrice =
+              nightlyPrices.length === 0
+                ? null
+                : nightlyPrices.length % 2 === 1
+                  ? nightlyPrices[Math.floor(nightlyPrices.length / 2)]
+                  : Math.round((nightlyPrices[nightlyPrices.length / 2 - 1] + nightlyPrices[nightlyPrices.length / 2]) / 2);
+            onPricingSync?.({
+              medianNightlyPrice,
+              currency: list[0]?.currency || currency,
+              count: list.length,
+            });
           }
         } catch {
-          if (!controller.signal.aborted) setHotels([]);
+          if (!controller.signal.aborted) {
+            setHotels([]);
+            onPricingSync?.({ medianNightlyPrice: null, currency, count: 0 });
+          }
         } finally {
           if (!controller.signal.aborted) setLoading(false);
         }
@@ -136,7 +165,8 @@ export function HotelCarouselPreview({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [adults, checkin, checkout, childrenCount, cityName, currency, destination]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [adults, checkin, checkout, childrenCount, cityName, currency, destination, nights]);
 
   const guessedCode = inferCountryCode(destination);
   const searchHotelsHref = cityName
@@ -257,7 +287,7 @@ export function HotelCarouselPreview({
                 </div>
 
                 <div className="flex flex-1 flex-col border-b border-[#17312b]/12 pb-4 pt-3.5">
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex h-5 items-center justify-between gap-2">
                     {stars > 0 ? (
                       <span className="inline-flex items-center gap-0.5 text-[#a96d2d]">
                         {Array.from({ length: stars }).map((_, idx) => (
@@ -265,9 +295,9 @@ export function HotelCarouselPreview({
                         ))}
                       </span>
                     ) : <span />}
-                    {hotel.refundable && (
-                      <span className="text-[11px] font-semibold text-[#245940]">Free cancel</span>
-                    )}
+                    {hotel.refundable ? (
+                      <span className="shrink-0 whitespace-nowrap text-[11px] font-semibold text-[#245940]">Free cancel</span>
+                    ) : <span className="h-4" aria-hidden="true" />}
                   </div>
                   <h3 className="mt-1 line-clamp-1 font-display text-[19px] leading-snug text-[#17312b] group-hover:underline group-hover:underline-offset-4">
                     {hotel.name}

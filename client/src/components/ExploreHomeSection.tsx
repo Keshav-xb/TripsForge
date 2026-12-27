@@ -16,7 +16,7 @@ const filters = [
 
 const destinationRegions: Record<string, string> = {
   Japan: "asia", Indonesia: "asia", Singapore: "asia",
-  France: "europe", Italy: "europe", Switzerland: "europe", Spain: "europe",
+  France: "europe", "United Kingdom": "europe", Italy: "europe", Switzerland: "europe", Spain: "europe",
   "United States": "americas", Peru: "americas",
   "South Africa": "africa", "United Arab Emirates": "middle-east",
   Türkiye: "middle-east",
@@ -26,6 +26,7 @@ const destinationRegions: Record<string, string> = {
 
 function matchesRegion(destination: typeof EXPLORE_DESTINATIONS[number], region: string) {
   if (region === "all") return true;
+  if (region === "india" && destination.region.endsWith(", India")) return true;
   return destinationRegions[destination.region] === region;
 }
 
@@ -55,32 +56,39 @@ export default function ExploreHomeSection() {
             <Link href="/routes" className="inline-flex min-h-11 items-center gap-2 self-start text-sm font-bold text-[#123a35] transition hover:text-[#17312b] md:self-auto">Explore all route ideas <ArrowRight className="h-4 w-4" /></Link>
           </div>
 
-          <div className="mt-6 flex flex-wrap gap-2 sm:mt-7" aria-label="Explore destinations by region">
-            {filters.map(filter => (
-              <button key={filter.value} type="button" aria-pressed={activeFilter === filter.value} onClick={() => setActiveFilter(filter.value)} className={`min-h-10 rounded-full border px-4 text-xs font-bold transition ${activeFilter === filter.value ? "border-[#123a35] bg-[#123a35] text-white" : "border-[#123a35]/15 bg-[#fffdf8] text-[#526e66] hover:border-[#17312b]/45 hover:text-[#17312b]"}`}>
-                {filter.label}
-              </button>
+          <div className="mt-6 flex flex-wrap items-center gap-2 sm:mt-7" aria-label="Explore destinations by region">
+            {filters.map((filter, idx) => (
+              <span key={filter.value} className={idx === filters.length - 1 ? "ml-1 border-l border-[#123a35]/20 pl-3" : ""}>
+                <button
+                  type="button"
+                  aria-pressed={activeFilter === filter.value}
+                  onClick={() => setActiveFilter(filter.value)}
+                  className={`min-h-10 rounded-full border px-4 text-xs font-bold transition ${activeFilter === filter.value ? "border-[#123a35] bg-[#123a35] text-white" : "border-[#123a35]/15 bg-[#fffdf8] text-[#526e66] hover:border-[#17312b]/45 hover:text-[#17312b]"}`}
+                >
+                  {filter.label}
+                </button>
+              </span>
             ))}
           </div>
 
           <div className="mt-6 grid grid-cols-1 gap-x-6 gap-y-7 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-2 min-[1280px]:grid-cols-4 sm:gap-y-8">
             {destinations.map(destination => (
-              <article key={destination.name} className="group min-w-0">
+              <article key={destination.name} className="group flex min-w-0 flex-col">
                 <Link href={destinationHref(destination)} className="block focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#556b60]">
                   <div className="relative aspect-[5/4] overflow-hidden rounded-[1.15rem] bg-[#ded8c9] min-[1280px]:aspect-[4/5]">
                     <img src={destination.image} alt={`${destination.name}, ${destination.region}`} loading="lazy" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.045]" />
                     <div className="absolute inset-0 bg-gradient-to-t from-[#102d29]/85 via-[#102d29]/5 to-transparent" />
                     <span className="absolute left-4 top-4 rounded-full border border-white/35 bg-[#102d29]/45 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[.12em] text-white">{destination.category}</span>
                     <div className="absolute bottom-4 left-4 right-4 text-white">
-                      <p className="text-[11px] font-semibold text-white/75">{destination.region}</p>
+                      <p className="text-[11px] font-semibold text-white/80">{destination.region}</p>
                       <h3 className="mt-1 font-display text-2xl tracking-[-.035em]">{destination.name}</h3>
-                      <p className="mt-2 line-clamp-2 text-xs leading-5 text-white/80">{destination.description}</p>
+                      <p className="mt-1.5 line-clamp-2 text-xs leading-5 text-white/85">{destination.description}</p>
                     </div>
                   </div>
                 </Link>
-                <div className="flex items-center justify-between gap-3 px-1 pt-3">
-                  <span className="text-xs text-[#718780]">Best time to visit: {destination.bestTime}</span>
-                  <Link href={destinationHref(destination)} className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-[#52645b] hover:underline">Explore <ArrowRight className="h-3 w-3" /></Link>
+                <div className="flex flex-nowrap items-center justify-between gap-2 px-1 pt-3">
+                  <span className="min-w-0 truncate whitespace-nowrap text-xs text-[#718780]">Best time: {destination.bestTime}</span>
+                  <Link href={destinationHref(destination)} className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 text-xs font-bold text-[#52645b] hover:underline">Explore <ArrowRight className="h-3 w-3" /></Link>
                 </div>
               </article>
             ))}

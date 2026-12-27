@@ -170,7 +170,7 @@ export function estimateDestinationBudget(input: {
   };
 }
 
-function haversineKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
+export function greatCircleDistanceKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
   const rad = (deg: number) => (deg * Math.PI) / 180;
   const dLat = rad(b.lat - a.lat);
   const dLng = rad(b.lng - a.lng);
@@ -182,8 +182,8 @@ function haversineKm(a: { lat: number; lng: number }, b: { lat: number; lng: num
 
 /**
  * Estimates a realistic indicative round-trip flight cost per person based on
- * origin-to-destination great-circle distance and cabin tier (economy/expected/comfort).
- * Returns values converted from INR baseline using `inrToDisplayRate`.
+ * origin-to-destination one-way great-circle distance and cabin tier.
+ * Returns both one-way `distanceKm` and doubled `roundTripDistanceKm`.
  */
 export function estimateFlightBudget(input: {
   originPoint?: { lat: number; lng: number };
@@ -192,12 +192,12 @@ export function estimateFlightBudget(input: {
   currency: string;
   inrToDisplayRate?: number;
   scenario: BudgetScenario;
-}): { total: number; perPerson: number; distanceKm: number } | null {
+}): { total: number; perPerson: number; distanceKm: number; roundTripDistanceKm: number } | null {
   if (!input.originPoint || !input.destinationPoint || input.adults < 1) return null;
-  const distanceKm = Math.round(haversineKm(input.originPoint, input.destinationPoint));
+  const distanceKm = Math.round(greatCircleDistanceKm(input.originPoint, input.destinationPoint));
   if (distanceKm < 120) return null;
 
-  // Indicative round-trip base fare in INR (tiered by real-world route distance)
+  // Indicative round-trip base fare in INR (tiered by one-way route distance)
   let perPersonInr: number;
   if (distanceKm < 700) perPersonInr = 4200 + distanceKm * 5.2;
   else if (distanceKm < 2200) perPersonInr = 6500 + distanceKm * 6.0;
@@ -218,6 +218,7 @@ export function estimateFlightBudget(input: {
     perPerson,
     total: perPerson * input.adults,
     distanceKm,
+    roundTripDistanceKm: distanceKm * 2,
   };
 }
 

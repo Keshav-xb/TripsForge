@@ -93,7 +93,7 @@ describe("destination budget model", () => {
     expect(result.items.map(i => i.id)).toEqual(["model-stay", "model-food"]);
   });
 
-  it("computes realistic round-trip flight estimates from coordinates", () => {
+  it("computes realistic round-trip flight estimates and doubled round-trip distance from coordinates", () => {
     const delhiToTokyo = estimateFlightBudget({
       originPoint: { lat: 28.6139, lng: 77.209 },
       destinationPoint: { lat: 35.6762, lng: 139.6503 },
@@ -103,6 +103,19 @@ describe("destination budget model", () => {
     });
     expect(delhiToTokyo).not.toBeNull();
     expect(delhiToTokyo!.distanceKm).toBeGreaterThan(5500);
+    expect(delhiToTokyo!.roundTripDistanceKm).toBe(delhiToTokyo!.distanceKm * 2);
     expect(delhiToTokyo!.total).toBe(delhiToTokyo!.perPerson * 2);
+
+    const delhiToNewYork = estimateFlightBudget({
+      originPoint: { lat: 28.6139, lng: 77.209 },
+      destinationPoint: { lat: 40.7128, lng: -74.006 },
+      adults: 1,
+      currency: "INR",
+      scenario: "expected",
+    });
+    expect(delhiToNewYork).not.toBeNull();
+    expect(delhiToNewYork!.distanceKm).toBeGreaterThan(11600);
+    expect(delhiToNewYork!.distanceKm).toBeLessThan(11900);
+    expect(delhiToNewYork!.roundTripDistanceKm).toBe(delhiToNewYork!.distanceKm * 2);
   });
 });
