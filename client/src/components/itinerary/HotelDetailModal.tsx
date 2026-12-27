@@ -91,10 +91,19 @@ function formatCancelDate(raw?: string): string {
   return parsed.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 }
 
+/** Separates concatenated heading phrases from raw hotel descriptions into crisp heading + body pairs. */
+function splitDescriptionBlock(paragraph: string): { heading?: string; body: string } {
+  const known = paragraph.match(
+    /^((?:Central|Prime|Great|Ideal|Convenient)\s+Location|(?:Cozy|Modern|Comfortable|Spacious|Stylish)\s+Rooms?(?:\s+with\s+[^.]{3,36})?|(?:Helpful|Friendly|Multilingual|Dedicated)(?:\s+[A-Za-z]+){1,4}\s+Staff(?:\s+and\s+[A-Za-z\s]{3,28})?|Dining(?:\s+Options|(?:\s+and|&)\s+[A-Za-z\s]{3,24})?|Wellness(?:\s+and\s+[A-Za-z\s]{3,24})?|Nearby\s+Attractions)\s+([A-Z][\s\S]+)$/,
+  );
+  if (known) return { heading: known[1].trim(), body: known[2].trim() };
+  return { body: paragraph.trim() };
+}
+
 /**
  * Rich, calm editorial detail drawer for a hotel stay — presents real rates,
  * categorized facilities & services, policies, room info, multi-photo gallery,
- * and clean logo-only partner booking buttons.
+ * verified guest review links, and structured brand-logo partner comparison rows.
  */
 export function HotelDetailModal({
   hotel,
@@ -155,10 +164,11 @@ export function HotelDetailModal({
 
   const facilities = hotel.amenities ?? [];
   const visibleFacilities = showAllFacilities ? facilities : facilities.slice(0, 8);
-  const descriptionParagraphs = (hotel.description ?? "")
+  const descriptionBlocks = (hotel.description ?? "")
     .split(/\n{2,}/)
     .map(p => p.trim())
-    .filter(Boolean);
+    .filter(Boolean)
+    .map(splitDescriptionBlock);
   const cancelDate = formatCancelDate(hotel.cancellationDeadline);
 
   const partners = buildStayPartnerOptions({
@@ -170,6 +180,13 @@ export function HotelDetailModal({
     adults,
     nights,
   });
+
+  const reviewQuery = encodeURIComponent(`${hotel.name} ${cityName}`);
+  const reviewSites = [
+    { name: "Google Reviews", note: "Verified guest photos & ratings", href: `https://www.google.com/search?q=${reviewQuery}+hotel+reviews` },
+    { name: "TripAdvisor", note: "Detailed traveler reviews", href: `https://www.tripadvisor.com/Search?q=${reviewQuery}` },
+    { name: "Booking.com", note: "Confirmed-stay guest scores", href: partners.find(p => p.id === "booking")?.href ?? `https://www.booking.com/searchresults.html?ss=${reviewQuery}` },
+  ];
 
   const checkInText = [hotel.checkInTime, hotel.checkInUntil ? `until ${hotel.checkInUntil}` : ""]
     .filter(Boolean)
@@ -185,26 +202,26 @@ export function HotelDetailModal({
         aria-modal="true"
         aria-labelledby="hotel-detail-title"
         onClick={event => event.stopPropagation()}
-        className="flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl bg-[#faf9f6] shadow-2xl sm:rounded-3xl"
+        className="flex h-[92dvh] max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl bg-[#faf9f6] shadow-2xl sm:h-auto sm:rounded-3xl"
       >
-        {/* Top image gallery */}
-        <div className="relative shrink-0 bg-[#17312b]">
+        {/* Top image gallery — fixed height so body never scrolls underneath */}
+        <div className="relative h-52 w-full shrink-0 overflow-hidden bg-[#17312b] sm:h-64">
           {activePhoto ? (
-            <div className="relative aspect-[16/9] w-full overflow-hidden sm:aspect-[2/1]">
+            <>
               <img
                 src={activePhoto}
                 alt={hotel.name}
                 onError={() => setFailedUrls(curr => ({ ...curr, [activePhoto]: true }))}
                 className="h-full w-full object-cover"
               />
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/50 to-transparent" />
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/45 to-transparent" />
               {gallery.length > 1 && (
                 <>
                   <button
                     type="button"
                     aria-label="Previous photo"
                     onClick={() => setPhotoIdx(i => (i - 1 + gallery.length) % gallery.length)}
-                    className="absolute left-3 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-black/45 text-white backdrop-blur-sm hover:bg-black/65"
+                    className="absolute left-3 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-black/50 text-white backdrop-blur-sm hover:bg-black/70"
                   >
                     <ChevronLeft className="h-4 w-4" />
                   </button>
@@ -212,32 +229,32 @@ export function HotelDetailModal({
                     type="button"
                     aria-label="Next photo"
                     onClick={() => setPhotoIdx(i => (i + 1) % gallery.length)}
-                    className="absolute right-3 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-black/45 text-white backdrop-blur-sm hover:bg-black/65"
+                    className="absolute right-3 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-black/50 text-white backdrop-blur-sm hover:bg-black/70"
                   >
                     <ChevronRight className="h-4 w-4" />
                   </button>
-                  <span className="absolute bottom-3 right-3 rounded-full bg-black/55 px-2.5 py-0.5 text-xs font-medium text-white backdrop-blur-sm">
+                  <span className="absolute bottom-3 right-3 rounded-full bg-black/60 px-2.5 py-0.5 text-xs font-medium text-white">
                     {Math.min(photoIdx + 1, gallery.length)} / {gallery.length}
                   </span>
                 </>
               )}
-            </div>
+            </>
           ) : (
-            <div className="h-16 w-full bg-[#17312b]" />
+            <div className="h-full w-full bg-[#17312b]" />
           )}
 
           <button
             type="button"
             onClick={onClose}
             aria-label="Close hotel details"
-            className="absolute right-3.5 top-3.5 grid h-9 w-9 place-items-center rounded-full bg-[#faf9f6]/92 text-[#17312b] shadow-md hover:bg-white"
+            className="absolute right-3.5 top-3.5 grid h-9 w-9 place-items-center rounded-full bg-[#faf9f6]/95 text-[#17312b] shadow-md hover:bg-white"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        {/* Scrollable content */}
-        <div className="flex-1 space-y-6 overflow-y-auto px-5 py-5 sm:px-7 sm:py-6">
+        {/* Scrollable content — min-h-0 prevents flex clipping on mobile */}
+        <div className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain px-5 pb-8 pt-6 sm:px-7">
           {/* Header & ratings */}
           <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#202b28]/10 pb-5">
             <div className="min-w-0 flex-1">
@@ -293,35 +310,31 @@ export function HotelDetailModal({
             )}
           </div>
 
-          {/* Primary booking & partner comparison — right at the top with verified rate summary */}
-          <div className="space-y-3 rounded-2xl border border-[#202b28]/10 bg-[#fffdf8] p-4">
+          {/* Primary booking & partner comparison table — right at the top with verified rate summary */}
+          <div className="space-y-3">
             {hotel.offerId && bookingMode === "live" && (
               <button
                 type="button"
                 onClick={() => setBookingOpen(true)}
-                className="inline-flex h-12 min-h-[48px] w-full items-center justify-center rounded-full bg-[#17312b] text-sm font-semibold text-[#faf9f6] shadow-md transition hover:-translate-y-0.5 hover:bg-[#23483f]"
+                className="inline-flex h-12 min-h-[48px] w-full items-center justify-center rounded-full bg-[#17312b] text-sm font-semibold text-[#faf9f6] shadow-md transition hover:bg-[#23483f]"
               >
                 Book now on TripsForge
                 {perNight ? ` · ${formatCurrency(perNight, rateCurrency)} / night` : ""}
               </button>
             )}
 
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <p className="text-[13px] font-semibold text-[#17312b]">
-                Compare live rates for {nights} {nights === 1 ? "night" : "nights"}
+            <div>
+              <h4 className="font-display text-xl text-[#17312b]">Compare prices</h4>
+              <p className="mt-1 text-[13px] text-[#52645b]">
+                {nights} {nights === 1 ? "night" : "nights"} · {adults} {adults === 1 ? "guest" : "guests"}. Partner links open {hotel.name} directly to check member rates.
               </p>
-              {hasPrice && perNight && (
-                <p className="text-[13px] tabular-nums text-[#40534b]">
-                  Current rate: <strong className="font-semibold text-[#17312b]">{formatCurrency(perNight, rateCurrency)}/night</strong>
-                </p>
-              )}
             </div>
 
-            <StayPartnerButtons partners={partners} hideInternal compact />
-
-            <p className="text-[12px] leading-5 text-[#66766e]">
-              Tap any platform above to open {hotel.name} with your exact dates and guests pre-filled to check member or promo pricing.
-            </p>
+            <StayPartnerButtons
+              partners={partners}
+              hideInternal
+              verifiedRateLabel={perNight ? `${formatCurrency(perNight, rateCurrency)} / night` : undefined}
+            />
           </div>
 
           {/* Selected room option */}
@@ -436,17 +449,57 @@ export function HotelDetailModal({
             </div>
           )}
 
-          {/* Clean multi-paragraph property overview */}
-          {descriptionParagraphs.length > 0 && (
+          {/* Formatted multi-paragraph property overview */}
+          {descriptionBlocks.length > 0 && (
             <div>
               <h4 className="font-display text-xl text-[#17312b]">About this stay</h4>
-              <div className="mt-2.5 space-y-3 text-[15px] leading-7 text-[#3f5249]">
-                {descriptionParagraphs.map((paragraph, idx) => (
-                  <p key={idx}>{paragraph}</p>
+              <div className="mt-3 space-y-4">
+                {descriptionBlocks.map((block, idx) => (
+                  <div key={idx}>
+                    {block.heading && (
+                      <h5 className="text-[14px] font-semibold text-[#17312b]">{block.heading}</h5>
+                    )}
+                    <p className="mt-1 text-[14px] leading-7 text-[#3f5249]">{block.body}</p>
+                  </div>
                 ))}
               </div>
             </div>
           )}
+
+          {/* Guest reviews across verified sites (clearly attributed, zero fabricated quotes) */}
+          <div className="border-t border-[#17312b]/10 pt-5">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h4 className="font-display text-xl text-[#17312b]">Guest reviews</h4>
+              {score && (
+                <span className="text-sm font-semibold tabular-nums text-[#17312b]">
+                  {score.toFixed(1)} / 10{scoreWord ? ` · ${scoreWord}` : ""}
+                  {hotel.reviewCount ? ` (${hotel.reviewCount.toLocaleString()})` : ""}
+                </span>
+              )}
+            </div>
+            <p className="mt-1 text-[13px] text-[#52645b]">
+              Read verified traveler reviews and real guest photos directly on each review platform.
+            </p>
+            <div className="mt-3 divide-y divide-[#17312b]/10 overflow-hidden rounded-2xl border border-[#17312b]/12 bg-white">
+              {reviewSites.map(site => (
+                <a
+                  key={site.name}
+                  href={site.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group flex min-h-[56px] items-center justify-between gap-3 px-4 py-3 transition hover:bg-[#f6f4ee]"
+                >
+                  <div>
+                    <p className="text-[14px] font-semibold text-[#17312b]">{site.name}</p>
+                    <p className="text-[12px] text-[#52645b]">{site.note}</p>
+                  </div>
+                  <span className="inline-flex shrink-0 items-center gap-1 text-[13px] font-semibold text-[#17312b]">
+                    Read <ChevronRight className="h-4 w-4 text-[#66766e] transition group-hover:translate-x-0.5" />
+                  </span>
+                </a>
+              ))}
+            </div>
+          </div>
 
           {/* Good to know / important notices */}
           {hotel.importantInfo && (
