@@ -1,13 +1,26 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import {
+  Accessibility,
+  Car,
   Check,
   ChevronLeft,
   ChevronRight,
   Clock3,
+  Coffee,
+  Dumbbell,
   MapPin,
   Navigation,
+  PawPrint,
+  Plane,
+  ShieldCheck,
+  Snowflake,
+  Sparkles,
   Star,
+  Utensils,
+  Waves,
+  Wifi,
+  Wine,
   X,
 } from "lucide-react";
 import { StayPartnerButtons } from "@/components/itinerary/BookingPartnerButtons";
@@ -29,14 +42,21 @@ export type HotelDetailOffer = {
   city?: string;
   country?: string;
   description?: string;
+  importantInfo?: string;
   image?: string;
   images?: string[];
   amenities?: string[];
   checkInTime?: string;
+  checkInUntil?: string;
   checkOutTime?: string;
+  cancellationDeadline?: string;
+  phone?: string;
+  propertyType?: string;
+  chain?: string;
   location?: GeoPoint;
   rating?: number | null;
   reviewScore?: number | null;
+  reviewCount?: number | null;
   price?: number | null;
   currency?: string;
   roomName?: string;
@@ -45,9 +65,36 @@ export type HotelDetailOffer = {
   offerId?: string;
 };
 
+function getFacilityIcon(name: string) {
+  const lower = name.toLowerCase();
+  if (/wi-?fi|internet|wireless/.test(lower)) return Wifi;
+  if (/park|garage|valet/.test(lower)) return Car;
+  if (/breakfast|coffee|tea|cafe/.test(lower)) return Coffee;
+  if (/restaurant|dining|room service/.test(lower)) return Utensils;
+  if (/bar|lounge|pub/.test(lower)) return Wine;
+  if (/pool|swim|hot tub|jacuzzi/.test(lower)) return Waves;
+  if (/gym|fitness|workout/.test(lower)) return Dumbbell;
+  if (/spa|sauna|massage|wellness/.test(lower)) return Sparkles;
+  if (/shuttle|airport/.test(lower)) return Plane;
+  if (/air condition|a\/c|climate|heating/.test(lower)) return Snowflake;
+  if (/24|front desk|reception|concierge|luggage/.test(lower)) return Clock3;
+  if (/pet|dog|cat/.test(lower)) return PawPrint;
+  if (/access|wheelchair|disabled/.test(lower)) return Accessibility;
+  if (/safe|security/.test(lower)) return ShieldCheck;
+  return Check;
+}
+
+function formatCancelDate(raw?: string): string {
+  if (!raw?.trim()) return "";
+  const parsed = new Date(raw);
+  if (Number.isNaN(parsed.getTime())) return raw.trim();
+  return parsed.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+}
+
 /**
- * Rich, calm editorial detail drawer for a hotel stay — gives travelers the
- * same complete property briefing they get when inspecting an attraction.
+ * Rich, calm editorial detail drawer for a hotel stay — presents real rates,
+ * categorized facilities & services, policies, room info, multi-photo gallery,
+ * and clean logo-only partner booking buttons.
  */
 export function HotelDetailModal({
   hotel,
@@ -77,6 +124,7 @@ export function HotelDetailModal({
   const [photoIdx, setPhotoIdx] = useState(0);
   const [failedUrls, setFailedUrls] = useState<Record<string, true>>({});
   const [bookingOpen, setBookingOpen] = useState(false);
+  const [showAllFacilities, setShowAllFacilities] = useState(false);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -105,6 +153,14 @@ export function HotelDetailModal({
   const hasPrice = typeof hotel.price === "number" && hotel.price > 0;
   const perNight = hasPrice ? Math.round((hotel.price as number) / Math.max(1, nights)) : null;
 
+  const facilities = hotel.amenities ?? [];
+  const visibleFacilities = showAllFacilities ? facilities : facilities.slice(0, 8);
+  const descriptionParagraphs = (hotel.description ?? "")
+    .split(/\n{2,}/)
+    .map(p => p.trim())
+    .filter(Boolean);
+  const cancelDate = formatCancelDate(hotel.cancellationDeadline);
+
   const partners = buildStayPartnerOptions({
     hotelName: hotel.name,
     cityName,
@@ -114,6 +170,10 @@ export function HotelDetailModal({
     adults,
     nights,
   });
+
+  const checkInText = [hotel.checkInTime, hotel.checkInUntil ? `until ${hotel.checkInUntil}` : ""]
+    .filter(Boolean)
+    .join(" ");
 
   const modal = (
     <div
@@ -193,6 +253,9 @@ export function HotelDetailModal({
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-[#17312b] px-2.5 py-0.5 text-xs font-semibold text-[#faf9f6]">
                     <span className="tabular-nums">{score.toFixed(1)}</span>
                     {scoreWord && <span className="font-normal opacity-85">{scoreWord}</span>}
+                    {hotel.reviewCount ? (
+                      <span className="font-normal opacity-75">· {hotel.reviewCount.toLocaleString()} reviews</span>
+                    ) : null}
                   </span>
                 )}
               </div>
@@ -207,7 +270,12 @@ export function HotelDetailModal({
               {cleanAddress && (
                 <p className="mt-1.5 flex items-start gap-1.5 text-[14px] leading-5 text-[#40534b]">
                   <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#66766e]" />
-                  <span>{cleanAddress}{hotel.city && !cleanAddress.toLowerCase().includes(hotel.city.toLowerCase()) ? `, ${hotel.city}` : ""}</span>
+                  <span>
+                    {cleanAddress}
+                    {hotel.city && !cleanAddress.toLowerCase().includes(hotel.city.toLowerCase())
+                      ? `, ${hotel.city}`
+                      : ""}
+                  </span>
                 </p>
               )}
             </div>
@@ -225,8 +293,8 @@ export function HotelDetailModal({
             )}
           </div>
 
-          {/* Primary booking & comparison — right at the top so travelers see it immediately */}
-          <div className="space-y-3">
+          {/* Primary booking & partner comparison — right at the top with verified rate summary */}
+          <div className="space-y-3 rounded-2xl border border-[#202b28]/10 bg-[#fffdf8] p-4">
             {hotel.offerId && bookingMode === "live" && (
               <button
                 type="button"
@@ -234,22 +302,32 @@ export function HotelDetailModal({
                 className="inline-flex h-12 min-h-[48px] w-full items-center justify-center rounded-full bg-[#17312b] text-sm font-semibold text-[#faf9f6] shadow-md transition hover:-translate-y-0.5 hover:bg-[#23483f]"
               >
                 Book now on TripsForge
+                {perNight ? ` · ${formatCurrency(perNight, rateCurrency)} / night` : ""}
               </button>
             )}
-            <div className="space-y-2">
-              <p className="text-[12px] font-semibold uppercase tracking-[.06em] text-[#66766e]">
-                Compare &amp; book on
+
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <p className="text-[13px] font-semibold text-[#17312b]">
+                Compare live rates for {nights} {nights === 1 ? "night" : "nights"}
               </p>
-              <StayPartnerButtons partners={partners} hideInternal compact />
+              {hasPrice && perNight && (
+                <p className="text-[13px] tabular-nums text-[#40534b]">
+                  Current rate: <strong className="font-semibold text-[#17312b]">{formatCurrency(perNight, rateCurrency)}/night</strong>
+                </p>
+              )}
             </div>
+
+            <StayPartnerButtons partners={partners} hideInternal compact />
+
+            <p className="text-[12px] leading-5 text-[#66766e]">
+              Tap any platform above to open {hotel.name} with your exact dates and guests pre-filled to check member or promo pricing.
+            </p>
           </div>
 
-          {/* Room & rate summary */}
+          {/* Selected room option */}
           {(room.title || board || hotel.refundable || room.smokeLabel || room.notes.length > 0) && (
             <div className="rounded-2xl border border-[#202b28]/10 bg-[#fdfcf9] p-4">
-              <p className="text-[12px] font-semibold uppercase tracking-[.06em] text-[#66766e]">
-                Selected room option
-              </p>
+              <p className="text-[12px] font-semibold text-[#66766e]">Selected room</p>
               {room.title && (
                 <p className="mt-1 text-[16px] font-semibold text-[#17312b]">{room.title}</p>
               )}
@@ -259,9 +337,13 @@ export function HotelDetailModal({
                     {board}
                   </span>
                 )}
-                {hotel.refundable && (
+                {hotel.refundable ? (
                   <span className="inline-flex items-center gap-1 rounded-full bg-[#e6f0e8] px-3 py-1 text-[13px] font-medium text-[#245940]">
-                    <Check className="h-3.5 w-3.5" /> Free cancellation
+                    <Check className="h-3.5 w-3.5" /> Free cancellation{cancelDate ? ` until ${cancelDate}` : ""}
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center rounded-full bg-[#f4f1ea] px-3 py-1 text-[13px] text-[#52645b]">
+                    Check cancellation terms
                   </span>
                 )}
                 {room.smokeLabel && (
@@ -281,46 +363,96 @@ export function HotelDetailModal({
             </div>
           )}
 
-          {/* Property overview */}
-          {hotel.description && (
+          {/* Booking.com-style Top Facilities & Services grid */}
+          {facilities.length > 0 && (
+            <div>
+              <h4 className="font-display text-xl text-[#17312b]">Facilities &amp; services</h4>
+              <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-2">
+                {visibleFacilities.map(item => {
+                  const Icon = getFacilityIcon(item);
+                  return (
+                    <div
+                      key={item}
+                      className="flex items-center gap-2.5 rounded-xl border border-[#202b28]/10 bg-[#fdfcf9] px-3 py-2.5 text-[13px] font-medium text-[#202b28]"
+                    >
+                      <Icon className="h-4 w-4 shrink-0 text-[#245940]" />
+                      <span className="truncate">{item}</span>
+                    </div>
+                  );
+                })}
+              </div>
+              {facilities.length > 8 && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllFacilities(v => !v)}
+                  className="mt-3 text-[13px] font-semibold text-[#17312b] underline underline-offset-4 hover:text-[#245940]"
+                >
+                  {showAllFacilities ? "Show fewer facilities" : `Show all ${facilities.length} facilities`}
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* Property policies & check-in/out table */}
+          {(checkInText || hotel.checkOutTime || hotel.phone || hotel.propertyType || hotel.chain) && (
+            <div className="rounded-2xl border border-[#202b28]/10 bg-[#fdfcf9] p-4">
+              <h4 className="font-display text-lg text-[#17312b]">Stay details &amp; policies</h4>
+              <dl className="mt-3 divide-y divide-[#202b28]/8 text-[14px]">
+                {checkInText && (
+                  <div className="flex justify-between gap-4 py-2">
+                    <dt className="text-[#52645b]">Check-in</dt>
+                    <dd className="text-right font-semibold text-[#17312b]">{checkInText}</dd>
+                  </div>
+                )}
+                {hotel.checkOutTime && (
+                  <div className="flex justify-between gap-4 py-2">
+                    <dt className="text-[#52645b]">Check-out</dt>
+                    <dd className="text-right font-semibold text-[#17312b]">{hotel.checkOutTime}</dd>
+                  </div>
+                )}
+                <div className="flex justify-between gap-4 py-2">
+                  <dt className="text-[#52645b]">Cancellation</dt>
+                  <dd className="text-right font-medium text-[#17312b]">
+                    {hotel.refundable
+                      ? cancelDate
+                        ? `Free until ${cancelDate}`
+                        : "Free cancellation included"
+                      : "Non-refundable or varies by partner"}
+                  </dd>
+                </div>
+                {hotel.propertyType && (
+                  <div className="flex justify-between gap-4 py-2">
+                    <dt className="text-[#52645b]">Property type</dt>
+                    <dd className="text-right font-medium text-[#17312b]">{hotel.propertyType}</dd>
+                  </div>
+                )}
+                {hotel.phone && (
+                  <div className="flex justify-between gap-4 py-2">
+                    <dt className="text-[#52645b]">Property phone</dt>
+                    <dd className="text-right tabular-nums text-[#17312b]">{hotel.phone}</dd>
+                  </div>
+                )}
+              </dl>
+            </div>
+          )}
+
+          {/* Clean multi-paragraph property overview */}
+          {descriptionParagraphs.length > 0 && (
             <div>
               <h4 className="font-display text-xl text-[#17312b]">About this stay</h4>
-              <p className="mt-2 text-[15px] leading-7 text-[#3f5249]">{hotel.description}</p>
-            </div>
-          )}
-
-          {/* Check-in / Check-out */}
-          {(hotel.checkInTime || hotel.checkOutTime) && (
-            <div className="flex flex-wrap gap-6 border-y border-[#202b28]/10 py-3.5 text-[14px]">
-              {hotel.checkInTime && (
-                <div className="flex items-center gap-2 text-[#40534b]">
-                  <Clock3 className="h-4 w-4 text-[#66766e]" />
-                  <span>Check-in: <strong className="font-semibold text-[#17312b]">{hotel.checkInTime}</strong></span>
-                </div>
-              )}
-              {hotel.checkOutTime && (
-                <div className="flex items-center gap-2 text-[#40534b]">
-                  <Clock3 className="h-4 w-4 text-[#66766e]" />
-                  <span>Check-out: <strong className="font-semibold text-[#17312b]">{hotel.checkOutTime}</strong></span>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Amenities */}
-          {hotel.amenities && hotel.amenities.length > 0 && (
-            <div>
-              <h4 className="font-display text-xl text-[#17312b]">Popular amenities</h4>
-              <div className="mt-2.5 flex flex-wrap gap-2">
-                {hotel.amenities.map(item => (
-                  <span
-                    key={item}
-                    className="inline-flex items-center rounded-full border border-[#202b28]/12 bg-[#fdfcf9] px-3 py-1 text-[13px] font-medium text-[#34463f]"
-                  >
-                    {item}
-                  </span>
+              <div className="mt-2.5 space-y-3 text-[15px] leading-7 text-[#3f5249]">
+                {descriptionParagraphs.map((paragraph, idx) => (
+                  <p key={idx}>{paragraph}</p>
                 ))}
               </div>
+            </div>
+          )}
+
+          {/* Good to know / important notices */}
+          {hotel.importantInfo && (
+            <div className="rounded-2xl border-l-2 border-[#17312b] bg-[#f3f1ea] px-4 py-3.5 text-[14px] leading-6 text-[#34463f]">
+              <p className="font-semibold text-[#17312b]">Good to know</p>
+              <p className="mt-1">{hotel.importantInfo}</p>
             </div>
           )}
 
@@ -338,7 +470,6 @@ export function HotelDetailModal({
               See directions on TripsForge map
             </button>
           )}
-
         </div>
       </div>
       {bookingOpen && (
