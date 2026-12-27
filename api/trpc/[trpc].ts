@@ -395,9 +395,13 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       const stripHtml = (raw: unknown) =>
         typeof raw === "string"
           ? raw
+              .replace(/<\s*br\s*\/?\s*>/gi, "\n")
+              .replace(/<\/\s*(p|div|li|h[1-6]|tr)\s*>/gi, "\n\n")
               .replace(/<[^>]+>/g, " ")
               .replace(/&(nbsp|amp|quot|#39);/gi, match => htmlEntityMap[match.toLowerCase()] ?? match)
-              .replace(/\s+/g, " ")
+              .replace(/[ \t]+/g, " ")
+              .replace(/ *\n */g, "\n")
+              .replace(/\n{3,}/g, "\n\n")
               .trim()
           : "";
       const hotels = rawHotels.slice(0, 30).flatMap((item: any) => {
@@ -414,22 +418,32 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
               .filter((url: string) => /^https?:\/\//i.test(url))
           : [];
         const primaryImage = String(hotel.main_photo ?? hotel.mainPhoto ?? hotel.thumbnail ?? hotel.hotelImages?.find?.((photo: any) => photo?.defaultImage)?.url ?? rawImages[0] ?? "");
-        const images = Array.from(new Set([primaryImage, ...rawImages].filter((url: string) => /^https?:\/\//i.test(url)))).slice(0, 5);
-        const rawFacilities = Array.isArray(hotel.hotelFacilities) ? hotel.hotelFacilities : Array.isArray(hotel.facilities) ? hotel.facilities : [];
+        const images = Array.from(new Set([primaryImage, ...rawImages].filter((url: string) => /^https?:\/\//i.test(url)))).slice(0, 8);
+        const rawFacilities = Array.isArray(hotel.hotelFacilities)
+          ? hotel.hotelFacilities
+          : Array.isArray(hotel.facilities)
+            ? hotel.facilities
+            : Array.isArray(hotel.amenities)
+              ? hotel.amenities
+              : [];
         const amenities = Array.from(
           new Set(
             rawFacilities
               .map((entry: any) => (typeof entry === "string" ? entry : String(entry?.name ?? "")))
               .map((label: string) => label.trim())
-              .filter((label: string) => Boolean(label) && label.length <= 40),
+              .filter((label: string) => Boolean(label) && label.length <= 48),
           ),
-        ).slice(0, 8);
+        ).slice(0, 18);
         const lat = Number(hotel.latitude ?? hotel.lat ?? item.latitude);
         const lng = Number(hotel.longitude ?? hotel.lng ?? hotel.lon ?? item.longitude);
         const location = Number.isFinite(lat) && Number.isFinite(lng) && (lat !== 0 || lng !== 0) ? { lat, lng } : undefined;
-        const description = stripHtml(hotel.hotelDescription ?? hotel.description ?? item.description).slice(0, 700);
+        const description = stripHtml(hotel.hotelDescription ?? hotel.description ?? item.description).slice(0, 1200);
+        const importantInfo = stripHtml(hotel.hotelImportantInformation ?? hotel.importantInformation ?? "").slice(0, 500);
         const checkInTime = String(hotel.checkinCheckoutTimes?.checkin ?? hotel.checkinCheckoutTimes?.checkinStart ?? hotel.checkInTime ?? "").trim();
+        const checkInUntil = String(hotel.checkinCheckoutTimes?.checkinEnd ?? "").trim();
         const checkOutTime = String(hotel.checkinCheckoutTimes?.checkout ?? hotel.checkOutTime ?? "").trim();
+        const cancelTime = String(rate?.cancellationPolicies?.cancelPolicyInfos?.[0]?.cancelTime ?? "").trim();
+        const rawReviewCount = Number(hotel.reviewCount ?? hotel.reviewsCount ?? 0);
         return [{
           hotelId: String(item.hotelId ?? hotel.hotelId ?? ""),
           name: String(hotel.name ?? hotel.hotelName ?? item.name ?? "Hotel"),
@@ -437,14 +451,21 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
           city: String(hotel.city ?? cityName).trim(),
           country: String(hotel.country ?? countryCode).trim(),
           description: description || undefined,
+          importantInfo: importantInfo || undefined,
           image: primaryImage,
           images,
           amenities,
           checkInTime: checkInTime || undefined,
+          checkInUntil: checkInUntil || undefined,
           checkOutTime: checkOutTime || undefined,
+          cancellationDeadline: cancelTime || undefined,
+          phone: typeof hotel.phone === "string" && hotel.phone.trim() ? hotel.phone.trim() : undefined,
+          propertyType: typeof hotel.hotelType === "string" ? hotel.hotelType.trim() : undefined,
+          chain: typeof hotel.chain === "string" ? hotel.chain.trim() : undefined,
           location,
           rating: Number(hotel.stars ?? hotel.rating ?? hotel.starRating ?? 0) || null,
           reviewScore: Number(hotel.rating ?? hotel.reviewScore ?? 0) || null,
+          reviewCount: Number.isFinite(rawReviewCount) && rawReviewCount > 0 ? Math.round(rawReviewCount) : null,
           price: Number.isFinite(amount) && amount > 0 ? amount : null,
           currency: rateCurrency,
           roomName: String(rate?.name ?? rate?.roomName ?? roomTypes[0]?.name ?? ""),
