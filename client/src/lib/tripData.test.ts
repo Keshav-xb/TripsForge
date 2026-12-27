@@ -53,4 +53,36 @@ describe("buildTrip destination integrity", () => {
     expect(trip.travelTime).toBe("Not calculated");
     expect(trip.score).toBe(0);
   });
+
+  it("preserves exact planner syncedBudget without recalculation drift and supports 7-night trips", () => {
+    const trip = buildTrip({
+      ...blankPlan,
+      startLocation: "New Delhi, India",
+      destination: "New York, United States",
+      destinationLocation: { lat: 40.7128, lng: -74.006 },
+      startDate: "2027-01-15",
+      endDate: "2027-01-22",
+      currency: "INR",
+      budget: 215000,
+      syncedBudget: {
+        transportation: 82000,
+        hotels: 98000,
+        food: 35000,
+        activities: 0,
+        miscellaneous: 0,
+        total: 215000,
+        currency: "INR",
+        source: "planner_live",
+      },
+    });
+
+    expect(trip.days).toHaveLength(7);
+    expect(trip.destination.image).toBe("/assets/hero-newyork.jpg");
+    expect(trip.budget.transportation).toBe(82000);
+    expect(trip.budget.hotels).toBe(98000);
+    expect(trip.budget.food).toBe(35000);
+    expect(trip.budget.activities).toBe(0);
+    expect(trip.budget.miscellaneous).toBe(0);
+    expect(trip.budget.total).toBe(215000);
+  });
 });

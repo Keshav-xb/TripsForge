@@ -2,6 +2,7 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 import {
   ArrowDown,
+  ArrowLeftRight,
   ArrowUp,
   ExternalLink,
   Heart,
@@ -17,6 +18,19 @@ import { formatCurrency } from "@/lib/currency";
 import { getCategoryVisual } from "@/lib/destinationFormat";
 import { formatOpeningHoursShort, summarizeForTravel } from "@/lib/placeBrief";
 import type { Activity } from "@/lib/tripData";
+
+export type SwapIntent = "cheaper" | "quieter" | "closer";
+
+function buildMapsCheckUrl(activity: Activity, destinationCity?: string): string {
+  const queryParts = [activity.title, activity.address || destinationCity || ""].filter(Boolean);
+  if (queryParts.length) {
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(queryParts.join(", "))}`;
+  }
+  if (activity.location) {
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${activity.location.lat},${activity.location.lng}`)}`;
+  }
+  return "https://www.google.com/maps";
+}
 
 /**
  * Calm, high-legibility editorial timeline stop.
@@ -37,6 +51,8 @@ export function ActivityCard({
   onFindFoodNearby,
   onSave,
   onReplace,
+  onQuickSwap,
+  swapping,
   dayIndex,
   days,
   activityIndex,
@@ -59,6 +75,8 @@ export function ActivityCard({
   onFindFoodNearby?: () => void;
   onSave: () => void;
   onReplace: () => void;
+  onQuickSwap?: (intent: SwapIntent) => void;
+  swapping?: boolean;
   dayIndex: number;
   days: Array<{ day: number; title: string; index: number }>;
   activityIndex: number;
@@ -70,6 +88,7 @@ export function ActivityCard({
 }) {
   const [imageFailed, setImageFailed] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [swapOpen, setSwapOpen] = useState(false);
 
   const visual = getCategoryVisual(activity.category);
   const isBreak = activity.kind === "meal_break";
@@ -77,6 +96,7 @@ export function ActivityCard({
   const summary = summarizeForTravel(activity.description, 170, destinationCity);
   const hoursShort = formatOpeningHoursShort(activity.openingHours);
   const cleanAddress = sanitizeDisplayAddress(activity.address);
+  const mapsCheckUrl = buildMapsCheckUrl(activity, destinationCity);
 
   const howToReach = routeLeg
     ? `${routeLeg.distanceKm} km · ${routeLeg.duration} drive from previous`
@@ -222,7 +242,7 @@ export function ActivityCard({
             </div>
           </div>
 
-          {/* Single calm action row — no stacked icon spam */}
+          {/* Single calm action row — one-tap Swap, Route, Check on Maps */}
           <div className="mt-5 flex flex-wrap items-center gap-2">
             {activity.location && (
               <button
@@ -232,11 +252,28 @@ export function ActivityCard({
                   if (onOpenDirections) onOpenDirections();
                   else onShowOnMap();
                 }}
-                className="inline-flex h-10 items-center rounded-full bg-[#17312b] px-5 text-sm font-semibold text-[#faf9f6] transition-colors hover:bg-[#24483f]"
+                className="inline-flex h-9 items-center rounded-md bg-[#202b28] px-4 text-xs font-semibold text-[#faf9f6] transition-colors hover:bg-[#31423e]"
               >
                 Route
               </button>
             )}
+            <button
+              type="button"
+              onClick={event => {
+                event.stopPropagation();
+                if (onQuickSwap) setSwapOpen(open => !open);
+                else onReplace();
+              }}
+              aria-expanded={swapOpen}
+              className={`inline-flex h-9 items-center gap-1.5 rounded-md border px-3.5 text-xs font-semibold transition-colors ${
+                swapOpen
+                  ? "border-[#202b28] bg-[#f3f1ec] text-[#202b28]"
+                  : "border-[#202b28]/16 bg-[#fdfcf9] text-[#202b28] hover:border-[#202b28]"
+              }`}
+            >
+              <ArrowLeftRight className="h-3.5 w-3.5 text-[#52645b]" strokeWidth={1.5} />
+              {swapping ? "Swapping…" : "Swap"}
+            </button>
             {onFindFoodNearby && activity.location && (
               <button
                 type="button"
@@ -244,11 +281,21 @@ export function ActivityCard({
                   event.stopPropagation();
                   onFindFoodNearby();
                 }}
-                className="inline-flex h-10 items-center rounded-full border border-[#202b28]/16 bg-[#fdfcf9] px-4 text-sm font-semibold text-[#17312b] transition-colors hover:border-[#17312b]"
+                className="inline-flex h-9 items-center rounded-md border border-[#202b28]/16 bg-[#fdfcf9] px-3.5 text-xs font-semibold text-[#202b28] transition-colors hover:border-[#202b28]"
               >
                 Eat nearby
               </button>
             )}
+            <a
+              href={mapsCheckUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={event => event.stopPropagation()}
+              className="inline-flex h-9 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-[#52645b] transition-colors hover:text-[#202b28]"
+            >
+              Check on Maps
+              <ExternalLink className="h-3 w-3" strokeWidth={1.5} />
+            </a>
             <button
               type="button"
               onClick={event => {
@@ -256,11 +303,50 @@ export function ActivityCard({
                 setMenuOpen(true);
               }}
               aria-label={`More actions for ${activity.title}`}
-              className="ml-auto grid h-10 w-10 place-items-center rounded-full border border-[#202b28]/16 bg-[#fdfcf9] text-[#40534b] transition-colors hover:border-[#17312b] hover:text-[#17312b]"
+              className="ml-auto grid h-9 w-9 place-items-center rounded-md border border-[#202b28]/16 bg-[#fdfcf9] text-[#40534b] transition-colors hover:border-[#202b28] hover:text-[#202b28]"
             >
-              <MoreHorizontal className="h-4 w-4" />
+              <MoreHorizontal className="h-4 w-4" strokeWidth={1.5} />
             </button>
           </div>
+
+          {swapOpen && onQuickSwap && (
+            <div
+              onClick={event => event.stopPropagation()}
+              className="mt-3 flex flex-wrap items-center gap-2 rounded-md border border-[#202b28]/12 bg-[#f3f1ec] px-3 py-2.5"
+              role="group"
+              aria-label={`Quick swap options for ${activity.title}`}
+            >
+              <span className="text-xs font-medium text-[#52645b]">Swap for:</span>
+              {([
+                ["cheaper", "Cheaper"],
+                ["quieter", "Quieter"],
+                ["closer", "Closer"],
+              ] as const).map(([intent, label]) => (
+                <button
+                  key={intent}
+                  type="button"
+                  disabled={swapping}
+                  onClick={() => {
+                    setSwapOpen(false);
+                    onQuickSwap(intent);
+                  }}
+                  className="rounded-md border border-[#202b28]/18 bg-[#faf9f6] px-2.5 py-1 text-xs font-semibold text-[#202b28] transition-colors hover:border-[#202b28] disabled:opacity-50"
+                >
+                  {label}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => {
+                  setSwapOpen(false);
+                  onReplace();
+                }}
+                className="ml-auto text-xs font-medium text-[#52645b] underline underline-offset-4 hover:text-[#202b28]"
+              >
+                Browse all
+              </button>
+            </div>
+          )}
         </div>
       )}
 
@@ -269,7 +355,7 @@ export function ActivityCard({
         typeof document !== "undefined" &&
         createPortal(
           <div
-            className="fixed inset-0 z-[1750] flex items-end justify-center bg-[#0c211d]/55 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
+            className="fixed inset-0 z-[1750] flex items-end justify-center bg-[#0c211d]/55 p-0 sm:items-center sm:p-4"
             role="presentation"
             onClick={event => {
               event.stopPropagation();
@@ -281,7 +367,7 @@ export function ActivityCard({
               aria-modal="true"
               aria-label={`Actions for ${activity.title}`}
               onClick={event => event.stopPropagation()}
-              className="w-full max-w-sm overflow-hidden rounded-t-3xl border border-[#202b28]/12 bg-[#faf9f6] text-[#17312b] shadow-2xl sm:rounded-2xl"
+              className="w-full max-w-sm overflow-hidden rounded-t-2xl border border-[#202b28]/16 bg-[#faf9f6] text-[#202b28] shadow-sm sm:rounded-xl"
             >
               <div className="mx-auto mt-2.5 h-1 w-10 rounded-full bg-[#202b28]/15 sm:hidden" />
               <div className="flex items-center justify-between gap-3 border-b border-[#202b28]/10 px-5 py-4">

@@ -54,34 +54,35 @@ export function ActionButton({
 }
 
 export function BudgetSummary({ trip, budget }: { trip: ForgedTrip; budget: ForgedTrip["budget"] }) {
-  const rows = [
-    ["Transportation", budget.transportation, "#6d8c82"],
-    ["Stays", budget.hotels, "#17312b"],
-    ["Food", budget.food, "#52645b"],
-    ["Activities", budget.activities, "#9a6b2f"],
-    ["Other", budget.miscellaneous, "#a7b4ac"],
+  const isPlannerSynced = Boolean(trip.plan.syncedBudget && trip.plan.syncedBudget.total > 0);
+  const rows: Array<[string, number, string]> = [
+    ["Flights & transport", budget.transportation, "#6d8c82"],
+    ["Stays", budget.hotels, "#202b28"],
+    ["Food & dining", budget.food, "#52645b"],
+    ...(budget.activities > 0 ? [["Activities", budget.activities, "#9a6b2f"] as [string, number, string]] : []),
+    ...(budget.miscellaneous > 0 ? [["Other", budget.miscellaneous, "#a7b4ac"] as [string, number, string]] : []),
   ];
   return (
     <section className="rounded-lg border border-[#202b28]/14 bg-[#fdfcf9] p-5">
       <div className="flex items-center justify-between">
         <h3 className="font-display text-2xl tracking-[-.03em] text-[#202b28]">Budget estimate</h3>
-        <WalletCards className="h-4 w-4 text-[#66766e]" />
+        <WalletCards className="h-4 w-4 text-[#66766e]" strokeWidth={1.5} />
       </div>
       <div className="mt-5 grid gap-3.5">
         {rows.map(([label, value, colour]) => (
-          <div key={label as string}>
+          <div key={label}>
             <div className="flex justify-between text-sm">
               <span className="text-[#52645b]">{label}</span>
               <span className="font-semibold tabular-nums text-[#202b28]">
-                {formatCurrency(value as number, trip.plan.currency)}
+                {formatCurrency(value, trip.plan.currency)}
               </span>
             </div>
-            <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[#efeee8]">
+            <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[#f3f1ec]">
               <div
-                className="h-full rounded-full"
+                className="h-full rounded-full transition-[width] duration-300"
                 style={{
-                  width: `${budget.total > 0 ? ((value as number) / budget.total) * 100 : 0}%`,
-                  backgroundColor: colour as string,
+                  width: `${budget.total > 0 ? Math.min(100, (value / budget.total) * 100) : 0}%`,
+                  backgroundColor: colour,
                 }}
               />
             </div>
@@ -96,7 +97,9 @@ export function BudgetSummary({ trip, budget }: { trip: ForgedTrip; budget: Forg
           </span>
         </div>
         <p className="mt-1.5 text-xs text-[#66766e]">
-          Planning baseline only — not live booking prices.
+          {isPlannerSynced
+            ? "Matches your planner estimate exactly — not live booking prices."
+            : "Planning baseline only — not live booking prices."}
         </p>
       </div>
     </section>
@@ -111,6 +114,7 @@ export function TripSummary({
   isSaving,
   isSharing,
   isSaved,
+  isSignedIn = true,
 }: {
   trip: ForgedTrip;
   onShare: () => void;
@@ -119,9 +123,10 @@ export function TripSummary({
   isSaving: boolean;
   isSharing: boolean;
   isSaved: boolean;
+  isSignedIn?: boolean;
 }) {
   return (
-    <section className="rounded-lg border border-[#202b28]/14 bg-[#17312b] p-5 text-[#faf9f6]">
+    <section className="rounded-lg border border-[#202b28]/14 bg-[#202b28] p-5 text-[#faf9f6]">
       <h3 className="font-display text-2xl tracking-[-.03em]">Trip actions</h3>
       <div className="mt-4 grid grid-cols-2 gap-4 border-b border-white/15 pb-4 text-sm">
         <div>
@@ -151,7 +156,7 @@ export function TripSummary({
           onClick={onShare}
           className="grid place-items-center gap-1 rounded-md border border-white/15 bg-white/10 px-2 py-2.5 text-xs font-semibold transition-colors hover:bg-white/18 disabled:opacity-55"
         >
-          <Share2 className="h-4 w-4" /> {isSharing ? "Copying…" : "Share"}
+          <Share2 className="h-4 w-4" strokeWidth={1.5} /> {isSharing ? "Copying…" : "Share"}
         </button>
         <button
           type="button"
@@ -159,7 +164,7 @@ export function TripSummary({
           onClick={onSave}
           className="grid place-items-center gap-1 rounded-md border border-white/15 bg-white/10 px-2 py-2.5 text-xs font-semibold transition-colors hover:bg-white/18 disabled:opacity-55"
         >
-          <Heart className={`h-4 w-4 ${isSaved ? "fill-current text-[#cfe0d7]" : ""}`} />{" "}
+          <Heart className={`h-4 w-4 ${isSaved ? "fill-current text-[#cfe0d7]" : ""}`} strokeWidth={1.5} />{" "}
           {isSaving ? "Saving…" : isSaved ? "Saved" : "Save"}
         </button>
         <button
@@ -167,9 +172,14 @@ export function TripSummary({
           onClick={onExport}
           className="grid place-items-center gap-1 rounded-md border border-white/15 bg-white/10 px-2 py-2.5 text-xs font-semibold transition-colors hover:bg-white/18"
         >
-          <Download className="h-4 w-4" /> Export
+          <Download className="h-4 w-4" strokeWidth={1.5} /> Export
         </button>
       </div>
+      {!isSignedIn && (
+        <p className="mt-3 text-xs leading-5 text-white/70">
+          Edit freely without an account. Sign in only to save, share, or export.
+        </p>
+      )}
     </section>
   );
 }

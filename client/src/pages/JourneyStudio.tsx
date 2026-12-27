@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { setPageSEO } from "@/lib/seo";
 import { useLocation } from "wouter";
-import { ArrowRight, CalendarDays, Check, Loader2, Minus, Plus, ArrowUpRight, X } from "lucide-react";
+import { ArrowRight, CalendarDays, Check, Clock, Globe, Loader2, Minus, Plus, ArrowUpRight, Users, X } from "lucide-react";
+import { useAuth } from "@/_core/hooks/useAuth";
 import SiteHeader from "@/components/SiteHeader";
 import { HotelCarouselPreview, type SyncedHotelPricing } from "@/components/HotelCarouselPreview";
 import { formatCleanPlaceLabel } from "@/lib/destinationFormat";
@@ -21,6 +22,8 @@ import { isIndiaRoute, isInternationalRoute } from "@/lib/routeCountry";
 import { userFacingError } from "@/lib/userFacingError";
 import { estimateDestinationBudget, estimateFlightBudget, getDestinationBudgetCurrency, greatCircleDistanceKm } from "@/lib/budgetEstimate";
 import { getPreferredCurrency, setPreferredCurrency } from "@/lib/currency";
+import { submitTripSquadWaitlist } from "@/lib/supabaseWaitlist";
+import { computeFlightContext, getOutboundRealityInfo, type DietaryPreference } from "@/lib/travelContext";
 import { CUSTOM_BUDGET_STORAGE_KEY, readSavedCustomBudget, type SavedCustomBudget } from "@/pages/CustomBudget";
 
 const HERO_IMAGE_RULES: Array<[RegExp, string]> = [
@@ -81,12 +84,13 @@ function DateField({ label, value, min, onChange }: { label:string; value:string
  const [open,setOpen]=useState(false);
  const selected=value?new Date(`${value}T12:00:00`):undefined;
  const minimum=min?new Date(`${min}T12:00:00`):undefined;
- return <div className="grid min-w-0 gap-2"><span className="text-xs font-medium text-[#52645b]">{label}</span><Popover open={open} onOpenChange={setOpen}><PopoverTrigger asChild><button type="button" className="flex min-h-[48px] w-full items-center gap-2 border-b border-[#17312b]/20 bg-transparent py-2 text-left transition hover:border-[#17312b] focus-visible:outline-none"><span className="grid h-7 w-7 shrink-0 place-items-center text-[#52645b]"><CalendarDays className="h-5 w-5"/></span><span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold text-[#17312b]">{selected?selected.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric",year:"numeric"}):"Choose date"}</span></span><ArrowUpRight className="h-4 w-4 text-[#9aaba4]"/></button></PopoverTrigger><PopoverContent align="start" className="z-[1400] w-[min(21rem,calc(100vw-2rem))] rounded-2xl border-[#17312b]/10 bg-white p-2 shadow-xl"><Calendar mode="single" selected={selected} onSelect={date=>{if(date){onChange(new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,10));setOpen(false);}}} disabled={date=>!!minimum&&date<minimum} initialFocus className="mx-auto [--cell-size:2.35rem]"/></PopoverContent></Popover></div>;
+ return <div className="grid min-w-0 gap-2"><span className="text-xs font-medium text-[#52645b]">{label}</span><Popover open={open} onOpenChange={setOpen}><PopoverTrigger asChild><button type="button" className="flex min-h-[48px] w-full items-center gap-2 border-b border-[#202b28]/20 bg-transparent py-2 text-left transition hover:border-[#202b28] focus-visible:outline-none"><span className="grid h-7 w-7 shrink-0 place-items-center text-[#52645b]"><CalendarDays className="h-5 w-5" strokeWidth={1.5}/></span><span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold text-[#202b28]">{selected?selected.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric",year:"numeric"}):"Choose date"}</span></span><ArrowUpRight className="h-4 w-4 text-[#9aaba4]" strokeWidth={1.5}/></button></PopoverTrigger><PopoverContent align="start" className="z-[1400] w-[min(21rem,calc(100vw-2rem))] rounded-xl border border-[#202b28]/16 bg-[#faf9f6] p-2 shadow-sm"><Calendar mode="single" selected={selected} onSelect={date=>{if(date){onChange(new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,10));setOpen(false);}}} disabled={date=>!!minimum&&date<minimum} initialFocus className="mx-auto [--cell-size:2.35rem]"/></PopoverContent></Popover></div>;
 }
 
 export default function JourneyStudio() {
   useEffect(() => setPageSEO({ title: "Trip Planner | TripsForge", description: "Build a personalized TripsForge itinerary.", path: "/planner", indexable: false }), []);
   const [, navigate] = useLocation();
+  const { user } = useAuth();
   const { forgeTrip, plan } = useTrip();
   const params = new URLSearchParams(window.location.search);
   // Prefill only when an explicit route or destination handoff supplies query params.
@@ -649,7 +653,7 @@ export default function JourneyStudio() {
     sourceLabel: "Traveller-entered estimate",
     currency: blankPlan.currency,
   })));
-  const [activeScenario, setActiveScenario] = useState<"economy" | "expected" | "comfort">("expected");
+  const [activeScenario, setActiveScenario] = useState<"economy" | "expected" | "comfort">(plan.budgetTier ?? "expected");
   const [budgetFx, setBudgetFx] = useState<{ base: string; target: string; rate: number; updatedAt: string } | null>(null);
   const [budgetFxLoading, setBudgetFxLoading] = useState(false);
   const [inrToDisplayRate, setInrToDisplayRate] = useState<number>(1);
@@ -756,6 +760,54 @@ export default function JourneyStudio() {
     return Math.round(greatCircleDistanceKm(draft.startLocationPoint, draft.destinationLocation));
   }, [draft.startLocationPoint, draft.destinationLocation]);
 
+  const flightContext = useMemo(
+    () =>
+      computeFlightContext({
+        originLabel: draft.startLocation,
+        destinationLabel: draft.destination,
+        originPoint: draft.startLocationPoint,
+        destinationPoint: draft.destinationLocation,
+        travelDate: draft.startDate,
+      }),
+    [draft.startLocation, draft.destination, draft.startLocationPoint, draft.destinationLocation, draft.startDate],
+  );
+
+  const outboundReality = useMemo(
+    () => getOutboundRealityInfo(draft.startLocation, draft.destination),
+    [draft.startLocation, draft.destination],
+  );
+
+  const [squadWaitlistOptIn, setSquadWaitlistOptIn] = useState(Boolean(plan.squadWaitlistOptIn));
+  const [squadEmail, setSquadEmail] = useState(user?.email ?? "");
+  const [squadStatus, setSquadStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [squadFeedback, setSquadFeedback] = useState("");
+
+  useEffect(() => {
+    if (user?.email && !squadEmail) setSquadEmail(user.email);
+  }, [user?.email, squadEmail]);
+
+  const handleSquadSubmit = async () => {
+    setSquadStatus("saving");
+    setSquadFeedback("");
+    const result = await submitTripSquadWaitlist({
+      origin: draft.startLocation,
+      destination: draft.destination,
+      startDate: draft.startDate,
+      endDate: draft.endDate,
+      travellers: draft.adults + draft.children,
+      email: squadEmail.trim() || undefined,
+      userId: user?.id ?? null,
+    });
+    if (result.ok) {
+      setSquadStatus("saved");
+      setSquadFeedback("Interest saved — we'll only reach out if this route opens.");
+      patch({ squadWaitlistOptIn: true });
+    } else {
+      setSquadStatus("error");
+      setSquadFeedback(result.message);
+    }
+  };
+
   const isLongHaulFlightOnly = useMemo(() => {
     if (!draft.startLocation.trim() || !draft.destination.trim()) return false;
     const intl = isInternationalRoute(draft.startLocation, draft.destination);
@@ -782,6 +834,7 @@ export default function JourneyStudio() {
   }, [currentBudget]);
   const stayFromLoadedHotels =
     syncedHotelPricing &&
+    syncedHotelPricing.tier === activeScenario &&
     syncedHotelPricing.medianNightlyPrice &&
     syncedHotelPricing.currency === draft.currency &&
     tripNights > 0
@@ -794,6 +847,9 @@ export default function JourneyStudio() {
     const line = currentBudget.lines.find(l => l.id === "model-food" || l.category === "food");
     return line ? line.total : 0;
   }, [currentBudget]);
+  const dailyFoodPerPerson =
+    tripNights > 0 && draft.adults > 0 ? Math.round(foodLineTotal / (tripNights * draft.adults)) : 0;
+
   const flightEstimate = useMemo(() => estimateFlightBudget({
     originPoint: draft.startLocationPoint,
     destinationPoint: draft.destinationLocation,
@@ -803,8 +859,21 @@ export default function JourneyStudio() {
     scenario: activeScenario,
   }), [draft.startLocationPoint, draft.destinationLocation, draft.adults, draft.currency, inrToDisplayRate, activeScenario]);
   const flightLineTotal = transportTotal > 0 ? transportTotal : (flightEstimate?.total ?? 0);
-  const coreEstimatedTotal = stayLineTotal + foodLineTotal + flightLineTotal;
+  const roundedStay = Math.round(stayLineTotal);
+  const roundedFlight = Math.round(flightLineTotal);
+  const roundedFood = Math.round(foodLineTotal);
+  const coreEstimatedTotal = roundedStay + roundedFlight + roundedFood;
   const corePerPerson = draft.adults > 0 ? coreEstimatedTotal / draft.adults : 0;
+
+  const localCurrencyEstimate = useMemo(() => {
+    if (!outboundReality || coreEstimatedTotal <= 0) return null;
+    const localCode = outboundReality.destinationCurrency;
+    if (localCode === draft.currency) return null;
+    if (budgetFx?.base === localCode && budgetFx.target === draft.currency && budgetFx.rate > 0) {
+      return { amount: Math.round(coreEstimatedTotal / budgetFx.rate), currency: localCode };
+    }
+    return null;
+  }, [outboundReality, coreEstimatedTotal, draft.currency, budgetFx]);
 
   const savedCustomTotal = useMemo(() => {
     if (!savedCustomBudget) return 0;
@@ -942,7 +1011,45 @@ export default function JourneyStudio() {
       setSubmitting(false);
     }
 
-    forgeTrip(finalDraft, transportLegs);
+    if (squadWaitlistOptIn && squadStatus !== "saved") {
+      void submitTripSquadWaitlist({
+        origin: finalDraft.startLocation,
+        destination: finalDraft.destination,
+        startDate: finalDraft.startDate,
+        endDate: finalDraft.endDate,
+        travellers: finalDraft.adults + finalDraft.children,
+        email: squadEmail.trim() || undefined,
+        userId: user?.id ?? null,
+      });
+    }
+
+    const budgetLevel: PlanInputs["budgetLevel"] =
+      activeScenario === "economy" ? "Budget" : activeScenario === "comfort" ? "Premium" : "Balanced";
+    const syncedBudget =
+      coreEstimatedTotal > 0
+        ? {
+            transportation: roundedFlight,
+            hotels: roundedStay,
+            food: roundedFood,
+            activities: 0,
+            miscellaneous: 0,
+            total: roundedFlight + roundedStay + roundedFood,
+            currency: finalDraft.currency,
+            source: stayPriceSource === "live_median" ? ("planner_live" as const) : ("planner_modeled" as const),
+          }
+        : undefined;
+
+    forgeTrip(
+      {
+        ...finalDraft,
+        budgetLevel,
+        budgetTier: activeScenario,
+        budget: syncedBudget?.total ?? finalDraft.budget,
+        syncedBudget,
+        squadWaitlistOptIn,
+      },
+      transportLegs,
+    );
     navigate("/itinerary");
   };
   const counter = (label: string, value: number, onChange: (value: number) => void, minimum: number) => (
@@ -1229,9 +1336,31 @@ export default function JourneyStudio() {
                 ))}
               </nav>
             )}
+            {flightContext?.isLongHaul && (
+              <div
+                role="note"
+                className="mt-5 flex flex-col gap-3 rounded-lg border border-[#202b28]/14 bg-[#f3f1ec] px-5 py-4 text-sm text-[#202b28] sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                  <span className="inline-flex items-center gap-2 font-semibold">
+                    <Clock className="h-4 w-4 text-[#52645b]" strokeWidth={1.5} />
+                    {flightContext.flightTimeLabel} flight
+                  </span>
+                  {flightContext.timezoneShiftLabel && (
+                    <span className="inline-flex items-center gap-2 text-[#40534b]">
+                      <Globe className="h-4 w-4 text-[#52645b]" strokeWidth={1.5} />
+                      {flightContext.timezoneShiftLabel}
+                    </span>
+                  )}
+                </div>
+                <p className="max-w-md text-xs leading-5 text-[#52645b] sm:text-right">
+                  {flightContext.arrivalAdvice}
+                </p>
+              </div>
+            )}
           </section>
 
-          {/* Stays — unified slider synced directly with budget */}
+          {/* Stays — unified slider synced directly with Budget / Expected / Comfort tier */}
           <section id="trip-stays" className="scroll-mt-24 py-12">
             <HotelCarouselPreview
               destination={draft.destination}
@@ -1240,6 +1369,8 @@ export default function JourneyStudio() {
               adults={draft.adults}
               childrenCount={draft.children}
               currency={draft.currency}
+              tier={activeScenario}
+              onTierChange={setActiveScenario}
               onPricingSync={setSyncedHotelPricing}
             />
           </section>
@@ -1430,19 +1561,24 @@ export default function JourneyStudio() {
                     )}
                   </div>
 
-                  <div className="inline-flex rounded-full border border-[#17312b]/14 p-1">
-                    {(["economy", "expected", "comfort"] as const).map(scenario => (
+                  <div className="inline-flex rounded-full border border-[#202b28]/14 p-1" role="group" aria-label="Budget tier">
+                    {([
+                      ["economy", "Budget"],
+                      ["expected", "Expected"],
+                      ["comfort", "Comfort"],
+                    ] as const).map(([scenario, label]) => (
                       <button
                         type="button"
                         key={scenario}
                         onClick={() => setActiveScenario(scenario)}
-                        className={`rounded-full px-3.5 py-1.5 text-xs font-semibold capitalize transition ${
+                        aria-pressed={activeScenario === scenario}
+                        className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors duration-200 ${
                           activeScenario === scenario
-                            ? "bg-[#17312b] text-[#faf9f6]"
-                            : "text-[#52645b] hover:text-[#17312b]"
+                            ? "bg-[#202b28] text-[#faf9f6]"
+                            : "text-[#52645b] hover:text-[#202b28]"
                         }`}
                       >
-                        {scenario}
+                        {label}
                       </button>
                     ))}
                   </div>
@@ -1451,7 +1587,7 @@ export default function JourneyStudio() {
                 {(modeledBudget.profileFound || stayPriceSource === "live_median") && (
                   <p className="mt-4 text-xs text-[#66766e]">
                     {stayPriceSource === "live_median" && syncedHotelPricing?.medianNightlyPrice
-                      ? `Stays synced to median hotel rate (${money(syncedHotelPricing.medianNightlyPrice, draft.currency)}/night)`
+                      ? `Stays synced to ${activeScenario === "economy" ? "Budget" : activeScenario === "comfort" ? "Comfort" : "Expected"} hotel median (${money(syncedHotelPricing.medianNightlyPrice, draft.currency)}/night)`
                       : modeledBudget.profileLevel === "city"
                         ? "City-level seasonal estimate"
                         : "Country-level seasonal estimate"}
@@ -1461,31 +1597,92 @@ export default function JourneyStudio() {
                 )}
               </div>
 
-              <dl className="divide-y divide-[#17312b]/10 border-y border-[#17312b]/10">
-                <div className="flex items-baseline justify-between py-3.5 text-sm">
+              <dl className="divide-y divide-[#202b28]/10 border-y border-[#202b28]/10">
+                <div className="flex items-baseline justify-between gap-3 py-3.5 text-sm">
                   <dt className="font-medium text-[#52645b]">
                     Stays ({tripNights} {tripNights === 1 ? "night" : "nights"}, {rooms} {rooms === 1 ? "room" : "rooms"})
                   </dt>
-                  <dd className="font-semibold tabular-nums text-[#17312b]">
-                    {stayLineTotal > 0 ? money(stayLineTotal, draft.currency) : "—"}
+                  <dd className="font-semibold tabular-nums text-[#202b28] transition-all duration-200">
+                    {roundedStay > 0 ? money(roundedStay, draft.currency) : "—"}
                   </dd>
                 </div>
-                <div className="flex items-baseline justify-between py-3.5 text-sm">
+                <div className="flex items-baseline justify-between gap-3 py-3.5 text-sm">
                   <dt className="font-medium text-[#52645b]">
                     Flights {transportTotal > 0 ? "(selected)" : flightEstimate ? "(round-trip est.)" : ""}
                   </dt>
-                  <dd className="font-semibold tabular-nums text-[#17312b]">
-                    {flightLineTotal > 0 ? money(flightLineTotal, draft.currency) : "Select departure city"}
+                  <dd className="font-semibold tabular-nums text-[#202b28] transition-all duration-200">
+                    {roundedFlight > 0 ? money(roundedFlight, draft.currency) : "Select departure city"}
                   </dd>
                 </div>
-                <div className="flex items-baseline justify-between py-3.5 text-sm">
-                  <dt className="font-medium text-[#52645b]">Food &amp; dining ({draft.adults} {draft.adults === 1 ? "person" : "people"})</dt>
-                  <dd className="font-semibold tabular-nums text-[#17312b]">
-                    {foodLineTotal > 0 ? money(foodLineTotal, draft.currency) : "—"}
+                <div className="flex items-baseline justify-between gap-3 py-3.5 text-sm">
+                  <dt className="font-medium text-[#52645b]">
+                    Food &amp; dining ({draft.adults} {draft.adults === 1 ? "person" : "people"})
+                    {dailyFoodPerPerson > 0 && (
+                      <span className="block text-[11px] font-normal text-[#66766e]">
+                        {money(dailyFoodPerPerson, draft.currency)} / person / day
+                      </span>
+                    )}
+                  </dt>
+                  <dd className="font-semibold tabular-nums text-[#202b28] transition-all duration-200">
+                    {roundedFood > 0 ? money(roundedFood, draft.currency) : "—"}
                   </dd>
                 </div>
               </dl>
             </div>
+
+            {/* Outbound Traveler Reality Strip — shown for international trips departing India */}
+            {outboundReality && (
+              <div className="mt-7 grid gap-4 rounded-lg border border-[#202b28]/14 bg-[#f3f1ec] p-5 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="min-w-0">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#66766e]">Currency view</p>
+                  <p className="mt-1 text-sm font-semibold tabular-nums text-[#202b28]">
+                    {coreEstimatedTotal > 0 ? money(coreEstimatedTotal, draft.currency) : "—"}
+                    {localCurrencyEstimate ? (
+                      <span className="font-normal text-[#52645b]">
+                        {" "}≈ {money(localCurrencyEstimate.amount, localCurrencyEstimate.currency)}
+                      </span>
+                    ) : null}
+                  </p>
+                  <p className="mt-0.5 text-xs text-[#66766e]">
+                    Local currency: {outboundReality.destinationCurrency}
+                  </p>
+                </div>
+
+                <div className="min-w-0">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#66766e]">Visa lead time</p>
+                  <p className="mt-1 text-xs leading-5 text-[#202b28]">{outboundReality.visaLeadTime}</p>
+                </div>
+
+                <div className="min-w-0">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#66766e]">eSIM &amp; arrival</p>
+                  <p className="mt-1 text-xs leading-5 text-[#202b28]">{outboundReality.esimNote}</p>
+                </div>
+
+                <div className="min-w-0">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#66766e]">Dining preference</p>
+                  <div className="mt-1.5 flex flex-wrap gap-1.5" role="group" aria-label="Dietary preference">
+                    {(["Vegetarian", "Halal", "Local"] as DietaryPreference[]).map(option => {
+                      const active = draft.dietaryPreference === option;
+                      return (
+                        <button
+                          key={option}
+                          type="button"
+                          onClick={() => patch({ dietaryPreference: active ? undefined : option })}
+                          aria-pressed={active}
+                          className={`rounded-md border px-2.5 py-1 text-xs font-semibold transition-colors ${
+                            active
+                              ? "border-[#202b28] bg-[#202b28] text-[#faf9f6]"
+                              : "border-[#202b28]/18 bg-[#faf9f6] text-[#40534b] hover:border-[#202b28]"
+                          }`}
+                        >
+                          {option}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            )}
           </section>
 
           {/* Interests — balanced wrap prevents orphan chip on desktop */}
@@ -1516,6 +1713,88 @@ export default function JourneyStudio() {
               })}
             </div>
           </section>
+        </div>
+
+        <div className="mb-6 rounded-lg border border-[#202b28]/14 bg-[#f3f1ec] px-5 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <Users className="mt-0.5 h-4 w-4 shrink-0 text-[#52645b]" strokeWidth={1.5} />
+              <div>
+                <p className="text-sm font-semibold text-[#202b28]">
+                  Open to finding 2–4 verified travelers on this route?
+                </p>
+                <p className="mt-0.5 text-xs text-[#52645b]">
+                  Optional early-interest list for shared cabs, stays, or group trips. No matching launches until verified.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={squadWaitlistOptIn}
+              onClick={() => {
+                const next = !squadWaitlistOptIn;
+                setSquadWaitlistOptIn(next);
+                if (!next) {
+                  setSquadStatus("idle");
+                  setSquadFeedback("");
+                }
+              }}
+              className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors ${
+                squadWaitlistOptIn
+                  ? "border-[#202b28] bg-[#202b28]"
+                  : "border-[#202b28]/25 bg-[#faf9f6]"
+              }`}
+            >
+              <span
+                className={`inline-block h-4 w-4 rounded-full transition-transform ${
+                  squadWaitlistOptIn
+                    ? "translate-x-6 bg-[#faf9f6]"
+                    : "translate-x-1 bg-[#52645b]"
+                }`}
+              />
+            </button>
+          </div>
+
+          {squadWaitlistOptIn && (
+            <div className="mt-4 flex flex-col gap-2.5 border-t border-[#202b28]/10 pt-4 sm:flex-row sm:items-center">
+              <input
+                type="email"
+                value={squadEmail}
+                onChange={e => setSquadEmail(e.target.value)}
+                placeholder="Optional email for early access"
+                aria-label="Optional email for Verified Trip Squads waitlist"
+                className="h-10 min-w-0 flex-1 rounded-md border border-[#202b28]/18 bg-[#faf9f6] px-3 text-sm text-[#202b28] outline-none placeholder:text-[#7f8c85] focus:border-[#202b28]"
+              />
+              <button
+                type="button"
+                disabled={squadStatus === "saving" || squadStatus === "saved"}
+                onClick={() => void handleSquadSubmit()}
+                className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-md border border-[#202b28] bg-[#202b28] px-4 text-xs font-semibold text-[#faf9f6] transition-colors hover:bg-[#31423e] disabled:opacity-60"
+              >
+                {squadStatus === "saved" ? (
+                  <>
+                    <Check className="h-3.5 w-3.5" strokeWidth={1.5} /> Saved
+                  </>
+                ) : squadStatus === "saving" ? (
+                  "Saving…"
+                ) : (
+                  "Save interest"
+                )}
+              </button>
+            </div>
+          )}
+
+          {squadFeedback && (
+            <p
+              role="status"
+              className={`mt-2.5 text-xs font-medium ${
+                squadStatus === "error" ? "text-[#7f2814]" : "text-[#245940]"
+              }`}
+            >
+              {squadFeedback}
+            </p>
+          )}
         </div>
 
         {error && (

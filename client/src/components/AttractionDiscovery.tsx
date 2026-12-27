@@ -241,23 +241,23 @@ function PlaceReaderModal({
 
   return (
     <div
-      className="fixed inset-0 z-[1400] flex items-end justify-center bg-[#0b1f1b]/65 p-0 backdrop-blur-sm sm:items-center sm:p-6"
+      className="fixed inset-0 z-[1400] flex items-end justify-center bg-[#0b1f1b]/65 p-0 sm:items-center sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-label={displayTitle}
       onClick={onClose}
     >
       <div
-        className="relative max-h-[92dvh] w-full max-w-2xl overflow-y-auto rounded-t-3xl bg-[#faf9f6] shadow-2xl sm:rounded-3xl"
+        className="relative max-h-[92dvh] w-full max-w-2xl overflow-y-auto rounded-t-2xl border border-[#202b28]/16 bg-[#faf9f6] shadow-sm sm:rounded-xl"
         onClick={event => event.stopPropagation()}
       >
         <button
           type="button"
           onClick={onClose}
           aria-label="Close place details"
-          className="absolute right-4 top-4 z-10 grid h-10 w-10 place-items-center rounded-full bg-[#faf9f6]/92 text-[#202b28] shadow-md backdrop-blur"
+          className="absolute right-4 top-4 z-10 grid h-10 w-10 place-items-center rounded-full border border-[#202b28]/14 bg-[#faf9f6] text-[#202b28]"
         >
-          <X className="h-4 w-4" />
+          <X className="h-4 w-4" strokeWidth={1.5} />
         </button>
 
         {/* Hero image */}
@@ -639,7 +639,7 @@ export default function AttractionDiscovery({
     } else {
       setCollectionReady(false);
       setCollectionProgress(20);
-      setCollectionStatus("Curating local places…");
+      setCollectionStatus("Loading nearby places…");
     }
   };
 
@@ -1032,7 +1032,7 @@ export default function AttractionDiscovery({
             </div>
           )}
 
-          <header className="sticky top-0 z-10 border-b border-[#202b28]/12 bg-[#faf9f6]/95 backdrop-blur-md">
+          <header className="sticky top-0 z-10 border-b border-[#202b28]/12 bg-[#faf9f6]">
             <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-5 py-4 lg:px-10">
               <div className="flex min-w-0 items-center gap-3">
                 <button

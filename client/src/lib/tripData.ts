@@ -49,6 +49,19 @@ export type PlanInputs = {
   budget: number;
   currency: string;
   budgetLevel: "Budget" | "Balanced" | "Premium";
+  budgetTier?: "economy" | "expected" | "comfort";
+  dietaryPreference?: "Vegetarian" | "Halal" | "Local";
+  syncedBudget?: {
+    transportation: number;
+    hotels: number;
+    food: number;
+    activities: number;
+    miscellaneous: number;
+    total: number;
+    currency: string;
+    source: "planner_live" | "planner_modeled";
+  };
+  squadWaitlistOptIn?: boolean;
   interests: Interest[];
   travelStyle: "Relaxed" | "Balanced" | "Packed";
 };
@@ -749,7 +762,7 @@ export function getTripDays(startDate: string, endDate: string) {
   const start = new Date(`${startDate}T12:00:00`).getTime();
   const end = new Date(`${endDate}T12:00:00`).getTime();
   const distance = Math.round((end - start) / 86400000);
-  return Math.min(5, Math.max(1, Number.isFinite(distance) ? distance : 3));
+  return Math.min(14, Math.max(1, Number.isFinite(distance) ? distance : 3));
 }
 
 export function buildTrip(plan: PlanInputs): ForgedTrip {
@@ -777,10 +790,17 @@ export function buildTrip(plan: PlanInputs): ForgedTrip {
       score: 0,
     };
   }
+  const normalizedInput = plan.destination.trim().toLocaleLowerCase();
+  const inputCity = normalizedInput.split(",")[0]?.trim() ?? normalizedInput;
   const knownDestination = EXPLORE_DESTINATIONS.find(
-    destination =>
-      destination.name.trim().toLocaleLowerCase() ===
-      plan.destination.trim().toLocaleLowerCase()
+    destination => {
+      const candidate = destination.name.trim().toLocaleLowerCase();
+      return (
+        candidate === normalizedInput ||
+        (inputCity === "new york" && candidate === "new york city") ||
+        (candidate === inputCity && normalizedInput.includes(","))
+      );
+    }
   );
   // Never borrow another city's landmarks, route title, or coordinates for an
   // unlisted destination. Use neutral draft content until place discovery is
@@ -830,20 +850,38 @@ export function buildTrip(plan: PlanInputs): ForgedTrip {
         ? dayIndex === 0 ? `Arrival & ${destination.mapLabel}` : dayIndex === dayCount - 1 ? "A final unhurried chapter" : `Explore ${destination.name}`
         : dayIndex === 0 ? `Start exploring ${destination.name}` : `Discover more of ${destination.name}`,
       subtitle: activities.length
-        ? `Curated destination notes · ${activities.length} suggested ${activities.length === 1 ? "stop" : "stops"}. Confirm current venue details before visiting.`
+        ? `Destination notes · ${activities.length} suggested ${activities.length === 1 ? "stop" : "stops"}. Confirm current venue details before visiting.`
         : "No verified local places are attached to this day. Add places from live discovery to build the route.",
       activities,
     };
   });
-  const total = Math.max(0, plan.budget);
-  const budget = {
-    transportation: Math.round(total * 0.18),
-    hotels: Math.round(total * 0.32),
-    food: Math.round(total * 0.2),
-    activities: Math.round(total * 0.18),
-    miscellaneous: Math.round(total * 0.12),
-    total,
-  };
+  const synced = plan.syncedBudget;
+  const budget =
+    synced && synced.total > 0 && synced.currency === plan.currency
+      ? {
+          transportation: Math.round(synced.transportation),
+          hotels: Math.round(synced.hotels),
+          food: Math.round(synced.food),
+          activities: Math.round(synced.activities),
+          miscellaneous: Math.round(synced.miscellaneous),
+          total:
+            Math.round(synced.transportation) +
+            Math.round(synced.hotels) +
+            Math.round(synced.food) +
+            Math.round(synced.activities) +
+            Math.round(synced.miscellaneous),
+        }
+      : (() => {
+          const total = Math.max(0, plan.budget);
+          return {
+            transportation: Math.round(total * 0.18),
+            hotels: Math.round(total * 0.32),
+            food: Math.round(total * 0.2),
+            activities: Math.round(total * 0.18),
+            miscellaneous: Math.round(total * 0.12),
+            total,
+          };
+        })();
   return {
     destination,
     plan,

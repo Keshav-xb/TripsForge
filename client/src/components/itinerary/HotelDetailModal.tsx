@@ -15,7 +15,6 @@ import {
   Plane,
   ShieldCheck,
   Snowflake,
-  Sparkles,
   Star,
   Utensils,
   Waves,
@@ -72,9 +71,8 @@ function getFacilityIcon(name: string) {
   if (/breakfast|coffee|tea|cafe/.test(lower)) return Coffee;
   if (/restaurant|dining|room service/.test(lower)) return Utensils;
   if (/bar|lounge|pub/.test(lower)) return Wine;
-  if (/pool|swim|hot tub|jacuzzi/.test(lower)) return Waves;
+  if (/pool|swim|hot tub|jacuzzi|spa|sauna|massage|wellness/.test(lower)) return Waves;
   if (/gym|fitness|workout/.test(lower)) return Dumbbell;
-  if (/spa|sauna|massage|wellness/.test(lower)) return Sparkles;
   if (/shuttle|airport/.test(lower)) return Plane;
   if (/air condition|a\/c|climate|heating/.test(lower)) return Snowflake;
   if (/24|front desk|reception|concierge|luggage/.test(lower)) return Clock3;
@@ -194,7 +192,7 @@ export function HotelDetailModal({
 
   const modal = (
     <div
-      className="fixed inset-0 z-[1520] flex items-end justify-center bg-[#0c211d]/60 backdrop-blur-[2px] sm:items-center sm:p-5"
+      className="fixed inset-0 z-[1520] flex items-end justify-center bg-[#0c211d]/60 sm:items-center sm:p-5"
       onClick={onClose}
     >
       <div
@@ -202,7 +200,7 @@ export function HotelDetailModal({
         aria-modal="true"
         aria-labelledby="hotel-detail-title"
         onClick={event => event.stopPropagation()}
-        className="flex h-[92dvh] max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl bg-[#faf9f6] shadow-2xl sm:h-auto sm:rounded-3xl"
+        className="flex h-[92dvh] max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border border-[#202b28]/16 bg-[#faf9f6] shadow-sm sm:h-auto sm:rounded-xl"
       >
         {/* Top image gallery — fixed height so body never scrolls underneath */}
         <div className="relative h-52 w-full shrink-0 overflow-hidden bg-[#17312b] sm:h-64">
@@ -221,15 +219,15 @@ export function HotelDetailModal({
                     type="button"
                     aria-label="Previous photo"
                     onClick={() => setPhotoIdx(i => (i - 1 + gallery.length) % gallery.length)}
-                    className="absolute left-3 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-black/50 text-white backdrop-blur-sm hover:bg-black/70"
+                    className="absolute left-3 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-[#111917]/70 text-white hover:bg-[#111917]"
                   >
-                    <ChevronLeft className="h-4 w-4" />
+                    <ChevronLeft className="h-4 w-4" strokeWidth={1.5} />
                   </button>
                   <button
                     type="button"
                     aria-label="Next photo"
                     onClick={() => setPhotoIdx(i => (i + 1) % gallery.length)}
-                    className="absolute right-3 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-black/50 text-white backdrop-blur-sm hover:bg-black/70"
+                    className="absolute right-3 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-[#111917]/70 text-white hover:bg-[#111917]"
                   >
                     <ChevronRight className="h-4 w-4" />
                   </button>
