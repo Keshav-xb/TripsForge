@@ -150,16 +150,15 @@ export function HotelCarouselPreview({
   return (
     <div className="space-y-5">
       {/* Unified single header — Search hotels button sits right at the top */}
-      <div className="flex flex-wrap items-start justify-between gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <p className="text-xs font-semibold text-[#52645b]">03 · Stays</p>
-          <h2 className="mt-1 font-display text-2xl tracking-[-.03em] text-[#17312b] sm:text-3xl">
+          <h2 className="font-display text-3xl tracking-[-.03em] text-[#17312b]">
             {cityName ? `Stays in ${cityName}` : "Where to stay"}
           </h2>
           <p className="mt-1 text-sm text-[#52645b]">
             {cityName
               ? `${checkin} to ${checkout} · ${nights} ${nights === 1 ? "night" : "nights"} · ${Math.max(1, adults)} ${adults === 1 ? "guest" : "guests"}`
-              : "Pick a destination above to browse hotels, boutique stays & hostels."}
+              : "Choose a destination above to browse real hotel rates, ratings, and facilities."}
           </p>
         </div>
 
@@ -170,7 +169,7 @@ export function HotelCarouselPreview({
                 type="button"
                 onClick={() => scrollBy(-1)}
                 aria-label="Scroll stays left"
-                className="grid h-10 w-10 place-items-center rounded-full border border-[#202b28]/15 bg-[#faf9f6] text-[#17312b] transition hover:border-[#17312b]"
+                className="grid h-10 w-10 place-items-center rounded-full border border-[#17312b]/18 bg-white text-[#17312b] transition hover:border-[#17312b]"
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
@@ -178,7 +177,7 @@ export function HotelCarouselPreview({
                 type="button"
                 onClick={() => scrollBy(1)}
                 aria-label="Scroll stays right"
-                className="grid h-10 w-10 place-items-center rounded-full border border-[#202b28]/15 bg-[#faf9f6] text-[#17312b] transition hover:border-[#17312b]"
+                className="grid h-10 w-10 place-items-center rounded-full border border-[#17312b]/18 bg-white text-[#17312b] transition hover:border-[#17312b]"
               >
                 <ChevronRight className="h-4 w-4" />
               </button>
@@ -190,36 +189,34 @@ export function HotelCarouselPreview({
             className="inline-flex h-10 min-h-[40px] flex-1 items-center justify-center gap-2 rounded-full bg-[#17312b] px-5 text-sm font-semibold text-[#faf9f6] transition hover:bg-[#23483f] sm:flex-none"
           >
             <Search className="h-3.5 w-3.5" />
-            {cityName ? "Search all hotels" : "Browse hotels"}
+            {cityName ? "See all hotels" : "Browse hotels"}
           </Link>
         </div>
       </div>
 
       {!cityName ? (
-        <div className="rounded-2xl border border-dashed border-[#202b28]/18 bg-[#faf9f6] px-5 py-6 text-center text-sm text-[#52645b]">
-          Choose a destination in <strong>Your route</strong> above to see live hotel prices right here.
+        <div className="border-y border-dashed border-[#17312b]/20 py-7 text-center text-sm text-[#52645b]">
+          Select your destination above to load available stays and compare rates.
         </div>
       ) : loading ? (
-        <div className="flex gap-4 overflow-hidden">
+        <div className="flex gap-5 overflow-hidden">
           {[1, 2, 3].map(item => (
-            <div key={item} className="w-[268px] shrink-0 overflow-hidden rounded-2xl border border-[#202b28]/10 bg-[#faf9f6]">
-              <div className="aspect-[4/3] animate-pulse bg-[#e8e5dc]" />
-              <div className="space-y-2 p-4">
-                <div className="h-4 w-3/4 animate-pulse rounded bg-[#e8e5dc]" />
-                <div className="h-3 w-1/2 animate-pulse rounded bg-[#efeee8]" />
-                <div className="h-5 w-1/3 animate-pulse rounded bg-[#e8e5dc]" />
-              </div>
+            <div key={item} className="w-[276px] shrink-0 space-y-2.5">
+              <div className="aspect-[4/3] animate-pulse rounded-xl bg-[#e8e5dc]" />
+              <div className="h-4 w-3/4 animate-pulse rounded bg-[#e8e5dc]" />
+              <div className="h-3 w-1/2 animate-pulse rounded bg-[#efeee8]" />
+              <div className="h-5 w-1/3 animate-pulse rounded bg-[#e8e5dc]" />
             </div>
           ))}
         </div>
       ) : hotels.length === 0 ? (
-        <div className="rounded-2xl border border-[#202b28]/10 bg-[#faf9f6] px-5 py-5 text-sm text-[#52645b]">
-          Tap <strong>Search all hotels</strong> above to check full availability for {cityName}.
+        <div className="border-y border-[#17312b]/12 py-6 text-sm text-[#52645b]">
+          Tap <strong>See all hotels</strong> to search full availability for {cityName}.
         </div>
       ) : (
         <div
           ref={scrollRef}
-          className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="flex snap-x snap-mandatory gap-5 overflow-x-auto pb-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {hotels.map(hotel => {
             const key = hotel.hotelId || hotel.name;
@@ -235,9 +232,9 @@ export function HotelCarouselPreview({
               <article
                 key={key}
                 onClick={() => setSelectedHotel(hotel)}
-                className="group flex w-[268px] shrink-0 cursor-pointer snap-start flex-col overflow-hidden rounded-2xl border border-[#202b28]/10 bg-[#faf9f6] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#17312b]/35 hover:shadow-[0_14px_30px_rgba(23,49,43,0.09)] sm:w-[286px]"
+                className="group flex w-[276px] shrink-0 cursor-pointer snap-start flex-col sm:w-[296px]"
               >
-                <div className="relative aspect-[4/3] overflow-hidden bg-[#e8e4da]">
+                <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-[#e8e4da]">
                   {showPhoto ? (
                     <img
                       src={hotel.image}
@@ -252,22 +249,27 @@ export function HotelCarouselPreview({
                     </div>
                   )}
                   {score && (
-                    <span className="absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-[#0c211d]/85 px-2.5 py-0.5 text-[11px] font-semibold text-white backdrop-blur-sm">
+                    <span className="absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-[#111917]/88 px-2.5 py-0.5 text-[11px] font-semibold text-white">
                       <span className="tabular-nums">{score.toFixed(1)}</span>
                       {scoreWord && <span className="font-normal opacity-85">{scoreWord}</span>}
                     </span>
                   )}
                 </div>
 
-                <div className="flex flex-1 flex-col p-4">
-                  {stars > 0 && (
-                    <span className="inline-flex items-center gap-0.5 text-[#b77b3b]">
-                      {Array.from({ length: stars }).map((_, idx) => (
-                        <Star key={idx} className="h-3 w-3 fill-current" />
-                      ))}
-                    </span>
-                  )}
-                  <h3 className="mt-1 line-clamp-1 font-display text-lg text-[#17312b]">
+                <div className="flex flex-1 flex-col border-b border-[#17312b]/12 pb-4 pt-3.5">
+                  <div className="flex items-center justify-between gap-2">
+                    {stars > 0 ? (
+                      <span className="inline-flex items-center gap-0.5 text-[#a96d2d]">
+                        {Array.from({ length: stars }).map((_, idx) => (
+                          <Star key={idx} className="h-3 w-3 fill-current" />
+                        ))}
+                      </span>
+                    ) : <span />}
+                    {hotel.refundable && (
+                      <span className="text-[11px] font-semibold text-[#245940]">Free cancel</span>
+                    )}
+                  </div>
+                  <h3 className="mt-1 line-clamp-1 font-display text-[19px] leading-snug text-[#17312b] group-hover:underline group-hover:underline-offset-4">
                     {hotel.name}
                   </h3>
                   {(addr || room.title) && (
@@ -276,17 +278,17 @@ export function HotelCarouselPreview({
                     </p>
                   )}
 
-                  <div className="mt-auto flex items-baseline justify-between gap-2 border-t border-[#202b28]/8 pt-3">
+                  <div className="mt-auto flex items-baseline justify-between gap-2 pt-3">
                     {perNight ? (
                       <p className="font-display text-xl tabular-nums text-[#17312b]">
                         {formatCurrency(perNight, hotel.currency || currency)}
                         <span className="ml-1 font-sans text-xs font-medium text-[#66766e]">/ night</span>
                       </p>
                     ) : (
-                      <p className="text-xs font-semibold text-[#52645b]">Compare rates</p>
+                      <p className="text-xs font-semibold text-[#52645b]">Check live rate</p>
                     )}
-                    <span className="text-xs font-semibold text-[#17312b] group-hover:underline">
-                      Details
+                    <span className="text-xs font-semibold text-[#17312b] underline decoration-[#17312b]/30 underline-offset-4">
+                      View stay
                     </span>
                   </div>
                 </div>

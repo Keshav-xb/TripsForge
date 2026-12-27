@@ -10,6 +10,7 @@ import {
   Luggage,
   Plus,
   Search,
+  Trash2,
   Users,
 } from "lucide-react";
 import TransportDatePicker from "@/components/TransportDatePicker";
@@ -51,8 +52,7 @@ const POPULAR_ROUTES = [
     fromCode: "DEL",
     to: "Tokyo, Japan",
     toCode: "NRT",
-    tag: "Culture & food",
-    note: "Direct & 1-stop connections daily",
+    note: "Direct & 1-stop daily flights",
     image: "/assets/dest-tokyo.jpg",
   },
   {
@@ -60,7 +60,6 @@ const POPULAR_ROUTES = [
     fromCode: "BOM",
     to: "Dubai, United Arab Emirates",
     toCode: "DXB",
-    tag: "Short haul",
     note: "Under 4 hours nonstop",
     image: "/assets/dest-dubai.jpg",
   },
@@ -69,8 +68,7 @@ const POPULAR_ROUTES = [
     fromCode: "DEL",
     to: "Paris, France",
     toCode: "CDG",
-    tag: "Long haul",
-    note: "Morning & evening departures",
+    note: "Morning & overnight departures",
     image: "/assets/dest-paris.jpg",
   },
   {
@@ -78,8 +76,7 @@ const POPULAR_ROUTES = [
     fromCode: "BOM",
     to: "Bali, Indonesia",
     toCode: "DPS",
-    tag: "Island escape",
-    note: "Popular year-round getaway",
+    note: "Popular island escape",
     image: "/assets/dest-bali.jpg",
   },
   {
@@ -87,7 +84,6 @@ const POPULAR_ROUTES = [
     fromCode: "DEL",
     to: "Goa, India",
     toCode: "GOI",
-    tag: "Weekend trip",
     note: "Frequent nonstop flights",
     image: "/assets/goa-coast.jpg",
   },
@@ -96,7 +92,6 @@ const POPULAR_ROUTES = [
     fromCode: "DEL",
     to: "Udaipur, India",
     toCode: "UDR",
-    tag: "Heritage",
     note: "Quick 1h 20m hop",
     image: "/assets/dest-udaipur.jpg",
   },
@@ -123,6 +118,22 @@ const formatTimeShort = (value: string) => {
     : new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(date);
 };
 
+const formatDateShort = (value: string) => {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? ""
+    : new Intl.DateTimeFormat(undefined, { weekday: "short", day: "numeric", month: "short" }).format(date);
+};
+
+const dayDifference = (startIso: string, endIso: string) => {
+  const start = new Date(startIso);
+  const end = new Date(endIso);
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return 0;
+  const s = new Date(start.getFullYear(), start.getMonth(), start.getDate()).getTime();
+  const e = new Date(end.getFullYear(), end.getMonth(), end.getDate()).getTime();
+  return Math.max(0, Math.round((e - s) / 86400000));
+};
+
 const formatDuration = (value?: string | number) => {
   if (typeof value === "number" && Number.isFinite(value)) {
     const hours = Math.floor(value / 60);
@@ -137,8 +148,14 @@ const formatDuration = (value?: string | number) => {
   return [hours ? `${hours}h` : "", minutes ? `${minutes}m` : ""].filter(Boolean).join(" ") || "0m";
 };
 
+function carrierInitials(name?: string) {
+  const words = (name ?? "Air").trim().split(/\s+/).filter(Boolean);
+  if (words.length >= 2) return `${words[0][0]}${words[1][0]}`.toUpperCase();
+  return words[0].slice(0, 2).toUpperCase();
+}
+
 export default function Flights() {
-  const { transportJourney, selectTransportJourney, addTransportOption } = useTrip();
+  const { transportJourney, selectTransportJourney, addTransportOption, removeTransportOption } = useTrip();
   const searchString = useSearch();
   const queryParams = useMemo(() => new URLSearchParams(searchString), [searchString]);
   const today = localDateString();
@@ -283,7 +300,17 @@ export default function Flights() {
     void runSearch(route.from, route.to, targetDate);
   };
 
-  const handleAddOffer = (offer: FlightOfferView) => {
+  const getSavedLeg = (offer: FlightOfferView) => {
+    const journeyKey = `flight:${departureDate}:${offer.id}`;
+    return (transportJourney?.transportLegs ?? []).find(leg => leg.selectedOption?.key === journeyKey);
+  };
+
+  const handleToggleOffer = (offer: FlightOfferView) => {
+    const existingLeg = getSavedLeg(offer);
+    if (existingLeg) {
+      removeTransportOption(existingLeg.id);
+      return;
+    }
     const stops = Math.max(0, offer.segments.length - 1);
     const journeyKey = `flight:${departureDate}:${offer.id}`;
     const price = offer.priceDisplay?.displayAmount
@@ -321,7 +348,7 @@ export default function Flights() {
       <SiteHeader />
 
       {/* Full-bleed editorial photograph hero */}
-      <section className="relative isolate min-h-[300px] overflow-hidden sm:min-h-[380px]">
+      <section className="relative isolate min-h-[260px] overflow-hidden sm:min-h-[340px]">
         <img
           src="/assets/hero-flights.jpg"
           alt="View from an airplane window over sunlit clouds and coastline"
@@ -332,21 +359,21 @@ export default function Flights() {
           className="absolute inset-0 -z-10 bg-gradient-to-t from-[#111917]/82 via-[#111917]/40 to-[#111917]/20"
         />
 
-        <div className="mx-auto flex min-h-[300px] max-w-6xl flex-col justify-end px-5 pb-14 pt-12 text-[#faf9f6] sm:min-h-[380px] sm:px-8 sm:pb-16 lg:px-10">
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+        <div className="mx-auto flex min-h-[260px] max-w-6xl flex-col justify-end px-5 pb-12 pt-10 text-[#faf9f6] sm:min-h-[340px] sm:px-8 sm:pb-14 lg:px-10">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div className="max-w-2xl">
-              <h1 className="font-display text-[2.5rem] leading-[1.03] tracking-[-.04em] sm:text-5xl lg:text-6xl">
-                {headingCity ? `Flights to ${headingCity}` : "Flights, clearly compared."}
+              <h1 className="font-display text-[2.3rem] leading-[1.04] tracking-[-.04em] sm:text-5xl lg:text-6xl">
+                {headingCity ? `Flights to ${headingCity}` : "Compare flights clearly."}
               </h1>
-              <p className="mt-3 max-w-xl text-[15px] leading-7 text-white/85 sm:text-base">
-                Check schedules, stops, and baggage, then book your exact route directly with trusted flight partners.
+              <p className="mt-2.5 max-w-xl text-sm leading-6 text-white/85 sm:text-base">
+                Real schedules, stopovers, and baggage — save picks to your trip or compare partner fares directly.
               </p>
             </div>
 
             {transportJourney && (
               <Link
                 href="/transportation"
-                className="inline-flex h-10 shrink-0 items-center gap-2 self-start border-b border-white/60 pb-1 text-sm font-semibold text-white transition hover:border-white sm:self-auto"
+                className="inline-flex h-10 shrink-0 items-center gap-2 self-start rounded-full border border-white/35 bg-white/12 px-4 text-sm font-semibold text-white backdrop-blur-sm transition hover:bg-white/22 sm:self-auto"
               >
                 My Journey ({transportJourney.transportLegs.length})
                 <ArrowRight className="h-4 w-4" />
@@ -357,13 +384,13 @@ export default function Flights() {
       </section>
 
       <main className="mx-auto w-full max-w-6xl px-5 pb-24 sm:px-8 lg:px-10">
-        {/* Clean open search band */}
+        {/* Compact, refined search bar */}
         <form
           id="flight-search-form"
           onSubmit={search}
-          className="relative z-10 -mt-8 border border-[#17312b]/12 bg-[#fffdf8] p-5 shadow-[0_14px_40px_rgba(23,49,43,0.08)] sm:p-7"
+          className="relative z-10 -mt-7 rounded-2xl border border-[#17312b]/12 bg-white p-4 shadow-[0_18px_46px_rgba(17,25,23,0.1)] sm:p-6"
         >
-          <div className="grid min-w-0 gap-x-6 gap-y-5 md:grid-cols-2 lg:grid-cols-[1fr_auto_1fr]">
+          <div className="grid gap-4 lg:grid-cols-[1fr_auto_1fr] lg:items-end">
             <LocationSearch
               label="From"
               suggestionType="departure"
@@ -372,14 +399,14 @@ export default function Flights() {
               value={origin}
               onChange={setOrigin}
               onSelect={location => setOrigin(location.label)}
-              placeholder="Departure city or airport"
+              placeholder="City or airport"
             />
 
             <button
               type="button"
               onClick={swapRoute}
               aria-label="Swap departure and destination"
-              className="mx-auto hidden h-10 w-10 place-items-center self-end rounded-full border border-[#17312b]/18 bg-[#faf9f6] text-[#17312b] transition duration-300 hover:rotate-180 hover:border-[#17312b] lg:mb-1 lg:grid"
+              className="mx-auto hidden h-10 w-10 place-items-center rounded-full border border-[#17312b]/15 bg-[#f7f5f0] text-[#17312b] transition duration-300 hover:rotate-180 hover:border-[#17312b] lg:mb-1 lg:grid"
             >
               <ArrowLeftRight className="h-4 w-4" />
             </button>
@@ -396,12 +423,13 @@ export default function Flights() {
             />
           </div>
 
-          <div className="mt-5 grid min-w-0 gap-x-6 gap-y-5 border-t border-[#17312b]/10 pt-5 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
+          <div className="mt-4 grid gap-4 border-t border-[#17312b]/10 pt-4 sm:grid-cols-2 lg:grid-cols-[1.2fr_1.1fr_0.9fr_auto] lg:items-end">
             <TransportDatePicker value={departureDate} min={today} onChange={setDepartureDate} />
             <DepartureTimeWindow value={timeWindow} onChange={setTimeWindow} />
+
             <div className="grid grid-cols-2 gap-4">
-              <label className="grid gap-2 text-xs font-semibold text-[#52645b]">
-                <span className="flex items-center gap-1.5">
+              <label className="grid gap-1.5 text-xs font-semibold text-[#52645b]">
+                <span className="flex items-center gap-1">
                   <Users className="h-3.5 w-3.5" /> Adults
                 </span>
                 <input
@@ -424,11 +452,11 @@ export default function Flights() {
                     if (adults === "") setAdults(1);
                   }}
                   aria-label="Number of adults"
-                  className="h-12 border-b border-[#123a35]/20 bg-transparent px-1 text-sm font-semibold text-[#17312b] outline-none focus:border-[#17312b]"
+                  className="h-12 border-b border-[#17312b]/20 bg-transparent px-1 text-sm font-semibold text-[#17312b] outline-none focus:border-[#17312b]"
                 />
               </label>
 
-              <div className="grid gap-2 text-xs font-semibold text-[#52645b]">
+              <div className="grid gap-1.5 text-xs font-semibold text-[#52645b]">
                 <span>Currency</span>
                 <TripsForgePicker
                   title="Currency"
@@ -436,24 +464,24 @@ export default function Flights() {
                   value={currency}
                   options={currencies.map(code => ({ value: code, label: code }))}
                   onChange={setCurrency}
-                  className="flex h-12 w-full items-center justify-between gap-2 border-b border-[#123a35]/20 bg-transparent px-1 text-sm font-semibold text-[#17312b] outline-none hover:border-[#17312b]"
+                  className="flex h-12 w-full items-center justify-between gap-2 border-b border-[#17312b]/20 bg-transparent px-1 text-sm font-semibold text-[#17312b] outline-none hover:border-[#17312b]"
                 />
               </div>
             </div>
 
             <button
               disabled={loading}
-              className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#17312b] px-6 text-sm font-semibold text-[#faf9f6] transition hover:bg-[#23483f] disabled:opacity-60"
+              className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#17312b] px-7 text-sm font-semibold text-[#faf9f6] transition hover:bg-[#23483f] disabled:opacity-60 lg:w-auto"
             >
               <Search className="h-4 w-4" />
-              {loading ? "Searching flights…" : "Search flights"}
+              {loading ? "Searching…" : "Search flights"}
             </button>
           </div>
 
           {error && (
             <p
               role="alert"
-              className="mt-4 flex items-start gap-2 border-l-2 border-[#a8381d] bg-[#fdf1ed] px-4 py-3 text-sm text-[#7f2814]"
+              className="mt-4 flex items-start gap-2 rounded-xl border border-[#e7c4ad] bg-[#fdf1ed] px-4 py-3 text-sm text-[#7f2814]"
             >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
               {error}
@@ -493,15 +521,15 @@ export default function Flights() {
 
         {/* Search Results */}
         {result && !loading && (
-          <section className="mx-auto mt-12 max-w-5xl space-y-8">
-            {/* Compare & book across partner logos immediately */}
+          <section className="mx-auto mt-10 max-w-4xl space-y-8">
+            {/* Clean full-width partner logo comparison rows */}
             {routePartners.length > 0 && (
-              <div className="border-y border-[#17312b]/12 py-6">
-                <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <h2 className="font-display text-2xl text-[#17312b]">
-                    Book {result.originCode || origin.split(",")[0]} → {result.destinationCode || destination.split(",")[0]} directly
+                    Compare {result.originCode || origin.split(",")[0]} → {result.destinationCode || destination.split(",")[0]} on partners
                   </h2>
-                  <span className="text-sm text-[#52645b]">
+                  <span className="text-xs font-medium text-[#52645b]">
                     {departureDate} · {adults === "" ? 1 : adults} traveller{adults === 1 ? "" : "s"}
                   </span>
                 </div>
@@ -510,18 +538,16 @@ export default function Flights() {
             )}
 
             {result.status === "provider_not_configured" && (
-              <p className="border-l-2 border-[#b77b3b] bg-[#fbf5ec] px-5 py-4 text-sm text-[#764b19]">
-                Live schedule results are temporarily unavailable. Use any partner button above to check live fares and book directly.
+              <p className="rounded-xl border-l-2 border-[#b77b3b] bg-[#fbf5ec] px-5 py-4 text-sm text-[#764b19]">
+                Live schedule results are temporarily unavailable. Use any partner above to check fares and book directly.
               </p>
             )}
 
             {result.status === "no_offers" && (
-              <div className="border-b border-[#17312b]/12 pb-8">
-                <h3 className="font-display text-2xl text-[#17312b]">
-                  No direct fares returned for this date
-                </h3>
+              <div className="rounded-2xl border border-[#17312b]/12 bg-white p-6">
+                <h3 className="font-display text-2xl text-[#17312b]">No direct fares returned for this date</h3>
                 <p className="mt-2 text-sm leading-6 text-[#52645b]">
-                  Try an adjacent departure date below or check flexible fares with the booking partners above.
+                  Try an adjacent departure date below or check flexible fares with any partner above.
                 </p>
                 <div className="mt-5 flex flex-wrap gap-3">
                   {([-1, 1] as const).map(offset => {
@@ -537,7 +563,7 @@ export default function Flights() {
                           setDepartureDate(value);
                           void runSearch(origin, destination, value);
                         }}
-                        className="rounded-full border border-[#17312b]/20 bg-[#fffdf8] px-5 py-2.5 text-sm font-semibold text-[#17312b] transition hover:border-[#17312b] disabled:opacity-40"
+                        className="rounded-full border border-[#17312b]/20 bg-[#faf9f6] px-5 py-2.5 text-sm font-semibold text-[#17312b] transition hover:border-[#17312b] disabled:opacity-40"
                       >
                         {label} · {new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short" }).format(date)}
                       </button>
@@ -549,13 +575,13 @@ export default function Flights() {
 
             {result.status === "offers_found" && (
               <>
-                <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#17312b]/15 pb-4">
+                <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#17312b]/12 pb-4">
                   <div>
                     <h2 className="font-display text-3xl tracking-[-.03em] text-[#17312b]">
                       {result.originCode} → {result.destinationCode}
                     </h2>
                     <p className="mt-1 text-sm text-[#52645b]">
-                      {sortedOffers.length} flight{sortedOffers.length === 1 ? "" : "s"} · Select any flight for schedule details &amp; booking links
+                      {sortedOffers.length} flight{sortedOffers.length === 1 ? "" : "s"} · Tap any flight for full schedule &amp; booking links
                     </p>
                   </div>
 
@@ -575,7 +601,7 @@ export default function Flights() {
                         className={`inline-flex h-9 items-center rounded-full px-4 text-xs font-semibold transition ${
                           sort === id
                             ? "bg-[#17312b] text-[#faf9f6]"
-                            : "border border-[#17312b]/16 bg-transparent text-[#52645b] hover:text-[#17312b]"
+                            : "border border-[#17312b]/16 bg-white text-[#52645b] hover:text-[#17312b]"
                         }`}
                       >
                         {label}
@@ -586,126 +612,162 @@ export default function Flights() {
 
                 {sortedOffers.length === 0 && (
                   <p className="text-sm text-[#764b19]">
-                    No flights depart in this time window. Choose All day above to see all schedules.
+                    No flights depart in this time window. Choose Any time above to view all departures.
                   </p>
                 )}
 
-                <div className="divide-y divide-[#17312b]/12 border-b border-[#17312b]/12">
+                <div className="space-y-4">
                   {sortedOffers.map((offer, index) => {
                     const stops = Math.max(0, offer.segments.length - 1);
+                    const stopAirports = offer.segments.slice(0, -1).map(s => s.to).filter(Boolean);
                     const first = offer.segments[0];
                     const last = offer.segments[offer.segments.length - 1];
-                    const journeyKey = `flight:${departureDate}:${offer.id}`;
-                    const alreadyAdded = (transportJourney?.transportLegs ?? []).some(
-                      leg => leg.selectedOption?.key === journeyKey,
-                    );
+                    const savedLeg = getSavedLeg(offer);
+                    const alreadyAdded = Boolean(savedLeg);
                     const price = offer.priceDisplay?.displayAmount
                       ? formatPrice(offer.priceDisplay.displayAmount, offer.priceDisplay.displayCurrency)
                       : formatPrice(offer.amount, offer.currency);
                     const total = durationMinutes(offer);
+                    const nextDays = dayDifference(first?.departure ?? "", last?.arrival ?? "");
+                    const depDate = formatDateShort(first?.departure ?? "");
+                    const arrDate = formatDateShort(last?.arrival ?? "");
 
                     return (
                       <article
                         key={offer.id}
                         onClick={() => setSelectedOffer(offer)}
-                        className="group cursor-pointer py-6 transition-colors hover:bg-[#f4f1ea]/60 sm:px-3"
+                        className="group cursor-pointer rounded-2xl border border-[#17312b]/12 bg-white p-5 transition hover:border-[#17312b]/35 hover:shadow-[0_12px_30px_rgba(23,49,43,0.07)] sm:p-6"
                       >
-                        <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
-                          <div className="space-y-3">
-                            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-                              <span className="font-semibold text-[#17312b]">
+                        {/* Carrier header row */}
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <div className="flex min-w-0 items-center gap-3">
+                            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[#eef1ec] text-xs font-bold text-[#17312b]">
+                              {carrierInitials(first?.carrier)}
+                            </span>
+                            <div className="min-w-0">
+                              <p className="truncate text-sm font-semibold text-[#17312b]">
                                 {first?.carrier || "Airline"}
-                                {first?.flightNumber ? ` ${first.flightNumber}` : ""}
-                              </span>
-                              <span className="text-[#66766e]">·</span>
-                              <span className="text-[#52645b]">
-                                {stops === 0 ? "Nonstop" : `${stops} stop${stops > 1 ? "s" : ""}`}
-                              </span>
-                              {index === 0 && (
-                                <span className="text-xs font-semibold text-[#245940]">
-                                  {sort === "recommended" ? "Recommended" : sort === "cheapest" ? "Lowest fare" : "Fastest"}
-                                </span>
-                              )}
+                                {first?.flightNumber ? ` · ${first.flightNumber}` : ""}
+                                {offer.segments.length > 1 ? ` + ${offer.segments.length - 1} leg` : ""}
+                              </p>
+                              <p className="text-xs text-[#52645b]">
+                                {stops === 0
+                                  ? "Nonstop flight"
+                                  : `${stops} stop${stops > 1 ? "s" : ""}${stopAirports.length ? ` via ${stopAirports.join(", ")}` : ""}`}
+                              </p>
                             </div>
-
-                            <div className="grid max-w-lg grid-cols-[auto_1fr_auto] items-center gap-4">
-                              <div>
-                                <p className="text-2xl font-semibold tabular-nums text-[#17312b]">
-                                  {formatTimeShort(first?.departure ?? "")}
-                                </p>
-                                <p className="text-xs font-medium text-[#52645b]">{first?.from}</p>
-                              </div>
-
-                              <div className="flex flex-col items-center">
-                                <span className="text-xs text-[#52645b]">{formatDuration(total) || "—"}</span>
-                                <div className="my-1.5 flex w-full items-center gap-1.5">
-                                  <span className="h-1.5 w-1.5 rounded-full bg-[#17312b]" />
-                                  <span className="h-px flex-1 bg-[#17312b]/25 transition-colors group-hover:bg-[#17312b]/60" />
-                                  <span className="h-1.5 w-1.5 rounded-full border border-[#17312b]" />
-                                </div>
-                              </div>
-
-                              <div className="text-right">
-                                <p className="text-2xl font-semibold tabular-nums text-[#17312b]">
-                                  {formatTimeShort(last?.arrival ?? "")}
-                                </p>
-                                <p className="text-xs font-medium text-[#52645b]">{last?.to}</p>
-                              </div>
-                            </div>
-
-                            <div className="flex flex-wrap items-center gap-4 text-xs text-[#52645b]">
-                              <span className="inline-flex items-center gap-1.5">
-                                <Clock3 className="h-3.5 w-3.5" />
-                                {formatDuration(total) || "N/A"}
-                              </span>
-                              <span className="inline-flex items-center gap-1.5">
-                                <Luggage className="h-3.5 w-3.5" />
-                                {first?.baggage?.length ? first.baggage[0] : "Confirm baggage"}
-                              </span>
-                            </div>
-
-                            {offer.connectionNote && (
-                              <p className="text-xs font-medium text-[#7c4a18]">{offer.connectionNote}</p>
-                            )}
                           </div>
 
-                          <div className="flex flex-row items-center justify-between gap-4 border-t border-[#17312b]/8 pt-4 md:flex-col md:items-end md:border-0 md:pt-0">
-                            <div className="md:text-right">
-                              <p className="font-display text-3xl leading-none tabular-nums text-[#17312b]">
-                                {price}
-                              </p>
-                              <p className="mt-1 text-xs text-[#66766e]">
-                                {adults === "" ? 1 : adults} traveller{adults === 1 ? "" : "s"}
-                              </p>
+                          {index === 0 && (
+                            <span className="rounded-full bg-[#e6f0e8] px-3 py-1 text-xs font-semibold text-[#245940]">
+                              {sort === "recommended" ? "Recommended" : sort === "cheapest" ? "Lowest fare" : "Fastest"}
+                            </span>
+                          )}
+                        </div>
+
+                        {/* Times & dates timeline */}
+                        <div className="mt-5 grid grid-cols-[auto_1fr_auto] items-center gap-4 border-y border-[#17312b]/8 py-4">
+                          <div>
+                            <p className="text-2xl font-bold leading-none tabular-nums text-[#17312b]">
+                              {formatTimeShort(first?.departure ?? "")}
+                            </p>
+                            <p className="mt-1 text-xs font-semibold text-[#314a44]">{first?.from}</p>
+                            {depDate && <p className="mt-0.5 text-[11px] text-[#66766e]">{depDate}</p>}
+                          </div>
+
+                          <div className="flex flex-col items-center">
+                            <span className="text-xs font-medium text-[#52645b]">
+                              {formatDuration(total) || "—"}
+                            </span>
+                            <div className="my-2 flex w-full items-center gap-1.5">
+                              <span className="h-1.5 w-1.5 rounded-full bg-[#17312b]" />
+                              <span className="h-px flex-1 bg-[#17312b]/25" />
+                              {stops > 0 && <span className="h-1.5 w-1.5 rounded-full bg-[#b77b3b]" />}
+                              {stops > 0 && <span className="h-px flex-1 bg-[#17312b]/25" />}
+                              <span className="h-1.5 w-1.5 rounded-full border border-[#17312b]" />
                             </div>
-                            <div className="flex items-center gap-2">
-                              <button
-                                type="button"
-                                onClick={event => {
-                                  event.stopPropagation();
-                                  setSelectedOffer(offer);
-                                }}
-                                className="inline-flex h-10 items-center rounded-full bg-[#17312b] px-5 text-xs font-semibold text-[#faf9f6] transition hover:bg-[#23483f]"
-                              >
-                                Book &amp; details
-                              </button>
-                              <button
-                                type="button"
-                                disabled={alreadyAdded}
-                                onClick={event => {
-                                  event.stopPropagation();
-                                  handleAddOffer(offer);
-                                }}
-                                aria-label={alreadyAdded ? "Saved to journey" : "Save flight to journey"}
-                                className={`grid h-10 w-10 place-items-center rounded-full border transition ${
-                                  alreadyAdded
-                                    ? "border-[#245940]/30 bg-[#e6f0e8] text-[#245940]"
-                                    : "border-[#17312b]/20 text-[#17312b] hover:border-[#17312b]"
-                                }`}
-                              >
-                                {alreadyAdded ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
-                              </button>
-                            </div>
+                            <span className="text-[11px] text-[#66766e]">
+                              {stops === 0 ? "Direct" : stopAirports.join(" · ") || `${stops} stop`}
+                            </span>
+                          </div>
+
+                          <div className="text-right">
+                            <p className="text-2xl font-bold leading-none tabular-nums text-[#17312b]">
+                              {formatTimeShort(last?.arrival ?? "")}
+                              {nextDays > 0 && (
+                                <sup className="ml-0.5 text-[11px] font-bold text-[#a96d2d]">+{nextDays}</sup>
+                              )}
+                            </p>
+                            <p className="mt-1 text-xs font-semibold text-[#314a44]">{last?.to}</p>
+                            {arrDate && <p className="mt-0.5 text-[11px] text-[#66766e]">{arrDate}</p>}
+                          </div>
+                        </div>
+
+                        {/* Metadata badges */}
+                        <div className="mt-3.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#52645b]">
+                          <span className="inline-flex items-center gap-1.5">
+                            <Clock3 className="h-3.5 w-3.5" />
+                            Total {formatDuration(total) || "N/A"}
+                          </span>
+                          <span className="inline-flex items-center gap-1.5">
+                            <Luggage className="h-3.5 w-3.5" />
+                            {first?.baggage?.length ? first.baggage.join(" · ") : "Confirm baggage on partner"}
+                          </span>
+                        </div>
+
+                        {offer.connectionNote && (
+                          <p className="mt-3 rounded-xl bg-[#fbf5ec] px-3 py-2 text-xs font-medium text-[#764b19]">
+                            {offer.connectionNote}
+                          </p>
+                        )}
+
+                        {/* Price & actions footer — working toggle Add / Remove */}
+                        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#17312b]/8 pt-4">
+                          <div>
+                            <p className="font-display text-3xl leading-none tabular-nums text-[#17312b]">{price}</p>
+                            <p className="mt-1 text-xs text-[#66766e]">
+                              Total for {adults === "" ? 1 : adults} traveller{adults === 1 ? "" : "s"}
+                            </p>
+                          </div>
+
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={event => {
+                                event.stopPropagation();
+                                setSelectedOffer(offer);
+                              }}
+                              className="inline-flex h-10 items-center rounded-full bg-[#17312b] px-5 text-xs font-semibold text-[#faf9f6] transition hover:bg-[#23483f]"
+                            >
+                              Book &amp; details
+                            </button>
+                            <button
+                              type="button"
+                              onClick={event => {
+                                event.stopPropagation();
+                                handleToggleOffer(offer);
+                              }}
+                              aria-label={alreadyAdded ? "Remove flight from My Journey" : "Add flight to My Journey"}
+                              title={alreadyAdded ? "Saved · Click to remove" : "Save to My Journey"}
+                              className={`inline-flex h-10 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition ${
+                                alreadyAdded
+                                  ? "border-[#245940]/30 bg-[#e6f0e8] text-[#245940] hover:border-[#a8381d]/40 hover:bg-[#fdf1ed] hover:text-[#7f2814]"
+                                  : "border-[#17312b]/20 bg-white text-[#17312b] hover:border-[#17312b]"
+                              }`}
+                            >
+                              {alreadyAdded ? (
+                                <>
+                                  <Check className="h-3.5 w-3.5 group-hover/btn:hidden" />
+                                  <span>Saved</span>
+                                  <Trash2 className="h-3 w-3 opacity-60" />
+                                </>
+                              ) : (
+                                <>
+                                  <Plus className="h-3.5 w-3.5" />
+                                  <span>Save</span>
+                                </>
+                              )}
+                            </button>
                           </div>
                         </div>
                       </article>
@@ -721,17 +783,15 @@ export default function Flights() {
           </section>
         )}
 
-        {/* Popular routes discovery (shown before search & always browsable below) */}
+        {/* Popular routes discovery */}
         <section className="mt-16">
-          <div className="mb-7 flex flex-wrap items-end justify-between gap-4 border-b border-[#17312b]/12 pb-4">
-            <div>
-              <h2 className="font-display text-3xl tracking-[-.03em] text-[#17312b]">
-                Popular routes right now
-              </h2>
-              <p className="mt-1 text-sm text-[#52645b]">
-                Tap any route to compare schedules and partner fares immediately.
-              </p>
-            </div>
+          <div className="mb-7 border-b border-[#17312b]/12 pb-4">
+            <h2 className="font-display text-3xl tracking-[-.03em] text-[#17312b]">
+              Popular routes right now
+            </h2>
+            <p className="mt-1 text-sm text-[#52645b]">
+              Tap any route to load live schedules and partner fare links instantly.
+            </p>
           </div>
 
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -742,7 +802,7 @@ export default function Flights() {
                 onClick={() => pickPopularRoute(route)}
                 className="group flex flex-col overflow-hidden text-left"
               >
-                <div className="aspect-[16/10] w-full overflow-hidden bg-[#e7e4dc]">
+                <div className="aspect-[16/10] w-full overflow-hidden rounded-xl bg-[#e7e4dc]">
                   <img
                     src={route.image}
                     alt={`${route.to.split(",")[0]} destination view`}
@@ -750,7 +810,7 @@ export default function Flights() {
                     className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                   />
                 </div>
-                <div className="flex items-baseline justify-between gap-3 border-b border-[#17312b]/12 py-3.5">
+                <div className="flex items-baseline justify-between gap-3 py-3">
                   <div className="min-w-0">
                     <h3 className="font-display text-xl text-[#17312b] group-hover:underline group-hover:underline-offset-4">
                       {route.from.split(",")[0]} → {route.to.split(",")[0]}
@@ -781,10 +841,9 @@ export default function Flights() {
           adults={adults === "" ? 1 : adults}
           currency={currency}
           totalMinutes={durationMinutes(selectedOffer)}
-          alreadyAdded={(transportJourney?.transportLegs ?? []).some(
-            leg => leg.selectedOption?.key === `flight:${departureDate}:${selectedOffer.id}`,
-          )}
-          onAddToJourney={() => handleAddOffer(selectedOffer)}
+          alreadyAdded={Boolean(getSavedLeg(selectedOffer))}
+          onAddToJourney={() => handleToggleOffer(selectedOffer)}
+          onRemoveFromJourney={() => handleToggleOffer(selectedOffer)}
           onClose={() => setSelectedOffer(null)}
         />
       )}

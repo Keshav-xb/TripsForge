@@ -317,11 +317,11 @@ export default function Hotels() {
       </section>
 
       <main className="mx-auto w-full max-w-6xl px-5 pb-24 sm:px-8 lg:px-10">
-        {/* Clean open search band */}
+        {/* Compact, refined search bar */}
         <form
           id="hotel-search-form"
           onSubmit={search}
-          className="relative z-10 -mt-8 border border-[#17312b]/12 bg-[#fffdf8] p-5 shadow-[0_14px_40px_rgba(23,49,43,0.08)] sm:p-7"
+          className="relative z-10 -mt-7 rounded-2xl border border-[#17312b]/12 bg-white p-4 shadow-[0_18px_46px_rgba(17,25,23,0.1)] sm:p-6"
         >
           <div className="grid min-w-0 gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-12 lg:items-end">
             <div className="sm:col-span-2 lg:col-span-4">
@@ -619,7 +619,7 @@ export default function Hotels() {
                 onClick={() => pickFeaturedCity(item)}
                 className="group flex flex-col overflow-hidden text-left"
               >
-                <div className="aspect-[16/10] w-full overflow-hidden bg-[#e7e4dc]">
+                <div className="aspect-[16/10] w-full overflow-hidden rounded-2xl bg-[#e7e4dc]">
                   <img
                     src={item.image}
                     alt={`${item.city} hotels`}
@@ -627,11 +627,14 @@ export default function Hotels() {
                     className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                   />
                 </div>
-                <div className="border-b border-[#17312b]/12 py-3.5">
-                  <h3 className="font-display text-xl text-[#17312b] group-hover:underline group-hover:underline-offset-4">
-                    Explore {item.city} hotels
-                  </h3>
-                  <p className="mt-0.5 text-sm text-[#52645b]">{item.vibe}</p>
+                <div className="flex items-baseline justify-between gap-3 py-3">
+                  <div>
+                    <h3 className="font-display text-xl text-[#17312b] group-hover:underline group-hover:underline-offset-4">
+                      Explore {item.city} hotels
+                    </h3>
+                    <p className="mt-0.5 text-sm text-[#52645b]">{item.vibe}</p>
+                  </div>
+                  <ArrowRight className="h-4 w-4 shrink-0 text-[#52645b] transition group-hover:translate-x-1 group-hover:text-[#17312b]" />
                 </div>
               </button>
             ))}

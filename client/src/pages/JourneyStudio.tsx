@@ -68,6 +68,13 @@ export default function JourneyStudio() {
   const hasDestinationCoordinates = Boolean(routeDestination) && rawDestinationLat !== null && rawDestinationLng !== null &&
     Number.isFinite(destinationLat) && Number.isFinite(destinationLng) &&
     Math.abs(destinationLat) <= 90 && Math.abs(destinationLng) <= 180;
+  const rawOriginLat = params.get("originLat");
+  const rawOriginLng = params.get("originLng");
+  const originLat = Number(rawOriginLat);
+  const originLng = Number(rawOriginLng);
+  const hasOriginCoordinates = Boolean(routeOrigin) && rawOriginLat !== null && rawOriginLng !== null &&
+    Number.isFinite(originLat) && Number.isFinite(originLng) &&
+    Math.abs(originLat) <= 90 && Math.abs(originLng) <= 180;
   const [draft, setDraft] = useState<PlanInputs>(() => ({
     ...blankPlan,
     ...plan,
@@ -80,11 +87,55 @@ export default function JourneyStudio() {
     destination: routeDestination,
     startLocation: routeOrigin,
     destinationLocation: hasDestinationCoordinates ? { lat: destinationLat, lng: destinationLng } : undefined,
-    startLocationPoint: undefined,
+    startLocationPoint: hasOriginCoordinates ? { lat: originLat, lng: originLng } : undefined,
     startDate: params.get("startDate") ?? dateOffset(30),
     endDate: params.get("endDate") ?? dateOffset(33),
   }));
   const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  // Auto-resolve coordinates when a suggested route pre-fills origin/destination text without lat/lng
+  useEffect(() => {
+    let active = true;
+    const resolveCoords = async (query: string) => {
+      try {
+        const res = await fetch(
+          `/api/trpc/location.resolve?input=${encodeURIComponent(JSON.stringify({ json: { query } }))}`,
+        );
+        if (!res.ok) return null;
+        const payload = (await res.json()) as {
+          result?: { data?: { json?: { lat?: number; lng?: number; label?: string } } };
+        };
+        const point = payload?.result?.data?.json;
+        if (point && Number.isFinite(point.lat) && Number.isFinite(point.lng)) {
+          return { lat: point.lat as number, lng: point.lng as number, label: point.label };
+        }
+      } catch {
+        // Handled cleanly on submit fallback
+      }
+      return null;
+    };
+
+    if (routeOrigin && !hasOriginCoordinates) {
+      void resolveCoords(routeOrigin).then(point => {
+        if (!active || !point) return;
+        setDraft(curr =>
+          curr.startLocationPoint ? curr : { ...curr, startLocationPoint: { lat: point.lat, lng: point.lng } },
+        );
+      });
+    }
+    if (routeDestination && !hasDestinationCoordinates) {
+      void resolveCoords(routeDestination).then(point => {
+        if (!active || !point) return;
+        setDraft(curr =>
+          curr.destinationLocation ? curr : { ...curr, destinationLocation: { lat: point.lat, lng: point.lng } },
+        );
+      });
+    }
+    return () => {
+      active = false;
+    };
+  }, [hasDestinationCoordinates, hasOriginCoordinates, routeDestination, routeOrigin]);
   const [travellerCountInput, setTravellerCountInput] = useState(String(Math.max(1, Number(params.get("adults") ?? 1))));
   const [budgetInput, setBudgetInput] = useState("");
   const [transportLegs, setTransportLegs] = useState<TransportLeg[]>([]);
@@ -770,15 +821,54 @@ export default function JourneyStudio() {
   };
   const patch = (values: Partial<PlanInputs>) => setDraft(current => ({ ...current, ...values }));
   const toggleInterest = (interest: Interest) => patch({ interests: draft.interests.includes(interest) ? draft.interests.filter(item => item !== interest) : [...draft.interests, interest] });
-  const submit = () => {
+  const submit = async () => {
     if (!draft.destination.trim()) return setError("Choose a destination first.");
-    if (!draft.startLocation.trim() || !draft.startLocationPoint) return setError("Choose your departure city from the location suggestions.");
+    if (!draft.startLocation.trim()) return setError("Choose your departure city from the location suggestions.");
     if (!draft.startDate || !draft.endDate || draft.endDate <= draft.startDate) return setError("Choose an end date after your start date.");
     if (draft.adults + draft.children < 1) return setError("Add at least one traveller.");
     const legErrors = validateTransportLegs(transportLegs);
     if (legErrors.length) return setError(legErrors[0]);
+
     setError("");
-    forgeTrip(draft, transportLegs);
+    let finalDraft = draft;
+    if (!finalDraft.startLocationPoint || !finalDraft.destinationLocation) {
+      setSubmitting(true);
+      try {
+        const resolvePoint = async (query: string) => {
+          const res = await fetch(
+            `/api/trpc/location.resolve?input=${encodeURIComponent(JSON.stringify({ json: { query } }))}`,
+          );
+          if (!res.ok) return undefined;
+          const payload = (await res.json()) as {
+            result?: { data?: { json?: { lat?: number; lng?: number } } };
+          };
+          const pt = payload?.result?.data?.json;
+          return pt && Number.isFinite(pt.lat) && Number.isFinite(pt.lng)
+            ? { lat: pt.lat as number, lng: pt.lng as number }
+            : undefined;
+        };
+        const [resolvedOrigin, resolvedDest] = await Promise.all([
+          finalDraft.startLocationPoint ? Promise.resolve(finalDraft.startLocationPoint) : resolvePoint(finalDraft.startLocation),
+          finalDraft.destinationLocation ? Promise.resolve(finalDraft.destinationLocation) : resolvePoint(finalDraft.destination),
+        ]);
+        if (!resolvedOrigin) {
+          setSubmitting(false);
+          return setError("Could not pinpoint your departure city. Try picking it from the suggestions.");
+        }
+        finalDraft = {
+          ...finalDraft,
+          startLocationPoint: resolvedOrigin,
+          destinationLocation: resolvedDest ?? finalDraft.destinationLocation,
+        };
+        setDraft(finalDraft);
+      } catch {
+        setSubmitting(false);
+        return setError("Could not verify your departure city right now. Please select it from the suggestions.");
+      }
+      setSubmitting(false);
+    }
+
+    forgeTrip(finalDraft, transportLegs);
     navigate("/itinerary");
   };
   const counter = (label: string, value: number, onChange: (value: number) => void, minimum: number) => (
@@ -1318,10 +1408,20 @@ export default function JourneyStudio() {
 
         <button
           type="button"
-          onClick={submit}
-          className="flex min-h-[56px] w-full items-center justify-center gap-2 rounded-full bg-[#17312b] px-6 text-base font-semibold text-[#faf9f6] transition hover:bg-[#23483f]"
+          disabled={submitting}
+          onClick={() => void submit()}
+          className="flex min-h-[56px] w-full items-center justify-center gap-2 rounded-full bg-[#17312b] px-6 text-base font-semibold text-[#faf9f6] transition hover:bg-[#23483f] disabled:opacity-65"
         >
-          Continue to itinerary <ArrowRight className="h-4 w-4" />
+          {submitting ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" />
+              Preparing itinerary…
+            </>
+          ) : (
+            <>
+              Continue to itinerary <ArrowRight className="h-4 w-4" />
+            </>
+          )}
         </button>
       </main>
       <SiteFooter />

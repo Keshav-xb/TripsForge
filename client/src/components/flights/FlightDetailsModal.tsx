@@ -90,6 +90,7 @@ export function FlightDetailsModal({
   totalMinutes,
   alreadyAdded,
   onAddToJourney,
+  onRemoveFromJourney,
   onClose,
 }: {
   offer: FlightOfferView;
@@ -102,6 +103,7 @@ export function FlightDetailsModal({
   totalMinutes: number;
   alreadyAdded: boolean;
   onAddToJourney: () => void;
+  onRemoveFromJourney?: () => void;
   onClose: () => void;
 }) {
   useEffect(() => {
@@ -261,16 +263,15 @@ export function FlightDetailsModal({
           </div>
           <button
             type="button"
-            disabled={alreadyAdded}
-            onClick={onAddToJourney}
+            onClick={alreadyAdded && onRemoveFromJourney ? onRemoveFromJourney : onAddToJourney}
             className={`inline-flex h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold transition-colors ${
               alreadyAdded
-                ? "bg-[#e6f0e8] text-[#245940]"
+                ? "border border-[#245940]/30 bg-[#e6f0e8] text-[#245940] hover:border-[#a8381d]/40 hover:bg-[#fdf1ed] hover:text-[#7f2814]"
                 : "bg-[#17312b] text-[#faf9f6] hover:bg-[#24483f]"
             }`}
           >
             {alreadyAdded ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
-            {alreadyAdded ? "Saved to journey" : "Save to My Journey"}
+            {alreadyAdded ? "Saved · Tap to remove" : "Save to My Journey"}
           </button>
         </div>
       </div>
