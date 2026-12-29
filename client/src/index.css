@@ -56,6 +56,20 @@
   --tf-accent: #556b60;
   --tf-danger: #9f3a2b;
   --tf-danger-hover: #832f22;
+
+  /* Hotel Engine design tokens */
+  --font-inter: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-playfair: "Playfair Display", Georgia, serif;
+  --tf-bg: #f6f5f0;
+  --tf-surface: #ffffff;
+  --tf-hotel-forest: #163a31;
+  --tf-hotel-forest-hover: #0f2922;
+  --tf-sage: #ebf1ee;
+  --tf-sage-text: #1d4d40;
+  --tf-amber: #c46f2d;
+  --tf-hotel-ink: #171d1b;
+  --tf-muted: #5c6662;
+  --tf-border: #e4e2da;
 }
 
 @layer base {
