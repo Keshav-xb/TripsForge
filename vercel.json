@@ -152,8 +152,18 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!api/trpc(?:/|$)).*)",
+      "source": "/sitemap.xml",
+      "destination": "/api/sitemap"
+    },
+    {
+      "source": "/((?!api(?:/|$)).*)",
       "destination": "/index.html"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/cron/refresh-hotels",
+      "schedule": "0 */6 * * *"
     }
   ],
   "functions": {

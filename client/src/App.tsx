@@ -14,6 +14,7 @@ import { TripProvider } from "./contexts/TripContext";
 const Explore = lazy(() => import("./pages/Explore"));
 const Flights = lazy(() => import("./pages/Flights"));
 const Hotels = lazy(() => import("./pages/Hotels"));
+const HotelDetail = lazy(() => import("./pages/HotelDetail"));
 const TransportSearch = lazy(() => import("./pages/TransportSearch"));
 const TransportOptions = lazy(() => import("./pages/TransportOptions"));
 const Transportation = lazy(() => import("./pages/Transportation"));
@@ -115,6 +116,7 @@ function Router() {
           <Route path="/wayfinder" component={Wayfinder} />
           <Route path="/explore" component={Explore} />
           <Route path="/flights" component={Flights} />
+          <Route path="/hotels/:slug" component={HotelDetail} />
           <Route path="/hotels" component={Hotels} />
           <Route path="/transport" component={TransportOptions} />
           <Route path="/transportation" component={Transportation} />
