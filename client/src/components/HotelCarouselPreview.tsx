@@ -249,14 +249,14 @@ export function HotelCarouselPreview({
 
         <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
           {onTierChange && (
-            <div className="inline-flex rounded-full border border-[#18201e]/14 bg-[#f6f5f1] p-0.5" role="group" aria-label="Stay price tier">
+            <div className="inline-flex rounded-lg border border-[#18201e]/14 bg-[#f3f1ec] p-0.5" role="group" aria-label="Stay price tier">
               {(["economy", "expected", "comfort"] as const).map(option => (
                 <button
                   key={option}
                   type="button"
                   onClick={() => onTierChange(option)}
                   aria-pressed={tier === option}
-                  className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors duration-200 ${
+                  className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors duration-200 ${
                     tier === option
                       ? "bg-[#18201e] text-white"
                       : "text-[#4b5552] hover:text-[#18201e]"
@@ -273,26 +273,26 @@ export function HotelCarouselPreview({
                 type="button"
                 onClick={() => scrollBy(-1)}
                 aria-label="Scroll stays left"
-                className="grid h-10 w-10 place-items-center rounded-full border border-[#17312b]/18 bg-white text-[#17312b] transition hover:border-[#17312b]"
+                className="grid h-9 w-9 place-items-center rounded-lg border border-[#18201e]/18 bg-[#faf9f6] text-[#18201e] transition hover:border-[#18201e]"
               >
-                <ChevronLeft className="h-4 w-4" />
+                <ChevronLeft className="h-4 w-4" strokeWidth={1.5} />
               </button>
               <button
                 type="button"
                 onClick={() => scrollBy(1)}
                 aria-label="Scroll stays right"
-                className="grid h-10 w-10 place-items-center rounded-full border border-[#17312b]/18 bg-white text-[#17312b] transition hover:border-[#17312b]"
+                className="grid h-9 w-9 place-items-center rounded-lg border border-[#18201e]/18 bg-[#faf9f6] text-[#18201e] transition hover:border-[#18201e]"
               >
-                <ChevronRight className="h-4 w-4" />
+                <ChevronRight className="h-4 w-4" strokeWidth={1.5} />
               </button>
             </div>
           )}
 
           <Link
             href={searchHotelsHref}
-            className="inline-flex h-10 min-h-[40px] flex-1 items-center justify-center gap-2 rounded-full bg-[#17312b] px-5 text-sm font-semibold text-[#faf9f6] transition hover:bg-[#23483f] sm:flex-none"
+            className="inline-flex h-9 min-h-[36px] flex-1 items-center justify-center gap-2 rounded-lg bg-[#18201e] px-4 text-xs font-semibold text-white transition hover:bg-[#2c3834] sm:flex-none"
           >
-            <Search className="h-3.5 w-3.5" />
+            <Search className="h-3.5 w-3.5" strokeWidth={1.5} />
             {cityName ? "See all hotels" : "Browse hotels"}
           </Link>
         </div>

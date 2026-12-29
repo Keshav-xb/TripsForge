@@ -73,7 +73,7 @@ type Props = {
   suggestionType?: "departure" | "destination";
   required?: boolean;
   minLength?: number;
-  variant?: "default" | "editorial";
+  variant?: "default" | "editorial" | "field";
 };
 
 export default function LocationSearch({
@@ -240,7 +240,15 @@ export default function LocationSearch({
       }}
       className={`relative grid gap-2 text-sm font-bold ${variant === "editorial" ? "w-full" : ""}`}
     >
-      <span className={variant === "editorial" ? "text-xs font-medium text-[#52645b]" : ""}>{label}</span>
+      <span
+        className={
+          variant === "editorial" || variant === "field"
+            ? "text-xs font-semibold text-[#3f4a46]"
+            : ""
+        }
+      >
+        {label}
+      </span>
       <div className="relative">
         <input
           value={value}
@@ -261,9 +269,11 @@ export default function LocationSearch({
           autoComplete="off"
           className={`w-full ${
             variant === "editorial"
-              ? "border-0 border-b border-[#123a35]/25 bg-transparent py-4 pl-1 pr-16 text-base sm:text-lg"
-              : "rounded-2xl border border-[#123a35]/15 bg-[#fffdf8] px-4 py-4 pr-16 text-base"
-          } font-medium outline-none transition focus:border-[#17312b] focus:ring-2 focus:ring-[#17312b]/12`}
+              ? "border-0 border-b border-[#123a35]/25 bg-transparent py-4 pl-1 pr-16 text-base sm:text-lg focus:ring-2 focus:ring-[#17312b]/12"
+              : variant === "field"
+                ? "h-12 rounded-lg border border-[#18201e]/18 bg-[#faf9f6] px-3.5 pr-16 text-sm text-[#18201e] placeholder:text-[#7a8480] focus:border-[#18201e] focus:bg-white"
+                : "rounded-2xl border border-[#123a35]/15 bg-[#fffdf8] px-4 py-4 pr-16 text-base focus:ring-2 focus:ring-[#17312b]/12"
+          } font-medium outline-none transition-colors`}
         />
         {query.isFetching || fallbackLoading ? (
           <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-semibold uppercase tracking-wider text-[#65766d]">
