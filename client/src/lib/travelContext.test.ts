@@ -54,8 +54,10 @@ describe("getOutboundRealityInfo", () => {
     const info = getOutboundRealityInfo("Delhi, India", "New York, United States");
     expect(info).not.toBeNull();
     expect(info!.destinationCurrency).toBe("USD");
+    expect(info!.visaStat).toBe("3–6+ mo");
+    expect(info!.esimStat).toBe("US eSIM");
     expect(info!.visaLeadTime).toMatch(/B1\/B2/i);
-    expect(info!.esimNote).toMatch(/eSIM/i);
+    expect(info!.esimNote).toMatch(/eSIM|Activate/i);
   });
 
   it("returns null for domestic India routes", () => {

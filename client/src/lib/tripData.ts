@@ -50,7 +50,7 @@ export type PlanInputs = {
   currency: string;
   budgetLevel: "Budget" | "Balanced" | "Premium";
   budgetTier?: "economy" | "expected" | "comfort";
-  dietaryPreference?: "Vegetarian" | "Halal" | "Local";
+  dietaryPreference?: "Vegetarian" | "Non-vegetarian" | "Local";
   syncedBudget?: {
     transportation: number;
     hotels: number;

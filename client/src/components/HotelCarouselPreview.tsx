@@ -237,10 +237,10 @@ export function HotelCarouselPreview({
       {/* Unified single header — Search hotels button sits right at the top */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <h2 className="font-display text-3xl tracking-[-.03em] text-[#17312b]">
+          <h2 className="font-display text-3xl tracking-[-.03em] text-[#18201e]">
             {cityName ? `Stays in ${cityName}` : "Where to stay"}
           </h2>
-          <p className="mt-1 text-sm text-[#52645b]">
+          <p className="mt-1 text-sm font-medium text-[#4b5552]">
             {cityName
               ? `${checkin} to ${checkout} · ${nights} ${nights === 1 ? "night" : "nights"} · ${Math.max(1, adults)} ${adults === 1 ? "guest" : "guests"}`
               : "Choose a destination above to browse real hotel rates, ratings, and facilities."}
@@ -249,7 +249,7 @@ export function HotelCarouselPreview({
 
         <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
           {onTierChange && (
-            <div className="inline-flex rounded-full border border-[#202b28]/16 p-0.5" role="group" aria-label="Stay price tier">
+            <div className="inline-flex rounded-full border border-[#18201e]/14 bg-[#f6f5f1] p-0.5" role="group" aria-label="Stay price tier">
               {(["economy", "expected", "comfort"] as const).map(option => (
                 <button
                   key={option}
@@ -258,8 +258,8 @@ export function HotelCarouselPreview({
                   aria-pressed={tier === option}
                   className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors duration-200 ${
                     tier === option
-                      ? "bg-[#202b28] text-[#faf9f6]"
-                      : "text-[#52645b] hover:text-[#202b28]"
+                      ? "bg-[#18201e] text-white"
+                      : "text-[#4b5552] hover:text-[#18201e]"
                   }`}
                 >
                   {TIER_LABEL[option]}
@@ -337,9 +337,9 @@ export function HotelCarouselPreview({
               <article
                 key={key}
                 onClick={() => setSelectedHotel(hotel)}
-                className="group flex w-[276px] shrink-0 cursor-pointer snap-start flex-col sm:w-[296px]"
+                className="group flex w-[280px] shrink-0 cursor-pointer snap-start flex-col overflow-hidden rounded-xl border border-[#18201e]/10 bg-white transition-all duration-200 hover:-translate-y-0.5 hover:border-[#18201e]/20 hover:shadow-[0_8px_24px_rgba(24,32,30,0.08)] sm:w-[300px]"
               >
-                <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-[#e8e4da]">
+                <div className="relative aspect-[4/3] overflow-hidden bg-[#eae7df]">
                   {showPhoto ? (
                     <img
                       src={hotel.image}
@@ -349,52 +349,56 @@ export function HotelCarouselPreview({
                       className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                     />
                   ) : (
-                    <div className="grid h-full place-items-center text-[#819087]">
-                      <BedDouble className="h-8 w-8" />
+                    <div className="grid h-full place-items-center text-[#7a8681]">
+                      <BedDouble className="h-8 w-8" strokeWidth={1.5} />
                     </div>
                   )}
                   {score && (
-                    <span className="absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-[#111917]/88 px-2.5 py-0.5 text-[11px] font-semibold text-white">
+                    <span className="absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-[#18201e]/90 px-2.5 py-0.5 text-[11px] font-semibold text-white">
                       <span className="tabular-nums">{score.toFixed(1)}</span>
                       {scoreWord && <span className="font-normal opacity-85">{scoreWord}</span>}
                     </span>
                   )}
                 </div>
 
-                <div className="flex flex-1 flex-col border-b border-[#17312b]/12 pb-4 pt-3.5">
-                  <div className="flex h-5 items-center justify-between gap-2">
+                <div className="flex flex-1 flex-col p-4">
+                  <div className="flex h-6 items-center justify-between gap-2">
                     {stars > 0 ? (
-                      <span className="inline-flex items-center gap-0.5 text-[#a96d2d]">
+                      <span className="inline-flex items-center gap-0.5 text-[#a96d2d]" aria-label={`${stars} star hotel`}>
                         {Array.from({ length: stars }).map((_, idx) => (
-                          <Star key={idx} className="h-3 w-3 fill-current" />
+                          <Star key={idx} className="h-3.5 w-3.5 fill-current" />
                         ))}
                       </span>
                     ) : <span />}
                     {hotel.refundable ? (
-                      <span className="shrink-0 whitespace-nowrap text-[11px] font-semibold text-[#245940]">Free cancel</span>
-                    ) : <span className="h-4" aria-hidden="true" />}
+                      <span className="inline-flex h-5 shrink-0 items-center whitespace-nowrap rounded-full bg-[#eaf3ee] px-2 text-[11px] font-semibold text-[#1d5438]">
+                        Free cancel
+                      </span>
+                    ) : <span className="h-5" aria-hidden="true" />}
                   </div>
-                  <h3 className="mt-1 line-clamp-1 font-display text-[19px] leading-snug text-[#17312b] group-hover:underline group-hover:underline-offset-4">
+                  <h3 className="mt-1.5 line-clamp-1 font-display text-[19px] leading-snug text-[#18201e] group-hover:underline group-hover:underline-offset-4">
                     {hotel.name}
                   </h3>
                   {(addr || room.title) && (
-                    <p className="mt-0.5 line-clamp-1 text-xs text-[#52645b]">
+                    <p className="mt-0.5 line-clamp-1 text-xs font-medium text-[#4b5552]">
                       {addr || room.title}
                     </p>
                   )}
 
-                  <div className="mt-auto flex items-baseline justify-between gap-2 pt-3">
+                  <div className="mt-auto pt-3">
+                    <div className="flex items-baseline justify-between gap-2 border-t border-[#18201e]/10 pt-3">
                     {perNight ? (
-                      <p className="font-display text-xl tabular-nums text-[#17312b]">
+                      <p className="font-display text-xl tabular-nums text-[#18201e]">
                         {formatCurrency(perNight, hotel.currency || currency)}
-                        <span className="ml-1 font-sans text-xs font-medium text-[#66766e]">/ night</span>
+                        <span className="ml-1 font-sans text-xs font-medium text-[#4b5552]">/ night</span>
                       </p>
                     ) : (
-                      <p className="text-xs font-semibold text-[#52645b]">Check live rate</p>
+                      <p className="text-xs font-semibold text-[#4b5552]">Check live rate</p>
                     )}
-                    <span className="text-xs font-semibold text-[#17312b] underline decoration-[#17312b]/30 underline-offset-4">
+                    <span className="text-xs font-semibold text-[#18201e] underline decoration-[#18201e]/30 underline-offset-4">
                       View stay
                     </span>
+                    </div>
                   </div>
                 </div>
               </article>
