@@ -1,7 +1,7 @@
 import { getDestinationBudgetCurrency, greatCircleDistanceKm } from "./budgetEstimate";
 import { countryFromLabel, isInternationalRoute } from "./routeCountry";
 
-export type DietaryPreference = "Vegetarian" | "Halal" | "Local";
+export type DietaryPreference = "Vegetarian" | "Non-vegetarian" | "Local";
 
 export type FlightContext = {
   distanceKm: number;
@@ -21,7 +21,11 @@ export type FlightContext = {
 export type OutboundRealityInfo = {
   destinationCountry: string;
   destinationCurrency: string;
+  visaStat: string;
+  visaLabel: string;
   visaLeadTime: string;
+  esimStat: string;
+  esimLabel: string;
   esimNote: string;
   plugNote?: string;
   tippingNote?: string;
@@ -212,70 +216,122 @@ export function computeFlightContext(input: {
 
 const OUTBOUND_INDIA_GUIDES: Record<string, Omit<OutboundRealityInfo, "destinationCountry" | "destinationCurrency">> = {
   "united states": {
-    visaLeadTime: "B1/B2 interviews often book 3–6+ months out. Verify current wait times before locking non-refundable stays.",
-    esimNote: "Activate a US travel eSIM before boarding; airport Wi-Fi handles rideshare pickup.",
-    plugNote: "Type A/B (120V) — universal adapter needed.",
-    tippingNote: "18–20% customary at sit-down restaurants.",
+    visaStat: "3–6+ mo",
+    visaLabel: "B1/B2 visa lead",
+    visaLeadTime: "B1/B2 interviews often book 3–6+ months out.",
+    esimStat: "US eSIM",
+    esimLabel: "Activate pre-flight",
+    esimNote: "Activate before boarding; airport Wi-Fi handles pickup.",
+    plugNote: "Type A/B (120V)",
+    tippingNote: "18–20% dining",
   },
   "united kingdom": {
-    visaLeadTime: "Standard Visitor visa typically takes 3–6 weeks; priority options exist.",
-    esimNote: "UK travel eSIM works reliably on arrival; Heathrow/Gatwick have free Wi-Fi.",
-    plugNote: "Type G (230V) three-pin plug.",
+    visaStat: "3–6 wk",
+    visaLabel: "Visitor visa lead",
+    visaLeadTime: "Standard Visitor visa takes 3–6 weeks.",
+    esimStat: "UK eSIM",
+    esimLabel: "Works on landing",
+    esimNote: "UK travel eSIM works reliably on arrival.",
+    plugNote: "Type G (230V)",
   },
   france: {
-    visaLeadTime: "Schengen Type C visa: apply 4–8 weeks before travel.",
-    esimNote: "An EU regional eSIM covers France and neighbouring Schengen countries.",
-    plugNote: "Type C/E (230V).",
+    visaStat: "4–8 wk",
+    visaLabel: "Schengen visa lead",
+    visaLeadTime: "Schengen Type C: apply 4–8 weeks ahead.",
+    esimStat: "EU eSIM",
+    esimLabel: "Covers Schengen",
+    esimNote: "EU regional eSIM covers France and neighbours.",
+    plugNote: "Type C/E (230V)",
   },
   italy: {
-    visaLeadTime: "Schengen Type C visa: apply 4–8 weeks before travel.",
-    esimNote: "An EU regional eSIM covers rail corridors and neighbouring countries.",
-    plugNote: "Type C/F/L (230V).",
+    visaStat: "4–8 wk",
+    visaLabel: "Schengen visa lead",
+    visaLeadTime: "Schengen Type C: apply 4–8 weeks ahead.",
+    esimStat: "EU eSIM",
+    esimLabel: "Covers Schengen",
+    esimNote: "EU regional eSIM covers rail and cities.",
+    plugNote: "Type C/F/L (230V)",
   },
   spain: {
-    visaLeadTime: "Schengen Type C visa: apply 4–8 weeks before travel.",
-    esimNote: "An EU regional eSIM works across Spain and wider Schengen.",
-    plugNote: "Type C/F (230V).",
+    visaStat: "4–8 wk",
+    visaLabel: "Schengen visa lead",
+    visaLeadTime: "Schengen Type C: apply 4–8 weeks ahead.",
+    esimStat: "EU eSIM",
+    esimLabel: "Covers Schengen",
+    esimNote: "EU regional eSIM works across Spain.",
+    plugNote: "Type C/F (230V)",
   },
   switzerland: {
-    visaLeadTime: "Schengen Type C visa: apply 4–8 weeks before travel.",
-    esimNote: "Confirm Switzerland is included—some budget EU eSIMs exclude it.",
-    plugNote: "Type J (230V) — slim Type C fits most sockets.",
+    visaStat: "4–8 wk",
+    visaLabel: "Schengen visa lead",
+    visaLeadTime: "Schengen Type C: apply 4–8 weeks ahead.",
+    esimStat: "Swiss eSIM",
+    esimLabel: "Verify inclusion",
+    esimNote: "Confirm Switzerland is covered by EU plans.",
+    plugNote: "Type J (230V)",
   },
   germany: {
-    visaLeadTime: "Schengen Type C visa: apply 4–8 weeks before travel.",
-    esimNote: "An EU regional eSIM covers trains and city transit.",
-    plugNote: "Type C/F (230V).",
+    visaStat: "4–8 wk",
+    visaLabel: "Schengen visa lead",
+    visaLeadTime: "Schengen Type C: apply 4–8 weeks ahead.",
+    esimStat: "EU eSIM",
+    esimLabel: "Covers Schengen",
+    esimNote: "EU regional eSIM covers trains and transit.",
+    plugNote: "Type C/F (230V)",
   },
   netherlands: {
-    visaLeadTime: "Schengen Type C visa: apply 4–8 weeks before travel.",
-    esimNote: "An EU regional eSIM covers Schiphol rail and city transit.",
-    plugNote: "Type C/F (230V).",
+    visaStat: "4–8 wk",
+    visaLabel: "Schengen visa lead",
+    visaLeadTime: "Schengen Type C: apply 4–8 weeks ahead.",
+    esimStat: "EU eSIM",
+    esimLabel: "Covers Schengen",
+    esimNote: "EU regional eSIM covers Schiphol rail.",
+    plugNote: "Type C/F (230V)",
   },
   japan: {
-    visaLeadTime: "Allow 2–4 weeks for tourist visa processing through VFS.",
-    esimNote: "Pre-load a Japan data eSIM; transit cards (Suica/PASMO) work best in Apple/Google Wallet.",
-    plugNote: "Type A (100V) — dual-voltage chargers work with a flat-pin adapter.",
+    visaStat: "2–4 wk",
+    visaLabel: "Tourist visa lead",
+    visaLeadTime: "Allow 2–4 weeks via VFS.",
+    esimStat: "Japan eSIM",
+    esimLabel: "Pre-load data",
+    esimNote: "Pre-load eSIM; add Suica/PASMO to phone wallet.",
+    plugNote: "Type A (100V)",
   },
   "united arab emirates": {
-    visaLeadTime: "Tourist e-Visa usually clears in 3–7 working days.",
-    esimNote: "Free tourist SIM is often handed out at DXB/AUH immigration, or buy an eSIM ahead.",
-    plugNote: "Type G (230V).",
+    visaStat: "3–7 days",
+    visaLabel: "Tourist e-Visa",
+    visaLeadTime: "Tourist e-Visa clears in 3–7 working days.",
+    esimStat: "DXB SIM",
+    esimLabel: "Free at arrival",
+    esimNote: "Tourist SIM often issued at immigration.",
+    plugNote: "Type G (230V)",
   },
   singapore: {
-    visaLeadTime: "Apply 3–5 working days ahead via authorized visa agents; complete SG Arrival Card 3 days before landing.",
-    esimNote: "Changi Airport pick-up SIMs and travel eSIMs both offer instant 5G.",
-    plugNote: "Type G (230V).",
+    visaStat: "3–5 days",
+    visaLabel: "e-Visa + SGAC",
+    visaLeadTime: "Apply 3–5 working days ahead; SGAC 3 days prior.",
+    esimStat: "SG eSIM",
+    esimLabel: "Instant 5G",
+    esimNote: "Changi SIMs and travel eSIMs offer instant 5G.",
+    plugNote: "Type G (230V)",
   },
   thailand: {
-    visaLeadTime: "Check current short-stay exemption / TDAC arrival card requirements before departure.",
-    esimNote: "Local tourist eSIMs are affordable and reliable across cities and islands.",
-    plugNote: "Type A/B/C (220V).",
+    visaStat: "Check",
+    visaLabel: "Short-stay rule",
+    visaLeadTime: "Verify short-stay exemption / TDAC card.",
+    esimStat: "TH eSIM",
+    esimLabel: "City & islands",
+    esimNote: "Local tourist eSIMs work reliably nationwide.",
+    plugNote: "Type A/B/C (220V)",
   },
   indonesia: {
-    visaLeadTime: "e-VOA (Electronic Visa on Arrival) can be filed online 48+ hours prior to skip airport queues.",
-    esimNote: "Pre-installed eSIM avoids kiosk waits at Ngurah Rai (DPS) airport.",
-    plugNote: "Type C/F (230V).",
+    visaStat: "48+ hr",
+    visaLabel: "Online e-VOA",
+    visaLeadTime: "File e-VOA online 48+ hours before landing.",
+    esimStat: "Bali eSIM",
+    esimLabel: "Skip DPS queue",
+    esimNote: "Pre-installed eSIM skips airport kiosk waits.",
+    plugNote: "Type C/F (230V)",
   },
 };
 
@@ -296,7 +352,11 @@ export function getOutboundRealityInfo(originLabel: string, destinationLabel: st
   return {
     destinationCountry,
     destinationCurrency,
-    visaLeadTime: "Check embassy processing lead times 4–8 weeks before booking non-refundable tickets.",
-    esimNote: "Install a regional travel eSIM before departure so maps and transit apps work on landing.",
+    visaStat: "4–8 wk",
+    visaLabel: "Visa lead check",
+    visaLeadTime: "Check embassy processing 4–8 weeks prior.",
+    esimStat: "Travel eSIM",
+    esimLabel: "Pre-flight setup",
+    esimNote: "Install a regional eSIM before departure.",
   };
 }

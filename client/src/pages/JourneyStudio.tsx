@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { setPageSEO } from "@/lib/seo";
 import { useLocation } from "wouter";
-import { ArrowRight, CalendarDays, Check, Clock, Globe, Loader2, Minus, Plus, ArrowUpRight, Users, X } from "lucide-react";
+import { ArrowRight, CalendarDays, Check, Clock, FileCheck, Globe, Loader2, Minus, Plane, Plus, ArrowUpRight, Smartphone, Sun, Users, Utensils, Wallet, X } from "lucide-react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import SiteHeader from "@/components/SiteHeader";
 import { HotelCarouselPreview, type SyncedHotelPricing } from "@/components/HotelCarouselPreview";
@@ -843,12 +843,15 @@ export default function JourneyStudio() {
   const stayLineTotal = stayFromLoadedHotels !== null ? stayFromLoadedHotels : modeledStayTotal;
   const stayPriceSource = stayFromLoadedHotels !== null ? "live_median" : "modeled";
 
-  const foodLineTotal = useMemo(() => {
+  const foodLineTotalRaw = useMemo(() => {
     const line = currentBudget.lines.find(l => l.id === "model-food" || l.category === "food");
     return line ? line.total : 0;
   }, [currentBudget]);
   const dailyFoodPerPerson =
-    tripNights > 0 && draft.adults > 0 ? Math.round(foodLineTotal / (tripNights * draft.adults)) : 0;
+    tripNights > 0 && draft.adults > 0 ? Math.round(foodLineTotalRaw / (tripNights * draft.adults)) : 0;
+  // Round daily rate once so total always matches dailyRate * nights * travellers exactly.
+  const foodLineTotal =
+    tripNights > 0 && draft.adults > 0 ? dailyFoodPerPerson * tripNights * draft.adults : Math.round(foodLineTotalRaw);
 
   const flightEstimate = useMemo(() => estimateFlightBudget({
     originPoint: draft.startLocationPoint,
@@ -861,7 +864,7 @@ export default function JourneyStudio() {
   const flightLineTotal = transportTotal > 0 ? transportTotal : (flightEstimate?.total ?? 0);
   const roundedStay = Math.round(stayLineTotal);
   const roundedFlight = Math.round(flightLineTotal);
-  const roundedFood = Math.round(foodLineTotal);
+  const roundedFood = foodLineTotal;
   const coreEstimatedTotal = roundedStay + roundedFlight + roundedFood;
   const corePerPerson = draft.adults > 0 ? coreEstimatedTotal / draft.adults : 0;
 
@@ -1070,11 +1073,11 @@ export default function JourneyStudio() {
   };
 
   return (
-    <div className="min-h-screen bg-[#faf9f6] text-[#17312b]">
+    <div className="min-h-screen bg-[#f6f5f1] text-[#18201e]">
       <SiteHeader />
 
       {/* Full-bleed editorial photograph hero */}
-      <section className="relative isolate min-h-[300px] overflow-hidden bg-[#17312b] sm:min-h-[380px]">
+      <section className="relative isolate min-h-[280px] overflow-hidden bg-[#18201e] sm:min-h-[340px]">
         <img
           key={heroImage.src}
           src={heroImage.src}
@@ -1083,18 +1086,18 @@ export default function JourneyStudio() {
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 -z-10 bg-gradient-to-t from-[#111917]/84 via-[#111917]/42 to-[#111917]/18"
+          className="absolute inset-0 -z-10 bg-gradient-to-t from-[#111715]/88 via-[#111715]/48 to-[#111715]/22"
         />
-        <div className="mx-auto flex min-h-[300px] max-w-[1120px] flex-col justify-end px-5 pb-12 pt-12 text-white sm:min-h-[380px] sm:px-8 sm:pb-14 lg:px-10">
-          <h1 className="max-w-2xl font-display text-[2.5rem] leading-[1.03] tracking-[-.04em] sm:text-5xl lg:text-6xl">
+        <div className="mx-auto flex min-h-[280px] max-w-[1120px] flex-col justify-end px-4 pb-9 pt-10 text-white sm:min-h-[340px] sm:px-8 sm:pb-12 lg:px-10">
+          <h1 className="max-w-2xl font-display text-[2.35rem] leading-[1.04] tracking-[-.04em] sm:text-5xl lg:text-6xl">
             {draft.destination ? `Planning ${shortLabel(draft.destination)}` : <>Plan the journey.<br /><em>Not the paperwork.</em></>}
           </h1>
-          <p className="mt-3 max-w-lg text-[15px] leading-7 text-white/85 sm:text-base">
-            Set your route, browse stays, compare transport, and keep stays, flights, and food within one realistic budget.
+          <p className="mt-2.5 max-w-lg text-[15px] leading-6 text-white/85 sm:text-base">
+            Set your route, compare stays and flights, and keep everything inside one clear budget.
           </p>
           <nav
             aria-label="Trip planning sections"
-            className="mt-6 flex items-center gap-6 overflow-x-auto pb-1 text-sm font-semibold text-white/85 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="mt-5 flex items-center gap-5 overflow-x-auto pb-1 text-sm font-semibold text-white/85 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             {[
               ["#trip-details", "Route"],
@@ -1115,616 +1118,699 @@ export default function JourneyStudio() {
         </div>
       </section>
 
-      <main className="mx-auto max-w-[1120px] px-5 pb-24 pt-10 sm:px-8 sm:pt-14 lg:px-10">
-        <div className="divide-y divide-[#17312b]/14">
-          {/* Route, dates & travellers — open on canvas */}
-          <section id="trip-details" className="scroll-mt-24 pb-12">
-            <h2 className="font-display text-3xl tracking-[-.03em] text-[#17312b]">
+      <main className="mx-auto max-w-[1120px] space-y-5 px-4 pb-24 pt-6 sm:space-y-6 sm:px-8 sm:pt-8 lg:px-10">
+        {/* Route, dates & travellers card */}
+        <section
+          id="trip-details"
+          className="relative scroll-mt-24 rounded-2xl border border-[#18201e]/10 bg-white p-5 shadow-[0_1px_2px_rgba(24,32,30,0.04)] transition-shadow duration-200 hover:shadow-[0_4px_16px_rgba(24,32,30,0.06)] sm:p-7"
+        >
+          <div className="relative flex items-center justify-between gap-3">
+            <h2 className="font-display text-2xl tracking-[-.025em] text-[#18201e] sm:text-3xl">
               Your route
             </h2>
-
-            <div className="mt-6 grid gap-6 md:grid-cols-2">
-              <div>
-                <LocationSearch
-                  label="Departure city"
-                  suggestionType="departure"
-                  value={draft.startLocation}
-                  placeholder="Search departure city"
-                  onChange={startLocation => {
-                    setRouteResearch(null);
-                    patch({ startLocation, startLocationPoint: undefined });
-                    setTransportLegs(legs => legs.map((leg, index) => (index === 0 ? { ...leg, origin: startLocation } : leg)));
-                  }}
-                  onSelect={location => {
-                    setRouteResearch(null);
-                    patch({ startLocation: location.label, startLocationPoint: { lat: location.lat, lng: location.lng } });
-                    setTransportLegs(legs => legs.map((leg, index) => (index === 0 ? { ...leg, origin: location.label } : leg)));
-                    triggerDestinationPrep();
-                  }}
-                />
-                <div className="mt-1.5 min-h-[18px]">
-                  {draft.startLocationPoint && (
-                    <p className="text-xs font-medium text-[#245940]">Departure selected</p>
-                  )}
+            {/* Overlay status pill never enters layout flow — zero date-row shift at any width */}
+            <div role="status" aria-live="polite" className="pointer-events-none">
+              {destinationPreparing && (
+                <div className="inline-flex items-center gap-2 rounded-full border border-[#18201e]/12 bg-[#f6f5f1] px-3 py-1 text-xs font-medium text-[#18201e] shadow-sm">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-[#18201e]" strokeWidth={1.75} />
+                  <span className="whitespace-nowrap">Updating estimates…</span>
                 </div>
-              </div>
-
-              <div>
-                <LocationSearch
-                  label="Destination"
-                  value={draft.destination}
-                  placeholder="Search destination city"
-                  onChange={value => {
-                    setRouteResearch(null);
-                    setSyncedHotelPricing(null);
-                    patch({ destination: value, destinationLocation: undefined });
-                    setTransportLegs(legs => legs.map((leg, index) => (index === legs.length - 1 ? { ...leg, destination: value } : leg)));
-                  }}
-                  onSelect={location => {
-                    setRouteResearch(null);
-                    setSyncedHotelPricing(null);
-                    const destinationCurrency = getDestinationBudgetCurrency(location.label);
-                    const hasEnteredCosts = budgetItems.some(item => item.unitCost > 0);
-                    patch({
-                      destination: location.label,
-                      destinationLocation: { lat: location.lat, lng: location.lng },
-                      ...(destinationCurrency && !hasEnteredCosts && !draft.currency ? { currency: destinationCurrency } : {}),
-                    });
-                    setTransportLegs(legs => legs.map((leg, index) => (index === legs.length - 1 ? { ...leg, destination: location.label } : leg)));
-                    triggerDestinationPrep();
-                  }}
-                />
-                <div className="mt-1.5 min-h-[18px]">
-                  {draft.destinationLocation && (
-                    <p className="text-xs font-medium text-[#245940]">Destination selected</p>
-                  )}
-                </div>
-              </div>
+              )}
             </div>
+          </div>
 
-            {/* Reserved fixed-height status slot prevents layout shift when selecting a city */}
-            <div className="mt-2 flex min-h-[44px] items-center" role="status" aria-live="polite">
-              {destinationPreparing ? (
-                <div className="flex w-full items-center gap-3 border-l-2 border-[#17312b] bg-[#f2efe8] px-4 py-2.5 text-sm text-[#17312b]">
-                  <Loader2 className="h-4 w-4 animate-spin text-[#17312b]" />
-                  <span>Updating route estimate, nearby stays, and local budget…</span>
-                </div>
-              ) : null}
-            </div>
-
-            <div className="mt-3 grid gap-6 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto] lg:items-end">
-              <DateField
-                label="Departure"
-                value={draft.startDate}
-                min={dateOffset(0)}
-                onChange={value => {
-                  datesManuallyEdited.current = true;
+          <div className="mt-5 grid gap-5 md:grid-cols-2">
+            <div>
+              <LocationSearch
+                label="Departure city"
+                suggestionType="departure"
+                value={draft.startLocation}
+                placeholder="Search departure city"
+                onChange={startLocation => {
                   setRouteResearch(null);
-                  patch({ startDate: value, ...(draft.endDate < value ? { endDate: value } : {}) });
+                  patch({ startLocation, startLocationPoint: undefined });
+                  setTransportLegs(legs => legs.map((leg, index) => (index === 0 ? { ...leg, origin: startLocation } : leg)));
+                }}
+                onSelect={location => {
+                  setRouteResearch(null);
+                  patch({ startLocation: location.label, startLocationPoint: { lat: location.lat, lng: location.lng } });
+                  setTransportLegs(legs => legs.map((leg, index) => (index === 0 ? { ...leg, origin: location.label } : leg)));
+                  triggerDestinationPrep();
                 }}
               />
-              <DateField
-                label="Return"
-                value={draft.endDate}
-                min={draft.startDate || dateOffset(0)}
-                onChange={value => {
-                  datesManuallyEdited.current = true;
-                  patch({ endDate: value });
-                }}
-              />
-              <div className="flex items-center justify-between gap-6 border-b border-[#17312b]/20 py-2.5 lg:min-w-[200px]">
-                <span className="text-sm font-semibold text-[#17312b]">
-                  {draft.adults} {draft.adults === 1 ? "traveller" : "travellers"}
-                </span>
-                <div className="flex items-center gap-2.5">
-                  <button
-                    type="button"
-                    aria-label="Decrease travellers"
-                    onClick={() => {
-                      const next = Math.max(1, draft.adults - 1);
-                      setTravellerCountInput(String(next));
-                      patch({ adults: next, children: 0 });
-                    }}
-                    className="grid h-8 w-8 place-items-center rounded-full border border-[#17312b]/20 text-[#17312b] transition hover:border-[#17312b]"
-                  >
-                    <Minus className="h-3.5 w-3.5" />
-                  </button>
-                  <span className="w-5 text-center text-sm font-bold tabular-nums">{draft.adults}</span>
-                  <button
-                    type="button"
-                    aria-label="Increase travellers"
-                    onClick={() => {
-                      const next = Math.min(30, draft.adults + 1);
-                      setTravellerCountInput(String(next));
-                      patch({ adults: next, children: 0 });
-                    }}
-                    className="grid h-8 w-8 place-items-center rounded-full bg-[#17312b] text-white transition hover:bg-[#23483f]"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                  </button>
-                </div>
+              <div className="mt-1 min-h-[18px]">
+                {draft.startLocationPoint && (
+                  <p className="text-xs font-medium text-[#1d5438]">Departure selected</p>
+                )}
               </div>
             </div>
-          </section>
 
-          {/* Getting there — route-aware transport mode filtering */}
-          <section id="transport-plan" className="scroll-mt-24 py-12">
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <h2 className="font-display text-3xl tracking-[-.03em] text-[#17312b]">
-                  Getting there
-                </h2>
-                <p className="mt-1.5 text-sm text-[#52645b]">
-                  {draft.startLocation.trim() && draft.destination.trim() ? (
-                    <>
-                      {shortLabel(draft.startLocation)} → {shortLabel(draft.destination)}
-                      {draft.startDate
-                        ? ` · ${new Date(draft.startDate + "T12:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}`
-                        : ""}
-                    </>
-                  ) : (
-                    "Select both your departure city and destination above to compare transport."
-                  )}
+            <div>
+              <LocationSearch
+                label="Destination"
+                value={draft.destination}
+                placeholder="Search destination city"
+                onChange={value => {
+                  setRouteResearch(null);
+                  setSyncedHotelPricing(null);
+                  patch({ destination: value, destinationLocation: undefined });
+                  setTransportLegs(legs => legs.map((leg, index) => (index === legs.length - 1 ? { ...leg, destination: value } : leg)));
+                }}
+                onSelect={location => {
+                  setRouteResearch(null);
+                  setSyncedHotelPricing(null);
+                  const destinationCurrency = getDestinationBudgetCurrency(location.label);
+                  const hasEnteredCosts = budgetItems.some(item => item.unitCost > 0);
+                  patch({
+                    destination: location.label,
+                    destinationLocation: { lat: location.lat, lng: location.lng },
+                    ...(destinationCurrency && !hasEnteredCosts && !draft.currency ? { currency: destinationCurrency } : {}),
+                  });
+                  setTransportLegs(legs => legs.map((leg, index) => (index === legs.length - 1 ? { ...leg, destination: location.label } : leg)));
+                  triggerDestinationPrep();
+                }}
+              />
+              <div className="mt-1 min-h-[18px]">
+                {draft.destinationLocation && (
+                  <p className="text-xs font-medium text-[#1d5438]">Destination selected</p>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-4 grid gap-5 border-t border-[#18201e]/8 pt-5 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto] lg:items-end">
+            <DateField
+              label="Departure"
+              value={draft.startDate}
+              min={dateOffset(0)}
+              onChange={value => {
+                datesManuallyEdited.current = true;
+                setRouteResearch(null);
+                patch({ startDate: value, ...(draft.endDate < value ? { endDate: value } : {}) });
+              }}
+            />
+            <DateField
+              label="Return"
+              value={draft.endDate}
+              min={draft.startDate || dateOffset(0)}
+              onChange={value => {
+                datesManuallyEdited.current = true;
+                patch({ endDate: value });
+              }}
+            />
+            <div className="flex items-center justify-between gap-6 border-b border-[#18201e]/20 py-2.5 lg:min-w-[200px]">
+              <span className="text-sm font-semibold text-[#18201e]">
+                {draft.adults} {draft.adults === 1 ? "traveller" : "travellers"}
+              </span>
+              <div className="flex items-center gap-2.5">
+                <button
+                  type="button"
+                  aria-label="Decrease travellers"
+                  onClick={() => {
+                    const next = Math.max(1, draft.adults - 1);
+                    setTravellerCountInput(String(next));
+                    patch({ adults: next, children: 0 });
+                  }}
+                  className="grid h-8 w-8 place-items-center rounded-full border border-[#18201e]/20 bg-white text-[#18201e] transition hover:border-[#18201e]"
+                >
+                  <Minus className="h-3.5 w-3.5" strokeWidth={1.75} />
+                </button>
+                <span className="w-5 text-center text-sm font-bold tabular-nums text-[#18201e]">{draft.adults}</span>
+                <button
+                  type="button"
+                  aria-label="Increase travellers"
+                  onClick={() => {
+                    const next = Math.min(30, draft.adults + 1);
+                    setTravellerCountInput(String(next));
+                    patch({ adults: next, children: 0 });
+                  }}
+                  className="grid h-8 w-8 place-items-center rounded-full bg-[#18201e] text-white transition hover:bg-[#2c3834]"
+                >
+                  <Plus className="h-3.5 w-3.5" strokeWidth={1.75} />
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Getting there card — clean Flights card + compact intercontinental stat tiles */}
+        <section
+          id="transport-plan"
+          className="scroll-mt-24 rounded-2xl border border-[#18201e]/10 bg-white p-5 shadow-[0_1px_2px_rgba(24,32,30,0.04)] transition-shadow duration-200 hover:shadow-[0_4px_16px_rgba(24,32,30,0.06)] sm:p-7"
+        >
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h2 className="font-display text-2xl tracking-[-.025em] text-[#18201e] sm:text-3xl">
+                Getting there
+              </h2>
+              <p className="mt-1 text-sm font-medium text-[#4b5552]">
+                {draft.startLocation.trim() && draft.destination.trim() ? (
+                  <>
+                    {shortLabel(draft.startLocation)} → {shortLabel(draft.destination)}
+                    {draft.startDate
+                      ? ` · ${new Date(draft.startDate + "T12:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}`
+                      : ""}
+                  </>
+                ) : (
+                  "Select both departure city and destination to compare transport."
+                )}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              disabled={!draft.startLocation.trim() || !draft.destination.trim()}
+              onClick={() => {
+                const query = new URLSearchParams();
+                if (draft.startLocation) query.set("origin", draft.startLocation);
+                if (draft.destination) query.set("destination", draft.destination);
+                if (draft.startDate) {
+                  query.set("travelDate", draft.startDate);
+                  query.set("departureDate", draft.startDate);
+                }
+                query.set("adults", String(draft.adults));
+                if (draft.startLocationPoint) {
+                  query.set("originLat", String(draft.startLocationPoint.lat));
+                  query.set("originLng", String(draft.startLocationPoint.lng));
+                }
+                if (draft.destinationLocation) {
+                  query.set("destinationLat", String(draft.destinationLocation.lat));
+                  query.set("destinationLng", String(draft.destinationLocation.lng));
+                }
+                navigate("/transport?" + query.toString());
+              }}
+              className="inline-flex h-10 items-center gap-2 rounded-full bg-[#18201e] px-5 text-sm font-semibold text-white transition hover:bg-[#2c3834] disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              Compare all <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
+            </button>
+          </div>
+
+          {isLongHaulFlightOnly ? (
+            <div className="mt-5 space-y-4">
+              <a
+                href={"/flights?" + transportQuery}
+                className="group flex flex-col gap-4 rounded-xl border border-[#18201e]/14 bg-[#f6f5f1] p-5 transition-all duration-200 hover:border-[#18201e]/35 hover:bg-white hover:shadow-[0_6px_18px_rgba(24,32,30,0.06)] sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="flex items-start gap-4">
+                  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-[#18201e]/10 bg-white text-[#18201e]">
+                    <Plane className="h-5 w-5" strokeWidth={1.5} />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <span className="font-display text-2xl leading-none tracking-[-.02em] text-[#18201e]">
+                        Flights
+                      </span>
+                      <span className="inline-flex items-center rounded-full border border-[#18201e]/12 bg-white px-2.5 py-0.5 text-xs font-medium text-[#4b5552]">
+                        Fastest{flightContext ? ` · ${flightContext.flightTimeLabel} direct` : ""}
+                      </span>
+                    </div>
+                    <p className="mt-1.5 text-sm font-medium text-[#4b5552]">
+                      Compare schedules &amp; partner fares
+                      {routeDistanceKm > 0 ? ` · ~${routeDistanceKm.toLocaleString()} km one-way` : ""}
+                    </p>
+                  </div>
+                </div>
+
+                <span className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full bg-[#18201e] px-5 text-sm font-semibold text-white transition group-hover:bg-[#2c3834]">
+                  Compare fares
+                  <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" strokeWidth={1.75} />
+                </span>
+              </a>
+
+              <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-1.5 px-1 text-xs text-[#697470]">
+                <div className="flex items-center gap-4">
+                  <span className="font-medium line-through decoration-[#697470]/45">Trains</span>
+                  <span className="font-medium line-through decoration-[#697470]/45">Road</span>
+                  <span className="font-medium line-through decoration-[#697470]/45">Buses</span>
+                </div>
+                <span>Overland modes aren&apos;t available across continents.</span>
+              </div>
+            </div>
+          ) : (
+            <nav aria-label="Choose transport type" className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {[
+                { href: "/flights?" + transportQuery, label: "Flights", detail: "Schedules & fares" },
+                { href: "/transport/train?" + transportQuery, label: "Trains", detail: "Direct & connecting" },
+                { href: "/transport/car?" + transportQuery, label: "Road", detail: "Drive time & distance" },
+                { href: "/transport/bus?" + transportQuery, label: "Buses", detail: "Coach routes" },
+              ].map(({ href, label, detail }) => (
+                <a
+                  key={label}
+                  href={href}
+                  className="group rounded-xl border border-[#18201e]/10 bg-[#f6f5f1] p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#18201e]/30 hover:bg-white hover:shadow-[0_4px_12px_rgba(24,32,30,0.06)]"
+                >
+                  <span className="flex items-center justify-between text-base font-semibold tracking-[-.01em] text-[#18201e]">
+                    {label}
+                    <ArrowRight className="h-4 w-4 text-[#4b5552] transition group-hover:translate-x-0.5 group-hover:text-[#18201e]" strokeWidth={1.5} />
+                  </span>
+                  <span className="mt-1 block text-xs font-medium text-[#4b5552]">{detail}</span>
+                </a>
+              ))}
+            </nav>
+          )}
+
+          {flightContext?.isLongHaul && (
+            <div
+              role="note"
+              className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3"
+            >
+              <div className="rounded-xl border border-[#18201e]/10 bg-[#f6f5f1] px-4 py-3">
+                <div className="flex items-center gap-1.5 text-[#4b5552]">
+                  <Clock className="h-3.5 w-3.5" strokeWidth={1.5} />
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.06em]">Flight time</span>
+                </div>
+                <p className="mt-1.5 font-display text-2xl leading-none tabular-nums text-[#18201e]">
+                  {flightContext.flightTimeLabel}
                 </p>
+              </div>
+
+              {flightContext.timezoneShiftLabel && (
+                <div className="rounded-xl border border-[#18201e]/10 bg-[#f6f5f1] px-4 py-3">
+                  <div className="flex items-center gap-1.5 text-[#4b5552]">
+                    <Globe className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    <span className="text-[11px] font-semibold uppercase tracking-[0.06em]">Time shift</span>
+                  </div>
+                  <p className="mt-1.5 font-display text-2xl leading-none tabular-nums text-[#18201e]">
+                    {flightContext.originAbbr} → {flightContext.destinationAbbr}
+                  </p>
+                  <p className="mt-1 text-xs font-medium text-[#4b5552]">
+                    {flightContext.offsetHours !== null
+                      ? `${flightContext.offsetHours > 0 ? "+" : ""}${flightContext.offsetHours} hrs`
+                      : flightContext.timezoneShiftLabel}
+                  </p>
+                </div>
+              )}
+
+              <div className="col-span-2 rounded-xl border border-[#18201e]/10 bg-[#f6f5f1] px-4 py-3 sm:col-span-1">
+                <div className="flex items-center gap-1.5 text-[#4b5552]">
+                  <Sun className="h-3.5 w-3.5" strokeWidth={1.5} />
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.06em]">Day 1 pace</span>
+                </div>
+                <p className="mt-1.5 font-display text-2xl leading-none tabular-nums text-[#18201e]">
+                  3:00 PM
+                </p>
+                <p className="mt-1 text-xs font-medium text-[#4b5552]">Light arrival start</p>
+              </div>
+            </div>
+          )}
+        </section>
+
+        {/* Stays card — unified slider synced directly with Budget / Expected / Comfort tier */}
+        <section
+          id="trip-stays"
+          className="scroll-mt-24 rounded-2xl border border-[#18201e]/10 bg-white p-5 shadow-[0_1px_2px_rgba(24,32,30,0.04)] transition-shadow duration-200 hover:shadow-[0_4px_16px_rgba(24,32,30,0.06)] sm:p-7"
+        >
+          <HotelCarouselPreview
+            destination={draft.destination}
+            startDate={draft.startDate}
+            endDate={draft.endDate}
+            adults={draft.adults}
+            childrenCount={draft.children}
+            currency={draft.currency}
+            tier={activeScenario}
+            onTierChange={setActiveScenario}
+            onPricingSync={setSyncedHotelPricing}
+          />
+        </section>
+
+        {/* Budget card — Stays + Flights + Food ONLY + Inline Custom Budget */}
+        <section
+          id="trip-budget"
+          className="scroll-mt-24 rounded-2xl border border-[#18201e]/10 bg-white p-5 shadow-[0_1px_2px_rgba(24,32,30,0.04)] transition-shadow duration-200 hover:shadow-[0_4px_16px_rgba(24,32,30,0.06)] sm:p-7"
+        >
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h2 className="font-display text-2xl tracking-[-.025em] text-[#18201e] sm:text-3xl">
+                Trip budget
+              </h2>
+              <p className="mt-1 text-sm font-medium text-[#4b5552]">
+                Estimate covering stays, flights, and food.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="w-28">
+                <TripsForgePicker
+                  title="Currency"
+                  ariaLabel="Budget currency"
+                  value={draft.currency}
+                  options={["INR", "USD", "EUR", "GBP"].map(code => ({ value: code, label: code }))}
+                  onChange={async currency => {
+                    const previousCurrency = draft.currency;
+                    setPreferredCurrency(currency as "INR" | "USD" | "EUR" | "GBP");
+                    if (currency === previousCurrency) return;
+                    patch({ currency });
+                    setBudgetItems(items => items.map(item => ({ ...item, currency })));
+                  }}
+                  className="flex h-10 w-full items-center justify-between gap-2 rounded-lg border border-[#18201e]/16 bg-[#f6f5f1] px-3 text-sm font-semibold text-[#18201e]"
+                />
               </div>
 
               <button
                 type="button"
-                disabled={!draft.startLocation.trim() || !draft.destination.trim()}
-                onClick={() => {
-                  const query = new URLSearchParams();
-                  if (draft.startLocation) query.set("origin", draft.startLocation);
-                  if (draft.destination) query.set("destination", draft.destination);
-                  if (draft.startDate) {
-                    query.set("travelDate", draft.startDate);
-                    query.set("departureDate", draft.startDate);
-                  }
-                  query.set("adults", String(draft.adults));
-                  if (draft.startLocationPoint) {
-                    query.set("originLat", String(draft.startLocationPoint.lat));
-                    query.set("originLng", String(draft.startLocationPoint.lng));
-                  }
-                  if (draft.destinationLocation) {
-                    query.set("destinationLat", String(draft.destinationLocation.lat));
-                    query.set("destinationLng", String(draft.destinationLocation.lng));
-                  }
-                  navigate("/transport?" + query.toString());
-                }}
-                className="inline-flex h-10 items-center gap-2 rounded-full bg-[#17312b] px-5 text-sm font-semibold text-[#faf9f6] transition hover:bg-[#23483f] disabled:cursor-not-allowed disabled:opacity-40"
+                onClick={() => setShowInlineCustomBudget(open => !open)}
+                className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#18201e]/20 bg-white px-4 text-xs font-semibold text-[#18201e] transition hover:border-[#18201e]"
               >
-                Compare all <ArrowRight className="h-4 w-4" />
+                {showInlineCustomBudget ? <X className="h-3.5 w-3.5" strokeWidth={1.75} /> : null}
+                {showInlineCustomBudget ? "Close custom budget" : savedCustomBudget ? "Edit custom budget" : "Set custom budget"}
               </button>
             </div>
+          </div>
 
-            {isLongHaulFlightOnly ? (
-              <div className="mt-6 grid gap-4 border-t border-[#17312b]/12 pt-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
-                <a
-                  href={"/flights?" + transportQuery}
-                  className="group border border-[#17312b] bg-[#17312b] px-5 py-4 text-[#faf9f6] transition hover:bg-[#23483f]"
+          {/* Inline custom budget editor right inside the Budget card */}
+          {showInlineCustomBudget && (
+            <div className="mt-5 rounded-xl border border-[#18201e]/12 bg-[#f6f5f1] p-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h3 className="font-display text-xl text-[#18201e]">Custom budget ({draft.currency})</h3>
+                <button
+                  type="button"
+                  onClick={() => navigate("/custom-budget")}
+                  className="text-xs font-semibold text-[#4b5552] underline underline-offset-4 hover:text-[#18201e]"
                 >
-                  <span className="flex items-center justify-between text-base font-semibold">
-                    Flights (primary)
-                    <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
-                  </span>
-                  <span className="mt-1 block text-xs text-white/80">
-                    Compare live schedules &amp; partner fares · ~{routeDistanceKm.toLocaleString()} km one-way
-                  </span>
-                </a>
-                <div className="flex items-center border-l-2 border-[#17312b]/30 bg-[#f4f1ea] px-5 py-4 text-sm leading-6 text-[#314a44]">
-                  Flights + local transit recommended for this distance. Overland trains, road driving, and buses are not available between these continents.
-                </div>
-              </div>
-            ) : (
-              <nav aria-label="Choose transport type" className="mt-6 grid grid-cols-2 gap-x-8 gap-y-0 border-t border-[#17312b]/12 sm:grid-cols-4">
-                {[
-                  { href: "/flights?" + transportQuery, label: "Flights", detail: "Compare schedules & partner fares" },
-                  { href: "/transport/train?" + transportQuery, label: "Trains", detail: "Direct & connecting rail" },
-                  { href: "/transport/car?" + transportQuery, label: "Road", detail: "Driving time & distance" },
-                  { href: "/transport/bus?" + transportQuery, label: "Buses", detail: "Published coach routes" },
-                ].map(({ href, label, detail }) => (
-                  <a
-                    key={label}
-                    href={href}
-                    className="group border-b border-[#17312b]/12 py-4 transition hover:border-[#17312b]"
-                  >
-                    <span className="flex items-center justify-between text-base font-semibold text-[#17312b]">
-                      {label}
-                      <ArrowRight className="h-4 w-4 text-[#66766e] transition group-hover:translate-x-1 group-hover:text-[#17312b]" />
-                    </span>
-                    <span className="mt-1 block text-xs text-[#52645b]">{detail}</span>
-                  </a>
-                ))}
-              </nav>
-            )}
-            {flightContext?.isLongHaul && (
-              <div
-                role="note"
-                className="mt-5 flex flex-col gap-3 rounded-lg border border-[#202b28]/14 bg-[#f3f1ec] px-5 py-4 text-sm text-[#202b28] sm:flex-row sm:items-center sm:justify-between"
-              >
-                <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-                  <span className="inline-flex items-center gap-2 font-semibold">
-                    <Clock className="h-4 w-4 text-[#52645b]" strokeWidth={1.5} />
-                    {flightContext.flightTimeLabel} flight
-                  </span>
-                  {flightContext.timezoneShiftLabel && (
-                    <span className="inline-flex items-center gap-2 text-[#40534b]">
-                      <Globe className="h-4 w-4 text-[#52645b]" strokeWidth={1.5} />
-                      {flightContext.timezoneShiftLabel}
-                    </span>
-                  )}
-                </div>
-                <p className="max-w-md text-xs leading-5 text-[#52645b] sm:text-right">
-                  {flightContext.arrivalAdvice}
-                </p>
-              </div>
-            )}
-          </section>
-
-          {/* Stays — unified slider synced directly with Budget / Expected / Comfort tier */}
-          <section id="trip-stays" className="scroll-mt-24 py-12">
-            <HotelCarouselPreview
-              destination={draft.destination}
-              startDate={draft.startDate}
-              endDate={draft.endDate}
-              adults={draft.adults}
-              childrenCount={draft.children}
-              currency={draft.currency}
-              tier={activeScenario}
-              onTierChange={setActiveScenario}
-              onPricingSync={setSyncedHotelPricing}
-            />
-          </section>
-
-          {/* Budget — Stays + Flights + Food ONLY + Inline Custom Budget */}
-          <section id="trip-budget" className="scroll-mt-24 py-12">
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <h2 className="font-display text-3xl tracking-[-.03em] text-[#17312b]">
-                  Trip budget
-                </h2>
-                <p className="mt-1.5 text-sm text-[#52645b]">
-                  Realistic estimate covering stays, flights, and food only.
-                </p>
+                  Open full CSV/JSON editor
+                </button>
               </div>
 
-              <div className="flex flex-wrap items-center gap-3">
-                <div className="w-28">
-                  <TripsForgePicker
-                    title="Currency"
-                    ariaLabel="Budget currency"
-                    value={draft.currency}
-                    options={["INR", "USD", "EUR", "GBP"].map(code => ({ value: code, label: code }))}
-                    onChange={async currency => {
-                      const previousCurrency = draft.currency;
-                      setPreferredCurrency(currency as "INR" | "USD" | "EUR" | "GBP");
-                      if (currency === previousCurrency) return;
-                      patch({ currency });
-                      setBudgetItems(items => items.map(item => ({ ...item, currency })));
-                    }}
-                    className="flex h-10 w-full items-center justify-between gap-2 border-b border-[#17312b]/25 bg-transparent px-1 text-sm font-semibold text-[#17312b]"
+              <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <label className="grid gap-1.5 text-xs font-semibold text-[#4b5552]">
+                  Total limit
+                  <input
+                    type="number"
+                    min="0"
+                    inputMode="decimal"
+                    value={customLimitDraft}
+                    onChange={e => setCustomLimitDraft(e.target.value)}
+                    placeholder="e.g. 120000"
+                    className="h-11 rounded-lg border border-[#18201e]/16 bg-white px-3 text-base font-semibold tabular-nums text-[#18201e] outline-none focus:border-[#18201e]"
                   />
-                </div>
+                </label>
+                <label className="grid gap-1.5 text-xs font-semibold text-[#4b5552]">
+                  Stays
+                  <input
+                    type="number"
+                    min="0"
+                    inputMode="decimal"
+                    value={customStayDraft}
+                    onChange={e => setCustomStayDraft(e.target.value)}
+                    placeholder={roundedStay > 0 ? String(roundedStay) : "0"}
+                    className="h-11 rounded-lg border border-[#18201e]/16 bg-white px-3 text-base font-semibold tabular-nums text-[#18201e] outline-none focus:border-[#18201e]"
+                  />
+                </label>
+                <label className="grid gap-1.5 text-xs font-semibold text-[#4b5552]">
+                  Flights
+                  <input
+                    type="number"
+                    min="0"
+                    inputMode="decimal"
+                    value={customFlightDraft}
+                    onChange={e => setCustomFlightDraft(e.target.value)}
+                    placeholder={roundedFlight > 0 ? String(roundedFlight) : "0"}
+                    className="h-11 rounded-lg border border-[#18201e]/16 bg-white px-3 text-base font-semibold tabular-nums text-[#18201e] outline-none focus:border-[#18201e]"
+                  />
+                </label>
+                <label className="grid gap-1.5 text-xs font-semibold text-[#4b5552]">
+                  Food &amp; dining
+                  <input
+                    type="number"
+                    min="0"
+                    inputMode="decimal"
+                    value={customFoodDraft}
+                    onChange={e => setCustomFoodDraft(e.target.value)}
+                    placeholder={roundedFood > 0 ? String(roundedFood) : "0"}
+                    className="h-11 rounded-lg border border-[#18201e]/16 bg-white px-3 text-base font-semibold tabular-nums text-[#18201e] outline-none focus:border-[#18201e]"
+                  />
+                </label>
+              </div>
 
+              <div className="mt-4 flex flex-wrap items-center gap-3">
                 <button
                   type="button"
-                  onClick={() => setShowInlineCustomBudget(open => !open)}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#17312b]/22 px-4 text-xs font-semibold text-[#17312b] transition hover:border-[#17312b]"
+                  onClick={saveInlineCustomBudget}
+                  className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#18201e] px-5 text-sm font-semibold text-white transition hover:bg-[#2c3834]"
                 >
-                  {showInlineCustomBudget ? <X className="h-3.5 w-3.5" /> : null}
-                  {showInlineCustomBudget ? "Close custom budget" : savedCustomBudget ? "Edit custom budget" : "Set custom budget"}
+                  <Check className="h-4 w-4" strokeWidth={1.75} /> Save custom budget
                 </button>
-              </div>
-            </div>
-
-            {/* Inline custom budget editor right inside the Budget section */}
-            {showInlineCustomBudget && (
-              <div className="mt-6 border-y border-[#17312b]/18 bg-[#f4f1ea] p-5 sm:p-6">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <h3 className="font-display text-xl text-[#17312b]">Custom budget ({draft.currency})</h3>
+                {savedCustomBudget && (
                   <button
                     type="button"
-                    onClick={() => navigate("/custom-budget")}
-                    className="text-xs font-semibold text-[#52645b] underline underline-offset-4 hover:text-[#17312b]"
+                    onClick={clearSavedCustomBudget}
+                    className="text-xs font-semibold text-[#8c2d17] underline underline-offset-4"
                   >
-                    Open full CSV/JSON editor
+                    Remove saved budget
                   </button>
-                </div>
-
-                <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-                  <label className="grid gap-1.5 text-xs font-semibold text-[#52645b]">
-                    Total limit
-                    <input
-                      type="number"
-                      min="0"
-                      inputMode="decimal"
-                      value={customLimitDraft}
-                      onChange={e => setCustomLimitDraft(e.target.value)}
-                      placeholder="e.g. 120000"
-                      className="h-11 border-b border-[#17312b]/25 bg-transparent px-1 text-base font-semibold tabular-nums text-[#17312b] outline-none focus:border-[#17312b]"
-                    />
-                  </label>
-                  <label className="grid gap-1.5 text-xs font-semibold text-[#52645b]">
-                    Stays
-                    <input
-                      type="number"
-                      min="0"
-                      inputMode="decimal"
-                      value={customStayDraft}
-                      onChange={e => setCustomStayDraft(e.target.value)}
-                      placeholder={stayLineTotal > 0 ? String(Math.round(stayLineTotal)) : "0"}
-                      className="h-11 border-b border-[#17312b]/25 bg-transparent px-1 text-base font-semibold tabular-nums text-[#17312b] outline-none focus:border-[#17312b]"
-                    />
-                  </label>
-                  <label className="grid gap-1.5 text-xs font-semibold text-[#52645b]">
-                    Flights
-                    <input
-                      type="number"
-                      min="0"
-                      inputMode="decimal"
-                      value={customFlightDraft}
-                      onChange={e => setCustomFlightDraft(e.target.value)}
-                      placeholder={flightLineTotal > 0 ? String(Math.round(flightLineTotal)) : "0"}
-                      className="h-11 border-b border-[#17312b]/25 bg-transparent px-1 text-base font-semibold tabular-nums text-[#17312b] outline-none focus:border-[#17312b]"
-                    />
-                  </label>
-                  <label className="grid gap-1.5 text-xs font-semibold text-[#52645b]">
-                    Food &amp; dining
-                    <input
-                      type="number"
-                      min="0"
-                      inputMode="decimal"
-                      value={customFoodDraft}
-                      onChange={e => setCustomFoodDraft(e.target.value)}
-                      placeholder={foodLineTotal > 0 ? String(Math.round(foodLineTotal)) : "0"}
-                      className="h-11 border-b border-[#17312b]/25 bg-transparent px-1 text-base font-semibold tabular-nums text-[#17312b] outline-none focus:border-[#17312b]"
-                    />
-                  </label>
-                </div>
-
-                <div className="mt-5 flex flex-wrap items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={saveInlineCustomBudget}
-                    className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#17312b] px-5 text-sm font-semibold text-[#faf9f6] transition hover:bg-[#23483f]"
-                  >
-                    <Check className="h-4 w-4" /> Save custom budget
-                  </button>
-                  {savedCustomBudget && (
-                    <button
-                      type="button"
-                      onClick={clearSavedCustomBudget}
-                      className="text-xs font-semibold text-[#7f2814] underline underline-offset-4"
-                    >
-                      Remove saved budget
-                    </button>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {/* Saved custom budget summary banner */}
-            {savedCustomBudget && savedCustomTotal > 0 && !showInlineCustomBudget && (
-              <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-l-2 border-[#245940] bg-[#eff4ef] px-5 py-4">
-                <div>
-                  <p className="text-xs font-semibold text-[#245940]">Your saved custom budget</p>
-                  <p className="mt-1 font-display text-3xl tabular-nums text-[#17312b]">
-                    {money(savedCustomTotal, savedCustomBudget.currency)}
-                  </p>
-                  <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#314a44]">
-                    {savedCustomBudget.expenses
-                      .filter(e => Number(e.amount) > 0)
-                      .map(e => (
-                        <span key={e.id}>
-                          {e.name}: {money(Number(e.amount), savedCustomBudget.currency)}
-                        </span>
-                      ))}
-                    {savedCustomBudget.limit && Number(savedCustomBudget.limit) > 0 && (
-                      <span>Target limit: {money(Number(savedCustomBudget.limit), savedCustomBudget.currency)}</span>
-                    )}
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowInlineCustomBudget(true)}
-                  className="text-xs font-semibold text-[#17312b] underline underline-offset-4"
-                >
-                  Edit
-                </button>
-              </div>
-            )}
-
-            {customSaveFeedback && (
-              <p role="status" className="mt-3 text-xs font-semibold text-[#245940]">
-                {customSaveFeedback}
-              </p>
-            )}
-
-            {/* Estimated budget: Stays + Flights + Food ONLY */}
-            <div className="mt-7 grid gap-8 border-t border-[#17312b]/12 pt-7 md:grid-cols-[minmax(0,1fr)_minmax(260px,0.8fr)]">
-              <div>
-                <div className="flex flex-wrap items-center justify-between gap-4">
-                  <div>
-                    <p className="text-sm font-medium text-[#52645b]">
-                      Estimated total (stays, flights &amp; food)
-                    </p>
-                    <p className="mt-1 font-display text-4xl leading-none tabular-nums text-[#17312b] sm:text-5xl">
-                      {budgetFxLoading || destinationPreparing
-                        ? "Calculating…"
-                        : coreEstimatedTotal > 0
-                          ? money(coreEstimatedTotal, draft.currency)
-                          : "Choose destination"}
-                    </p>
-                    {coreEstimatedTotal > 0 && !budgetFxLoading && (
-                      <p className="mt-2 text-sm text-[#52645b]">
-                        {money(corePerPerson, draft.currency)} per person · {draft.adults} {draft.adults === 1 ? "traveller" : "travellers"} · {tripNights} {tripNights === 1 ? "night" : "nights"}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="inline-flex rounded-full border border-[#202b28]/14 p-1" role="group" aria-label="Budget tier">
-                    {([
-                      ["economy", "Budget"],
-                      ["expected", "Expected"],
-                      ["comfort", "Comfort"],
-                    ] as const).map(([scenario, label]) => (
-                      <button
-                        type="button"
-                        key={scenario}
-                        onClick={() => setActiveScenario(scenario)}
-                        aria-pressed={activeScenario === scenario}
-                        className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors duration-200 ${
-                          activeScenario === scenario
-                            ? "bg-[#202b28] text-[#faf9f6]"
-                            : "text-[#52645b] hover:text-[#202b28]"
-                        }`}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {(modeledBudget.profileFound || stayPriceSource === "live_median") && (
-                  <p className="mt-4 text-xs text-[#66766e]">
-                    {stayPriceSource === "live_median" && syncedHotelPricing?.medianNightlyPrice
-                      ? `Stays synced to ${activeScenario === "economy" ? "Budget" : activeScenario === "comfort" ? "Comfort" : "Expected"} hotel median (${money(syncedHotelPricing.medianNightlyPrice, draft.currency)}/night)`
-                      : modeledBudget.profileLevel === "city"
-                        ? "City-level seasonal estimate"
-                        : "Country-level seasonal estimate"}
-                    {flightEstimate ? ` · ~${flightEstimate.roundTripDistanceKm.toLocaleString()} km round-trip flight` : ""}
-                    {!draft.startLocationPoint ? " · Select your departure city above to include flights" : ""}
-                  </p>
                 )}
               </div>
-
-              <dl className="divide-y divide-[#202b28]/10 border-y border-[#202b28]/10">
-                <div className="flex items-baseline justify-between gap-3 py-3.5 text-sm">
-                  <dt className="font-medium text-[#52645b]">
-                    Stays ({tripNights} {tripNights === 1 ? "night" : "nights"}, {rooms} {rooms === 1 ? "room" : "rooms"})
-                  </dt>
-                  <dd className="font-semibold tabular-nums text-[#202b28] transition-all duration-200">
-                    {roundedStay > 0 ? money(roundedStay, draft.currency) : "—"}
-                  </dd>
-                </div>
-                <div className="flex items-baseline justify-between gap-3 py-3.5 text-sm">
-                  <dt className="font-medium text-[#52645b]">
-                    Flights {transportTotal > 0 ? "(selected)" : flightEstimate ? "(round-trip est.)" : ""}
-                  </dt>
-                  <dd className="font-semibold tabular-nums text-[#202b28] transition-all duration-200">
-                    {roundedFlight > 0 ? money(roundedFlight, draft.currency) : "Select departure city"}
-                  </dd>
-                </div>
-                <div className="flex items-baseline justify-between gap-3 py-3.5 text-sm">
-                  <dt className="font-medium text-[#52645b]">
-                    Food &amp; dining ({draft.adults} {draft.adults === 1 ? "person" : "people"})
-                    {dailyFoodPerPerson > 0 && (
-                      <span className="block text-[11px] font-normal text-[#66766e]">
-                        {money(dailyFoodPerPerson, draft.currency)} / person / day
-                      </span>
-                    )}
-                  </dt>
-                  <dd className="font-semibold tabular-nums text-[#202b28] transition-all duration-200">
-                    {roundedFood > 0 ? money(roundedFood, draft.currency) : "—"}
-                  </dd>
-                </div>
-              </dl>
             </div>
+          )}
 
-            {/* Outbound Traveler Reality Strip — shown for international trips departing India */}
-            {outboundReality && (
-              <div className="mt-7 grid gap-4 rounded-lg border border-[#202b28]/14 bg-[#f3f1ec] p-5 sm:grid-cols-2 lg:grid-cols-4">
-                <div className="min-w-0">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#66766e]">Currency view</p>
-                  <p className="mt-1 text-sm font-semibold tabular-nums text-[#202b28]">
-                    {coreEstimatedTotal > 0 ? money(coreEstimatedTotal, draft.currency) : "—"}
-                    {localCurrencyEstimate ? (
-                      <span className="font-normal text-[#52645b]">
-                        {" "}≈ {money(localCurrencyEstimate.amount, localCurrencyEstimate.currency)}
+          {/* Saved custom budget summary banner */}
+          {savedCustomBudget && savedCustomTotal > 0 && !showInlineCustomBudget && (
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#1d5438]/20 bg-[#f1f6f3] px-5 py-4">
+              <div>
+                <p className="text-xs font-semibold text-[#1d5438]">Your saved custom budget</p>
+                <p className="mt-1 font-display text-3xl tabular-nums text-[#18201e]">
+                  {money(savedCustomTotal, savedCustomBudget.currency)}
+                </p>
+                <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs font-medium text-[#4b5552]">
+                  {savedCustomBudget.expenses
+                    .filter(e => Number(e.amount) > 0)
+                    .map(e => (
+                      <span key={e.id}>
+                        {e.name}: {money(Number(e.amount), savedCustomBudget.currency)}
                       </span>
-                    ) : null}
-                  </p>
-                  <p className="mt-0.5 text-xs text-[#66766e]">
-                    Local currency: {outboundReality.destinationCurrency}
-                  </p>
-                </div>
-
-                <div className="min-w-0">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#66766e]">Visa lead time</p>
-                  <p className="mt-1 text-xs leading-5 text-[#202b28]">{outboundReality.visaLeadTime}</p>
-                </div>
-
-                <div className="min-w-0">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#66766e]">eSIM &amp; arrival</p>
-                  <p className="mt-1 text-xs leading-5 text-[#202b28]">{outboundReality.esimNote}</p>
-                </div>
-
-                <div className="min-w-0">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#66766e]">Dining preference</p>
-                  <div className="mt-1.5 flex flex-wrap gap-1.5" role="group" aria-label="Dietary preference">
-                    {(["Vegetarian", "Halal", "Local"] as DietaryPreference[]).map(option => {
-                      const active = draft.dietaryPreference === option;
-                      return (
-                        <button
-                          key={option}
-                          type="button"
-                          onClick={() => patch({ dietaryPreference: active ? undefined : option })}
-                          aria-pressed={active}
-                          className={`rounded-md border px-2.5 py-1 text-xs font-semibold transition-colors ${
-                            active
-                              ? "border-[#202b28] bg-[#202b28] text-[#faf9f6]"
-                              : "border-[#202b28]/18 bg-[#faf9f6] text-[#40534b] hover:border-[#202b28]"
-                          }`}
-                        >
-                          {option}
-                        </button>
-                      );
-                    })}
-                  </div>
+                    ))}
+                  {savedCustomBudget.limit && Number(savedCustomBudget.limit) > 0 && (
+                    <span>Target limit: {money(Number(savedCustomBudget.limit), savedCustomBudget.currency)}</span>
+                  )}
                 </div>
               </div>
-            )}
-          </section>
-
-          {/* Interests — balanced wrap prevents orphan chip on desktop */}
-          <section id="trip-interests" className="scroll-mt-24 py-12">
-            <h2 className="font-display text-3xl tracking-[-.03em] text-[#17312b]">
-              Experiences you care about
-            </h2>
-            <p className="mt-1.5 text-sm text-[#52645b]">
-              Helps tailor your day-by-day recommendations once your itinerary opens.
-            </p>
-            <div className="mt-5 flex max-w-2xl flex-wrap gap-2.5">
-              {interests.map(interest => {
-                const active = draft.interests.includes(interest);
-                return (
-                  <button
-                    type="button"
-                    key={interest}
-                    onClick={() => toggleInterest(interest)}
-                    className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${
-                      active
-                        ? "border-[#17312b] bg-[#17312b] text-[#faf9f6]"
-                        : "border-[#17312b]/18 bg-transparent text-[#314a44] hover:border-[#17312b]"
-                    }`}
-                  >
-                    {interest}
-                  </button>
-                );
-              })}
+              <button
+                type="button"
+                onClick={() => setShowInlineCustomBudget(true)}
+                className="text-xs font-semibold text-[#18201e] underline underline-offset-4"
+              >
+                Edit
+              </button>
             </div>
-          </section>
-        </div>
+          )}
 
-        <div className="mb-6 rounded-lg border border-[#202b28]/14 bg-[#f3f1ec] px-5 py-4">
+          {customSaveFeedback && (
+            <p role="status" className="mt-3 text-xs font-semibold text-[#1d5438]">
+              {customSaveFeedback}
+            </p>
+          )}
+
+          {/* Estimated budget: Stays + Flights + Food ONLY */}
+          <div className="mt-6 grid gap-6 border-t border-[#18201e]/10 pt-6 md:grid-cols-[minmax(0,1fr)_minmax(290px,0.9fr)] md:items-start">
+            <div>
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[#4b5552]">
+                    Estimated total
+                  </p>
+                  <p className="mt-1.5 font-display text-4xl leading-none tabular-nums text-[#18201e] sm:text-5xl">
+                    {budgetFxLoading || destinationPreparing
+                      ? "Calculating…"
+                      : coreEstimatedTotal > 0
+                        ? money(coreEstimatedTotal, draft.currency)
+                        : "Choose destination"}
+                  </p>
+                  {coreEstimatedTotal > 0 && !budgetFxLoading && (
+                    <p className="mt-2 text-sm font-medium text-[#4b5552]">
+                      <span className="tabular-nums text-[#18201e]">{money(corePerPerson, draft.currency)}</span> / person · {draft.adults} {draft.adults === 1 ? "traveller" : "travellers"} · {tripNights} {tripNights === 1 ? "night" : "nights"}
+                    </p>
+                  )}
+                </div>
+
+                <div className="inline-flex rounded-full border border-[#18201e]/14 bg-[#f6f5f1] p-1" role="group" aria-label="Budget tier">
+                  {([
+                    ["economy", "Budget"],
+                    ["expected", "Expected"],
+                    ["comfort", "Comfort"],
+                  ] as const).map(([scenario, label]) => (
+                    <button
+                      type="button"
+                      key={scenario}
+                      onClick={() => setActiveScenario(scenario)}
+                      aria-pressed={activeScenario === scenario}
+                      className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors duration-200 ${
+                        activeScenario === scenario
+                          ? "bg-[#18201e] text-white"
+                          : "text-[#4b5552] hover:text-[#18201e]"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {(modeledBudget.profileFound || stayPriceSource === "live_median") && (
+                <p className="mt-3.5 text-xs font-medium text-[#5c6864]">
+                  {stayPriceSource === "live_median" && syncedHotelPricing?.medianNightlyPrice
+                    ? `Stays synced to ${activeScenario === "economy" ? "Budget" : activeScenario === "comfort" ? "Comfort" : "Expected"} hotel median (${money(syncedHotelPricing.medianNightlyPrice, draft.currency)}/night)`
+                    : modeledBudget.profileLevel === "city"
+                      ? "City-level seasonal estimate"
+                      : "Country-level seasonal estimate"}
+                  {flightEstimate ? ` · ~${flightEstimate.roundTripDistanceKm.toLocaleString()} km round-trip flight` : ""}
+                  {!draft.startLocationPoint ? " · Select departure city to include flights" : ""}
+                </p>
+              )}
+            </div>
+
+            <dl className="divide-y divide-[#18201e]/8 rounded-xl border border-[#18201e]/10 bg-[#f6f5f1] px-4">
+              <div className="flex items-baseline justify-between gap-3 py-3.5 text-sm">
+                <dt className="font-medium text-[#4b5552]">
+                  Stays ({tripNights} {tripNights === 1 ? "night" : "nights"}, {rooms} {rooms === 1 ? "room" : "rooms"})
+                </dt>
+                <dd className="text-base font-bold tabular-nums text-[#18201e]">
+                  {roundedStay > 0 ? money(roundedStay, draft.currency) : "—"}
+                </dd>
+              </div>
+              <div className="flex items-baseline justify-between gap-3 py-3.5 text-sm">
+                <dt className="font-medium text-[#4b5552]">
+                  Flights {transportTotal > 0 ? "(selected)" : flightEstimate ? "(round-trip est.)" : ""}
+                </dt>
+                <dd className="text-base font-bold tabular-nums text-[#18201e]">
+                  {roundedFlight > 0 ? money(roundedFlight, draft.currency) : "Select departure"}
+                </dd>
+              </div>
+              <div className="flex items-baseline justify-between gap-3 py-3.5 text-sm">
+                <dt className="font-medium text-[#4b5552]">
+                  Food ({draft.adults} {draft.adults === 1 ? "person" : "people"})
+                  {dailyFoodPerPerson > 0 && (
+                    <span className="block text-xs font-medium text-[#5c6864] tabular-nums">
+                      {money(dailyFoodPerPerson, draft.currency)} / person / day × {tripNights}
+                    </span>
+                  )}
+                </dt>
+                <dd className="text-base font-bold tabular-nums text-[#18201e]">
+                  {roundedFood > 0 ? money(roundedFood, draft.currency) : "—"}
+                </dd>
+              </div>
+            </dl>
+          </div>
+
+          {/* Outbound Traveler Reality — compact stat tiles (international trips from India) */}
+          {outboundReality && (
+            <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <div className="rounded-xl border border-[#18201e]/10 bg-[#f6f5f1] px-4 py-3.5">
+                <div className="flex items-center gap-1.5 text-[#4b5552]">
+                  <Wallet className="h-3.5 w-3.5" strokeWidth={1.5} />
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.06em]">Dual currency</span>
+                </div>
+                <p className="mt-1.5 font-display text-2xl leading-none tabular-nums text-[#18201e]">
+                  {localCurrencyEstimate
+                    ? money(localCurrencyEstimate.amount, localCurrencyEstimate.currency)
+                    : coreEstimatedTotal > 0
+                      ? money(coreEstimatedTotal, draft.currency)
+                      : "—"}
+                </p>
+                <p className="mt-1 text-xs font-medium text-[#4b5552]">
+                  {outboundReality.destinationCurrency} total est.
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-[#18201e]/10 bg-[#f6f5f1] px-4 py-3.5">
+                <div className="flex items-center gap-1.5 text-[#4b5552]">
+                  <FileCheck className="h-3.5 w-3.5" strokeWidth={1.5} />
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.06em]">Visa</span>
+                </div>
+                <p className="mt-1.5 font-display text-2xl leading-none tabular-nums text-[#18201e]">
+                  {outboundReality.visaStat}
+                </p>
+                <p className="mt-1 text-xs font-medium text-[#4b5552]">
+                  {outboundReality.visaLabel}
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-[#18201e]/10 bg-[#f6f5f1] px-4 py-3.5">
+                <div className="flex items-center gap-1.5 text-[#4b5552]">
+                  <Smartphone className="h-3.5 w-3.5" strokeWidth={1.5} />
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.06em]">Connectivity</span>
+                </div>
+                <p className="mt-1.5 font-display text-2xl leading-none text-[#18201e]">
+                  {outboundReality.esimStat}
+                </p>
+                <p className="mt-1 text-xs font-medium text-[#4b5552]">
+                  {outboundReality.esimLabel}
+                </p>
+              </div>
+
+              <div className="col-span-2 rounded-xl border border-[#18201e]/10 bg-[#f6f5f1] px-4 py-3.5 sm:col-span-1">
+                <div className="flex items-center gap-1.5 text-[#4b5552]">
+                  <Utensils className="h-3.5 w-3.5" strokeWidth={1.5} />
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.06em]">Dining</span>
+                </div>
+                <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Dietary preference">
+                  {(["Vegetarian", "Non-vegetarian", "Local"] as DietaryPreference[]).map(option => {
+                    const active = draft.dietaryPreference === option;
+                    return (
+                      <button
+                        key={option}
+                        type="button"
+                        onClick={() => patch({ dietaryPreference: active ? undefined : option })}
+                        aria-pressed={active}
+                        className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                          active
+                            ? "border-[#18201e] bg-[#18201e] text-white"
+                            : "border-[#18201e]/18 bg-white text-[#18201e] hover:border-[#18201e]"
+                        }`}
+                      >
+                        {option}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
+        </section>
+
+        {/* Interests card — balanced wrap prevents orphan chip on desktop */}
+        <section
+          id="trip-interests"
+          className="scroll-mt-24 rounded-2xl border border-[#18201e]/10 bg-white p-5 shadow-[0_1px_2px_rgba(24,32,30,0.04)] transition-shadow duration-200 hover:shadow-[0_4px_16px_rgba(24,32,30,0.06)] sm:p-7"
+        >
+          <h2 className="font-display text-2xl tracking-[-.025em] text-[#18201e] sm:text-3xl">
+            Experiences you care about
+          </h2>
+          <p className="mt-1 text-sm font-medium text-[#4b5552]">
+            Tailors your day-by-day recommendations once your itinerary opens.
+          </p>
+          <div className="mt-5 flex max-w-2xl flex-wrap gap-2">
+            {interests.map(interest => {
+              const active = draft.interests.includes(interest);
+              return (
+                <button
+                  type="button"
+                  key={interest}
+                  onClick={() => toggleInterest(interest)}
+                  aria-pressed={active}
+                  className={`rounded-full border px-4 py-2 text-sm font-semibold transition-colors ${
+                    active
+                      ? "border-[#18201e] bg-[#18201e] text-white"
+                      : "border-[#18201e]/16 bg-[#f6f5f1] text-[#18201e] hover:border-[#18201e] hover:bg-white"
+                  }`}
+                >
+                  {interest}
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Verified Trip Squads card */}
+        <div className="rounded-2xl border border-[#18201e]/10 bg-white px-5 py-4 shadow-[0_1px_2px_rgba(24,32,30,0.04)] sm:px-7 sm:py-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-start gap-3">
-              <Users className="mt-0.5 h-4 w-4 shrink-0 text-[#52645b]" strokeWidth={1.5} />
+              <Users className="mt-0.5 h-4 w-4 shrink-0 text-[#4b5552]" strokeWidth={1.5} />
               <div>
-                <p className="text-sm font-semibold text-[#202b28]">
+                <p className="text-sm font-semibold text-[#18201e]">
                   Open to finding 2–4 verified travelers on this route?
                 </p>
-                <p className="mt-0.5 text-xs text-[#52645b]">
-                  Optional early-interest list for shared cabs, stays, or group trips. No matching launches until verified.
+                <p className="mt-0.5 text-xs font-medium text-[#4b5552]">
+                  Optional early-interest list for shared rides or stays. No matching launches until verified.
                 </p>
               </div>
             </div>
@@ -1742,39 +1828,39 @@ export default function JourneyStudio() {
               }}
               className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors ${
                 squadWaitlistOptIn
-                  ? "border-[#202b28] bg-[#202b28]"
-                  : "border-[#202b28]/25 bg-[#faf9f6]"
+                  ? "border-[#18201e] bg-[#18201e]"
+                  : "border-[#18201e]/25 bg-[#f6f5f1]"
               }`}
             >
               <span
                 className={`inline-block h-4 w-4 rounded-full transition-transform ${
                   squadWaitlistOptIn
-                    ? "translate-x-6 bg-[#faf9f6]"
-                    : "translate-x-1 bg-[#52645b]"
+                    ? "translate-x-6 bg-white"
+                    : "translate-x-1 bg-[#4b5552]"
                 }`}
               />
             </button>
           </div>
 
           {squadWaitlistOptIn && (
-            <div className="mt-4 flex flex-col gap-2.5 border-t border-[#202b28]/10 pt-4 sm:flex-row sm:items-center">
+            <div className="mt-4 flex flex-col gap-2.5 border-t border-[#18201e]/10 pt-4 sm:flex-row sm:items-center">
               <input
                 type="email"
                 value={squadEmail}
                 onChange={e => setSquadEmail(e.target.value)}
                 placeholder="Optional email for early access"
                 aria-label="Optional email for Verified Trip Squads waitlist"
-                className="h-10 min-w-0 flex-1 rounded-md border border-[#202b28]/18 bg-[#faf9f6] px-3 text-sm text-[#202b28] outline-none placeholder:text-[#7f8c85] focus:border-[#202b28]"
+                className="h-10 min-w-0 flex-1 rounded-lg border border-[#18201e]/18 bg-[#f6f5f1] px-3 text-sm text-[#18201e] outline-none placeholder:text-[#6e7975] focus:border-[#18201e] focus:bg-white"
               />
               <button
                 type="button"
                 disabled={squadStatus === "saving" || squadStatus === "saved"}
                 onClick={() => void handleSquadSubmit()}
-                className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-md border border-[#202b28] bg-[#202b28] px-4 text-xs font-semibold text-[#faf9f6] transition-colors hover:bg-[#31423e] disabled:opacity-60"
+                className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#18201e] px-5 text-xs font-semibold text-white transition hover:bg-[#2c3834] disabled:opacity-60"
               >
                 {squadStatus === "saved" ? (
                   <>
-                    <Check className="h-3.5 w-3.5" strokeWidth={1.5} /> Saved
+                    <Check className="h-3.5 w-3.5" strokeWidth={1.75} /> Saved
                   </>
                 ) : squadStatus === "saving" ? (
                   "Saving…"
@@ -1789,7 +1875,7 @@ export default function JourneyStudio() {
             <p
               role="status"
               className={`mt-2.5 text-xs font-medium ${
-                squadStatus === "error" ? "text-[#7f2814]" : "text-[#245940]"
+                squadStatus === "error" ? "text-[#8c2d17]" : "text-[#1d5438]"
               }`}
             >
               {squadFeedback}
@@ -1798,7 +1884,7 @@ export default function JourneyStudio() {
         </div>
 
         {error && (
-          <p role="alert" className="mb-5 border-l-2 border-[#a8381d] bg-[#fdf1ed] px-5 py-3.5 text-sm font-semibold text-[#7f2814]">
+          <p role="alert" className="rounded-xl border border-[#a8381d]/25 bg-[#fdf1ed] px-5 py-3.5 text-sm font-semibold text-[#7f2814]">
             {error}
           </p>
         )}
@@ -1807,7 +1893,7 @@ export default function JourneyStudio() {
           type="button"
           disabled={submitting}
           onClick={() => void submit()}
-          className="flex min-h-[56px] w-full items-center justify-center gap-2 rounded-full bg-[#17312b] px-6 text-base font-semibold text-[#faf9f6] transition hover:bg-[#23483f] disabled:opacity-65"
+          className="flex min-h-[56px] w-full items-center justify-center gap-2 rounded-full bg-[#18201e] px-6 text-base font-semibold text-white shadow-[0_4px_14px_rgba(24,32,30,0.16)] transition hover:bg-[#2c3834] disabled:opacity-65"
         >
           {submitting ? (
             <>
@@ -1816,7 +1902,7 @@ export default function JourneyStudio() {
             </>
           ) : (
             <>
-              Continue to itinerary <ArrowRight className="h-4 w-4" />
+              Continue to itinerary <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
             </>
           )}
         </button>
