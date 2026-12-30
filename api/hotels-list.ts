@@ -1,6 +1,6 @@
-import { checkRateLimit, getClientIp } from "../../server/lib/hotelEngine/rateLimit.js";
-import { getHotelEnginePublicClient } from "../../server/lib/hotelEngine/supabaseAdmin.js";
-import { readQueryParam, type ApiRequest, type ApiResponse } from "../_http.js";
+import { checkRateLimit, getClientIp } from "../server/lib/hotelEngine/rateLimit.js";
+import { getHotelEnginePublicClient } from "../server/lib/hotelEngine/supabaseAdmin.js";
+import { readQueryParam, type ApiRequest, type ApiResponse } from "./_http.js";
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
   if (req.method !== "GET") {

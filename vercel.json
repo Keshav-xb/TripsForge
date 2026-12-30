@@ -152,6 +152,10 @@
   ],
   "rewrites": [
     {
+      "source": "/api/hotels",
+      "destination": "/api/hotels-list"
+    },
+    {
       "source": "/sitemap.xml",
       "destination": "/api/sitemap"
     },
