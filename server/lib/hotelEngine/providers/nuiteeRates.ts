@@ -5,7 +5,7 @@ const NUITEE_API_BASE = "https://api.liteapi.travel/v3.0";
 const REQUEST_TIMEOUT_MS = 8000;
 
 function getNuiteeApiKey(): string | null {
-  const key = process.env.NUITEE_API_KEY?.trim();
+  const key = (process.env.NUITEE_API_KEY || process.env.NUTIEE_API_KEY)?.trim();
   return key || null;
 }
 
