@@ -163,7 +163,7 @@
   "crons": [
     {
       "path": "/api/cron/refresh-hotels",
-      "schedule": "0 */6 * * *"
+      "schedule": "0 3 * * *"
     }
   ],
   "functions": {
