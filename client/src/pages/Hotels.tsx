@@ -21,6 +21,7 @@ import {
   HotelDetailModal,
   type HotelDetailOffer,
 } from "@/components/itinerary/HotelDetailModal";
+import { VerifiedStaysSection } from "@/components/hotel/VerifiedStaysSection";
 import { setPageSEO } from "@/lib/seo";
 import {
   addLocalDays,
@@ -599,6 +600,13 @@ export default function Hotels() {
             )}
           </section>
         )}
+
+        <VerifiedStaysSection
+          checkIn={checkin}
+          checkOut={checkout}
+          guests={adults}
+          currency={currency}
+        />
 
         {/* Featured city stays discovery */}
         <section className="mt-16">
