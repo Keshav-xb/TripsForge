@@ -11,7 +11,9 @@ export default function handler(req: ApiRequest, res: ApiResponse) {
   res.status(200).json({
     ok: true,
     providers: {
-      nuitee: Boolean(process.env.NUITEE_API_KEY?.trim()),
+      nuitee: Boolean(
+        process.env.NUITEE_API_KEY?.trim() || process.env.NUTIEE_API_KEY?.trim()
+      ),
       travelpayouts: Boolean(process.env.TRAVELPAYOUTS_TOKEN?.trim()),
       travelpayoutsMarker: Boolean(process.env.TRAVELPAYOUTS_MARKER?.trim()),
       firecrawlOptional: Boolean(process.env.FIRECRAWL_API_KEY?.trim()),
