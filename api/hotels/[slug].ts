@@ -24,7 +24,13 @@ async function handleHotelList(req: ApiRequest, res: ApiResponse) {
 
   const { data, error } = await query;
   if (error) {
-    res.status(500).json({ ok: false, error: "Unable to load verified hotels" });
+    console.error("[api/hotels] query failed:", error.code, error.message);
+    res.status(500).json({
+      ok: false,
+      error: "Unable to load verified hotels",
+      code: error.code ?? null,
+      details: error.message ?? null,
+    });
     return;
   }
 
