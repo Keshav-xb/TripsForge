@@ -285,7 +285,7 @@ export function HotelBookModal({
             <form onSubmit={handleConfirmBooking} className="space-y-4">
               {session.environment === "sandbox" && (
                 <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs font-medium text-amber-900">
-                  Test mode active — bookings use Nuitée sandbox and do not charge real cards.
+                  Test mode active — bookings run in preview mode and do not charge real cards.
                 </div>
               )}
 
