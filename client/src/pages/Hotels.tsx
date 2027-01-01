@@ -8,7 +8,6 @@ import {
   Minus,
   Plus,
   Search,
-  ShieldCheck,
   SlidersHorizontal,
   Star,
   Users,
@@ -449,10 +448,10 @@ export default function Hotels() {
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 -z-10 bg-gradient-to-t from-[#111917]/80 via-[#111917]/38 to-[#111917]/15"
+          className="absolute inset-0 -z-10 bg-gradient-to-t from-[#111917]/82 via-[#111917]/48 to-[#111917]/30"
         />
 
-        <div className="mx-auto flex min-h-[300px] max-w-6xl flex-col justify-end px-5 pb-16 pt-12 text-[#faf9f6] sm:min-h-[360px] sm:px-8 sm:pb-20 lg:px-10">
+        <div className="mx-auto flex min-h-[290px] max-w-6xl flex-col justify-end px-5 pb-16 pt-16 text-[#faf9f6] sm:min-h-[340px] sm:px-8 sm:pb-20 sm:pt-20 lg:px-10">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div className="max-w-2xl">
               <h1
@@ -557,31 +556,6 @@ export default function Hotels() {
             </div>
           </div>
         </form>
-
-        {/* Quiet Value Props Strip */}
-        <section className="mt-6 grid gap-3 sm:grid-cols-3">
-          <div className="flex items-center gap-3 rounded-xl border border-[#e4e2da] bg-white px-4 py-3">
-            <ShieldCheck className="h-4 w-4 shrink-0 text-[#1d4d40]" strokeWidth={1.6} />
-            <div className="text-xs leading-snug">
-              <p className="font-semibold text-[#171d1b]">No placeholder prices</p>
-              <p className="text-[#5c6662]">Live room rates and partner totals only</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-3 rounded-xl border border-[#e4e2da] bg-white px-4 py-3">
-            <SlidersHorizontal className="h-4 w-4 shrink-0 text-[#1d4d40]" strokeWidth={1.6} />
-            <div className="text-xs leading-snug">
-              <p className="font-semibold text-[#171d1b]">Compare in one click</p>
-              <p className="text-[#5c6662]">Check Agoda, Booking.com &amp; Expedia side by side</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-3 rounded-xl border border-[#e4e2da] bg-white px-4 py-3">
-            <CalendarDays className="h-4 w-4 shrink-0 text-[#1d4d40]" strokeWidth={1.6} />
-            <div className="text-xs leading-snug">
-              <p className="font-semibold text-[#171d1b]">Synced with your trip</p>
-              <p className="text-[#5c6662]">Carry dates and guests into Journey Studio</p>
-            </div>
-          </div>
-        </section>
 
         {error && (
           <p role="alert" className="mt-6 rounded-xl border border-[#9f3a2b]/25 bg-[#fdf1ed] px-5 py-3.5 text-sm text-[#7f2814]">
