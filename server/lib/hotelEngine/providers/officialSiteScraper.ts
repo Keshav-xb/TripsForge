@@ -81,7 +81,38 @@ export function parseHotelJsonLdFromHtml(html: string): OfficialSiteMetadata {
   let checkInTime: string | null = null;
   let checkOutTime: string | null = null;
   let telephone: string | null = null;
+  let priceRange: string | null = null;
+  let offerPrice: number | null = null;
+  let offerCurrency: string | null = null;
+  let offerUrl: string | null = null;
   const amenitySet = new Set<string>();
+
+  const parseOfferNode = (rawOffer: unknown): void => {
+    if (!rawOffer || typeof rawOffer !== "object") return;
+    if (Array.isArray(rawOffer)) {
+      for (const item of rawOffer) parseOfferNode(item);
+      return;
+    }
+    const o = rawOffer as Record<string, unknown>;
+    const rawPrice = o.lowPrice ?? o.price;
+    const num =
+      typeof rawPrice === "number"
+        ? rawPrice
+        : typeof rawPrice === "string"
+          ? Number(rawPrice.replace(/[^0-9.]/g, ""))
+          : NaN;
+    if (!Number.isFinite(num) || num <= 0) return;
+    if (offerPrice !== null && num >= offerPrice) return;
+
+    offerPrice = Number(num.toFixed(2));
+    if (typeof o.priceCurrency === "string" && /^[A-Za-z]{3}$/.test(o.priceCurrency.trim())) {
+      offerCurrency = o.priceCurrency.trim().toUpperCase();
+    }
+    if (typeof o.url === "string" && o.url.trim()) {
+      const safe = isSafePublicUrl(o.url.trim());
+      if (safe) offerUrl = safe.toString();
+    }
+  };
 
   const inspectNode = (node: unknown): void => {
     if (!node || typeof node !== "object") return;
@@ -116,6 +147,12 @@ export function parseHotelJsonLdFromHtml(html: string): OfficialSiteMetadata {
     }
     if (!telephone && typeof obj.telephone === "string" && obj.telephone.trim()) {
       telephone = obj.telephone.trim();
+    }
+    if (!priceRange && typeof obj.priceRange === "string" && obj.priceRange.trim()) {
+      priceRange = obj.priceRange.trim().slice(0, 60);
+    }
+    if (obj.offers) {
+      parseOfferNode(obj.offers);
     }
 
     const features = obj.amenityFeature;
@@ -152,6 +189,10 @@ export function parseHotelJsonLdFromHtml(html: string): OfficialSiteMetadata {
     checkOutTime,
     telephone,
     amenities: Array.from(amenitySet).slice(0, 30),
+    priceRange,
+    offerPrice,
+    offerCurrency,
+    offerUrl,
   };
 }
 
@@ -257,6 +298,8 @@ export async function scrapeOfficialHotelSite(
       Boolean(metadata.checkInTime) ||
       Boolean(metadata.checkOutTime) ||
       Boolean(metadata.telephone) ||
+      Boolean(metadata.priceRange) ||
+      metadata.offerPrice !== null ||
       metadata.amenities.length > 0;
 
     if (!hasAnyField && process.env.FIRECRAWL_API_KEY?.trim()) {
@@ -270,6 +313,8 @@ export async function scrapeOfficialHotelSite(
       Boolean(metadata.checkInTime) ||
       Boolean(metadata.checkOutTime) ||
       Boolean(metadata.telephone) ||
+      Boolean(metadata.priceRange) ||
+      metadata.offerPrice !== null ||
       metadata.amenities.length > 0;
 
     return {

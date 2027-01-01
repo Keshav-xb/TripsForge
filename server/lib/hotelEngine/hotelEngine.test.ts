@@ -8,6 +8,7 @@ import {
   isAllowedByRobotsTxt,
   parseHotelJsonLdFromHtml,
 } from "./providers/officialSiteScraper.js";
+import { parseTravelpayoutsRatesPayload } from "./providers/travelpayouts.js";
 import { checkRateLimit } from "./rateLimit.js";
 import {
   AdminHotelUpsertSchema,
@@ -189,5 +190,60 @@ describe("hotelEngine Zod schemas and rate limiter", () => {
     expect(checkRateLimit(key, 2, 10_000, 1500).allowed).toBe(true);
     expect(checkRateLimit(key, 2, 10_000, 2000).allowed).toBe(false);
     expect(checkRateLimit(key, 2, 10_000, 12_000).allowed).toBe(true);
+  });
+});
+
+describe("hotelEngine multi-agency and official site pricing", () => {
+  it("extracts multi-agency quotes mapped to booking, agoda, expedia, and travelpayouts", () => {
+    const fallbackUrl = "https://search.hotellook.com/hotels?hotelId=123";
+    const rates = parseTravelpayoutsRatesPayload(
+      [
+        {
+          priceFrom: 14500,
+          rooms: [
+            { agencyName: "Booking.com", desc: "Deluxe King", total: 15200, url: "https://www.booking.com/hotel/in/test.html" },
+            { agencyName: "Agoda", desc: "Deluxe King", total: 14900, url: "https://evil.example/hijack" },
+            { agencyName: "Expedia", desc: "Standard Queen", total: 15500 },
+          ],
+        },
+      ],
+      {
+        checkIn: "2027-01-15",
+        checkOut: "2027-01-17",
+        guests: 2,
+        currency: "INR",
+        deepLinkUrl: fallbackUrl,
+        fetchedAt: "2027-01-01T12:00:00.000Z",
+      }
+    );
+
+    expect(rates.map((r) => r.provider)).toEqual(["booking", "agoda", "expedia", "travelpayouts"]);
+    expect(rates[0].totalPrice).toBe(15200);
+    expect(rates[0].deepLinkUrl).toBe("https://www.booking.com/hotel/in/test.html");
+    // Unsafe URL falls back to allowlisted Hotellook URL
+    expect(rates[1].deepLinkUrl).toBe(fallbackUrl);
+    expect(rates[3].totalPrice).toBe(14500);
+  });
+
+  it("parses Schema.org priceRange and lowest valid Offer price from official hotel HTML", () => {
+    const html = `
+      <script type="application/ld+json">
+        {
+          "@context": "https://schema.org",
+          "@type": "Hotel",
+          "name": "Palace Hotel",
+          "priceRange": "₹24,000 - ₹45,000",
+          "offers": [
+            { "@type": "Offer", "price": "32000", "priceCurrency": "INR", "url": "https://www.examplehotel.com/rooms" },
+            { "@type": "AggregateOffer", "lowPrice": 24500, "priceCurrency": "INR", "url": "https://www.examplehotel.com/book" }
+          ]
+        }
+      </script>
+    `;
+    const meta = parseHotelJsonLdFromHtml(html);
+    expect(meta.priceRange).toBe("₹24,000 - ₹45,000");
+    expect(meta.offerPrice).toBe(24500);
+    expect(meta.offerCurrency).toBe("INR");
+    expect(meta.offerUrl).toBe("https://www.examplehotel.com/book");
   });
 });

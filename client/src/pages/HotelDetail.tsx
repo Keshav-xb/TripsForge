@@ -553,6 +553,7 @@ export default function HotelDetail() {
             <PriceComparisonTable
               rates={rates}
               partnerLinks={partnerLinks}
+              officialSiteOffer={bundle.officialSiteOffer}
               checkIn={query.checkIn}
               checkOut={query.checkOut}
               guests={query.guests}

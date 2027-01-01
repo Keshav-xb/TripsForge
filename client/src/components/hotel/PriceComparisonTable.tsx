@@ -5,12 +5,14 @@ import {
   formatRelativeTime,
   hasBreakfastIncluded,
   type HotelRate,
+  type OfficialSiteOffer,
   type PartnerLink,
 } from "./types";
 
 type PriceComparisonTableProps = {
   rates: HotelRate[];
   partnerLinks: PartnerLink[];
+  officialSiteOffer?: OfficialSiteOffer | null;
   checkIn: string;
   checkOut: string;
   guests: number;
@@ -41,6 +43,7 @@ export function getRateKey(rate: HotelRate, idx: number): string {
 export function PriceComparisonTable({
   rates,
   partnerLinks,
+  officialSiteOffer,
   checkIn,
   checkOut,
   guests,
@@ -443,6 +446,38 @@ export function PriceComparisonTable({
           </tbody>
         </table>
       </div>
+
+      {/* Official hotel website published JSON-LD Offer / priceRange (only when real data exists) */}
+      {officialSiteOffer &&
+      (officialSiteOffer.offerPrice !== null || officialSiteOffer.priceRange) ? (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#e4e2da] pt-4 text-sm">
+          <div>
+            <p className="font-semibold text-[#171d1b]">Official hotel website</p>
+            <p className="text-xs text-[#5c6662]">Published reference rate from property markup</p>
+          </div>
+          <div className="flex items-center gap-4">
+            <span className="font-semibold tabular-nums text-[#171d1b]">
+              {officialSiteOffer.offerPrice !== null
+                ? formatMoney(
+                    officialSiteOffer.offerPrice,
+                    officialSiteOffer.offerCurrency || currency
+                  )
+                : officialSiteOffer.priceRange}
+            </span>
+            {officialSiteOffer.offerUrl ? (
+              <a
+                href={officialSiteOffer.offerUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#e4e2da] bg-white px-3 text-xs font-semibold text-[#171d1b] transition hover:border-[#163a31] hover:text-[#163a31]"
+              >
+                Visit site
+                <ArrowUpRight className="h-3 w-3" strokeWidth={1.75} />
+              </a>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
 
       {/* Honest unavailable state + partner fallback links */}
       {filteredRates.length === 0 ? (
