@@ -621,6 +621,68 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
         environment: /^sand/i.test(apiKey) ? "sandbox" : "live",
       }));
     }
+    if (path === "hotels.reviews") {
+      const apiKey = (process.env.NUITEE_API_KEY || process.env.NUTIEE_API_KEY)?.trim();
+      const hotelId = String(input.hotelId ?? "").trim();
+      if (!apiKey || !hotelId || hotelId.length > 120) {
+        return send(req, res, 200, trpcData({ reviews: [] }));
+      }
+      const limit = Math.min(20, Math.max(1, Number(input.limit ?? 15) || 15));
+      try {
+        const response = await fetch(
+          `https://api.liteapi.travel/v3.0/data/reviews?hotelId=${encodeURIComponent(hotelId)}&limit=${limit}&timeout=5`,
+          {
+            method: "GET",
+            headers: { accept: "application/json", "X-API-Key": apiKey },
+            signal: AbortSignal.timeout(8000),
+          },
+        );
+        if (!response.ok) {
+          return send(req, res, 200, trpcData({ reviews: [] }));
+        }
+        const payload = await response.json().catch(() => ({})) as Record<string, unknown>;
+        const rawList = Array.isArray(payload.data) ? payload.data : [];
+        const normalizeSource = (raw: unknown): string => {
+          const text = String(raw ?? "").trim();
+          if (!text || /nuitee|liteapi/i.test(text)) return "Verified stay";
+          if (/tripadvisor/i.test(text)) return "TripAdvisor";
+          if (/booking/i.test(text)) return "Booking.com";
+          if (/google/i.test(text)) return "Google";
+          if (/agoda/i.test(text)) return "Agoda";
+          if (/expedia/i.test(text)) return "Expedia";
+          return text;
+        };
+        const reviews = rawList
+          .map((item, idx) => {
+            if (!item || typeof item !== "object") return null;
+            const r = item as Record<string, unknown>;
+            const pros = String(r.pros ?? "").trim();
+            const cons = String(r.cons ?? "").trim();
+            const headline = String(r.headline ?? "").trim();
+            const textFallback = String(r.text ?? "").trim();
+            if (!headline && !pros && !cons && !textFallback) return null;
+            const scoreRaw = Number(r.averageScore ?? r.rating ?? 0);
+            const score = Number.isFinite(scoreRaw) && scoreRaw > 0 ? scoreRaw : null;
+            return {
+              id: String(r.reviewId ?? `rev-${idx}`),
+              authorName: String(r.name ?? "").trim() || "Guest",
+              country: String(r.country ?? "").trim() || null,
+              travelerType: String(r.type ?? "").trim() || null,
+              date: String(r.date ?? "").trim() || null,
+              headline: headline || null,
+              pros: pros || null,
+              cons: cons || null,
+              body: !pros && !cons && textFallback ? textFallback : null,
+              score,
+              source: normalizeSource(r.source),
+            };
+          })
+          .filter((item): item is NonNullable<typeof item> => item !== null);
+        return send(req, res, 200, trpcData({ reviews }));
+      } catch {
+        return send(req, res, 200, trpcData({ reviews: [] }));
+      }
+    }
     if (path === "cityGuide.research") {
       const result = await researchCityGuide(input.city, input.placeType);
       return send(req, res, 200, trpcData(result));
