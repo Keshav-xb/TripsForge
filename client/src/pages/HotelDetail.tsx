@@ -910,10 +910,10 @@ export default function HotelDetail() {
                 </button>
               </div>
 
-              {/* Quiet 3-line data-freshness footnote */}
+              {/* Quiet 3-line data-freshness footnote (no internal supplier names) */}
               <div className="mt-3 space-y-0.5 px-1 text-[11px] leading-relaxed text-[#5c6662] tabular-nums">
-                <p>Nuitée: {formatProviderLabel(providerStatus.nuitee)}</p>
-                <p>Travelpayouts: {formatProviderLabel(providerStatus.travelpayouts)}</p>
+                <p>Live rates: {formatProviderLabel(providerStatus.nuitee)}</p>
+                <p>Partner comparison: {formatProviderLabel(providerStatus.travelpayouts)}</p>
                 <p>Official site: {formatProviderLabel(providerStatus.officialSite)}</p>
               </div>
             </div>

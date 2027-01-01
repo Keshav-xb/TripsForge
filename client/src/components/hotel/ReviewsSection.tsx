@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { ArrowUpRight, PenLine, Star, X } from "lucide-react";
 import type { HotelReview, OutboundReviewLink } from "./types";
 
@@ -12,22 +12,12 @@ type ReviewsSectionProps = {
   onReviewAdded: (review: HotelReview) => void;
 };
 
-type PlatformFilter = "all" | "google" | "tripadvisor" | "booking" | "tripsforge";
-
 const SOURCE_LABELS: Record<HotelReview["sourcePlatform"], string> = {
   tripsforge: "TripsForge",
   google: "Google",
   tripadvisor: "TripAdvisor",
   booking: "Booking.com",
 };
-
-const FILTER_TABS: Array<{ id: PlatformFilter; label: string }> = [
-  { id: "all", label: "All" },
-  { id: "google", label: "Google" },
-  { id: "tripadvisor", label: "TripAdvisor" },
-  { id: "booking", label: "Booking" },
-  { id: "tripsforge", label: "TripsForge" },
-];
 
 export function ReviewsSection({
   hotelSlug,
@@ -38,8 +28,7 @@ export function ReviewsSection({
   ratingCount,
   onReviewAdded,
 }: ReviewsSectionProps) {
-  const [filter, setFilter] = useState<PlatformFilter>("all");
-  const [visibleCount, setVisibleCount] = useState(5);
+  const [visibleCount, setVisibleCount] = useState(10);
   const [modalOpen, setModalOpen] = useState(false);
 
   // Write a review form state
@@ -51,39 +40,8 @@ export function ReviewsSection({
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const countsByPlatform = useMemo(() => {
-    const counts: Record<PlatformFilter, number> = {
-      all: reviews.length,
-      google: 0,
-      tripadvisor: 0,
-      booking: 0,
-      tripsforge: 0,
-    };
-    for (const r of reviews) counts[r.sourcePlatform] += 1;
-    return counts;
-  }, [reviews]);
-
-  const avgByPlatform = useMemo(() => {
-    const totals: Partial<Record<HotelReview["sourcePlatform"], { sum: number; n: number }>> = {};
-    for (const r of reviews) {
-      const prev = totals[r.sourcePlatform] ?? { sum: 0, n: 0 };
-      totals[r.sourcePlatform] = { sum: prev.sum + r.rating, n: prev.n + 1 };
-    }
-    return totals;
-  }, [reviews]);
-
-  const filteredReviews = useMemo(
-    () => (filter === "all" ? reviews : reviews.filter((r) => r.sourcePlatform === filter)),
-    [reviews, filter]
-  );
-
-  const visibleReviews = filteredReviews.slice(0, visibleCount);
-  const hasMore = filteredReviews.length > visibleCount;
-
-  const contextualLink =
-    filter === "all"
-      ? outboundReviewLinks[0]
-      : outboundReviewLinks.find((l) => l.platform === filter);
+  const visibleReviews = reviews.slice(0, visibleCount);
+  const hasMore = reviews.length > visibleCount;
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -110,7 +68,6 @@ export function ReviewsSection({
         setSubmitError(json.error || "Unable to publish your review right now.");
       } else {
         onReviewAdded(json.review);
-        setFilter("all");
         setAuthorName("");
         setRating(5);
         setTitle("");
@@ -131,7 +88,7 @@ export function ReviewsSection({
       className="scroll-mt-32 border-b border-[#e4e2da] py-8"
       style={{ fontFamily: "var(--font-inter)" }}
     >
-      <div className="flex flex-wrap items-start justify-between gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#e4e2da] pb-5">
         <div>
           <h2 id="reviews-heading" className="text-xl font-semibold tracking-tight text-[#171d1b]">
             Guest reviews
@@ -143,7 +100,7 @@ export function ReviewsSection({
               </span>
               {ratingCount !== null ? (
                 <span className="text-[#5c6662]">
-                  {ratingCount.toLocaleString()} total ratings
+                  {ratingCount.toLocaleString()} reviews
                 </span>
               ) : null}
             </div>
@@ -160,51 +117,7 @@ export function ReviewsSection({
         </button>
       </div>
 
-      {/* Compact multi-platform score strip (only shown if stored reviews exist) */}
-      {Object.keys(avgByPlatform).length > 0 ? (
-        <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 border-y border-[#e4e2da] py-3 text-xs tabular-nums">
-          {(["google", "tripadvisor", "booking", "tripsforge"] as const).map((platform) => {
-            const stat = avgByPlatform[platform];
-            if (!stat) return null;
-            return (
-              <div key={platform} className="flex items-center gap-1.5">
-                <span className="font-medium text-[#5c6662]">{SOURCE_LABELS[platform]}</span>
-                <span className="font-semibold text-[#171d1b]">
-                  {(stat.sum / stat.n).toFixed(1)} / 5
-                </span>
-                <span className="text-[#5c6662]">({stat.n})</span>
-              </div>
-            );
-          })}
-        </div>
-      ) : null}
-
-      {/* Flat underline platform filter tabs */}
-      <div className="mt-5 flex flex-nowrap gap-5 overflow-x-auto border-b border-[#e4e2da]">
-        {FILTER_TABS.map((tab) => {
-          const active = filter === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => {
-                setFilter(tab.id);
-                setVisibleCount(5);
-              }}
-              className={`-mb-px shrink-0 whitespace-nowrap border-b-2 pb-2.5 text-xs font-semibold transition ${
-                active
-                  ? "border-[#163a31] text-[#171d1b]"
-                  : "border-transparent text-[#5c6662] hover:text-[#171d1b]"
-              }`}
-            >
-              {tab.label}
-              <span className="ml-1.5 tabular-nums opacity-70">{countsByPlatform[tab.id]}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Hairline-separated review rows */}
+      {/* Single unified list — inline source badge right next to each review */}
       {visibleReviews.length > 0 ? (
         <div className="divide-y divide-[#e4e2da]">
           {visibleReviews.map((review) => (
@@ -212,7 +125,7 @@ export function ReviewsSection({
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
                   <span className="text-sm font-semibold text-[#171d1b]">{review.authorName}</span>
-                  <span className="bg-[#ebf1ee] px-1.5 py-0.5 text-[11px] font-medium text-[#1d4d40]">
+                  <span className="inline-flex items-center bg-[#ebf1ee] px-1.5 py-0.5 text-[11px] font-medium text-[#1d4d40]">
                     {SOURCE_LABELS[review.sourcePlatform]}
                   </span>
                   {review.travelerType ? (
@@ -244,53 +157,42 @@ export function ReviewsSection({
         </div>
       ) : (
         <p className="py-6 text-sm text-[#5c6662]">
-          {filter === "all"
-            ? "No reviews stored on TripsForge yet for this stay."
-            : `No ${SOURCE_LABELS[filter]} reviews stored yet.`}
+          No guest reviews stored yet for this property. Be the first to share your stay or read
+          more reviews below.
         </p>
       )}
 
-      {/* Load more + contextual outbound link */}
-      <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
+      {/* Load more + quiet outbound links */}
+      <div className="flex flex-wrap items-center justify-between gap-4 pt-3">
         {hasMore ? (
           <button
             type="button"
-            onClick={() => setVisibleCount((c) => c + 5)}
+            onClick={() => setVisibleCount((c) => c + 10)}
             className="h-9 rounded-lg border border-[#e4e2da] bg-white px-4 text-xs font-semibold text-[#171d1b] transition hover:border-[#163a31]"
           >
-            Load more reviews ({filteredReviews.length - visibleCount} remaining)
+            Load more reviews ({reviews.length - visibleCount} remaining)
           </button>
         ) : (
           <div />
         )}
 
-        <div className="flex flex-wrap items-center gap-3 text-xs">
-          {contextualLink ? (
-            <a
-              href={contextualLink.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 font-semibold text-[#163a31] hover:underline"
-            >
-              View more on {contextualLink.label}
-              <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
-            </a>
-          ) : null}
-          {filter === "all"
-            ? outboundReviewLinks.slice(1).map((link) => (
-                <a
-                  key={link.platform}
-                  href={link.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 font-medium text-[#5c6662] hover:text-[#171d1b] hover:underline"
-                >
-                  {link.label}
-                  <ArrowUpRight className="h-3 w-3" strokeWidth={1.75} />
-                </a>
-              ))
-            : null}
-        </div>
+        {outboundReviewLinks.length > 0 ? (
+          <div className="flex flex-wrap items-center gap-3 text-xs">
+            <span className="text-[#5c6662]">More reviews:</span>
+            {outboundReviewLinks.map((link) => (
+              <a
+                key={link.platform}
+                href={link.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 font-medium text-[#163a31] hover:underline"
+              >
+                {link.label}
+                <ArrowUpRight className="h-3 w-3" strokeWidth={1.75} />
+              </a>
+            ))}
+          </div>
+        ) : null}
       </div>
 
       {/* Write a review modal */}

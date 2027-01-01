@@ -26,13 +26,16 @@ type PriceComparisonTableProps = {
   onBookDirect: () => void;
 };
 
-const PROVIDER_LABELS: Record<HotelRate["provider"], string> = {
-  nuitee: "Nuitée Connect",
-  travelpayouts: "Hotellook",
-  agoda: "Agoda",
-  booking: "Booking.com",
-  expedia: "Expedia",
-};
+const PARTNER_SEQUENCE: Array<{
+  provider: PartnerLink["provider"];
+  label: string;
+  subtitle: string;
+}> = [
+  { provider: "booking", label: "Booking.com", subtitle: "Check live member rates & cancellation" },
+  { provider: "agoda", label: "Agoda", subtitle: "Check live deals & flexible pay-later rooms" },
+  { provider: "expedia", label: "Expedia", subtitle: "Check live room rates & bundle options" },
+  { provider: "hotellook", label: "Hotellook", subtitle: "Multi-site price comparison" },
+];
 
 export function getRateKey(rate: HotelRate, idx: number): string {
   return `${rate.provider}::${rate.roomName}::${rate.totalPrice}::${idx}`;
@@ -67,6 +70,19 @@ export function PriceComparisonTable({
     return rate.basePrice;
   };
 
+  // Match each main booking partner (Booking.com, Agoda, Expedia, Hotellook) upward in sequence
+  const partnerRows = PARTNER_SEQUENCE.map((meta) => {
+    const link = partnerLinks.find((p) => p.provider === meta.provider) ?? null;
+    const rateProvider = meta.provider === "hotellook" ? "travelpayouts" : meta.provider;
+    const matchedRate = filteredRates.find((r) => r.provider === rateProvider) ?? null;
+    if (!link && !matchedRate) return null;
+    return {
+      ...meta,
+      link,
+      rate: matchedRate,
+    };
+  }).filter((row): row is NonNullable<typeof row> => row !== null);
+
   return (
     <section
       id="prices"
@@ -94,11 +110,12 @@ export function PriceComparisonTable({
             onChange={(e) => {
               const nextIn = e.target.value;
               if (!nextIn) return;
-              const nextOut = nextIn >= checkOut
-                ? new Date(Date.parse(`${nextIn}T12:00:00Z`) + 2 * 86_400_000)
-                    .toISOString()
-                    .slice(0, 10)
-                : checkOut;
+              const nextOut =
+                nextIn >= checkOut
+                  ? new Date(Date.parse(`${nextIn}T12:00:00Z`) + 2 * 86_400_000)
+                      .toISOString()
+                      .slice(0, 10)
+                  : checkOut;
               onChangeDates(nextIn, nextOut);
             }}
             className="mt-1 block h-9 rounded-lg border border-[#e4e2da] bg-white px-2.5 text-xs font-medium text-[#171d1b] tabular-nums focus:border-[#163a31] focus:outline-none"
@@ -165,7 +182,8 @@ export function PriceComparisonTable({
 
       {/* Mobile stacked flat ledger rows (zero horizontal clipping) */}
       <div className="divide-y divide-[#e4e2da] sm:hidden">
-        <div className="flex flex-col gap-3 bg-[#f6f5f0]/60 px-2 py-4">
+        {/* 1. TripsForge Direct */}
+        <div className="flex flex-col gap-3 bg-[#f6f5f0]/65 px-2 py-4">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-2">
               <img
@@ -186,7 +204,11 @@ export function PriceComparisonTable({
                   {formatMoney(displayAmount(lowestVerified), lowestVerified.currency || currency)}
                 </p>
                 <p className="text-[11px] text-[#5c6662]">
-                  {formatMoney(Math.round(displayAmount(lowestVerified) / nights), lowestVerified.currency || currency)}/night
+                  {formatMoney(
+                    Math.round(displayAmount(lowestVerified) / nights),
+                    lowestVerified.currency || currency
+                  )}
+                  /night
                 </p>
               </div>
             ) : null}
@@ -208,94 +230,70 @@ export function PriceComparisonTable({
           </button>
         </div>
 
-        {filteredRates.map((rate, idx) => {
-          const key = getRateKey(rate, idx);
-          const isSelected = selectedRateKey === key;
-          const updatedText = formatRelativeTime(rate.fetchedAt);
-          const redirectHref = rate.deepLinkUrl
-            ? `/api/affiliate/redirect?url=${encodeURIComponent(rate.deepLinkUrl)}&provider=${encodeURIComponent(rate.provider)}&quotedTotal=${encodeURIComponent(String(rate.totalPrice))}&currency=${encodeURIComponent(rate.currency)}`
-            : null;
+        {/* 2. Main booking partners upward in sequence (Booking.com, Agoda, Expedia, Hotellook) */}
+        {partnerRows.map((row) => {
+          const updatedText = row.rate ? formatRelativeTime(row.rate.fetchedAt) : "";
+          const href =
+            row.link?.redirectUrl ??
+            (row.rate?.deepLinkUrl
+              ? `/api/affiliate/redirect?url=${encodeURIComponent(row.rate.deepLinkUrl)}&provider=${encodeURIComponent(row.provider)}&quotedTotal=${encodeURIComponent(String(row.rate.totalPrice))}&currency=${encodeURIComponent(row.rate.currency)}`
+              : null);
+
           return (
-            <div
-              key={`mob-${key}`}
-              onClick={() => onSelectRate(rate, key)}
-              className={`space-y-2 py-4 ${isSelected ? "bg-[#ebf1ee]/35 px-2 -mx-2" : ""}`}
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-sm font-medium text-[#171d1b]">
-                    {PROVIDER_LABELS[rate.provider]}
-                  </p>
-                  {updatedText ? (
-                    <p className="text-[11px] text-[#5c6662] tabular-nums">
-                      Verified {updatedText}
-                    </p>
-                  ) : null}
-                </div>
-                <div className="shrink-0 text-right tabular-nums">
-                  <p className="text-base font-semibold text-[#171d1b]">
-                    {formatMoney(displayAmount(rate), rate.currency)}
-                  </p>
-                  <p className="text-[11px] text-[#5c6662]">
-                    {includeTaxes && rate.taxesAndFees !== null
-                      ? `Incl. ${formatMoney(rate.taxesAndFees, rate.currency)} tax`
-                      : `${formatMoney(Math.round(displayAmount(rate) / nights), rate.currency)}/night`}
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center justify-between gap-3">
-                <p className="min-w-0 text-xs text-[#5c6662]">
-                  <span className="font-medium text-[#171d1b]">{rate.roomName}</span>
-                  {rate.boardBasis ? ` · ${rate.boardBasis}` : ""}
-                  {rate.refundable === true ? " · Free cancellation" : ""}
+            <div key={`mob-partner-${row.provider}`} className="flex items-center justify-between gap-3 py-4">
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-[#171d1b]">{row.label}</p>
+                <p className="mt-0.5 text-xs text-[#5c6662]">
+                  {row.rate
+                    ? `${row.rate.roomName}${updatedText ? ` · Verified ${updatedText}` : ""}`
+                    : row.subtitle}
                 </p>
-                {redirectHref ? (
+              </div>
+              <div className="flex shrink-0 flex-col items-end gap-1.5">
+                {row.rate ? (
+                  <div className="text-right tabular-nums">
+                    <p className="text-base font-semibold text-[#171d1b]">
+                      {formatMoney(displayAmount(row.rate), row.rate.currency)}
+                    </p>
+                    <p className="text-[11px] text-[#5c6662]">
+                      {formatMoney(Math.round(displayAmount(row.rate) / nights), row.rate.currency)}/night
+                    </p>
+                  </div>
+                ) : null}
+                {href ? (
                   <a
-                    href={redirectHref}
+                    href={href}
                     target="_blank"
                     rel="noopener noreferrer sponsored"
-                    onClick={(e) => e.stopPropagation()}
-                    className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-[#e4e2da] bg-white px-3 text-xs font-semibold text-[#171d1b]"
+                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#e4e2da] bg-white px-3 text-xs font-semibold text-[#171d1b] hover:border-[#163a31]"
                   >
-                    View deal
+                    {row.rate ? "View deal" : "Check price"}
                     <ArrowUpRight className="h-3 w-3" />
                   </a>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onSelectRate(rate, key);
-                      onBookDirect();
-                    }}
-                    className="h-8 shrink-0 rounded-lg border border-[#e4e2da] bg-white px-3 text-xs font-semibold text-[#171d1b]"
-                  >
-                    Select
-                  </button>
-                )}
+                ) : null}
               </div>
             </div>
           );
         })}
       </div>
 
-      {/* Desktop Horizontal Ledger Table (no nested rounded boxes) */}
+      {/* Desktop Horizontal Ledger Table (clean sequence, zero internal supplier leaks) */}
       <div className="hidden overflow-x-auto sm:block">
         <table className="w-full min-w-[540px] border-collapse text-left text-sm">
           <thead>
             <tr className="border-b border-[#e4e2da] text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5c6662]">
-              <th className="py-3 pr-4">Partner</th>
-              <th className="py-3 pr-4">Room / board / cancellation</th>
+              <th className="py-3 pr-4">Booking platform</th>
+              <th className="py-3 pr-4">Room / details</th>
               <th className="py-3 pr-4 text-right">
-                {includeTaxes ? "Total" : "Base rate"}
+                {includeTaxes ? "Total price" : "Base rate"}
               </th>
               <th className="py-3 text-right">Action</th>
             </tr>
           </thead>
 
           <tbody className="divide-y divide-[#e4e2da]">
-            {/* TripsForge Direct row */}
-            <tr className="bg-[#f6f5f0]/60">
+            {/* 1. TripsForge Direct row */}
+            <tr className="bg-[#f6f5f0]/65">
               <td className="py-4 pr-4 align-middle">
                 <div className="flex items-center gap-2.5">
                   <img
@@ -315,13 +313,16 @@ export function PriceComparisonTable({
                 {lowestVerified ? (
                   <>
                     <div className="font-medium text-[#171d1b]">{lowestVerified.roomName}</div>
-                    <div>
-                      {lowestVerified.boardBasis || "Room only"}
-                      {lowestVerified.refundable === true
-                        ? " · Free cancellation"
-                        : lowestVerified.refundable === false
-                          ? " · Non-refundable"
-                          : ""}
+                    <div className="flex flex-wrap items-center gap-x-2">
+                      <span>{lowestVerified.boardBasis || "Room only"}</span>
+                      {lowestVerified.refundable === true ? (
+                        <span className="inline-flex items-center gap-0.5 font-medium text-[#1d4d40]">
+                          <Check className="h-3 w-3" strokeWidth={2} />
+                          Free cancellation
+                        </span>
+                      ) : lowestVerified.refundable === false ? (
+                        <span>Non-refundable</span>
+                      ) : null}
                     </div>
                   </>
                 ) : (
@@ -360,27 +361,31 @@ export function PriceComparisonTable({
               </td>
             </tr>
 
-            {/* Live verified rates */}
-            {filteredRates.map((rate, idx) => {
-              const key = getRateKey(rate, idx);
-              const isSelected = selectedRateKey === key;
-              const updatedText = formatRelativeTime(rate.fetchedAt);
-              const redirectHref = rate.deepLinkUrl
-                ? `/api/affiliate/redirect?url=${encodeURIComponent(rate.deepLinkUrl)}&provider=${encodeURIComponent(rate.provider)}&quotedTotal=${encodeURIComponent(String(rate.totalPrice))}&currency=${encodeURIComponent(rate.currency)}`
-                : null;
+            {/* 2. Main booking partners upward in sequence (Booking.com, Agoda, Expedia, Hotellook) */}
+            {partnerRows.map((row) => {
+              const rate = row.rate;
+              const rateIdx = rate ? filteredRates.indexOf(rate) : -1;
+              const key = rate ? getRateKey(rate, rateIdx) : `partner-${row.provider}`;
+              const isSelected = Boolean(rate && selectedRateKey === key);
+              const updatedText = rate ? formatRelativeTime(rate.fetchedAt) : "";
+              const href =
+                row.link?.redirectUrl ??
+                (rate?.deepLinkUrl
+                  ? `/api/affiliate/redirect?url=${encodeURIComponent(rate.deepLinkUrl)}&provider=${encodeURIComponent(row.provider)}&quotedTotal=${encodeURIComponent(String(rate.totalPrice))}&currency=${encodeURIComponent(rate.currency)}`
+                  : null);
 
               return (
                 <tr
-                  key={key}
-                  onClick={() => onSelectRate(rate, key)}
-                  className={`cursor-pointer transition ${
+                  key={row.provider}
+                  onClick={() => {
+                    if (rate) onSelectRate(rate, key);
+                  }}
+                  className={`transition ${rate ? "cursor-pointer" : ""} ${
                     isSelected ? "bg-[#ebf1ee]/40" : "hover:bg-[#f6f5f0]/50"
                   }`}
                 >
                   <td className="py-4 pr-4 align-middle">
-                    <div className="font-medium text-[#171d1b]">
-                      {PROVIDER_LABELS[rate.provider]}
-                    </div>
+                    <div className="font-semibold text-[#171d1b]">{row.label}</div>
                     {updatedText ? (
                       <div className="text-[11px] text-[#5c6662] tabular-nums">
                         Verified {updatedText}
@@ -388,54 +393,54 @@ export function PriceComparisonTable({
                     ) : null}
                   </td>
                   <td className="py-4 pr-4 align-middle text-xs leading-relaxed text-[#5c6662]">
-                    <div className="font-medium text-[#171d1b]">{rate.roomName}</div>
-                    <div className="flex flex-wrap items-center gap-x-2">
-                      {rate.boardBasis ? <span>{rate.boardBasis}</span> : null}
-                      {rate.refundable === true ? (
-                        <span className="inline-flex items-center gap-0.5 font-medium text-[#1d4d40]">
-                          <Check className="h-3 w-3" strokeWidth={2} />
-                          Free cancellation
-                        </span>
-                      ) : rate.refundable === false ? (
-                        <span>Non-refundable</span>
-                      ) : null}
-                    </div>
+                    {rate ? (
+                      <>
+                        <div className="font-medium text-[#171d1b]">{rate.roomName}</div>
+                        <div className="flex flex-wrap items-center gap-x-2">
+                          {rate.boardBasis ? <span>{rate.boardBasis}</span> : null}
+                          {rate.refundable === true ? (
+                            <span className="inline-flex items-center gap-0.5 font-medium text-[#1d4d40]">
+                              <Check className="h-3 w-3" strokeWidth={2} />
+                              Free cancellation
+                            </span>
+                          ) : rate.refundable === false ? (
+                            <span>Non-refundable</span>
+                          ) : null}
+                        </div>
+                      </>
+                    ) : (
+                      <span>{row.subtitle}</span>
+                    )}
                   </td>
                   <td className="py-4 pr-4 text-right align-middle tabular-nums">
-                    <div className="text-base font-semibold text-[#171d1b]">
-                      {formatMoney(displayAmount(rate), rate.currency)}
-                    </div>
-                    <div className="text-[11px] text-[#5c6662]">
-                      {includeTaxes && rate.taxesAndFees !== null
-                        ? `Incl. ${formatMoney(rate.taxesAndFees, rate.currency)} tax`
-                        : `${formatMoney(Math.round(displayAmount(rate) / nights), rate.currency)}/night`}
-                    </div>
+                    {rate ? (
+                      <>
+                        <div className="text-base font-semibold text-[#171d1b]">
+                          {formatMoney(displayAmount(rate), rate.currency)}
+                        </div>
+                        <div className="text-[11px] text-[#5c6662]">
+                          {includeTaxes && rate.taxesAndFees !== null
+                            ? `Incl. ${formatMoney(rate.taxesAndFees, rate.currency)} tax`
+                            : `${formatMoney(Math.round(displayAmount(rate) / nights), rate.currency)}/night`}
+                        </div>
+                      </>
+                    ) : (
+                      <span className="text-xs font-medium text-[#5c6662]">Live rate</span>
+                    )}
                   </td>
                   <td className="py-4 text-right align-middle">
-                    {redirectHref ? (
+                    {href ? (
                       <a
-                        href={redirectHref}
+                        href={href}
                         target="_blank"
                         rel="noopener noreferrer sponsored"
                         onClick={(e) => e.stopPropagation()}
                         className="inline-flex h-9 items-center gap-1 whitespace-nowrap rounded-lg border border-[#e4e2da] bg-white px-3.5 text-xs font-semibold text-[#171d1b] transition hover:border-[#163a31] hover:text-[#163a31]"
                       >
-                        View deal
+                        {rate ? "View deal" : "Check price"}
                         <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
                       </a>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onSelectRate(rate, key);
-                          onBookDirect();
-                        }}
-                        className="inline-flex h-9 items-center whitespace-nowrap rounded-lg border border-[#e4e2da] bg-white px-3.5 text-xs font-semibold text-[#171d1b] transition hover:border-[#163a31] hover:text-[#163a31]"
-                      >
-                        Select
-                      </button>
-                    )}
+                    ) : null}
                   </td>
                 </tr>
               );
@@ -444,43 +449,19 @@ export function PriceComparisonTable({
         </table>
       </div>
 
-      {/* Honest unavailable state + partner fallback links */}
-      {filteredRates.length === 0 ? (
-        <div className="mt-5 border-l-2 border-[#c46f2d] bg-[#f6f5f0] px-4 py-3 text-sm text-[#5c6662]">
+      {/* Honest message only if breakfast filter hid live rates */}
+      {breakfastOnly && rates.length > 0 && filteredRates.length === 0 ? (
+        <div className="mt-4 border-l-2 border-[#c46f2d] bg-[#f6f5f0] px-4 py-3 text-sm text-[#5c6662]">
           <span className="font-medium text-[#171d1b]">
-            {breakfastOnly && rates.length > 0
-              ? "No breakfast-included rates returned for these dates."
-              : "Live room rates aren't available from our direct feeds right now."}
+            No breakfast-included rates returned for these dates.
           </span>{" "}
-          {breakfastOnly && rates.length > 0 ? (
-            <button
-              type="button"
-              onClick={onToggleBreakfast}
-              className="font-medium text-[#163a31] underline underline-offset-2"
-            >
-              Show all rates
-            </button>
-          ) : (
-            <span>We never display estimated prices — check live availability with a partner below.</span>
-          )}
-        </div>
-      ) : null}
-
-      {partnerLinks.length > 0 ? (
-        <div className="mt-5 flex flex-wrap items-center gap-2">
-          <span className="mr-1 text-xs text-[#5c6662]">Check live prices on:</span>
-          {partnerLinks.map((partner) => (
-            <a
-              key={partner.provider}
-              href={partner.redirectUrl}
-              target="_blank"
-              rel="noopener noreferrer sponsored"
-              className="inline-flex h-8 items-center gap-1 rounded-full border border-[#e4e2da] bg-white px-3 text-xs font-medium text-[#171d1b] transition hover:border-[#163a31] hover:bg-[#ebf1ee] hover:text-[#1d4d40]"
-            >
-              {partner.label}
-              <ArrowUpRight className="h-3 w-3" strokeWidth={1.75} />
-            </a>
-          ))}
+          <button
+            type="button"
+            onClick={onToggleBreakfast}
+            className="font-medium text-[#163a31] underline underline-offset-2"
+          >
+            Show all rates
+          </button>
         </div>
       ) : null}
     </section>
