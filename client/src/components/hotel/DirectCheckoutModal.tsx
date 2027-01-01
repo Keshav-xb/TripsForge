@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { ArrowUpRight, CheckCircle2, X } from "lucide-react";
-import type { PartnerLink } from "./types";
+import { diffNights, formatStayDate, type PartnerLink } from "./types";
 
 type DirectCheckoutModalProps = {
   open: boolean;
@@ -10,6 +10,7 @@ type DirectCheckoutModalProps = {
   checkIn: string;
   checkOut: string;
   guests: number;
+  selectedRoomName?: string | null;
   partnerLinks: PartnerLink[];
 };
 
@@ -21,6 +22,7 @@ export function DirectCheckoutModal({
   checkIn,
   checkOut,
   guests,
+  selectedRoomName,
   partnerLinks,
 }: DirectCheckoutModalProps) {
   const [email, setEmail] = useState("");
@@ -29,6 +31,11 @@ export function DirectCheckoutModal({
   const [error, setError] = useState<string | null>(null);
 
   if (!open) return null;
+
+  const nights = diffNights(checkIn, checkOut);
+  const primaryPartners = partnerLinks.filter((p) =>
+    ["agoda", "booking", "expedia"].includes(p.provider)
+  );
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -59,10 +66,6 @@ export function DirectCheckoutModal({
     }
   };
 
-  const primaryPartners = partnerLinks.filter((p) =>
-    ["agoda", "booking", "expedia"].includes(p.provider)
-  );
-
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-[#171d1b]/50 p-4 backdrop-blur-[2px]"
@@ -74,64 +77,75 @@ export function DirectCheckoutModal({
       }}
     >
       <div
-        className="relative w-full max-w-md rounded-2xl border p-6 shadow-xl sm:p-7"
-        style={{
-          backgroundColor: "var(--tf-surface)",
-          borderColor: "var(--tf-border)",
-          color: "var(--tf-hotel-ink)",
-          fontFamily: "var(--font-inter)",
-        }}
+        className="relative w-full max-w-md rounded-xl border border-[#e4e2da] bg-white p-6 shadow-2xl sm:p-7"
+        style={{ fontFamily: "var(--font-inter)", color: "#171d1b" }}
       >
         <button
           type="button"
           onClick={onClose}
           aria-label="Close modal"
-          className="absolute right-4 top-4 rounded-full p-2 text-[#5c6662] transition-colors hover:bg-[#f6f5f0] hover:text-[#171d1b]"
+          className="absolute right-4 top-4 rounded-full p-2 text-[#5c6662] transition hover:bg-[#f6f5f0] hover:text-[#171d1b]"
         >
           <X className="h-4 w-4" strokeWidth={1.75} />
         </button>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 pr-8">
           <img
             src="/assets/tripsforge-logo-192.png"
             alt="TripsForge"
-            className="h-9 w-9 rounded-lg object-contain"
+            className="h-9 w-9 shrink-0 rounded-lg object-contain"
           />
           <div>
-            <p className="text-xs font-medium tracking-wide text-[#5c6662]">TripsForge Direct</p>
-            <h2 id="direct-checkout-title" className="text-lg font-semibold leading-snug text-[#171d1b]">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#5c6662]">
+              TripsForge Direct
+            </p>
+            <h2
+              id="direct-checkout-title"
+              className="text-lg font-semibold leading-snug text-[#171d1b]"
+            >
               Direct checkout isn&apos;t open yet
             </h2>
           </div>
         </div>
 
         <p className="mt-4 text-sm leading-relaxed text-[#5c6662]">
-          We&apos;re still rolling out direct bookings for <strong className="font-medium text-[#171d1b]">{hotelName}</strong>.
-          Your dates and guests are kept below so you can finish booking with a partner right away.
+          We&apos;re still rolling out direct bookings for{" "}
+          <span className="font-medium text-[#171d1b]">{hotelName}</span>. Your stay details are
+          saved below so you can complete your reservation with a partner immediately.
         </p>
 
-        <div
-          className="mt-4 grid grid-cols-3 gap-2 rounded-xl border px-3.5 py-3 text-xs tabular-nums"
-          style={{ backgroundColor: "var(--tf-bg)", borderColor: "var(--tf-border)" }}
-        >
+        {/* Flat hairline summary strip — no nested rounded box */}
+        <dl className="mt-5 grid grid-cols-3 gap-3 border-y border-[#e4e2da] py-3.5 text-xs tabular-nums">
           <div>
-            <span className="block text-[#5c6662]">Check-in</span>
-            <span className="mt-0.5 block font-semibold text-[#171d1b]">{checkIn}</span>
+            <dt className="text-[#5c6662]">Dates</dt>
+            <dd className="mt-0.5 font-semibold text-[#171d1b]">
+              {formatStayDate(checkIn)} – {formatStayDate(checkOut)}
+            </dd>
           </div>
           <div>
-            <span className="block text-[#5c6662]">Check-out</span>
-            <span className="mt-0.5 block font-semibold text-[#171d1b]">{checkOut}</span>
+            <dt className="text-[#5c6662]">Duration</dt>
+            <dd className="mt-0.5 font-semibold text-[#171d1b]">
+              {nights} {nights === 1 ? "night" : "nights"}
+            </dd>
           </div>
           <div>
-            <span className="block text-[#5c6662]">Guests</span>
-            <span className="mt-0.5 block font-semibold text-[#171d1b]">
+            <dt className="text-[#5c6662]">Guests</dt>
+            <dd className="mt-0.5 font-semibold text-[#171d1b]">
               {guests} {guests === 1 ? "guest" : "guests"}
-            </span>
+            </dd>
           </div>
-        </div>
+        </dl>
 
-        <div className="mt-5 space-y-2">
-          <p className="text-xs font-medium text-[#5c6662]">Book now with a partner</p>
+        {selectedRoomName ? (
+          <p className="mt-3 text-xs text-[#5c6662]">
+            Selected room: <span className="font-medium text-[#171d1b]">{selectedRoomName}</span>
+          </p>
+        ) : null}
+
+        <div className="mt-5">
+          <p className="mb-2.5 text-xs font-medium text-[#5c6662]">
+            Continue with a booking partner
+          </p>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             {primaryPartners.map((partner) => (
               <a
@@ -139,8 +153,7 @@ export function DirectCheckoutModal({
                 href={partner.redirectUrl}
                 target="_blank"
                 rel="noopener noreferrer sponsored"
-                className="inline-flex items-center justify-center gap-1 rounded-xl border px-3 py-2.5 text-sm font-medium text-[#171d1b] transition-colors hover:bg-[#ebf1ee] hover:text-[#1d4d40]"
-                style={{ borderColor: "var(--tf-border)" }}
+                className="inline-flex h-10 items-center justify-center gap-1 rounded-lg border border-[#e4e2da] bg-white px-3 text-sm font-medium text-[#171d1b] transition hover:border-[#163a31] hover:bg-[#ebf1ee] hover:text-[#1d4d40]"
               >
                 {partner.label}
                 <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
@@ -149,16 +162,22 @@ export function DirectCheckoutModal({
           </div>
         </div>
 
-        <div className="mt-6 border-t pt-5" style={{ borderColor: "var(--tf-border)" }}>
+        <div className="mt-6 border-t border-[#e4e2da] pt-5">
           {submitted ? (
-            <div className="flex items-start gap-2.5 rounded-xl bg-[#ebf1ee] p-3.5 text-sm text-[#1d4d40]">
+            <div className="flex items-start gap-2.5 bg-[#ebf1ee] px-3.5 py-3 text-sm text-[#1d4d40]">
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} />
-              <span>You&apos;re on the list. We&apos;ll email you when direct booking opens for this stay.</span>
+              <span>
+                You&apos;re on the waitlist. We&apos;ll notify you as soon as direct checkout opens
+                for this property.
+              </span>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} className="space-y-2.5">
-              <label htmlFor="waitlist-email" className="block text-xs font-medium text-[#5c6662]">
-                Notify me when direct booking launches
+            <form onSubmit={handleSubmit} className="space-y-2">
+              <label
+                htmlFor="waitlist-email"
+                className="block text-xs font-medium text-[#5c6662]"
+              >
+                Notify me when direct booking opens
               </label>
               <div className="flex gap-2">
                 <input
@@ -168,14 +187,12 @@ export function DirectCheckoutModal({
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@example.com"
-                  className="min-w-0 flex-1 rounded-xl border bg-white px-3 py-2 text-sm text-[#171d1b] placeholder:text-[#5c6662]/70 focus:outline-none focus:ring-2 focus:ring-[#163a31]/25"
-                  style={{ borderColor: "var(--tf-border)" }}
+                  className="h-10 min-w-0 flex-1 rounded-lg border border-[#e4e2da] bg-white px-3 text-sm text-[#171d1b] placeholder:text-[#5c6662]/70 focus:border-[#163a31] focus:outline-none focus:ring-2 focus:ring-[#163a31]/15"
                 />
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="shrink-0 rounded-xl px-4 py-2 text-sm font-medium text-white transition-colors disabled:opacity-60"
-                  style={{ backgroundColor: "var(--tf-hotel-forest)" }}
+                  className="h-10 shrink-0 rounded-lg bg-[#163a31] px-4 text-sm font-medium text-white transition hover:bg-[#0f2922] disabled:opacity-60"
                 >
                   {submitting ? "Saving..." : "Notify me"}
                 </button>

@@ -114,3 +114,50 @@ export function formatMoney(amount: number, currency: string): string {
     return `${currency} ${Math.round(amount).toLocaleString()}`;
   }
 }
+
+export function diffNights(checkIn: string, checkOut: string): number {
+  const start = Date.parse(`${checkIn}T00:00:00Z`);
+  const end = Date.parse(`${checkOut}T00:00:00Z`);
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return 1;
+  return Math.max(1, Math.round((end - start) / (24 * 60 * 60 * 1000)));
+}
+
+export function formatStayDate(iso: string): string {
+  const ms = Date.parse(`${iso}T12:00:00Z`);
+  if (!Number.isFinite(ms)) return iso;
+  return new Date(ms).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+  });
+}
+
+export function formatRelativeTime(iso: string | null): string {
+  if (!iso) return "";
+  const ms = Date.parse(iso);
+  if (!Number.isFinite(ms)) return "";
+  const diffMin = Math.max(0, Math.round((Date.now() - ms) / 60_000));
+  if (diffMin < 1) return "just now";
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHr = Math.round(diffMin / 60);
+  if (diffHr < 24) return `${diffHr}h ago`;
+  return `${Math.round(diffHr / 24)}d ago`;
+}
+
+export function formatDistanceMeters(meters: number | null | undefined): string {
+  if (typeof meters !== "number" || !Number.isFinite(meters) || meters < 0) return "";
+  if (meters < 1000) return `${Math.round(meters)} m`;
+  return `${(meters / 1000).toFixed(1)} km`;
+}
+
+export function hasBreakfastIncluded(boardBasis: string | null): boolean {
+  if (!boardBasis) return false;
+  const lower = boardBasis.toLowerCase();
+  return (
+    lower.includes("breakfast") ||
+    lower.includes("bb") ||
+    lower.includes("half board") ||
+    lower.includes("full board") ||
+    lower.includes("all inclusive")
+  );
+}
+
