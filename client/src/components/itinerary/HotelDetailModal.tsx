@@ -98,10 +98,27 @@ export function HotelDetailModal({
   onOpenDirections?: (hotel: HotelDetailOffer) => void;
   onClose: () => void;
 }) {
+  type LiveGuestReview = {
+    id: string;
+    authorName: string;
+    country: string | null;
+    travelerType: string | null;
+    date: string | null;
+    headline: string | null;
+    pros: string | null;
+    cons: string | null;
+    body: string | null;
+    score: number | null;
+    source: string;
+  };
+
   const [photoIdx, setPhotoIdx] = useState(0);
   const [failedUrls, setFailedUrls] = useState<Record<string, true>>({});
   const [bookingOpen, setBookingOpen] = useState(false);
   const [showAllFacilities, setShowAllFacilities] = useState(false);
+  const [liveReviews, setLiveReviews] = useState<LiveGuestReview[]>([]);
+  const [reviewsLoading, setReviewsLoading] = useState(false);
+  const [visibleReviewsCount, setVisibleReviewsCount] = useState(6);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -115,6 +132,31 @@ export function HotelDetailModal({
       window.removeEventListener("keydown", onKeyDown);
     };
   }, [onClose]);
+
+  useEffect(() => {
+    if (!hotel.hotelId) return;
+    let active = true;
+    setReviewsLoading(true);
+    setLiveReviews([]);
+    setVisibleReviewsCount(6);
+    const inputParam = encodeURIComponent(JSON.stringify({ json: { hotelId: hotel.hotelId, limit: 15 } }));
+    fetch(`/api/trpc/hotels.reviews?input=${inputParam}`)
+      .then(res => (res.ok ? res.json() : null))
+      .then((payload: { result?: { data?: { json?: { reviews?: LiveGuestReview[] } } } } | null) => {
+        if (!active) return;
+        const list = payload?.result?.data?.json?.reviews;
+        if (Array.isArray(list)) setLiveReviews(list);
+      })
+      .catch(() => {
+        // Keep empty state cleanly if reviews feed times out
+      })
+      .finally(() => {
+        if (active) setReviewsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [hotel.hotelId]);
 
   const gallery = (
     hotel.images && hotel.images.length > 0 ? hotel.images : hotel.image ? [hotel.image] : []
@@ -447,6 +489,16 @@ export function HotelDetailModal({
                     <dd className="font-medium text-[#171d1b]">{hotel.propertyType}</dd>
                   </div>
                 ) : null}
+                {hotel.phone ? (
+                  <div className="flex justify-between gap-4 py-2.5">
+                    <dt className="text-[#5c6662]">Property phone</dt>
+                    <dd className="font-medium tabular-nums text-[#171d1b]">
+                      <a href={`tel:${hotel.phone}`} className="hover:underline">
+                        {hotel.phone}
+                      </a>
+                    </dd>
+                  </div>
+                ) : null}
               </dl>
             </div>
 
@@ -467,21 +519,105 @@ export function HotelDetailModal({
               </div>
             ) : null}
 
-            {/* Single unified Guest reviews section */}
+            {/* Single unified Guest reviews section (real live reviews + inline source tag next to each review) */}
             <div className="py-6">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#e4e2da] pb-3.5">
                 <h4 className="text-base font-semibold text-[#171d1b]">Guest reviews</h4>
                 {score ? (
-                  <span className="text-xs font-semibold tabular-nums text-[#171d1b]">
-                    {score.toFixed(1)} / 10{scoreWord ? ` · ${scoreWord}` : ""}
-                    {hotel.reviewCount ? ` (${hotel.reviewCount.toLocaleString()})` : ""}
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold tabular-nums text-[#171d1b]">
+                    <span className="inline-flex items-center rounded bg-[#163a31] px-1.5 py-0.5 text-white">
+                      {score.toFixed(1)}
+                    </span>
+                    {scoreWord ? <span>{scoreWord}</span> : null}
+                    {hotel.reviewCount ? (
+                      <span className="font-normal text-[#5c6662]">
+                        ({hotel.reviewCount.toLocaleString()} reviews)
+                      </span>
+                    ) : null}
                   </span>
                 ) : null}
               </div>
-              <p className="mt-1.5 text-sm text-[#5c6662]">
-                Read verified guest reviews and real photos across major review sites:
-              </p>
-              <div className="mt-3 flex flex-wrap gap-4 text-xs">
+
+              {reviewsLoading ? (
+                <p className="py-5 text-sm text-[#5c6662]">Loading guest reviews…</p>
+              ) : liveReviews.length > 0 ? (
+                <>
+                  <div className="divide-y divide-[#e4e2da]">
+                    {liveReviews.slice(0, visibleReviewsCount).map(rev => (
+                      <article key={rev.id} className="py-4">
+                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                            <span className="text-sm font-semibold text-[#171d1b]">
+                              {rev.authorName}
+                            </span>
+                            <span className="inline-flex items-center bg-[#ebf1ee] px-1.5 py-0.5 text-[11px] font-medium text-[#1d4d40]">
+                              {rev.source}
+                            </span>
+                            {rev.travelerType ? (
+                              <span className="capitalize text-[#5c6662]">{rev.travelerType}</span>
+                            ) : null}
+                            {rev.country ? (
+                              <span className="text-[#5c6662]">· {rev.country}</span>
+                            ) : null}
+                            {rev.date ? (
+                              <span className="tabular-nums text-[#5c6662]">
+                                ·{" "}
+                                {new Date(rev.date).toLocaleDateString("en-US", {
+                                  month: "short",
+                                  year: "numeric",
+                                })}
+                              </span>
+                            ) : null}
+                          </div>
+                          {rev.score !== null ? (
+                            <span className="inline-flex items-center gap-1 rounded bg-[#f6f5f0] px-1.5 py-0.5 text-xs font-semibold tabular-nums text-[#171d1b]">
+                              {rev.score.toFixed(1)}
+                            </span>
+                          ) : null}
+                        </div>
+
+                        {rev.headline ? (
+                          <h5 className="mt-2 text-sm font-semibold text-[#171d1b]">
+                            {rev.headline}
+                          </h5>
+                        ) : null}
+                        {rev.pros ? (
+                          <p className="mt-1 text-sm leading-relaxed text-[#1d4d40]">
+                            <span className="font-semibold">Liked: </span>
+                            <span className="text-[#5c6662]">{rev.pros}</span>
+                          </p>
+                        ) : null}
+                        {rev.cons ? (
+                          <p className="mt-1 text-sm leading-relaxed text-[#7f2814]">
+                            <span className="font-semibold">Note: </span>
+                            <span className="text-[#5c6662]">{rev.cons}</span>
+                          </p>
+                        ) : null}
+                        {rev.body ? (
+                          <p className="mt-1 text-sm leading-relaxed text-[#5c6662]">{rev.body}</p>
+                        ) : null}
+                      </article>
+                    ))}
+                  </div>
+
+                  {liveReviews.length > visibleReviewsCount ? (
+                    <button
+                      type="button"
+                      onClick={() => setVisibleReviewsCount(c => c + 6)}
+                      className="mt-3 h-9 rounded-lg border border-[#e4e2da] bg-white px-4 text-xs font-semibold text-[#171d1b] transition hover:border-[#163a31]"
+                    >
+                      Load more reviews ({liveReviews.length - visibleReviewsCount} remaining)
+                    </button>
+                  ) : null}
+                </>
+              ) : (
+                <p className="py-4 text-sm text-[#5c6662]">
+                  Individual reviews aren&apos;t available from the live feed for this property yet.
+                </p>
+              )}
+
+              <div className="mt-4 flex flex-wrap items-center gap-4 border-t border-[#e4e2da] pt-3.5 text-xs">
+                <span className="text-[#5c6662]">More reviews:</span>
                 {reviewSites.map(site => (
                   <a
                     key={site.name}
