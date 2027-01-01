@@ -31,4 +31,8 @@ export type OfficialSiteMetadata = {
   checkOutTime: string | null;
   telephone: string | null;
   amenities: string[];
+  priceRange: string | null;
+  offerPrice: number | null;
+  offerCurrency: string | null;
+  offerUrl: string | null;
 };

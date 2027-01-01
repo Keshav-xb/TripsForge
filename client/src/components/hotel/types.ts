@@ -83,6 +83,13 @@ export type VerifiedHotel = {
   metadataFetchedAt: string | null;
 };
 
+export type OfficialSiteOffer = {
+  priceRange: string | null;
+  offerPrice: number | null;
+  offerCurrency: string | null;
+  offerUrl: string | null;
+};
+
 export type VerifiedHotelBundle = {
   hotel: VerifiedHotel;
   query: {
@@ -100,6 +107,7 @@ export type VerifiedHotelBundle = {
     travelpayouts: "ok" | "empty" | "error" | "unconfigured" | "cached";
     officialSite: "ok" | "empty" | "error" | "blocked_robots" | "unconfigured" | "cached";
   };
+  officialSiteOffer?: OfficialSiteOffer | null;
   lastUpdatedAt: string;
 };
 

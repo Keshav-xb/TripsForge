@@ -95,6 +95,13 @@ export const VerifiedHotelSchema = z.object({
   metadataFetchedAt: z.string().nullable(),
 });
 
+export const OfficialSiteOfferSchema = z.object({
+  priceRange: z.string().nullable(),
+  offerPrice: z.number().positive().nullable(),
+  offerCurrency: z.string().min(3).max(3).nullable(),
+  offerUrl: z.string().url().nullable(),
+});
+
 export const VerifiedHotelBundleSchema = z.object({
   hotel: VerifiedHotelSchema,
   query: z.object({
@@ -108,6 +115,7 @@ export const VerifiedHotelBundleSchema = z.object({
   outboundReviewLinks: z.array(OutboundReviewLinkSchema),
   reviews: z.array(HotelReviewSchema),
   providerStatus: ProviderStatusSchema,
+  officialSiteOffer: OfficialSiteOfferSchema.nullable().optional(),
   lastUpdatedAt: z.string(),
 });
 

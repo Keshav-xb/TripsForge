@@ -164,6 +164,8 @@ export async function getVerifiedHotelBundle(args: {
     officialSite: needsMetadataRefresh ? "unconfigured" : "cached",
   };
 
+  let officialSiteOffer: VerifiedHotelBundle["officialSiteOffer"] = null;
+
   if (rates.length === 0 || needsMetadataRefresh) {
     const [nuiteeOutcome, tpOutcome, siteOutcome] = await Promise.all([
       rates.length === 0 || needsMetadataRefresh
@@ -227,6 +229,17 @@ export async function getVerifiedHotelBundle(args: {
 
     if (siteOutcome) {
       providerStatus.officialSite = siteOutcome.status;
+      if (
+        siteOutcome.data &&
+        (siteOutcome.data.priceRange || siteOutcome.data.offerPrice !== null)
+      ) {
+        officialSiteOffer = {
+          priceRange: siteOutcome.data.priceRange,
+          offerPrice: siteOutcome.data.offerPrice,
+          offerCurrency: siteOutcome.data.offerCurrency,
+          offerUrl: siteOutcome.data.offerUrl || siteOutcome.sourceUrl,
+        };
+      }
       if (admin && siteOutcome.status !== "unconfigured") {
         await admin.from("hotel_source_fetches").insert({
           hotel_id: hotel.id,
@@ -355,6 +368,7 @@ export async function getVerifiedHotelBundle(args: {
     outboundReviewLinks,
     reviews,
     providerStatus,
+    officialSiteOffer,
     lastUpdatedAt: new Date().toISOString(),
   };
 
