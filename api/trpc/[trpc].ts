@@ -652,12 +652,42 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
           if (/expedia/i.test(text)) return "Expedia";
           return text;
         };
+        const formatTravelerType = (raw: unknown): string | null => {
+          const text = String(raw ?? "").trim().toLowerCase().replace(/_/g, " ");
+          if (!text) return null;
+          if (text.includes("family")) return "Family";
+          if (text.includes("couple")) return "Couple";
+          if (text.includes("solo")) return "Solo";
+          if (text.includes("business")) return "Business";
+          if (text.includes("friend") || text.includes("group")) return "Friends";
+          return text.charAt(0).toUpperCase() + text.slice(1);
+        };
+        const regionNames =
+          typeof Intl !== "undefined" && typeof Intl.DisplayNames === "function"
+            ? new Intl.DisplayNames(["en"], { type: "region" })
+            : null;
+        const formatCountry = (raw: unknown): string | null => {
+          const code = String(raw ?? "").trim().toUpperCase();
+          if (!code) return null;
+          if (/^[A-Z]{2}$/.test(code) && regionNames) {
+            try {
+              return regionNames.of(code) || code;
+            } catch {
+              return code;
+            }
+          }
+          return String(raw).trim();
+        };
         const reviews = rawList
           .map((item, idx) => {
             if (!item || typeof item !== "object") return null;
             const r = item as Record<string, unknown>;
             const pros = String(r.pros ?? "").trim();
-            const cons = String(r.cons ?? "").trim();
+            const rawCons = String(r.cons ?? "").trim();
+            const cons =
+              rawCons && pros && rawCons.toLowerCase() === pros.toLowerCase()
+                ? ""
+                : rawCons;
             const headline = String(r.headline ?? "").trim();
             const textFallback = String(r.text ?? "").trim();
             if (!headline && !pros && !cons && !textFallback) return null;
@@ -666,8 +696,8 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
             return {
               id: String(r.reviewId ?? `rev-${idx}`),
               authorName: String(r.name ?? "").trim() || "Guest",
-              country: String(r.country ?? "").trim() || null,
-              travelerType: String(r.type ?? "").trim() || null,
+              country: formatCountry(r.country),
+              travelerType: formatTravelerType(r.type),
               date: String(r.date ?? "").trim() || null,
               headline: headline || null,
               pros: pros || null,

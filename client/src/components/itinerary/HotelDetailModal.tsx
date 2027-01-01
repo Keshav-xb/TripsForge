@@ -12,7 +12,6 @@ import {
   Star,
   X,
 } from "lucide-react";
-import { HotelBookModal } from "@/components/itinerary/HotelBookModal";
 import { formatCurrency } from "@/lib/currency";
 import {
   buildStayPartnerOptions,
@@ -53,6 +52,20 @@ export type HotelDetailOffer = {
   offerId?: string;
 };
 
+type LiveGuestReview = {
+  id: string;
+  authorName: string;
+  country: string | null;
+  travelerType: string | null;
+  date: string | null;
+  headline: string | null;
+  pros: string | null;
+  cons: string | null;
+  body: string | null;
+  score: number | null;
+  source: string;
+};
+
 function formatCancelDate(raw?: string): string {
   if (!raw?.trim()) return "";
   const parsed = new Date(raw);
@@ -60,18 +73,33 @@ function formatCancelDate(raw?: string): string {
   return parsed.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 }
 
-function splitDescriptionBlock(paragraph: string): { heading?: string; body: string } {
-  const known = paragraph.match(
-    /^((?:Central|Prime|Great|Ideal|Convenient)\s+Location|(?:Cozy|Modern|Comfortable|Spacious|Stylish)\s+Rooms?(?:\s+with\s+[^.]{3,36})?|(?:Helpful|Friendly|Multilingual|Dedicated)(?:\s+[A-Za-z]+){1,4}\s+Staff(?:\s+and\s+[A-Za-z\s]{3,28})?|Dining(?:\s+Options|(?:\s+and|&)\s+[A-Za-z\s]{3,24})?|Wellness(?:\s+and\s+[A-Za-z\s]{3,24})?|Nearby\s+Attractions)\s+([A-Z][\s\S]+)$/,
-  );
-  if (known) return { heading: known[1].trim(), body: known[2].trim() };
-  return { body: paragraph.trim() };
+function cleanDescriptionParagraphs(raw?: string): Array<{ heading?: string; body: string }> {
+  if (!raw?.trim()) return [];
+  const promoRegex =
+    /^(don['’]t miss the chance|book your stay|elevate your stay|reserve your room today|experience the magic)/i;
+  return raw
+    .split(/\n{2,}/)
+    .map(p => p.trim())
+    .filter(p => p.length > 0 && !promoRegex.test(p))
+    .map(paragraph => {
+      const cleaned = paragraph
+        .replace(/\s*(Don['’]t miss the chance[^.!?]*[.!?]?)/gi, "")
+        .replace(/\s*(Book your stay[^.!?]*today[.!?]?)/gi, "")
+        .trim();
+      const known = cleaned.match(
+        /^((?:Central|Prime|Great|Ideal|Convenient)\s+Location|(?:Cozy|Modern|Comfortable|Spacious|Stylish)\s+Rooms?(?:\s+with\s+[^.]{3,36})?|(?:Helpful|Friendly|Multilingual|Dedicated)(?:\s+[A-Za-z]+){1,4}\s+Staff(?:\s+and\s+[A-Za-z\s]{3,28})?|Dining(?:\s+Options|(?:\s+and|&)\s+[A-Za-z\s]{3,24})?|Wellness(?:\s+and\s+[A-Za-z\s]{3,24})?|Nearby\s+Attractions)\s+([A-Z][\s\S]+)$/,
+      );
+      if (known) return { heading: known[1].trim(), body: known[2].trim() };
+      return { body: cleaned };
+    })
+    .filter(block => block.body.length > 0);
 }
 
 /**
- * Flat editorial hotel detail sheet — zero nested rounded boxes, clean white surface,
- * crisp #E4E2DA hairline dividers, main booking partners upward in sequence, and
- * plain-text checklists. Every hotel in live search renders with this flagship UI.
+ * Clean flat editorial hotel detail sheet:
+ * - Zero TripsForge booking button (direct Booking.com / Agoda / Expedia links only)
+ * - Clean partner sequence without duplicate rows
+ * - Proper Selected room, Amenities, Location & map, Policies, About, and unified Reviews
  */
 export function HotelDetailModal({
   hotel,
@@ -82,7 +110,6 @@ export function HotelDetailModal({
   nights,
   adults,
   currency,
-  bookingMode,
   onOpenDirections,
   onClose,
 }: {
@@ -98,23 +125,8 @@ export function HotelDetailModal({
   onOpenDirections?: (hotel: HotelDetailOffer) => void;
   onClose: () => void;
 }) {
-  type LiveGuestReview = {
-    id: string;
-    authorName: string;
-    country: string | null;
-    travelerType: string | null;
-    date: string | null;
-    headline: string | null;
-    pros: string | null;
-    cons: string | null;
-    body: string | null;
-    score: number | null;
-    source: string;
-  };
-
   const [photoIdx, setPhotoIdx] = useState(0);
   const [failedUrls, setFailedUrls] = useState<Record<string, true>>({});
-  const [bookingOpen, setBookingOpen] = useState(false);
   const [showAllFacilities, setShowAllFacilities] = useState(false);
   const [liveReviews, setLiveReviews] = useState<LiveGuestReview[]>([]);
   const [reviewsLoading, setReviewsLoading] = useState(false);
@@ -139,7 +151,9 @@ export function HotelDetailModal({
     setReviewsLoading(true);
     setLiveReviews([]);
     setVisibleReviewsCount(6);
-    const inputParam = encodeURIComponent(JSON.stringify({ json: { hotelId: hotel.hotelId, limit: 15 } }));
+    const inputParam = encodeURIComponent(
+      JSON.stringify({ json: { hotelId: hotel.hotelId, limit: 15 } }),
+    );
     fetch(`/api/trpc/hotels.reviews?input=${inputParam}`)
       .then(res => (res.ok ? res.json() : null))
       .then((payload: { result?: { data?: { json?: { reviews?: LiveGuestReview[] } } } } | null) => {
@@ -175,14 +189,12 @@ export function HotelDetailModal({
 
   const facilities = hotel.amenities ?? [];
   const visibleFacilities = showAllFacilities ? facilities : facilities.slice(0, 12);
-  const descriptionBlocks = (hotel.description ?? "")
-    .split(/\n{2,}/)
-    .map(p => p.trim())
-    .filter(Boolean)
-    .map(splitDescriptionBlock);
+  const descriptionBlocks = cleanDescriptionParagraphs(hotel.description);
   const cancelDate = formatCancelDate(hotel.cancellationDeadline);
 
-  const rawPartners = buildStayPartnerOptions({
+  // Exclude internal "tripsforge" entry completely — show only real booking partners
+  const partnerOrder = ["booking", "agoda", "expedia", "hotels"];
+  const orderedPartners = buildStayPartnerOptions({
     hotelName: hotel.name,
     cityName,
     fullDestination,
@@ -190,31 +202,31 @@ export function HotelDetailModal({
     endDate,
     adults,
     nights,
-  });
+  })
+    .filter(p => p.id !== "tripsforge")
+    .sort((a, b) => {
+      const ai = partnerOrder.indexOf(a.id);
+      const bi = partnerOrder.indexOf(b.id);
+      return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi);
+    });
 
-  // Order main booking partners upward in sequence: Booking.com -> Agoda -> Expedia -> others
-  const partnerOrder = ["booking", "agoda", "expedia"];
-  const orderedPartners = [...rawPartners].sort((a, b) => {
-    const ai = partnerOrder.indexOf(a.id);
-    const bi = partnerOrder.indexOf(b.id);
-    return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi);
-  });
+  const bookingPartner = orderedPartners.find(p => p.id === "booking") ?? orderedPartners[0] ?? null;
+
+  const mapsUrl = hotel.location
+    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+        `${hotel.location.lat},${hotel.location.lng}`,
+      )}`
+    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+        `${hotel.name} ${cleanAddress || ""} ${cityName}`,
+      )}`;
 
   const reviewQuery = encodeURIComponent(`${hotel.name} ${cityName}`);
   const reviewSites = [
-    {
-      name: "Google Reviews",
-      href: `https://www.google.com/search?q=${reviewQuery}+hotel+reviews`,
-    },
-    {
-      name: "TripAdvisor",
-      href: `https://www.tripadvisor.com/Search?q=${reviewQuery}`,
-    },
+    { name: "Google Reviews", href: `https://www.google.com/search?q=${reviewQuery}+hotel+reviews` },
+    { name: "TripAdvisor", href: `https://www.tripadvisor.com/Search?q=${reviewQuery}` },
     {
       name: "Booking.com",
-      href:
-        orderedPartners.find(p => p.id === "booking")?.href ??
-        `https://www.booking.com/searchresults.html?ss=${reviewQuery}`,
+      href: bookingPartner?.href ?? `https://www.booking.com/searchresults.html?ss=${reviewQuery}`,
     },
   ];
 
@@ -235,7 +247,7 @@ export function HotelDetailModal({
         className="flex h-[94dvh] max-h-[94dvh] w-full max-w-3xl flex-col overflow-hidden rounded-t-xl border border-[#e4e2da] bg-white shadow-2xl sm:h-auto sm:max-h-[90dvh] sm:rounded-xl"
         style={{ fontFamily: "var(--font-inter)", color: "#171d1b" }}
       >
-        {/* Minimal top bar with real TripsForge logo */}
+        {/* Top bar */}
         <div className="flex h-12 shrink-0 items-center justify-between border-b border-[#e4e2da] bg-[#f6f5f0] px-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-2">
             <img
@@ -265,7 +277,7 @@ export function HotelDetailModal({
 
         {/* Continuous flat editorial reading surface */}
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-white">
-          {/* Full-width photo gallery */}
+          {/* Photo gallery */}
           {activePhoto ? (
             <div className="relative h-56 w-full overflow-hidden bg-[#f6f5f0] sm:h-72">
               <img
@@ -318,7 +330,9 @@ export function HotelDetailModal({
                       {score.toFixed(1)}
                     </span>
                     {scoreWord ? <span className="font-medium text-[#171d1b]">{scoreWord}</span> : null}
-                    {hotel.reviewCount ? <span>({hotel.reviewCount.toLocaleString()} reviews)</span> : null}
+                    {hotel.reviewCount ? (
+                      <span>({hotel.reviewCount.toLocaleString()} reviews)</span>
+                    ) : null}
                   </span>
                 ) : null}
 
@@ -330,12 +344,15 @@ export function HotelDetailModal({
                   </span>
                 ) : null}
 
-                {cleanAddress ? (
-                  <span className="inline-flex items-center gap-1">
-                    <MapPin className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
-                    {cleanAddress}
-                  </span>
-                ) : null}
+                <a
+                  href={mapsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 hover:text-[#171d1b] hover:underline"
+                >
+                  <MapPin className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
+                  <span>{cleanAddress || cityName}</span>
+                </a>
 
                 {checkInText || hotel.checkOutTime ? (
                   <span className="inline-flex items-center gap-1 tabular-nums">
@@ -355,85 +372,88 @@ export function HotelDetailModal({
               </div>
             </div>
 
-            {/* Compare prices — clean flat horizontal ledger, main partners upward */}
+            {/* Room summary & cancellation (flat hairline section) */}
+            {(room.title || board || hasPrice) ? (
+              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#e4e2da] py-5">
+                <div className="min-w-0">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5c6662]">
+                    Room option
+                  </p>
+                  <p className="mt-1 text-sm font-semibold text-[#171d1b]">
+                    {room.title || "Standard Room"}
+                  </p>
+                  <p className="mt-0.5 text-xs text-[#5c6662]">
+                    {board || "Room only"}
+                    {" · "}
+                    {hotel.refundable
+                      ? cancelDate
+                        ? `Free cancellation until ${cancelDate}`
+                        : "Free cancellation"
+                      : "Non-refundable or varies by partner"}
+                  </p>
+                </div>
+                {hasPrice && perNight ? (
+                  <div className="text-left tabular-nums sm:text-right">
+                    <p className="text-xl font-bold leading-none text-[#171d1b]">
+                      {formatCurrency(perNight, rateCurrency)}
+                      <span className="ml-1 text-xs font-normal text-[#5c6662]">/ night</span>
+                    </p>
+                    <p className="mt-1 text-xs text-[#5c6662]">
+                      {formatCurrency(hotel.price as number, rateCurrency)} total · {nights}{" "}
+                      {nights === 1 ? "night" : "nights"}
+                    </p>
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+
+            {/* Compare & book on partners — NO duplicate TripsForge booking buttons */}
             <div className="border-b border-[#e4e2da] py-6">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h4 className="text-base font-semibold text-[#171d1b]">Compare prices</h4>
+                <h4 className="text-base font-semibold text-[#171d1b]">Book on a partner site</h4>
                 <span className="text-xs tabular-nums text-[#5c6662]">
                   {nights} {nights === 1 ? "night" : "nights"} · {adults} {adults === 1 ? "guest" : "guests"}
                 </span>
               </div>
 
               <div className="mt-3 divide-y divide-[#e4e2da]">
-                {/* TripsForge Direct row */}
-                <div className="flex items-center justify-between gap-3 bg-[#f6f5f0]/70 px-2 py-3.5">
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <img
-                      src="/assets/tripsforge-logo-192.png"
-                      alt="TripsForge"
-                      className="h-6 w-6 shrink-0 rounded object-contain"
-                    />
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-[#171d1b]">TripsForge Direct</p>
-                      <p className="truncate text-xs text-[#5c6662]">
-                        {room.title || "Standard room"}
-                        {board ? ` · ${board}` : ""}
-                        {hotel.refundable ? " · Free cancellation" : ""}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-3">
-                    {hasPrice && perNight ? (
-                      <div className="text-right tabular-nums">
-                        <p className="text-sm font-bold text-[#171d1b]">
-                          {formatCurrency(perNight, rateCurrency)}
-                          <span className="text-[11px] font-normal text-[#5c6662]">/n</span>
-                        </p>
-                        <p className="text-[11px] text-[#5c6662]">
-                          {formatCurrency(hotel.price as number, rateCurrency)} total
+                {orderedPartners.map((partner, idx) => {
+                  const isPrimary = idx === 0;
+                  return (
+                    <div
+                      key={partner.id}
+                      className={`flex items-center justify-between gap-3 py-3.5 ${
+                        isPrimary ? "bg-[#f6f5f0]/65 px-2 -mx-2" : ""
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-[#171d1b]">{partner.name}</p>
+                        <p className="truncate text-xs text-[#5c6662]">
+                          {isPrimary && hasPrice && perNight
+                            ? `From ${formatCurrency(perNight, rateCurrency)}/night · Check exact room rate`
+                            : "Compare live prices & availability"}
                         </p>
                       </div>
-                    ) : null}
-                    {hotel.offerId && bookingMode === "live" ? (
-                      <button
-                        type="button"
-                        onClick={() => setBookingOpen(true)}
-                        className="h-8 rounded-lg bg-[#163a31] px-3.5 text-xs font-semibold text-white hover:bg-[#0f2922]"
+                      <a
+                        href={partner.href}
+                        target="_blank"
+                        rel="noopener noreferrer sponsored"
+                        className={`inline-flex h-9 shrink-0 items-center gap-1 rounded-lg px-3.5 text-xs font-semibold transition ${
+                          isPrimary
+                            ? "bg-[#163a31] text-white hover:bg-[#0f2922]"
+                            : "border border-[#e4e2da] bg-white text-[#171d1b] hover:border-[#163a31] hover:text-[#163a31]"
+                        }`}
                       >
-                        Book
-                      </button>
-                    ) : (
-                      <span className="rounded bg-[#ebf1ee] px-2 py-1 text-[11px] font-medium text-[#1d4d40]">
-                        Live rate
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                {/* Ordered partner rows: Booking.com -> Agoda -> Expedia -> others */}
-                {orderedPartners.map(partner => (
-                  <div key={partner.id} className="flex items-center justify-between gap-3 py-3.5">
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-[#171d1b]">{partner.name}</p>
-                      <p className="truncate text-xs text-[#5c6662]">
-                        Check live member rates &amp; availability
-                      </p>
+                        {isPrimary ? "Book" : "Check price"}
+                        <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+                      </a>
                     </div>
-                    <a
-                      href={partner.href}
-                      target="_blank"
-                      rel="noopener noreferrer sponsored"
-                      className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-[#e4e2da] bg-white px-3 text-xs font-semibold text-[#171d1b] transition hover:border-[#163a31] hover:text-[#163a31]"
-                    >
-                      Check price
-                      <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
-                    </a>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
 
-            {/* Amenities — flat plain-text checklist (no box soup) */}
+            {/* Amenities */}
             {facilities.length > 0 ? (
               <div className="border-b border-[#e4e2da] py-6">
                 <h4 className="text-base font-semibold text-[#171d1b]">Amenities</h4>
@@ -457,7 +477,44 @@ export function HotelDetailModal({
               </div>
             ) : null}
 
-            {/* Policies & stay facts — flat hairline dl */}
+            {/* Location & map */}
+            <div className="border-b border-[#e4e2da] py-6">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h4 className="text-base font-semibold text-[#171d1b]">Location &amp; directions</h4>
+                <a
+                  href={mapsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#163a31] hover:underline"
+                >
+                  Open in Google Maps
+                  <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+                </a>
+              </div>
+              <p className="mt-2 text-sm text-[#171d1b]">
+                {cleanAddress || `${hotel.name}, ${cityName}`}
+              </p>
+              {hotel.location ? (
+                <p className="mt-1 text-xs tabular-nums text-[#5c6662]">
+                  Coordinates: {hotel.location.lat.toFixed(5)}, {hotel.location.lng.toFixed(5)}
+                </p>
+              ) : null}
+              {hotel.location && onOpenDirections ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onOpenDirections(hotel);
+                  }}
+                  className="mt-3 inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#e4e2da] bg-white px-3.5 text-xs font-semibold text-[#171d1b] hover:border-[#163a31]"
+                >
+                  <Navigation className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  Directions on TripsForge map
+                </button>
+              ) : null}
+            </div>
+
+            {/* Policies & stay details */}
             <div className="border-b border-[#e4e2da] py-6">
               <h4 className="text-base font-semibold text-[#171d1b]">Policies &amp; stay details</h4>
               <dl className="mt-3 divide-y divide-[#e4e2da] text-sm">
@@ -502,7 +559,7 @@ export function HotelDetailModal({
               </dl>
             </div>
 
-            {/* About this stay */}
+            {/* About this stay (promo filler stripped) */}
             {descriptionBlocks.length > 0 ? (
               <div className="border-b border-[#e4e2da] py-6">
                 <h4 className="text-base font-semibold text-[#171d1b]">About this stay</h4>
@@ -519,9 +576,9 @@ export function HotelDetailModal({
               </div>
             ) : null}
 
-            {/* Single unified Guest reviews section (real live reviews + inline source tag next to each review) */}
+            {/* Single unified Guest reviews section — clean formatting, score pinned top-right */}
             <div className="py-6">
-              <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#e4e2da] pb-3.5">
+              <div className="flex items-center justify-between gap-3 border-b border-[#e4e2da] pb-3.5">
                 <h4 className="text-base font-semibold text-[#171d1b]">Guest reviews</h4>
                 {score ? (
                   <span className="inline-flex items-center gap-1.5 text-xs font-semibold tabular-nums text-[#171d1b]">
@@ -531,7 +588,7 @@ export function HotelDetailModal({
                     {scoreWord ? <span>{scoreWord}</span> : null}
                     {hotel.reviewCount ? (
                       <span className="font-normal text-[#5c6662]">
-                        ({hotel.reviewCount.toLocaleString()} reviews)
+                        ({hotel.reviewCount.toLocaleString()})
                       </span>
                     ) : null}
                   </span>
@@ -543,93 +600,106 @@ export function HotelDetailModal({
               ) : liveReviews.length > 0 ? (
                 <>
                   <div className="divide-y divide-[#e4e2da]">
-                    {liveReviews.slice(0, visibleReviewsCount).map(rev => (
-                      <article key={rev.id} className="py-4">
-                        <div className="flex flex-wrap items-baseline justify-between gap-2">
-                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-                            <span className="text-sm font-semibold text-[#171d1b]">
-                              {rev.authorName}
-                            </span>
-                            <span className="inline-flex items-center bg-[#ebf1ee] px-1.5 py-0.5 text-[11px] font-medium text-[#1d4d40]">
-                              {rev.source}
-                            </span>
-                            {rev.travelerType ? (
-                              <span className="capitalize text-[#5c6662]">{rev.travelerType}</span>
-                            ) : null}
-                            {rev.country ? (
-                              <span className="text-[#5c6662]">· {rev.country}</span>
-                            ) : null}
-                            {rev.date ? (
-                              <span className="tabular-nums text-[#5c6662]">
-                                ·{" "}
-                                {new Date(rev.date).toLocaleDateString("en-US", {
-                                  month: "short",
-                                  year: "numeric",
-                                })}
+                    {liveReviews.slice(0, visibleReviewsCount).map(rev => {
+                      const metaParts = [
+                        rev.travelerType,
+                        rev.country,
+                        rev.date
+                          ? new Date(rev.date).toLocaleDateString("en-US", {
+                              month: "short",
+                              year: "numeric",
+                            })
+                          : null,
+                      ].filter(Boolean);
+
+                      return (
+                        <article key={rev.id} className="py-4">
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="text-sm font-semibold text-[#171d1b]">
+                                  {rev.authorName}
+                                </span>
+                                {rev.source && rev.source !== "Verified stay" ? (
+                                  <span className="bg-[#ebf1ee] px-1.5 py-0.5 text-[11px] font-medium text-[#1d4d40]">
+                                    {rev.source}
+                                  </span>
+                                ) : null}
+                              </div>
+                              {metaParts.length > 0 ? (
+                                <p className="mt-0.5 text-xs tabular-nums text-[#5c6662]">
+                                  {metaParts.join(" · ")}
+                                </p>
+                              ) : null}
+                            </div>
+
+                            {rev.score !== null ? (
+                              <span className="shrink-0 rounded bg-[#f6f5f0] px-2 py-0.5 text-xs font-semibold tabular-nums text-[#171d1b]">
+                                {rev.score.toFixed(1)}
                               </span>
                             ) : null}
                           </div>
-                          {rev.score !== null ? (
-                            <span className="inline-flex items-center gap-1 rounded bg-[#f6f5f0] px-1.5 py-0.5 text-xs font-semibold tabular-nums text-[#171d1b]">
-                              {rev.score.toFixed(1)}
-                            </span>
-                          ) : null}
-                        </div>
 
-                        {rev.headline ? (
-                          <h5 className="mt-2 text-sm font-semibold text-[#171d1b]">
-                            {rev.headline}
-                          </h5>
-                        ) : null}
-                        {rev.pros ? (
-                          <p className="mt-1 text-sm leading-relaxed text-[#1d4d40]">
-                            <span className="font-semibold">Liked: </span>
-                            <span className="text-[#5c6662]">{rev.pros}</span>
-                          </p>
-                        ) : null}
-                        {rev.cons ? (
-                          <p className="mt-1 text-sm leading-relaxed text-[#7f2814]">
-                            <span className="font-semibold">Note: </span>
-                            <span className="text-[#5c6662]">{rev.cons}</span>
-                          </p>
-                        ) : null}
-                        {rev.body ? (
-                          <p className="mt-1 text-sm leading-relaxed text-[#5c6662]">{rev.body}</p>
-                        ) : null}
-                      </article>
-                    ))}
+                          {rev.headline ? (
+                            <h5 className="mt-2 text-sm font-semibold text-[#171d1b]">
+                              {rev.headline}
+                            </h5>
+                          ) : null}
+                          {rev.pros ? (
+                            <p className="mt-1.5 text-sm leading-relaxed text-[#5c6662]">
+                              <span className="font-semibold text-[#1d4d40]">Liked: </span>
+                              {rev.pros}
+                            </p>
+                          ) : null}
+                          {rev.cons ? (
+                            <p className="mt-1 text-sm leading-relaxed text-[#5c6662]">
+                              <span className="font-semibold text-[#7f2814]">Could improve: </span>
+                              {rev.cons}
+                            </p>
+                          ) : null}
+                          {rev.body ? (
+                            <p className="mt-1.5 text-sm leading-relaxed text-[#5c6662]">
+                              {rev.body}
+                            </p>
+                          ) : null}
+                        </article>
+                      );
+                    })}
                   </div>
 
                   {liveReviews.length > visibleReviewsCount ? (
                     <button
                       type="button"
                       onClick={() => setVisibleReviewsCount(c => c + 6)}
-                      className="mt-3 h-9 rounded-lg border border-[#e4e2da] bg-white px-4 text-xs font-semibold text-[#171d1b] transition hover:border-[#163a31]"
+                      className="mt-3 h-9 w-full rounded-lg border border-[#e4e2da] bg-white px-4 text-xs font-semibold text-[#171d1b] transition hover:border-[#163a31] sm:w-auto"
                     >
-                      Load more reviews ({liveReviews.length - visibleReviewsCount} remaining)
+                      Show more reviews ({liveReviews.length - visibleReviewsCount} remaining)
                     </button>
                   ) : null}
                 </>
               ) : (
                 <p className="py-4 text-sm text-[#5c6662]">
-                  Individual reviews aren&apos;t available from the live feed for this property yet.
+                  Individual reviews aren&apos;t available for this property yet.
                 </p>
               )}
 
-              <div className="mt-4 flex flex-wrap items-center gap-4 border-t border-[#e4e2da] pt-3.5 text-xs">
-                <span className="text-[#5c6662]">More reviews:</span>
-                {reviewSites.map(site => (
-                  <a
-                    key={site.name}
-                    href={site.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 font-semibold text-[#163a31] hover:underline"
-                  >
-                    {site.name}
-                    <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
-                  </a>
-                ))}
+              {/* Clean bordered buttons for reading more reviews externally */}
+              <div className="mt-5 border-t border-[#e4e2da] pt-4">
+                <p className="mb-2.5 text-xs font-medium text-[#5c6662]">Read more guest reviews on</p>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  {reviewSites.map(site => (
+                    <a
+                      key={site.name}
+                      href={site.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex h-9 items-center justify-center gap-1 rounded-lg border border-[#e4e2da] bg-white px-3 text-xs font-semibold text-[#171d1b] transition hover:border-[#163a31] hover:text-[#163a31]"
+                    >
+                      {site.name}
+                      <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    </a>
+                  ))}
+                </div>
               </div>
             </div>
 
@@ -639,26 +709,10 @@ export function HotelDetailModal({
                 {hotel.importantInfo}
               </div>
             ) : null}
-
-            {hotel.location && onOpenDirections ? (
-              <div className="pb-6">
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose();
-                    onOpenDirections(hotel);
-                  }}
-                  className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-[#e4e2da] bg-white text-xs font-semibold text-[#171d1b] hover:border-[#163a31]"
-                >
-                  <Navigation className="h-3.5 w-3.5" strokeWidth={1.75} />
-                  See directions on TripsForge map
-                </button>
-              </div>
-            ) : null}
           </div>
         </div>
 
-        {/* Clean sticky bottom action bar */}
+        {/* Sticky bottom bar linking directly to Booking.com */}
         <div className="flex shrink-0 items-center justify-between gap-3 border-t border-[#e4e2da] bg-white px-5 py-3.5 sm:px-7">
           <div className="min-w-0 tabular-nums">
             {hasPrice && perNight ? (
@@ -673,41 +727,22 @@ export function HotelDetailModal({
                 </p>
               </>
             ) : (
-              <p className="text-sm font-semibold text-[#171d1b]">Compare partner prices above</p>
+              <p className="text-sm font-semibold text-[#171d1b]">Check live prices</p>
             )}
           </div>
-          {hotel.offerId && bookingMode === "live" ? (
-            <button
-              type="button"
-              onClick={() => setBookingOpen(true)}
-              className="h-10 shrink-0 rounded-lg bg-[#163a31] px-5 text-sm font-semibold text-white transition hover:bg-[#0f2922]"
-            >
-              Book now
-            </button>
-          ) : orderedPartners[0] ? (
+          {bookingPartner ? (
             <a
-              href={orderedPartners[0].href}
+              href={bookingPartner.href}
               target="_blank"
               rel="noopener noreferrer sponsored"
               className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg bg-[#163a31] px-5 text-sm font-semibold text-white transition hover:bg-[#0f2922]"
             >
-              Check on {orderedPartners[0].name}
+              Book on {bookingPartner.name}
               <ArrowUpRight className="h-4 w-4" strokeWidth={1.75} />
             </a>
           ) : null}
         </div>
       </div>
-
-      {bookingOpen ? (
-        <HotelBookModal
-          hotel={hotel}
-          startDate={startDate}
-          endDate={endDate}
-          nights={nights}
-          adults={adults}
-          onClose={() => setBookingOpen(false)}
-        />
-      ) : null}
     </div>
   );
 
