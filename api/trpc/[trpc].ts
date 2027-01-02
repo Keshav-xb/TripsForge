@@ -621,35 +621,283 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
         environment: /^sand/i.test(apiKey) ? "sandbox" : "live",
       }));
     }
+    if (path === "hotels.details") {
+      const apiKey = (process.env.NUITEE_API_KEY || process.env.NUTIEE_API_KEY)?.trim();
+      const hotelId = String(input.hotelId ?? "").trim();
+      if (!apiKey || !hotelId || hotelId.length > 120) {
+        return send(req, res, 200, trpcData({ details: null }));
+      }
+      try {
+        const response = await fetch(
+          `https://api.liteapi.travel/v3.0/data/hotel?hotelId=${encodeURIComponent(hotelId)}&timeout=6`,
+          {
+            method: "GET",
+            headers: { accept: "application/json", "X-API-Key": apiKey },
+            signal: AbortSignal.timeout(10000),
+          },
+        );
+        if (!response.ok) {
+          return send(req, res, 200, trpcData({ details: null }));
+        }
+        const payload = (await response.json().catch(() => ({}))) as Record<string, unknown>;
+        const d = (
+          payload.data && typeof payload.data === "object" ? payload.data : payload
+        ) as Record<string, unknown>;
+
+        const rawImages = Array.isArray(d.hotelImages) ? d.hotelImages : [];
+        const images = rawImages
+          .map((photo: unknown) => {
+            if (typeof photo === "string") {
+              return /^https?:\/\//i.test(photo) ? { url: photo, caption: null } : null;
+            }
+            if (!photo || typeof photo !== "object") return null;
+            const p = photo as Record<string, unknown>;
+            const url = String(p.urlHd ?? p.url ?? "").trim();
+            if (!/^https?:\/\//i.test(url)) return null;
+            const caption = String(p.caption ?? p.class ?? "").trim();
+            return { url, caption: caption || null };
+          })
+          .filter((img): img is { url: string; caption: string | null } => img !== null)
+          .filter((img, idx, arr) => arr.findIndex(x => x.url === img.url) === idx)
+          .slice(0, 30);
+
+        const rawFacilities = Array.isArray(d.hotelFacilities)
+          ? d.hotelFacilities
+          : Array.isArray(d.facilities)
+            ? d.facilities
+            : [];
+        const amenities = Array.from(
+          new Set(
+            rawFacilities
+              .map((entry: unknown) =>
+                typeof entry === "string"
+                  ? entry
+                  : entry && typeof entry === "object"
+                    ? String((entry as Record<string, unknown>).name ?? "")
+                    : "",
+              )
+              .map((label: string) => label.trim())
+              .filter(Boolean),
+          ),
+        );
+
+        const checkObj = (
+          d.checkinCheckoutTimes && typeof d.checkinCheckoutTimes === "object"
+            ? d.checkinCheckoutTimes
+            : {}
+        ) as Record<string, unknown>;
+
+        const policies: Array<{ key: string; label: string; value: string }> = [];
+        const pushPolicy = (key: string, label: string, raw: unknown) => {
+          if (raw === null || raw === undefined) return;
+          if (typeof raw === "boolean") {
+            policies.push({ key, label, value: raw ? "Available" : "Not permitted" });
+            return;
+          }
+          if (Array.isArray(raw)) {
+            const joined = raw.map(v => String(v ?? "").trim()).filter(Boolean).join(", ");
+            if (joined) policies.push({ key, label, value: joined });
+            return;
+          }
+          const str = String(raw).trim();
+          if (str) policies.push({ key, label, value: str });
+        };
+
+        const checkIn = String(checkObj.checkin ?? checkObj.checkinStart ?? d.checkInTime ?? "").trim();
+        const checkInEnd = String(checkObj.checkinEnd ?? "").trim();
+        const checkOut = String(checkObj.checkout ?? d.checkOutTime ?? "").trim();
+        if (checkIn) pushPolicy("checkin", "Check-in", checkInEnd ? `From ${checkIn} until ${checkInEnd}` : `From ${checkIn}`);
+        if (checkOut) pushPolicy("checkout", "Check-out", `Until ${checkOut}`);
+        if (typeof d.parking === "string" || typeof d.parking === "boolean") pushPolicy("parking", "Parking", d.parking);
+        if (typeof d.petsAllowed === "boolean" || typeof d.pets === "string") pushPolicy("pets", "Pets", d.petsAllowed ?? d.pets);
+        if (typeof d.childAllowed === "boolean" || typeof d.childrenPolicy === "string") {
+          pushPolicy("children", "Children & extra beds", d.childrenPolicy ?? (d.childAllowed ? "Children are welcome" : "Adults only"));
+        }
+        if (typeof d.smokingAllowed === "boolean") {
+          pushPolicy("smoking", "Smoking", d.smokingAllowed ? "Designated smoking areas" : "Non-smoking property");
+        }
+        if (Array.isArray(d.paymentMethods) || typeof d.paymentMethods === "string") {
+          pushPolicy("payments", "Accepted payments", d.paymentMethods);
+        }
+        if (Array.isArray(d.policies)) {
+          for (const p of d.policies) {
+            if (!p || typeof p !== "object") continue;
+            const po = p as Record<string, unknown>;
+            const name = String(po.name ?? po.type ?? "").trim();
+            const desc = String(po.description ?? po.value ?? "").trim();
+            if (name && desc) pushPolicy(`p-${name.toLowerCase()}`, name, desc);
+          }
+        }
+
+        const rawNearby = Array.isArray(d.nearbyPlaces)
+          ? d.nearbyPlaces
+          : Array.isArray(d.pointsOfInterest)
+            ? d.pointsOfInterest
+            : [];
+        const nearbyPlaces = rawNearby
+          .map((item: unknown) => {
+            if (!item || typeof item !== "object") return null;
+            const n = item as Record<string, unknown>;
+            const name = String(n.name ?? "").trim();
+            if (!name) return null;
+            const distNum = Number(n.distance ?? n.distanceMeters ?? NaN);
+            return {
+              name,
+              category: String(n.category ?? n.type ?? "").trim() || null,
+              distanceText:
+                typeof n.distanceText === "string" && n.distanceText.trim()
+                  ? n.distanceText.trim()
+                  : Number.isFinite(distNum) && distNum > 0
+                    ? distNum < 100
+                      ? `${distNum.toFixed(1)} km`
+                      : `${Math.round(distNum)} m`
+                    : null,
+            };
+          })
+          .filter((x): x is { name: string; category: string | null; distanceText: string | null } => x !== null)
+          .slice(0, 12);
+
+        const rawSent = (
+          d.sentiment_analysis && typeof d.sentiment_analysis === "object"
+            ? d.sentiment_analysis
+            : null
+        ) as Record<string, unknown> | null;
+        const sentimentCategories = Array.isArray(rawSent?.categories)
+          ? (rawSent!.categories as Array<Record<string, unknown>>)
+              .map(c => {
+                const name = String(c?.name ?? "").trim();
+                const rating = Number(c?.rating ?? c?.score ?? NaN);
+                return name && Number.isFinite(rating) && rating > 0
+                  ? { name, score: Number(rating.toFixed(1)) }
+                  : null;
+              })
+              .filter((x): x is { name: string; score: number } => x !== null)
+          : [];
+        const sentimentPros = Array.isArray(rawSent?.pros)
+          ? (rawSent!.pros as unknown[]).map(v => String(v ?? "").trim()).filter(Boolean).slice(0, 6)
+          : [];
+        const sentimentCons = Array.isArray(rawSent?.cons)
+          ? (rawSent!.cons as unknown[]).map(v => String(v ?? "").trim()).filter(Boolean).slice(0, 6)
+          : [];
+
+        const lat = Number(d.latitude ?? d.lat);
+        const lng = Number(d.longitude ?? d.lng ?? d.lon);
+        const location =
+          Number.isFinite(lat) && Number.isFinite(lng) && (lat !== 0 || lng !== 0)
+            ? { lat, lng }
+            : undefined;
+
+        res.setHeader("cache-control", "private, max-age=300");
+        return send(
+          req,
+          res,
+          200,
+          trpcData({
+            details: {
+              hotelId: String(d.id ?? hotelId),
+              name: typeof d.name === "string" && d.name.trim() ? d.name.trim() : undefined,
+              descriptionHtml:
+                typeof d.hotelDescription === "string" && d.hotelDescription.trim()
+                  ? d.hotelDescription.trim()
+                  : typeof d.markdownDescription === "string" && d.markdownDescription.trim()
+                    ? d.markdownDescription.trim()
+                    : undefined,
+              importantInfoHtml:
+                typeof d.hotelImportantInformation === "string" && d.hotelImportantInformation.trim()
+                  ? d.hotelImportantInformation.trim()
+                  : undefined,
+              images,
+              amenities,
+              address: typeof d.address === "string" && d.address.trim() ? d.address.trim() : undefined,
+              neighborhood:
+                typeof d.district === "string" && d.district.trim()
+                  ? d.district.trim()
+                  : typeof d.neighborhood === "string" && d.neighborhood.trim()
+                    ? d.neighborhood.trim()
+                    : typeof d.area === "string" && d.area.trim()
+                      ? d.area.trim()
+                      : undefined,
+              city: typeof d.city === "string" && d.city.trim() ? d.city.trim() : undefined,
+              country: typeof d.country === "string" && d.country.trim() ? d.country.trim() : undefined,
+              phone: typeof d.phone === "string" && d.phone.trim() ? d.phone.trim() : undefined,
+              email: typeof d.email === "string" && d.email.trim() ? d.email.trim() : undefined,
+              propertyType: typeof d.hotelType === "string" && d.hotelType.trim() ? d.hotelType.trim() : undefined,
+              chain: typeof d.chain === "string" && d.chain.trim() ? d.chain.trim() : undefined,
+              checkInTime: checkIn || undefined,
+              checkInUntil: checkInEnd || undefined,
+              checkOutTime: checkOut || undefined,
+              location,
+              stars: Number(d.stars ?? d.starRating ?? 0) || null,
+              reviewScore: Number(d.rating ?? d.reviewScore ?? 0) || null,
+              reviewCount: Number(d.reviewCount ?? d.reviewsCount ?? 0) || null,
+              policies,
+              nearbyPlaces,
+              sentiment:
+                sentimentCategories.length || sentimentPros.length || sentimentCons.length
+                  ? {
+                      categories: sentimentCategories,
+                      pros: sentimentPros,
+                      cons: sentimentCons,
+                    }
+                  : null,
+            },
+          }),
+        );
+      } catch {
+        return send(req, res, 200, trpcData({ details: null }));
+      }
+    }
     if (path === "hotels.reviews") {
       const apiKey = (process.env.NUITEE_API_KEY || process.env.NUTIEE_API_KEY)?.trim();
       const hotelId = String(input.hotelId ?? "").trim();
       if (!apiKey || !hotelId || hotelId.length > 120) {
-        return send(req, res, 200, trpcData({ reviews: [] }));
+        return send(
+          req,
+          res,
+          200,
+          trpcData({ reviews: [], totalLoaded: 0, hasMore: false, nextOffset: null, sentiment: null }),
+        );
       }
-      const limit = Math.min(20, Math.max(1, Number(input.limit ?? 15) || 15));
+      const limit = Math.min(100, Math.max(1, Number(input.limit ?? 80) || 80));
+      const offset = Math.max(0, Math.floor(Number(input.offset ?? 0) || 0));
+      const wantSentiment = input.getSentiment !== false;
       try {
+        const qs = new URLSearchParams({
+          hotelId,
+          limit: String(limit),
+          timeout: "6",
+        });
+        if (offset > 0) qs.set("offset", String(offset));
+        if (wantSentiment) qs.set("getSentiment", "true");
         const response = await fetch(
-          `https://api.liteapi.travel/v3.0/data/reviews?hotelId=${encodeURIComponent(hotelId)}&limit=${limit}&timeout=5`,
+          `https://api.liteapi.travel/v3.0/data/reviews?${qs.toString()}`,
           {
             method: "GET",
             headers: { accept: "application/json", "X-API-Key": apiKey },
-            signal: AbortSignal.timeout(8000),
+            signal: AbortSignal.timeout(10000),
           },
         );
         if (!response.ok) {
-          return send(req, res, 200, trpcData({ reviews: [] }));
+          return send(
+            req,
+            res,
+            200,
+            trpcData({ reviews: [], totalLoaded: 0, hasMore: false, nextOffset: null, sentiment: null }),
+          );
         }
-        const payload = await response.json().catch(() => ({})) as Record<string, unknown>;
+        const payload = (await response.json().catch(() => ({}))) as Record<string, unknown>;
         const rawList = Array.isArray(payload.data) ? payload.data : [];
-        const normalizeSource = (raw: unknown): string => {
+
+        // Keep exact real platform source when provided; return null when omitted or generic supplier name
+        const normalizeSource = (raw: unknown): string | null => {
           const text = String(raw ?? "").trim();
-          if (!text || /nuitee|liteapi/i.test(text)) return "Verified stay";
+          if (!text || /nuitee|liteapi/i.test(text)) return null;
           if (/tripadvisor/i.test(text)) return "TripAdvisor";
           if (/booking/i.test(text)) return "Booking.com";
           if (/google/i.test(text)) return "Google";
           if (/agoda/i.test(text)) return "Agoda";
           if (/expedia/i.test(text)) return "Expedia";
+          if (/hotels\.com/i.test(text)) return "Hotels.com";
           return text;
         };
         const formatTravelerType = (raw: unknown): string | null => {
@@ -659,7 +907,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
           if (text.includes("couple")) return "Couple";
           if (text.includes("solo")) return "Solo";
           if (text.includes("business")) return "Business";
-          if (text.includes("friend") || text.includes("group")) return "Friends";
+          if (text.includes("friend") || text.includes("group")) return "Group";
           return text.charAt(0).toUpperCase() + text.slice(1);
         };
         const regionNames =
@@ -678,6 +926,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
           }
           return String(raw).trim();
         };
+
         const reviews = rawList
           .map((item, idx) => {
             if (!item || typeof item !== "object") return null;
@@ -693,8 +942,9 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
             if (!headline && !pros && !cons && !textFallback) return null;
             const scoreRaw = Number(r.averageScore ?? r.rating ?? 0);
             const score = Number.isFinite(scoreRaw) && scoreRaw > 0 ? scoreRaw : null;
+            const language = String(r.language ?? "").trim().toLowerCase() || null;
             return {
-              id: String(r.reviewId ?? `rev-${idx}`),
+              id: String(r.reviewId ?? `rev-${offset + idx}`),
               authorName: String(r.name ?? "").trim() || "Guest",
               country: formatCountry(r.country),
               travelerType: formatTravelerType(r.type),
@@ -704,13 +954,65 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
               cons: cons || null,
               body: !pros && !cons && textFallback ? textFallback : null,
               score,
+              language,
               source: normalizeSource(r.source),
             };
           })
           .filter((item): item is NonNullable<typeof item> => item !== null);
-        return send(req, res, 200, trpcData({ reviews }));
+
+        const rawSent = (
+          payload.sentimentAnalysis && typeof payload.sentimentAnalysis === "object"
+            ? payload.sentimentAnalysis
+            : payload.sentiment_analysis && typeof payload.sentiment_analysis === "object"
+              ? payload.sentiment_analysis
+              : null
+        ) as Record<string, unknown> | null;
+        const sentimentCategories = Array.isArray(rawSent?.categories)
+          ? (rawSent!.categories as Array<Record<string, unknown>>)
+              .map(c => {
+                const name = String(c?.name ?? "").trim();
+                const rating = Number(c?.rating ?? c?.score ?? NaN);
+                return name && Number.isFinite(rating) && rating > 0
+                  ? { name, score: Number(rating.toFixed(1)) }
+                  : null;
+              })
+              .filter((x): x is { name: string; score: number } => x !== null)
+          : [];
+        const sentimentPros = Array.isArray(rawSent?.pros)
+          ? (rawSent!.pros as unknown[]).map(v => String(v ?? "").trim()).filter(Boolean).slice(0, 6)
+          : [];
+        const sentimentCons = Array.isArray(rawSent?.cons)
+          ? (rawSent!.cons as unknown[]).map(v => String(v ?? "").trim()).filter(Boolean).slice(0, 6)
+          : [];
+
+        const hasMore = rawList.length >= limit;
+        res.setHeader("cache-control", "private, max-age=180");
+        return send(
+          req,
+          res,
+          200,
+          trpcData({
+            reviews,
+            totalLoaded: reviews.length,
+            hasMore,
+            nextOffset: hasMore ? offset + rawList.length : null,
+            sentiment:
+              sentimentCategories.length || sentimentPros.length || sentimentCons.length
+                ? {
+                    categories: sentimentCategories,
+                    pros: sentimentPros,
+                    cons: sentimentCons,
+                  }
+                : null,
+          }),
+        );
       } catch {
-        return send(req, res, 200, trpcData({ reviews: [] }));
+        return send(
+          req,
+          res,
+          200,
+          trpcData({ reviews: [], totalLoaded: 0, hasMore: false, nextOffset: null, sentiment: null }),
+        );
       }
     }
     if (path === "cityGuide.research") {
