@@ -608,7 +608,7 @@ export default function HotelDetail() {
                               ? "Free cancellation"
                               : room.refundable === false
                                 ? "Non-refundable"
-                                : "Cancellation per partner"}
+                                : "Cancellation per booking site"}
                             {` · Up to ${room.guests} ${room.guests === 1 ? "guest" : "guests"}`}
                           </p>
                           {room.basePrice !== null && room.taxesAndFees !== null ? (
@@ -799,8 +799,8 @@ export default function HotelDetail() {
                   <dt className="text-[#5c6662]">Cancellation</dt>
                   <dd className="text-[#171d1b] sm:col-span-2">
                     {hasRefundableRate
-                      ? "Refundable options available on selected rooms. Verify final deadline on partner checkout."
-                      : "Cancellation terms vary by room rate and booking partner."}
+                      ? "Refundable options available on selected rooms. Verify final deadline at booking site checkout."
+                      : "Cancellation terms vary by room rate and booking site."}
                   </dd>
                 </div>
                 {hotel.phone ? (
@@ -871,7 +871,7 @@ export default function HotelDetail() {
                       </dd>
                     </div>
                     <div className="flex justify-between gap-2">
-                      <dt className="text-[#5c6662]">Partner</dt>
+                      <dt className="text-[#5c6662]">Booking site</dt>
                       <dd className="font-medium text-[#171d1b]">
                         {PROVIDER_LABELS[summaryRate.provider]}
                       </dd>

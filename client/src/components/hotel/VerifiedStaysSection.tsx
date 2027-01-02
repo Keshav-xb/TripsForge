@@ -82,7 +82,7 @@ export function VerifiedStaysSection({
               Verified stays
             </h2>
             <p className="mt-0.5 text-sm text-[#5c6662]">
-              Live rate comparison from Nuitée and partner feeds.
+              Live rate comparison from verified booking feeds.
             </p>
           </div>
         </div>

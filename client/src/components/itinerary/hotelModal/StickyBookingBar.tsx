@@ -58,7 +58,7 @@ export function StickyBookingBar({
             </>
           ) : (
             <p className="text-[13px] font-medium text-[#171d1b]">
-              Check live partner rates
+              Check live booking rates
             </p>
           )}
         </div>
