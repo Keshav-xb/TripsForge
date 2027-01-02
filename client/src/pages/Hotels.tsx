@@ -461,7 +461,7 @@ export default function Hotels() {
                 {displayCity ? `Stays in ${displayCity}` : "Find your next stay"}
               </h1>
               <p className="mt-2.5 max-w-xl text-[15px] leading-relaxed text-white/85">
-                Compare real rooms, guest ratings, cancellation policies, and partner prices in one place.
+                Compare real rooms, guest ratings, cancellation policies, and live prices in one place.
               </p>
             </div>
             <p className="text-sm font-medium tabular-nums text-white/85">

@@ -111,7 +111,7 @@ export function DirectCheckoutModal({
         <p className="mt-4 text-sm leading-relaxed text-[#5c6662]">
           We&apos;re still rolling out direct bookings for{" "}
           <span className="font-medium text-[#171d1b]">{hotelName}</span>. Your stay details are
-          saved below so you can complete your reservation with a partner immediately.
+          saved below so you can complete your reservation on a booking site.
         </p>
 
         {/* Flat hairline summary strip — no nested rounded box */}
@@ -144,7 +144,7 @@ export function DirectCheckoutModal({
 
         <div className="mt-5">
           <p className="mb-2.5 text-xs font-medium text-[#5c6662]">
-            Continue with a booking partner
+            Continue on a booking site
           </p>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             {primaryPartners.map((partner) => (
