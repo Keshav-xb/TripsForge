@@ -189,12 +189,39 @@ export function PlatformLogo({ platform, size = "md", className = "" }: Platform
 
 export function mapSourceToLogoId(source: string | null): PlatformId | null {
   if (!source) return null;
-  const s = source.toLowerCase();
-  if (s.includes("booking")) return "booking";
-  if (s.includes("agoda")) return "agoda";
-  if (s.includes("expedia")) return "expedia";
-  if (s.includes("hotels.com")) return "hotels";
-  if (s.includes("google")) return "google";
-  if (s.includes("tripadvisor")) return "tripadvisor";
+  const s = source.trim().toLowerCase();
+  if (!s) return null;
+
+  // Normalize away any protocol/path if a provider ever sends a host or URL string
+  let normalized = s;
+  if (s.includes("://")) {
+    try {
+      normalized = new URL(s).hostname.toLowerCase();
+    } catch {
+      normalized = s;
+    }
+  }
+
+  const parts = normalized.split(".").filter(Boolean);
+  const label = parts[0] === "www" ? (parts[1] ?? "") : (parts[0] ?? normalized);
+
+  if (label === "booking" || normalized === "booking.com" || normalized.endsWith(".booking.com")) {
+    return "booking";
+  }
+  if (label === "agoda" || normalized === "agoda.com" || normalized.endsWith(".agoda.com")) {
+    return "agoda";
+  }
+  if (label === "expedia" || normalized === "expedia.com" || normalized.endsWith(".expedia.com")) {
+    return "expedia";
+  }
+  if (label === "hotels" || normalized === "hotels.com" || normalized.endsWith(".hotels.com")) {
+    return "hotels";
+  }
+  if (label === "google" || label === "google reviews" || normalized.includes("google reviews")) {
+    return "google";
+  }
+  if (label === "tripadvisor" || normalized === "tripadvisor.com" || normalized.endsWith(".tripadvisor.com")) {
+    return "tripadvisor";
+  }
   return null;
 }
