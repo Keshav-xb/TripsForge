@@ -57,6 +57,7 @@ interface MapViewProps {
   selectedMarkerId?: string;
   onMarkerClick?: (id: string) => void;
   onMapError?: () => void;
+  tone?: "default" | "warm";
 }
 
 const escapeHtml = (value: string) =>
@@ -132,6 +133,7 @@ export function MapView({
   selectedMarkerId,
   onMarkerClick,
   onMapError,
+  tone = "default",
 }: MapViewProps) {
   const elementRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<LeafletMap | null>(null);
@@ -296,7 +298,11 @@ export function MapView({
       ref={elementRef}
       role="application"
       aria-label="Interactive OpenStreetMap map"
-      className={cn("h-[500px] w-full bg-[#e6ece8]", className)}
+      className={cn(
+        "h-[500px] w-full bg-[#e6ece8]",
+        tone === "warm" && "bg-[#f2efe9] [&_.leaflet-tile-pane]:brightness-[1.01] [&_.leaflet-tile-pane]:contrast-[0.94] [&_.leaflet-tile-pane]:grayscale-[0.38] [&_.leaflet-tile-pane]:sepia-[0.18]",
+        className,
+      )}
     />
   );
 }

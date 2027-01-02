@@ -25,6 +25,8 @@ const PrivacyPolicy = lazy(() => import("./pages/PrivacyPolicy"));
 const TermsAndConditions = lazy(() => import("./pages/TermsAndConditions"));
 const Home = lazy(() => import("./pages/Home"));
 const Itinerary = lazy(() => import("./pages/Itinerary"));
+const Itineraries = lazy(() => import("./pages/Itineraries"));
+const ItineraryDetail = lazy(() => import("./pages/ItineraryDetail"));
 const JourneyStudio = lazy(() => import("./pages/JourneyStudio"));
 const CustomBudget = lazy(() => import("./pages/CustomBudget"));
 const Guardian = lazy(() => import("./pages/Guardian"));
@@ -110,6 +112,8 @@ function Router() {
           <Route path="/planner" component={JourneyStudio} />
           <Route path="/custom-budget" component={CustomBudget} />
           <Route path="/journey" component={JourneyStudio} />
+          <Route path="/itineraries/:city/:slug" component={ItineraryDetail} />
+          <Route path="/itineraries" component={Itineraries} />
           <Route path="/itinerary" component={Itinerary} />
           <Route path="/simulator" component={Simulator} />
           <Route path="/guardian" component={Guardian} />
