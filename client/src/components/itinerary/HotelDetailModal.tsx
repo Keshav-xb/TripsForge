@@ -1,26 +1,32 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import {
-  ArrowUpRight,
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  Clock3,
-  MapPin,
-  Navigation,
-  Phone,
-  Star,
-  X,
-} from "lucide-react";
-import { formatCurrency } from "@/lib/currency";
+import { Star, X } from "lucide-react";
 import {
   buildStayPartnerOptions,
   cleanRoomName,
   formatBoardLabel,
-  formatGuestScoreLabel,
   sanitizeDisplayAddress,
 } from "@/lib/bookingPartners";
 import type { GeoPoint } from "@/lib/placeIntelligence";
+import { AboutSection } from "./hotelModal/AboutSection";
+import { HotelGallery } from "./hotelModal/HotelGallery";
+import { LocationSection } from "./hotelModal/LocationSection";
+import { PartnerOffers } from "./hotelModal/PartnerOffers";
+import { mapSourceToLogoId } from "./hotelModal/PlatformLogo";
+import { PoliciesSection } from "./hotelModal/PoliciesSection";
+import { ReviewsHub } from "./hotelModal/ReviewsHub";
+import { RoomAndAmenities } from "./hotelModal/RoomAndAmenities";
+import { StickyBookingBar } from "./hotelModal/StickyBookingBar";
+import {
+  formatCancelDate,
+  formatScoreLabel,
+  getScoreColorClasses,
+  type HotelFullDetails,
+  type HotelImageItem,
+  type HotelSentiment,
+  type LiveGuestReview,
+  type ModalPartnerOption,
+} from "./hotelModal/types";
 
 export type HotelDetailOffer = {
   hotelId: string;
@@ -52,55 +58,20 @@ export type HotelDetailOffer = {
   offerId?: string;
 };
 
-type LiveGuestReview = {
+type AnchorTab = {
   id: string;
-  authorName: string;
-  country: string | null;
-  travelerType: string | null;
-  date: string | null;
-  headline: string | null;
-  pros: string | null;
-  cons: string | null;
-  body: string | null;
-  score: number | null;
-  source: string;
+  label: string;
+  targetId: string;
 };
 
-function formatCancelDate(raw?: string): string {
-  if (!raw?.trim()) return "";
-  const parsed = new Date(raw);
-  if (Number.isNaN(parsed.getTime())) return raw.trim();
-  return parsed.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
-}
+const ANCHOR_TABS: AnchorTab[] = [
+  { id: "overview", label: "Overview", targetId: "section-overview" },
+  { id: "deals", label: "Deals", targetId: "partner-deals" },
+  { id: "amenities", label: "Amenities", targetId: "section-amenities" },
+  { id: "location", label: "Location", targetId: "section-location" },
+  { id: "reviews", label: "Reviews", targetId: "section-reviews" },
+];
 
-function cleanDescriptionParagraphs(raw?: string): Array<{ heading?: string; body: string }> {
-  if (!raw?.trim()) return [];
-  const promoRegex =
-    /^(don['’]t miss the chance|book your stay|elevate your stay|reserve your room today|experience the magic)/i;
-  return raw
-    .split(/\n{2,}/)
-    .map(p => p.trim())
-    .filter(p => p.length > 0 && !promoRegex.test(p))
-    .map(paragraph => {
-      const cleaned = paragraph
-        .replace(/\s*(Don['’]t miss the chance[^.!?]*[.!?]?)/gi, "")
-        .replace(/\s*(Book your stay[^.!?]*today[.!?]?)/gi, "")
-        .trim();
-      const known = cleaned.match(
-        /^((?:Central|Prime|Great|Ideal|Convenient)\s+Location|(?:Cozy|Modern|Comfortable|Spacious|Stylish)\s+Rooms?(?:\s+with\s+[^.]{3,36})?|(?:Helpful|Friendly|Multilingual|Dedicated)(?:\s+[A-Za-z]+){1,4}\s+Staff(?:\s+and\s+[A-Za-z\s]{3,28})?|Dining(?:\s+Options|(?:\s+and|&)\s+[A-Za-z\s]{3,24})?|Wellness(?:\s+and\s+[A-Za-z\s]{3,24})?|Nearby\s+Attractions)\s+([A-Z][\s\S]+)$/,
-      );
-      if (known) return { heading: known[1].trim(), body: known[2].trim() };
-      return { body: cleaned };
-    })
-    .filter(block => block.body.length > 0);
-}
-
-/**
- * Clean flat editorial hotel detail sheet:
- * - Zero TripsForge booking button (direct Booking.com / Agoda / Expedia links only)
- * - Clean partner sequence without duplicate rows
- * - Proper Selected room, Amenities, Location & map, Policies, About, and unified Reviews
- */
 export function HotelDetailModal({
   hotel,
   cityName,
@@ -125,13 +96,22 @@ export function HotelDetailModal({
   onOpenDirections?: (hotel: HotelDetailOffer) => void;
   onClose: () => void;
 }) {
-  const [photoIdx, setPhotoIdx] = useState(0);
-  const [failedUrls, setFailedUrls] = useState<Record<string, true>>({});
-  const [showAllFacilities, setShowAllFacilities] = useState(false);
-  const [liveReviews, setLiveReviews] = useState<LiveGuestReview[]>([]);
-  const [reviewsLoading, setReviewsLoading] = useState(false);
-  const [visibleReviewsCount, setVisibleReviewsCount] = useState(6);
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const [activeTab, setActiveTab] = useState<string>("deals");
+  const [dealsHighlighted, setDealsHighlighted] = useState(false);
 
+  const [details, setDetails] = useState<HotelFullDetails | null>(null);
+  const [reviews, setReviews] = useState<LiveGuestReview[]>([]);
+  const [totalLoaded, setTotalLoaded] = useState(0);
+  const [hasMoreReviews, setHasMoreReviews] = useState(false);
+  const [nextOffset, setNextOffset] = useState<number | null>(null);
+  const [sentiment, setSentiment] = useState<HotelSentiment | null>(null);
+  const [reviewsLoading, setReviewsLoading] = useState(false);
+  const [reviewsLoadingMore, setReviewsLoadingMore] = useState(false);
+
+  const [selectedPartnerId, setSelectedPartnerId] = useState<string | null>(null);
+
+  // Lock background scroll and allow Escape to close
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
@@ -145,606 +125,499 @@ export function HotelDetailModal({
     };
   }, [onClose]);
 
+  // Fetch full hotel details (photos with captions, un-truncated HTML description, policies, nearby places, sentiment)
   useEffect(() => {
     if (!hotel.hotelId) return;
     let active = true;
-    setReviewsLoading(true);
-    setLiveReviews([]);
-    setVisibleReviewsCount(6);
+    setDetails(null);
     const inputParam = encodeURIComponent(
-      JSON.stringify({ json: { hotelId: hotel.hotelId, limit: 15 } }),
+      JSON.stringify({ json: { hotelId: hotel.hotelId } }),
     );
-    fetch(`/api/trpc/hotels.reviews?input=${inputParam}`)
+    fetch(`/api/trpc/hotels.details?input=${inputParam}`)
       .then(res => (res.ok ? res.json() : null))
-      .then((payload: { result?: { data?: { json?: { reviews?: LiveGuestReview[] } } } } | null) => {
+      .then((payload: { result?: { data?: { json?: { details?: HotelFullDetails | null } } } } | null) => {
         if (!active) return;
-        const list = payload?.result?.data?.json?.reviews;
-        if (Array.isArray(list)) setLiveReviews(list);
+        const data = payload?.result?.data?.json?.details ?? null;
+        if (data) setDetails(data);
       })
       .catch(() => {
-        // Keep empty state cleanly if reviews feed times out
-      })
-      .finally(() => {
-        if (active) setReviewsLoading(false);
+        // Keep initial search snapshot cleanly if details request fails
       });
     return () => {
       active = false;
     };
   }, [hotel.hotelId]);
 
-  const gallery = (
-    hotel.images && hotel.images.length > 0 ? hotel.images : hotel.image ? [hotel.image] : []
-  ).filter(url => url && !failedUrls[url]);
-  const activePhoto = gallery[Math.min(photoIdx, Math.max(0, gallery.length - 1))] ?? "";
+  // Fetch large initial batch of guest reviews (English-first + real pagination + sentiment)
+  useEffect(() => {
+    if (!hotel.hotelId) return;
+    let active = true;
+    setReviewsLoading(true);
+    setReviews([]);
+    setTotalLoaded(0);
+    setHasMoreReviews(false);
+    setNextOffset(null);
+    setSentiment(null);
+    setSelectedPartnerId(null);
 
-  const room = cleanRoomName(hotel.roomName);
-  const board = formatBoardLabel(hotel.boardType);
-  const score = hotel.reviewScore && hotel.reviewScore > 5 ? hotel.reviewScore : null;
-  const scoreWord = formatGuestScoreLabel(score);
-  const stars = hotel.rating && hotel.rating >= 1 && hotel.rating <= 5 ? Math.round(hotel.rating) : 0;
-  const cleanAddress = sanitizeDisplayAddress(hotel.address);
-  const rateCurrency = hotel.currency || currency;
-  const hasPrice = typeof hotel.price === "number" && hotel.price > 0;
-  const perNight = hasPrice ? Math.round((hotel.price as number) / Math.max(1, nights)) : null;
+    const inputParam = encodeURIComponent(
+      JSON.stringify({
+        json: {
+          hotelId: hotel.hotelId,
+          limit: 80,
+          offset: 0,
+          getSentiment: true,
+        },
+      }),
+    );
 
-  const facilities = hotel.amenities ?? [];
-  const visibleFacilities = showAllFacilities ? facilities : facilities.slice(0, 12);
-  const descriptionBlocks = cleanDescriptionParagraphs(hotel.description);
+    fetch(`/api/trpc/hotels.reviews?input=${inputParam}`)
+      .then(res => (res.ok ? res.json() : null))
+      .then(
+        (
+          payload: {
+            result?: {
+              data?: {
+                json?: {
+                  reviews?: LiveGuestReview[];
+                  totalLoaded?: number;
+                  hasMore?: boolean;
+                  nextOffset?: number | null;
+                  sentiment?: HotelSentiment | null;
+                };
+              };
+            };
+          } | null,
+        ) => {
+          if (!active) return;
+          const json = payload?.result?.data?.json;
+          if (json && Array.isArray(json.reviews)) {
+            setReviews(json.reviews);
+            setTotalLoaded(json.totalLoaded ?? json.reviews.length);
+            setHasMoreReviews(Boolean(json.hasMore));
+            setNextOffset(typeof json.nextOffset === "number" ? json.nextOffset : null);
+            if (json.sentiment) setSentiment(json.sentiment);
+          }
+        },
+      )
+      .catch(() => {
+        // Keep empty state cleanly if reviews endpoint times out
+      })
+      .finally(() => {
+        if (active) setReviewsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [hotel.hotelId]);
+
+  const handleLoadMoreReviews = useCallback(() => {
+    if (!hotel.hotelId || !hasMoreReviews || reviewsLoadingMore || nextOffset === null) return;
+    setReviewsLoadingMore(true);
+
+    const inputParam = encodeURIComponent(
+      JSON.stringify({
+        json: {
+          hotelId: hotel.hotelId,
+          limit: 80,
+          offset: nextOffset,
+          getSentiment: false,
+        },
+      }),
+    );
+
+    fetch(`/api/trpc/hotels.reviews?input=${inputParam}`)
+      .then(res => (res.ok ? res.json() : null))
+      .then(
+        (
+          payload: {
+            result?: {
+              data?: {
+                json?: {
+                  reviews?: LiveGuestReview[];
+                  hasMore?: boolean;
+                  nextOffset?: number | null;
+                };
+              };
+            };
+          } | null,
+        ) => {
+          const json = payload?.result?.data?.json;
+          if (json && Array.isArray(json.reviews) && json.reviews.length > 0) {
+            setReviews(prev => {
+              const seen = new Set(prev.map(r => r.id));
+              const appended = json.reviews!.filter(r => !seen.has(r.id));
+              const merged = [...prev, ...appended];
+              setTotalLoaded(merged.length);
+              return merged;
+            });
+            setHasMoreReviews(Boolean(json.hasMore));
+            setNextOffset(typeof json.nextOffset === "number" ? json.nextOffset : null);
+          } else {
+            setHasMoreReviews(false);
+            setNextOffset(null);
+          }
+        },
+      )
+      .catch(() => {
+        setHasMoreReviews(false);
+      })
+      .finally(() => {
+        setReviewsLoadingMore(false);
+      });
+  }, [hotel.hotelId, hasMoreReviews, reviewsLoadingMore, nextOffset]);
+
+  // Merge details payload with initial hotel snapshot cleanly (zero fabricated fallbacks)
+  const effectiveCity = details?.city || hotel.city || cityName || fullDestination;
+  const effectiveCountry = details?.country || hotel.country;
+  const effectiveAddress = sanitizeDisplayAddress(details?.address || hotel.address);
+  const effectiveNeighborhood = details?.neighborhood || undefined;
+  const effectiveLocation = details?.location || hotel.location;
+  const effectiveStarsRaw = details?.stars ?? hotel.rating ?? null;
+  const effectiveStars =
+    typeof effectiveStarsRaw === "number" && effectiveStarsRaw >= 1 && effectiveStarsRaw <= 5
+      ? Math.round(effectiveStarsRaw)
+      : 0;
+  const effectiveReviewScoreRaw = details?.reviewScore ?? hotel.reviewScore ?? null;
+  const effectiveReviewScore =
+    typeof effectiveReviewScoreRaw === "number" && effectiveReviewScoreRaw > 0
+      ? effectiveReviewScoreRaw
+      : null;
+  const effectiveReviewCount = details?.reviewCount ?? hotel.reviewCount ?? null;
+  const effectiveSentiment = sentiment ?? details?.sentiment ?? null;
+
+  const galleryImages: HotelImageItem[] = useMemo(() => {
+    if (details?.images && details.images.length > 0) return details.images;
+    const rawList =
+      hotel.images && hotel.images.length > 0
+        ? hotel.images
+        : hotel.image
+          ? [hotel.image]
+          : [];
+    return rawList.filter(Boolean).map(url => ({ url, caption: null }));
+  }, [details?.images, hotel.images, hotel.image]);
+
+  const effectiveAmenities = useMemo(() => {
+    if (details?.amenities && details.amenities.length > 0) return details.amenities;
+    return hotel.amenities || [];
+  }, [details?.amenities, hotel.amenities]);
+
+  const safeNights = Math.max(1, nights);
+  const effectiveCurrency = hotel.currency || currency || "INR";
+  const nightlyPrice =
+    typeof hotel.price === "number" && Number.isFinite(hotel.price) && hotel.price > 0
+      ? hotel.price
+      : null;
+  const totalStayPrice = nightlyPrice !== null ? nightlyPrice * safeNights : null;
+
+  const roomInfo = cleanRoomName(hotel.roomName);
+  const roomTitle = roomInfo.title;
+  const boardLabel = formatBoardLabel(hotel.boardType);
   const cancelDate = formatCancelDate(hotel.cancellationDeadline);
 
-  // Exclude internal "tripsforge" entry completely — show only real booking partners
-  const partnerOrder = ["booking", "agoda", "expedia", "hotels"];
-  const orderedPartners = buildStayPartnerOptions({
-    hotelName: hotel.name,
-    cityName,
+  // Build partner options strictly excluding TripsForge (direct booking isn't live yet)
+  const partnerOptions: ModalPartnerOption[] = useMemo(() => {
+    const rawPartners = buildStayPartnerOptions({
+      hotelName: hotel.name,
+      cityName: effectiveCity,
+      fullDestination: fullDestination || effectiveCity,
+      startDate,
+      endDate,
+      adults,
+      nights: safeNights,
+    }).filter(p => p.id !== "tripsforge");
+
+    const list: ModalPartnerOption[] = rawPartners.map(partner => {
+      const logoId =
+        mapSourceToLogoId(partner.name) ||
+        (partner.id === "booking" || partner.id === "agoda" || partner.id === "expedia"
+          ? partner.id
+          : "booking");
+
+      // Never fabricate partner-specific prices when not supplied by that partner's own API
+      return {
+        id: partner.id,
+        name: partner.name,
+        href: partner.href,
+        logoId,
+        pricePerNight: null,
+        totalPrice: null,
+        currency: effectiveCurrency,
+        provenance: "Compare live availability & taxes on partner site",
+        isLowestVerified: false,
+        ctaLabel: "Check Rate",
+      };
+    });
+
+    return list;
+  }, [
+    hotel.name,
+    effectiveCity,
     fullDestination,
     startDate,
     endDate,
     adults,
-    nights,
-  })
-    .filter(p => p.id !== "tripsforge")
-    .sort((a, b) => {
-      const ai = partnerOrder.indexOf(a.id);
-      const bi = partnerOrder.indexOf(b.id);
-      return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi);
-    });
+    effectiveCurrency,
+    safeNights,
+  ]);
 
-  const bookingPartner = orderedPartners.find(p => p.id === "booking") ?? orderedPartners[0] ?? null;
+  const selectedPartner = useMemo(
+    () => partnerOptions.find(p => p.id === selectedPartnerId) ?? null,
+    [partnerOptions, selectedPartnerId],
+  );
 
-  const mapsUrl = hotel.location
-    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-        `${hotel.location.lat},${hotel.location.lng}`,
-      )}`
-    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-        `${hotel.name} ${cleanAddress || ""} ${cityName}`,
-      )}`;
+  const lowestPartnerNightly = useMemo(() => {
+    const priced = partnerOptions
+      .map(p => p.pricePerNight)
+      .filter((v): v is number => typeof v === "number" && v > 0);
+    if (priced.length > 0) return Math.min(...priced);
+    return nightlyPrice;
+  }, [partnerOptions, nightlyPrice]);
 
-  const reviewQuery = encodeURIComponent(`${hotel.name} ${cityName}`);
-  const reviewSites = [
-    { name: "Google Reviews", href: `https://www.google.com/search?q=${reviewQuery}+hotel+reviews` },
-    { name: "TripAdvisor", href: `https://www.tripadvisor.com/Search?q=${reviewQuery}` },
-    {
-      name: "Booking.com",
-      href: bookingPartner?.href ?? `https://www.booking.com/searchresults.html?ss=${reviewQuery}`,
-    },
-  ];
+  const lowestPartnerTotal = useMemo(() => {
+    const priced = partnerOptions
+      .map(p => p.totalPrice)
+      .filter((v): v is number => typeof v === "number" && v > 0);
+    if (priced.length > 0) return Math.min(...priced);
+    return totalStayPrice;
+  }, [partnerOptions, totalStayPrice]);
 
-  const checkInText = [hotel.checkInTime, hotel.checkInUntil ? `until ${hotel.checkInUntil}` : ""]
-    .filter(Boolean)
-    .join(" ");
+  const scrollToSection = useCallback((targetId: string, tabId?: string) => {
+    if (tabId) setActiveTab(tabId);
+    const container = scrollContainerRef.current;
+    const el = document.getElementById(targetId);
+    if (!container || !el) return;
+    const top = el.offsetTop - 96;
+    container.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+  }, []);
 
-  const modal = (
+  const handleCompareDeals = useCallback(() => {
+    scrollToSection("partner-deals", "deals");
+    setDealsHighlighted(true);
+    window.setTimeout(() => setDealsHighlighted(false), 1200);
+  }, [scrollToSection]);
+
+  const scoreLabel = formatScoreLabel(effectiveReviewScore);
+  const addressLine = [effectiveAddress, effectiveNeighborhood, effectiveCity]
+    .filter((v, i, arr): v is string => Boolean(v && v.trim()) && arr.indexOf(v) === i)
+    .join(", ");
+
+  const modalContent = (
     <div
-      className="fixed inset-0 z-[1520] flex items-end justify-center bg-[#171d1b]/55 backdrop-blur-[2px] sm:items-center sm:p-5"
-      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label={hotel.name}
+      className="fixed inset-0 z-50 flex items-end justify-center bg-[#171d1b]/55 backdrop-blur-[2px] sm:items-center sm:p-4"
+      onClick={e => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="hotel-detail-title"
-        onClick={event => event.stopPropagation()}
-        className="flex h-[94dvh] max-h-[94dvh] w-full max-w-3xl flex-col overflow-hidden rounded-t-xl border border-[#e4e2da] bg-white shadow-2xl sm:h-auto sm:max-h-[90dvh] sm:rounded-xl"
-        style={{ fontFamily: "var(--font-inter)", color: "#171d1b" }}
-      >
-        {/* Top bar */}
-        <div className="flex h-12 shrink-0 items-center justify-between border-b border-[#e4e2da] bg-[#f6f5f0] px-4 sm:px-6">
-          <div className="flex min-w-0 items-center gap-2">
+      <div className="relative flex max-h-[100dvh] w-full max-w-4xl flex-col overflow-hidden bg-white shadow-2xl sm:max-h-[92vh] sm:rounded-2xl sm:border sm:border-[#e4e2da]">
+        {/* Sticky modal header */}
+        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-[#e4e2da] bg-[#f6f5f0]/95 px-4 py-2.5 backdrop-blur-sm sm:px-6">
+          <div className="flex min-w-0 items-center gap-2.5">
             <img
               src="/assets/tripsforge-logo-192.png"
               alt="TripsForge"
-              className="h-6 w-6 shrink-0 rounded object-contain"
+              className="h-7 w-7 shrink-0 rounded-md object-contain"
             />
-            <span
-              className="truncate text-sm font-semibold text-[#171d1b]"
-              style={{ fontFamily: "var(--font-playfair)" }}
-            >
-              TripsForge
-            </span>
-            {cityName ? (
-              <span className="truncate text-xs text-[#5c6662]">/ {cityName}</span>
-            ) : null}
+            <div className="min-w-0 truncate text-[13px] text-[#5c6662]">
+              <span className="font-semibold text-[#171d1b]">TripsForge</span>
+              {effectiveCity ? (
+                <>
+                  <span className="mx-1.5 text-[#b5b2a8]">/</span>
+                  <span>{effectiveCity}</span>
+                </>
+              ) : null}
+            </div>
           </div>
+
           <button
             type="button"
             onClick={onClose}
             aria-label="Close hotel details"
-            className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-[#5c6662] transition hover:bg-[#e4e2da]/60 hover:text-[#171d1b]"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#e4e2da] bg-white text-[#171d1b] transition-colors hover:bg-[#ebf1ee]"
           >
-            <X className="h-4 w-4" strokeWidth={1.75} />
+            <X className="h-5 w-5" strokeWidth={1.8} />
           </button>
-        </div>
+        </header>
 
-        {/* Continuous flat editorial reading surface */}
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-white">
-          {/* Photo gallery */}
-          {activePhoto ? (
-            <div className="relative h-56 w-full overflow-hidden bg-[#f6f5f0] sm:h-72">
-              <img
-                src={activePhoto}
-                alt={hotel.name}
-                onError={() => setFailedUrls(curr => ({ ...curr, [activePhoto]: true }))}
-                className="h-full w-full object-cover"
-              />
-              {gallery.length > 1 ? (
-                <>
-                  <button
-                    type="button"
-                    aria-label="Previous photo"
-                    onClick={() => setPhotoIdx(i => (i - 1 + gallery.length) % gallery.length)}
-                    className="absolute left-3 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-[#171d1b]/75 text-white hover:bg-[#171d1b]"
-                  >
-                    <ChevronLeft className="h-4 w-4" strokeWidth={1.75} />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="Next photo"
-                    onClick={() => setPhotoIdx(i => (i + 1) % gallery.length)}
-                    className="absolute right-3 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-[#171d1b]/75 text-white hover:bg-[#171d1b]"
-                  >
-                    <ChevronRight className="h-4 w-4" strokeWidth={1.75} />
-                  </button>
-                  <span className="absolute bottom-3 right-3 rounded bg-[#171d1b]/80 px-2 py-0.5 text-xs font-medium tabular-nums text-white">
-                    {Math.min(photoIdx + 1, gallery.length)} / {gallery.length}
-                  </span>
-                </>
-              ) : null}
-            </div>
-          ) : null}
+        {/* Scrollable body */}
+        <div
+          ref={scrollContainerRef}
+          className="flex-1 overflow-y-auto overflow-x-hidden bg-white"
+        >
+          {/* Swipeable photo gallery */}
+          <HotelGallery hotelName={hotel.name} images={galleryImages} />
 
-          <div className="px-5 sm:px-7">
-            {/* Property Title & Quick-Facts Bar */}
+          <div className="mx-auto max-w-4xl px-4 sm:px-6">
+            {/* Property identity & quick facts */}
             <div className="border-b border-[#e4e2da] py-5">
-              <h3
-                id="hotel-detail-title"
-                className="text-2xl font-semibold leading-tight tracking-tight text-[#171d1b] sm:text-3xl"
-                style={{ fontFamily: "var(--font-playfair)" }}
-              >
-                {hotel.name}
-              </h3>
-
-              <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#5c6662]">
-                {score ? (
-                  <span className="inline-flex items-center gap-1.5 tabular-nums">
-                    <span className="inline-flex items-center rounded bg-[#163a31] px-1.5 py-0.5 font-semibold text-white">
-                      {score.toFixed(1)}
-                    </span>
-                    {scoreWord ? <span className="font-medium text-[#171d1b]">{scoreWord}</span> : null}
-                    {hotel.reviewCount ? (
-                      <span>({hotel.reviewCount.toLocaleString()} reviews)</span>
-                    ) : null}
-                  </span>
-                ) : null}
-
-                {stars > 0 ? (
-                  <span className="inline-flex items-center gap-0.5 text-[#c46f2d]" aria-label={`${stars}-star hotel`}>
-                    {Array.from({ length: stars }).map((_, idx) => (
-                      <Star key={idx} className="h-3.5 w-3.5 fill-current" />
-                    ))}
-                  </span>
-                ) : null}
-
-                <a
-                  href={mapsUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 hover:text-[#171d1b] hover:underline"
-                >
-                  <MapPin className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
-                  <span>{cleanAddress || cityName}</span>
-                </a>
-
-                {checkInText || hotel.checkOutTime ? (
-                  <span className="inline-flex items-center gap-1 tabular-nums">
-                    <Clock3 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
-                    {checkInText ? `In ${checkInText}` : ""}
-                    {checkInText && hotel.checkOutTime ? " · " : ""}
-                    {hotel.checkOutTime ? `Out ${hotel.checkOutTime}` : ""}
-                  </span>
-                ) : null}
-
-                {hotel.phone ? (
-                  <a href={`tel:${hotel.phone}`} className="inline-flex items-center gap-1 tabular-nums hover:underline">
-                    <Phone className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
-                    {hotel.phone}
-                  </a>
-                ) : null}
-              </div>
-            </div>
-
-            {/* Room summary & cancellation (flat hairline section) */}
-            {(room.title || board || hasPrice) ? (
-              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#e4e2da] py-5">
-                <div className="min-w-0">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5c6662]">
-                    Room option
-                  </p>
-                  <p className="mt-1 text-sm font-semibold text-[#171d1b]">
-                    {room.title || "Standard Room"}
-                  </p>
-                  <p className="mt-0.5 text-xs text-[#5c6662]">
-                    {board || "Room only"}
-                    {" · "}
-                    {hotel.refundable
-                      ? cancelDate
-                        ? `Free cancellation until ${cancelDate}`
-                        : "Free cancellation"
-                      : "Non-refundable or varies by partner"}
-                  </p>
-                </div>
-                {hasPrice && perNight ? (
-                  <div className="text-left tabular-nums sm:text-right">
-                    <p className="text-xl font-bold leading-none text-[#171d1b]">
-                      {formatCurrency(perNight, rateCurrency)}
-                      <span className="ml-1 text-xs font-normal text-[#5c6662]">/ night</span>
-                    </p>
-                    <p className="mt-1 text-xs text-[#5c6662]">
-                      {formatCurrency(hotel.price as number, rateCurrency)} total · {nights}{" "}
-                      {nights === 1 ? "night" : "nights"}
-                    </p>
-                  </div>
-                ) : null}
-              </div>
-            ) : null}
-
-            {/* Compare & book on partners — NO duplicate TripsForge booking buttons */}
-            <div className="border-b border-[#e4e2da] py-6">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h4 className="text-base font-semibold text-[#171d1b]">Book on a partner site</h4>
-                <span className="text-xs tabular-nums text-[#5c6662]">
-                  {nights} {nights === 1 ? "night" : "nights"} · {adults} {adults === 1 ? "guest" : "guests"}
-                </span>
-              </div>
-
-              <div className="mt-3 divide-y divide-[#e4e2da]">
-                {orderedPartners.map((partner, idx) => {
-                  const isPrimary = idx === 0;
-                  return (
-                    <div
-                      key={partner.id}
-                      className={`flex items-center justify-between gap-3 py-3.5 ${
-                        isPrimary ? "bg-[#f6f5f0]/65 px-2 -mx-2" : ""
-                      }`}
-                    >
-                      <div className="min-w-0">
-                        <p className="text-sm font-semibold text-[#171d1b]">{partner.name}</p>
-                        <p className="truncate text-xs text-[#5c6662]">
-                          {isPrimary && hasPrice && perNight
-                            ? `From ${formatCurrency(perNight, rateCurrency)}/night · Check exact room rate`
-                            : "Compare live prices & availability"}
-                        </p>
-                      </div>
-                      <a
-                        href={partner.href}
-                        target="_blank"
-                        rel="noopener noreferrer sponsored"
-                        className={`inline-flex h-9 shrink-0 items-center gap-1 rounded-lg px-3.5 text-xs font-semibold transition ${
-                          isPrimary
-                            ? "bg-[#163a31] text-white hover:bg-[#0f2922]"
-                            : "border border-[#e4e2da] bg-white text-[#171d1b] hover:border-[#163a31] hover:text-[#163a31]"
-                        }`}
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {effectiveStars > 0 && (
+                      <span
+                        className="inline-flex items-center gap-0.5 rounded-md bg-[#f6f5f0] px-2 py-0.5 text-[#c46f2d]"
+                        aria-label={`${effectiveStars}-star property`}
                       >
-                        {isPrimary ? "Book" : "Check price"}
-                        <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
-                      </a>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Amenities */}
-            {facilities.length > 0 ? (
-              <div className="border-b border-[#e4e2da] py-6">
-                <h4 className="text-base font-semibold text-[#171d1b]">Amenities</h4>
-                <ul className="mt-3 grid grid-cols-1 gap-x-6 gap-y-2 text-sm text-[#171d1b] sm:grid-cols-2">
-                  {visibleFacilities.map(item => (
-                    <li key={item} className="flex items-center gap-2">
-                      <Check className="h-4 w-4 shrink-0 text-[#1d4d40]" strokeWidth={1.75} />
-                      <span className="truncate">{item}</span>
-                    </li>
-                  ))}
-                </ul>
-                {facilities.length > 12 ? (
-                  <button
-                    type="button"
-                    onClick={() => setShowAllFacilities(v => !v)}
-                    className="mt-3 text-xs font-semibold text-[#163a31] hover:underline"
-                  >
-                    {showAllFacilities ? "Show fewer" : `Show all ${facilities.length} amenities`}
-                  </button>
-                ) : null}
-              </div>
-            ) : null}
-
-            {/* Location & map */}
-            <div className="border-b border-[#e4e2da] py-6">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h4 className="text-base font-semibold text-[#171d1b]">Location &amp; directions</h4>
-                <a
-                  href={mapsUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#163a31] hover:underline"
-                >
-                  Open in Google Maps
-                  <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
-                </a>
-              </div>
-              <p className="mt-2 text-sm text-[#171d1b]">
-                {cleanAddress || `${hotel.name}, ${cityName}`}
-              </p>
-              {hotel.location ? (
-                <p className="mt-1 text-xs tabular-nums text-[#5c6662]">
-                  Coordinates: {hotel.location.lat.toFixed(5)}, {hotel.location.lng.toFixed(5)}
-                </p>
-              ) : null}
-              {hotel.location && onOpenDirections ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose();
-                    onOpenDirections(hotel);
-                  }}
-                  className="mt-3 inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#e4e2da] bg-white px-3.5 text-xs font-semibold text-[#171d1b] hover:border-[#163a31]"
-                >
-                  <Navigation className="h-3.5 w-3.5" strokeWidth={1.75} />
-                  Directions on TripsForge map
-                </button>
-              ) : null}
-            </div>
-
-            {/* Policies & stay details */}
-            <div className="border-b border-[#e4e2da] py-6">
-              <h4 className="text-base font-semibold text-[#171d1b]">Policies &amp; stay details</h4>
-              <dl className="mt-3 divide-y divide-[#e4e2da] text-sm">
-                {checkInText ? (
-                  <div className="flex justify-between gap-4 py-2.5">
-                    <dt className="text-[#5c6662]">Check-in</dt>
-                    <dd className="font-medium tabular-nums text-[#171d1b]">{checkInText}</dd>
-                  </div>
-                ) : null}
-                {hotel.checkOutTime ? (
-                  <div className="flex justify-between gap-4 py-2.5">
-                    <dt className="text-[#5c6662]">Check-out</dt>
-                    <dd className="font-medium tabular-nums text-[#171d1b]">{hotel.checkOutTime}</dd>
-                  </div>
-                ) : null}
-                <div className="flex justify-between gap-4 py-2.5">
-                  <dt className="text-[#5c6662]">Cancellation</dt>
-                  <dd className="text-right font-medium text-[#171d1b]">
-                    {hotel.refundable
-                      ? cancelDate
-                        ? `Free until ${cancelDate}`
-                        : "Free cancellation included"
-                      : "Non-refundable or varies by partner"}
-                  </dd>
-                </div>
-                {hotel.propertyType ? (
-                  <div className="flex justify-between gap-4 py-2.5">
-                    <dt className="text-[#5c6662]">Property type</dt>
-                    <dd className="font-medium text-[#171d1b]">{hotel.propertyType}</dd>
-                  </div>
-                ) : null}
-                {hotel.phone ? (
-                  <div className="flex justify-between gap-4 py-2.5">
-                    <dt className="text-[#5c6662]">Property phone</dt>
-                    <dd className="font-medium tabular-nums text-[#171d1b]">
-                      <a href={`tel:${hotel.phone}`} className="hover:underline">
-                        {hotel.phone}
-                      </a>
-                    </dd>
-                  </div>
-                ) : null}
-              </dl>
-            </div>
-
-            {/* About this stay (promo filler stripped) */}
-            {descriptionBlocks.length > 0 ? (
-              <div className="border-b border-[#e4e2da] py-6">
-                <h4 className="text-base font-semibold text-[#171d1b]">About this stay</h4>
-                <div className="mt-3 space-y-3">
-                  {descriptionBlocks.map((block, idx) => (
-                    <div key={idx}>
-                      {block.heading ? (
-                        <h5 className="text-sm font-semibold text-[#171d1b]">{block.heading}</h5>
-                      ) : null}
-                      <p className="mt-0.5 text-sm leading-relaxed text-[#5c6662]">{block.body}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ) : null}
-
-            {/* Single unified Guest reviews section — clean formatting, score pinned top-right */}
-            <div className="py-6">
-              <div className="flex items-center justify-between gap-3 border-b border-[#e4e2da] pb-3.5">
-                <h4 className="text-base font-semibold text-[#171d1b]">Guest reviews</h4>
-                {score ? (
-                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold tabular-nums text-[#171d1b]">
-                    <span className="inline-flex items-center rounded bg-[#163a31] px-1.5 py-0.5 text-white">
-                      {score.toFixed(1)}
-                    </span>
-                    {scoreWord ? <span>{scoreWord}</span> : null}
-                    {hotel.reviewCount ? (
-                      <span className="font-normal text-[#5c6662]">
-                        ({hotel.reviewCount.toLocaleString()})
+                        {Array.from({ length: effectiveStars }).map((_, i) => (
+                          <Star key={i} className="h-3.5 w-3.5 fill-current" />
+                        ))}
+                      </span>
+                    )}
+                    {details?.propertyType || hotel.propertyType ? (
+                      <span className="text-[12px] font-medium text-[#5c6662]">
+                        {details?.propertyType || hotel.propertyType}
                       </span>
                     ) : null}
-                  </span>
-                ) : null}
-              </div>
-
-              {reviewsLoading ? (
-                <p className="py-5 text-sm text-[#5c6662]">Loading guest reviews…</p>
-              ) : liveReviews.length > 0 ? (
-                <>
-                  <div className="divide-y divide-[#e4e2da]">
-                    {liveReviews.slice(0, visibleReviewsCount).map(rev => {
-                      const metaParts = [
-                        rev.travelerType,
-                        rev.country,
-                        rev.date
-                          ? new Date(rev.date).toLocaleDateString("en-US", {
-                              month: "short",
-                              year: "numeric",
-                            })
-                          : null,
-                      ].filter(Boolean);
-
-                      return (
-                        <article key={rev.id} className="py-4">
-                          <div className="flex items-start justify-between gap-3">
-                            <div className="min-w-0">
-                              <div className="flex flex-wrap items-center gap-2">
-                                <span className="text-sm font-semibold text-[#171d1b]">
-                                  {rev.authorName}
-                                </span>
-                                {rev.source && rev.source !== "Verified stay" ? (
-                                  <span className="bg-[#ebf1ee] px-1.5 py-0.5 text-[11px] font-medium text-[#1d4d40]">
-                                    {rev.source}
-                                  </span>
-                                ) : null}
-                              </div>
-                              {metaParts.length > 0 ? (
-                                <p className="mt-0.5 text-xs tabular-nums text-[#5c6662]">
-                                  {metaParts.join(" · ")}
-                                </p>
-                              ) : null}
-                            </div>
-
-                            {rev.score !== null ? (
-                              <span className="shrink-0 rounded bg-[#f6f5f0] px-2 py-0.5 text-xs font-semibold tabular-nums text-[#171d1b]">
-                                {rev.score.toFixed(1)}
-                              </span>
-                            ) : null}
-                          </div>
-
-                          {rev.headline ? (
-                            <h5 className="mt-2 text-sm font-semibold text-[#171d1b]">
-                              {rev.headline}
-                            </h5>
-                          ) : null}
-                          {rev.pros ? (
-                            <p className="mt-1.5 text-sm leading-relaxed text-[#5c6662]">
-                              <span className="font-semibold text-[#1d4d40]">Liked: </span>
-                              {rev.pros}
-                            </p>
-                          ) : null}
-                          {rev.cons ? (
-                            <p className="mt-1 text-sm leading-relaxed text-[#5c6662]">
-                              <span className="font-semibold text-[#7f2814]">Could improve: </span>
-                              {rev.cons}
-                            </p>
-                          ) : null}
-                          {rev.body ? (
-                            <p className="mt-1.5 text-sm leading-relaxed text-[#5c6662]">
-                              {rev.body}
-                            </p>
-                          ) : null}
-                        </article>
-                      );
-                    })}
                   </div>
 
-                  {liveReviews.length > visibleReviewsCount ? (
-                    <button
-                      type="button"
-                      onClick={() => setVisibleReviewsCount(c => c + 6)}
-                      className="mt-3 h-9 w-full rounded-lg border border-[#e4e2da] bg-white px-4 text-xs font-semibold text-[#171d1b] transition hover:border-[#163a31] sm:w-auto"
-                    >
-                      Show more reviews ({liveReviews.length - visibleReviewsCount} remaining)
-                    </button>
-                  ) : null}
-                </>
-              ) : (
-                <p className="py-4 text-sm text-[#5c6662]">
-                  Individual reviews aren&apos;t available for this property yet.
-                </p>
-              )}
+                  <h1 className="mt-2 text-[22px] font-bold leading-tight tracking-[-0.02em] text-[#171d1b] sm:text-[26px]">
+                    {hotel.name}
+                  </h1>
 
-              {/* Clean bordered buttons for reading more reviews externally */}
-              <div className="mt-5 border-t border-[#e4e2da] pt-4">
-                <p className="mb-2.5 text-xs font-medium text-[#5c6662]">Read more guest reviews on</p>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                  {reviewSites.map(site => (
-                    <a
-                      key={site.name}
-                      href={site.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex h-9 items-center justify-center gap-1 rounded-lg border border-[#e4e2da] bg-white px-3 text-xs font-semibold text-[#171d1b] transition hover:border-[#163a31] hover:text-[#163a31]"
-                    >
-                      {site.name}
-                      <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
-                    </a>
-                  ))}
+                  {addressLine && (
+                    <p className="mt-1.5 text-[13.5px] leading-snug text-[#5c6662]">
+                      {addressLine}
+                    </p>
+                  )}
                 </div>
+
+                {effectiveReviewScore !== null && (
+                  <button
+                    type="button"
+                    onClick={() => scrollToSection("section-reviews", "reviews")}
+                    className="flex shrink-0 items-center gap-2.5 rounded-xl border border-[#e4e2da] bg-[#f6f5f0] px-3 py-2 text-left transition-colors hover:bg-[#ebf1ee]"
+                  >
+                    <span
+                      className={`inline-flex h-9 min-w-[40px] items-center justify-center rounded-lg px-1.5 text-[15px] font-bold tabular-nums ${getScoreColorClasses(
+                        effectiveReviewScore,
+                      )}`}
+                    >
+                      {effectiveReviewScore.toFixed(1)}
+                    </span>
+                    <div>
+                      {scoreLabel && (
+                        <p className="text-[13px] font-semibold leading-tight text-[#171d1b]">
+                          {scoreLabel}
+                        </p>
+                      )}
+                      {typeof effectiveReviewCount === "number" && effectiveReviewCount > 0 && (
+                        <p className="text-[11.5px] text-[#5c6662] tabular-nums">
+                          {effectiveReviewCount.toLocaleString()} reviews
+                        </p>
+                      )}
+                    </div>
+                  </button>
+                )}
               </div>
             </div>
 
-            {hotel.importantInfo ? (
-              <div className="mb-6 border-l-2 border-[#163a31] bg-[#f6f5f0] px-4 py-3 text-xs leading-relaxed text-[#5c6662]">
-                <span className="font-semibold text-[#171d1b]">Good to know:</span>{" "}
-                {hotel.importantInfo}
-              </div>
-            ) : null}
+            {/* Sticky horizontal anchor tabs */}
+            <nav
+              aria-label="Hotel sections"
+              className="sticky top-0 z-10 -mx-4 flex gap-1 overflow-x-auto border-b border-[#e4e2da] bg-white/95 px-4 backdrop-blur-sm [scrollbar-width:none] sm:-mx-6 sm:px-6 [&::-webkit-scrollbar]:hidden"
+            >
+              {ANCHOR_TABS.map(tab => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => scrollToSection(tab.targetId, tab.id)}
+                  className={`inline-flex min-h-[44px] shrink-0 items-center border-b-2 px-3.5 text-[13.5px] font-semibold transition-colors ${
+                    activeTab === tab.id
+                      ? "border-[#163a31] text-[#163a31]"
+                      : "border-transparent text-[#5c6662] hover:text-[#171d1b]"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </nav>
+
+            {/* Partner booking comparison (#partner-deals) */}
+            <PartnerOffers
+              nights={safeNights}
+              guests={adults}
+              roomTitle={roomTitle}
+              boardLabel={boardLabel}
+              refundable={Boolean(hotel.refundable)}
+              cancelDate={cancelDate}
+              pricePerNight={nightlyPrice}
+              totalPrice={totalStayPrice}
+              currency={effectiveCurrency}
+              partners={partnerOptions}
+              selectedPartnerId={selectedPartnerId}
+              highlighted={dealsHighlighted}
+              onSelectPartner={partner => setSelectedPartnerId(partner.id)}
+            />
+
+            {/* About this stay (#section-overview) */}
+            <AboutSection descriptionHtml={details?.descriptionHtml || hotel.description} />
+
+            {/* Amenities & facilities (#section-amenities) */}
+            <RoomAndAmenities amenities={effectiveAmenities} />
+
+            {/* Policies & stay details (#section-policies) */}
+            <PoliciesSection
+              checkInTime={details?.checkInTime || hotel.checkInTime}
+              checkInUntil={details?.checkInUntil || hotel.checkInUntil}
+              checkOutTime={details?.checkOutTime || hotel.checkOutTime}
+              refundable={hotel.refundable}
+              cancellationDeadline={hotel.cancellationDeadline}
+              boardLabel={boardLabel}
+              phone={details?.phone || hotel.phone}
+              email={details?.email}
+              policies={details?.policies || []}
+              importantInfoHtml={details?.importantInfoHtml || hotel.importantInfo}
+            />
+
+            {/* Location & nearby (#section-location) */}
+            <LocationSection
+              hotelName={hotel.name}
+              address={effectiveAddress}
+              neighborhood={effectiveNeighborhood}
+              cityName={effectiveCity}
+              country={effectiveCountry}
+              location={effectiveLocation}
+              nearbyPlaces={details?.nearbyPlaces || []}
+              onOpenDirections={onOpenDirections ? () => onOpenDirections(hotel) : undefined}
+            />
+
+            {/* Guest reviews hub (#section-reviews) */}
+            <ReviewsHub
+              hotelName={hotel.name}
+              cityName={effectiveCity}
+              reviewScore={effectiveReviewScore}
+              reviewCount={effectiveReviewCount}
+              reviews={reviews}
+              totalLoaded={totalLoaded}
+              hasMoreOnServer={hasMoreReviews}
+              isLoading={reviewsLoading}
+              isLoadingMore={reviewsLoadingMore}
+              sentiment={effectiveSentiment}
+              onLoadMoreFromServer={handleLoadMoreReviews}
+            />
+
+            {/* Extra breathing room so StickyBookingBar never overlaps bottom links */}
+            <div className="h-6" aria-hidden="true" />
           </div>
         </div>
 
-        {/* Sticky bottom bar linking directly to Booking.com */}
-        <div className="flex shrink-0 items-center justify-between gap-3 border-t border-[#e4e2da] bg-white px-5 py-3.5 sm:px-7">
-          <div className="min-w-0 tabular-nums">
-            {hasPrice && perNight ? (
-              <>
-                <p className="text-lg font-bold leading-none text-[#171d1b]">
-                  {formatCurrency(perNight, rateCurrency)}
-                  <span className="ml-1 text-xs font-normal text-[#5c6662]">/ night</span>
-                </p>
-                <p className="mt-0.5 text-[11px] text-[#5c6662]">
-                  {formatCurrency(hotel.price as number, rateCurrency)} total · {nights}{" "}
-                  {nights === 1 ? "night" : "nights"}
-                </p>
-              </>
-            ) : (
-              <p className="text-sm font-semibold text-[#171d1b]">Check live prices</p>
-            )}
-          </div>
-          {bookingPartner ? (
-            <a
-              href={bookingPartner.href}
-              target="_blank"
-              rel="noopener noreferrer sponsored"
-              className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg bg-[#163a31] px-5 text-sm font-semibold text-white transition hover:bg-[#0f2922]"
-            >
-              Book on {bookingPartner.name}
-              <ArrowUpRight className="h-4 w-4" strokeWidth={1.75} />
-            </a>
-          ) : null}
-        </div>
+        {/* Smart sticky bottom bar */}
+        <StickyBookingBar
+          lowestNightlyPrice={lowestPartnerNightly}
+          lowestTotalPrice={lowestPartnerTotal}
+          currency={effectiveCurrency}
+          nights={safeNights}
+          selectedPartner={selectedPartner}
+          onCompareDeals={handleCompareDeals}
+        />
       </div>
     </div>
   );
 
-  return createPortal(modal, document.body);
+  if (typeof document === "undefined") return null;
+  return createPortal(modalContent, document.body);
 }
