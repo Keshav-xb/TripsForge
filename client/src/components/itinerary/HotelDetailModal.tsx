@@ -344,7 +344,7 @@ export function HotelDetailModal({
         pricePerNight: null,
         totalPrice: null,
         currency: effectiveCurrency,
-        provenance: "Compare live availability & taxes on partner site",
+        provenance: "Compare live availability & taxes on booking site",
         isLowestVerified: false,
         ctaLabel: "Check Rate",
       };

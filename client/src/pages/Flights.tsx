@@ -167,7 +167,7 @@ export default function Flights() {
     () =>
       setPageSEO({
         title: "Flights | TripsForge",
-        description: "Compare flight schedules, stops, baggage, and partner booking fares for your TripsForge trip.",
+        description: "Compare flight schedules, stops, baggage, and live booking fares for your TripsForge trip.",
         path: "/flights",
         indexable: false,
       }),
@@ -366,7 +366,7 @@ export default function Flights() {
                 {headingCity ? `Flights to ${headingCity}` : "Compare flights clearly."}
               </h1>
               <p className="mt-2.5 max-w-xl text-sm leading-6 text-white/85 sm:text-base">
-                Real schedules, stopovers, and baggage — save picks to your trip or compare partner fares directly.
+                Real schedules, stopovers, and baggage — save picks to your trip or compare fares across booking sites.
               </p>
             </div>
 
@@ -527,7 +527,7 @@ export default function Flights() {
               <div className="space-y-3">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <h2 className="font-display text-2xl text-[#17312b]">
-                    Compare {result.originCode || origin.split(",")[0]} → {result.destinationCode || destination.split(",")[0]} on partners
+                    Compare {result.originCode || origin.split(",")[0]} → {result.destinationCode || destination.split(",")[0]} on booking sites
                   </h2>
                   <span className="text-xs font-medium text-[#52645b]">
                     {departureDate} · {adults === "" ? 1 : adults} traveller{adults === 1 ? "" : "s"}
@@ -539,7 +539,7 @@ export default function Flights() {
 
             {result.status === "provider_not_configured" && (
               <p className="rounded-xl border-l-2 border-[#b77b3b] bg-[#fbf5ec] px-5 py-4 text-sm text-[#764b19]">
-                Live schedule results are temporarily unavailable. Use any partner above to check fares and book directly.
+                Live schedule results are temporarily unavailable. Use any booking site above to check fares and book directly.
               </p>
             )}
 
@@ -547,7 +547,7 @@ export default function Flights() {
               <div className="rounded-2xl border border-[#17312b]/12 bg-white p-6">
                 <h3 className="font-display text-2xl text-[#17312b]">No direct fares returned for this date</h3>
                 <p className="mt-2 text-sm leading-6 text-[#52645b]">
-                  Try an adjacent departure date below or check flexible fares with any partner above.
+                  Try an adjacent departure date below or check flexible fares on any booking site above.
                 </p>
                 <div className="mt-5 flex flex-wrap gap-3">
                   {([-1, 1] as const).map(offset => {
@@ -711,7 +711,7 @@ export default function Flights() {
                           </span>
                           <span className="inline-flex items-center gap-1.5">
                             <Luggage className="h-3.5 w-3.5" />
-                            {first?.baggage?.length ? first.baggage.join(" · ") : "Confirm baggage on partner"}
+                            {first?.baggage?.length ? first.baggage.join(" · ") : "Confirm baggage on booking site"}
                           </span>
                         </div>
 
@@ -776,7 +776,7 @@ export default function Flights() {
                 </div>
 
                 <p className="text-xs leading-5 text-[#66766e]">
-                  Fares reflect live search snapshots and may update at partner checkout.
+                  Fares reflect live search snapshots and may update at booking site checkout.
                 </p>
               </>
             )}
@@ -790,7 +790,7 @@ export default function Flights() {
               Popular routes right now
             </h2>
             <p className="mt-1 text-sm text-[#52645b]">
-              Tap any route to load live schedules and partner fare links instantly.
+              Tap any route to load live schedules and booking fare links instantly.
             </p>
           </div>
 

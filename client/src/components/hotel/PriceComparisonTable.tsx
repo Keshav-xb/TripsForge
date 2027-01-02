@@ -287,7 +287,7 @@ export function PriceComparisonTable({
         <table className="w-full min-w-[540px] border-collapse text-left text-sm">
           <thead>
             <tr className="border-b border-[#e4e2da] text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5c6662]">
-              <th className="py-3 pr-4">Partner</th>
+              <th className="py-3 pr-4">Booking site</th>
               <th className="py-3 pr-4">Room / board / cancellation</th>
               <th className="py-3 pr-4 text-right">
                 {includeTaxes ? "Total" : "Base rate"}
@@ -496,7 +496,7 @@ export function PriceComparisonTable({
               Show all rates
             </button>
           ) : (
-            <span>We never display estimated prices — check live availability with a partner below.</span>
+            <span>We never display estimated prices — check live availability on a booking site below.</span>
           )}
         </div>
       ) : null}
